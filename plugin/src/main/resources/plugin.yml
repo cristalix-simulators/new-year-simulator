@@ -1,0 +1,8 @@
+name: NewYear
+main: dev.jhonnik.newyear.NewYearPlugin
+version: 1.0.0
+api-version: 1.12.2
+load: POSTWORLD
+author: jhonnik
+depend:
+  - CoreAPI

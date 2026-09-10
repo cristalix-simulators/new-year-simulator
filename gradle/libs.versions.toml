@@ -1,0 +1,31 @@
+[versions]
+lombok = "1.18.46"
+simulator = "1.0.0-SNAPSHOT"
+
+diamondpaper = "1.4.16"
+bukkit-api = "1.15.19"
+jakarta-validation = "3.1.1"
+
+shadow = "9.2.2"
+cristalix-bundler = "6.1.6"
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+cristalix-bundler = { id = "gg.cristalix.bundler", version.ref = "cristalix-bundler" }
+
+[libraries]
+lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
+jakarta-validation = { group = "jakarta.validation", name = "jakarta.validation-api", version.ref = "jakarta-validation" }
+
+diamondpaper = { group = "gg.cristalix", name = "diamondpaper", version.ref = "diamondpaper" }
+bukkit-api = { group = "ru.cristalix.core", name = "bukkit-api", version.ref = "bukkit-api" }
+
+simulator-commons = { group = "dev.matswuuu.simulator", name = "commons", version.ref = "simulator" }
+simulator-plugin = { group = "dev.matswuuu.simulator", name = "plugin", version.ref = "simulator" }
+simulator-mod = { group = "dev.matswuuu.simulator", name = "mod", version.ref = "simulator" }
+
+simulator-pet-plugin = { group = "dev.matswuuu.simulator", name = "pet-plugin", version.ref = "simulator" }
+simulator-pet-mod = { group = "dev.matswuuu.simulator", name = "pet-mod", version.ref = "simulator" }
+
+simulator-aura-plugin = { group = "dev.matswuuu.simulator", name = "aura-plugin", version.ref = "simulator" }
+simulator-aura-mod = { group = "dev.matswuuu.simulator", name = "aura-mod", version.ref = "simulator" }
