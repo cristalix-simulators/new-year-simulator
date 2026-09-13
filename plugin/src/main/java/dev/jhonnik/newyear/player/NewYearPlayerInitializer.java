@@ -1,7 +1,10 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.flower.FlowerService;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
+import dev.matswuuu.simulator.booster.BoosterService;
 import dev.matswuuu.simulator.event.EventService;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.aura.AuraService;
@@ -22,6 +25,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     public static final String BIND_CATEGORY = "New Year Simulator";
 
+    private final FlowerService flowerService;
+    private final FlowerHarvestService flowerHarvestService;
+
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
             SimulatorPlayerService<?> playerService,
@@ -37,7 +43,10 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             VisualObjectService visualObjectService,
             ConfigSupplier<GameResourceConfig> resourceConfig,
             GuideService guideService,
-            BattlePassService battlePassService
+            BattlePassService battlePassService,
+            BoosterService boosterService,
+            FlowerService flowerService,
+            FlowerHarvestService flowerHarvestService
     ) {
         super(
                 BIND_CATEGORY,
@@ -55,7 +64,34 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 visualObjectService,
                 resourceConfig,
                 guideService,
-                battlePassService
+                battlePassService,
+                boosterService
         );
+
+        this.flowerService = flowerService;
+        this.flowerHarvestService = flowerHarvestService;
+    }
+
+    @Override
+    public void initializeData(NewYearPlayer simulatorPlayer) {
+        super.initializeData(simulatorPlayer);
+        flowerService.initializeFlowers(simulatorPlayer);
+    }
+
+    @Override
+    public void initializePlayer(NewYearPlayer simulatorPlayer) {
+        super.initializePlayer(simulatorPlayer);
+    }
+
+    @Override
+    public void initializeMods(NewYearPlayer simulatorPlayer) {
+        super.initializeMods(simulatorPlayer);
+    }
+
+    @Override
+    public void destroy(NewYearPlayer simulatorPlayer) {
+        flowerHarvestService.destroy(simulatorPlayer);
+        flowerService.destroy(simulatorPlayer);
+        super.destroy(simulatorPlayer);
     }
 }

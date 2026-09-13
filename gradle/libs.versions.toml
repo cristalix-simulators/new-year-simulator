@@ -7,7 +7,7 @@ bukkit-api = "1.15.19"
 jakarta-validation = "3.1.1"
 
 shadow = "9.2.2"
-cristalix-bundler = "6.1.6"
+cristalix-bundler = "6.1.4"
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

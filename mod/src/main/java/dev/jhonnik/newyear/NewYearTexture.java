@@ -1,0 +1,16 @@
+package dev.jhonnik.newyear;
+
+import dev.xdark.clientapi.resource.ResourceLocation;
+import lombok.experimental.UtilityClass;
+
+import static dev.matswuuu.simulator.SimulatorTexture.BASE;
+import static dev.matswuuu.simulator.SimulatorTexture.register;
+
+@UtilityClass
+public class NewYearTexture {
+
+    public final ResourceLocation INVENTORY_GIFT = register(BASE + "menu/menu_gift.png");
+    public final ResourceLocation INVENTORY_RESOURCES = register(BASE + "menu/menu_resource.png");
+    public final ResourceLocation INVENTORY_OTHER = register(BASE + "menu/menu_other.png");
+
+}

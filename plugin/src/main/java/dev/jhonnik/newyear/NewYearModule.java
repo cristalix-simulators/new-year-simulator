@@ -1,20 +1,41 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.config.NewYearConfigModule;
-import dev.jhonnik.newyear.player.NewYearPlayer;
-import dev.jhonnik.newyear.player.NewYearPlayerFactory;
-import dev.jhonnik.newyear.player.NewYearPlayerInitializer;
-import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.flower.FlowerService;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
+import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.GiftFactory;
+import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.player.*;
+import dev.jhonnik.newyear.flower.Flower;
+import dev.jhonnik.newyear.flower.FlowerFactory;
+import dev.jhonnik.newyear.flower.inventory.RequestLoadResourcesListener;
+import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.matswuuu.simulator.SimulatorModule;
+import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
 import dev.matswuuu.simulator.player.SimulatorPlayerFactory;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
+import dev.matswuuu.simulator.player.statistics.StatisticsKey;
+import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdateListener;
+import dev.matswuuu.simulator.util.TimeUtils;
 import lombok.Getter;
+import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.concurrent.TimeUnit;
+
 @Getter
 public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
+
+    private FlowerService flowerService;
+    private FlowerHarvestService flowerHarvestService;
+    private FlowerHarvestSpeedService flowerHarvestSpeedService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -49,13 +70,58 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 visualObjectService,
                 configModule.getGameResourceConfig(),
                 guideService,
-                battlePassService
+                battlePassService,
+                boosterService,
+                flowerService,
+                flowerHarvestService
         );
     }
 
     @Override
     protected void registerBeans() {
         super.registerBeans();
+
+        NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+
+        GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
+        gameObjectService.registerConfig(configModule.getFlowerConfig());
+        gameObjectService.registerFactory(new FlowerFactory());
+        this.flowerService = new FlowerService(
+                worldService,
+                configModule.getFlowerConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                visualObjectService
+        );
+
+        this.flowerHarvestSpeedService = new FlowerHarvestSpeedService();
+
+        this.flowerHarvestService = new FlowerHarvestService(
+                flowerHarvestSpeedService,
+                visualObjectService,
+                flowerService::completeHarvest
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                flowerHarvestService::tick,
+                0,
+                1
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                flowerService::tickRespawns,
+                0,
+                20
+        );
+
+        GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
+        gameObjectService.registerConfig(configModule.getGiftConfig());
+        gameObjectService.registerFactory(new GiftFactory());
+
 
         hudService.<NewYearPlayer>registerDataProvider(
                 "money",
@@ -66,5 +132,36 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 "rebirth",
                 player -> player.getRebirth()
         );
+
+        hudService.<NewYearPlayer>registerDataProvider(
+                StatisticsKey.PLAYTIME,
+                player -> TimeUtils.formatDuration(
+                        TimeUnit.MILLISECONDS,
+                        player.getStatistic(StatisticsKey.PLAYTIME).toLong()
+                )
+        );
+
+        hudService.registerDataProvider(
+                "top",
+                player -> "???"
+        );
+    }
+
+    @Override
+    protected void registerMessageListeners() {
+        super.registerMessageListeners();
+
+        messageService.registerListener(
+                new PlayerSettingsUpdateListener<>(
+                        settingsService,
+                        NewYearPlayerSettings.class
+                )
+        );
+
+        messageService.registerListener(new FlowerHarvestPayloadListener(flowerService, flowerHarvestService));
+
+        messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
+
+        messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
     }
 }

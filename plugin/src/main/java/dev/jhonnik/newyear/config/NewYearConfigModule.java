@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.config;
 
 import dev.jhonnik.newyear.chat.config.ChatConfig;
+import dev.jhonnik.newyear.flower.config.FlowerConfig;
+import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
@@ -22,6 +24,8 @@ public final class NewYearConfigModule extends ConfigModule {
             FileSystems.getDefault().getPathMatcher("glob:**/new-year/**");
 
     private ConfigSupplier<ChatConfig> chatConfig;
+    private ConfigSupplier<FlowerConfig> flowerConfig;
+    private ConfigSupplier<GiftConfig> giftConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -36,5 +40,7 @@ public final class NewYearConfigModule extends ConfigModule {
     protected void registerConfigs(ConfigurationService service) {
         super.registerConfigs(service);
         chatConfig = service.registerConfig(ChatConfig.class, "newYear.chat");
+        flowerConfig = service.registerConfig(FlowerConfig.class, "newYear.flower");
+        giftConfig = service.registerConfig(GiftConfig.class, "newYear.gift");
     }
 }

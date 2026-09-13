@@ -1,0 +1,54 @@
+package dev.jhonnik.newyear.flower.visual;
+
+import dev.jhonnik.newyear.flower.FlowerVisualData;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
+
+public class FlowerHoverInfo extends VerticalLayout {
+
+    private final Text nameText;
+    private final Text rarityText;
+    private final Text durationText;
+    private final Text actionText;
+
+    public FlowerHoverInfo() {
+        nameText = new Text().setScale(1).setOriginAndAlign(Relative.CENTER);
+
+        rarityText = new Text().setScale(0.85).setOriginAndAlign(Relative.CENTER);
+
+        durationText = new Text().setScale(0.85).setOriginAndAlign(Relative.CENTER);
+
+        actionText = new Text("§7Зажмите §fПКМ§7 для добычи").setScale(0.75).setOriginAndAlign(Relative.CENTER);
+
+        setInset(12);
+        setSpacing(6);
+        setColor(Palette.BLACK_62);
+        setCarveSize(2);
+        setPos(new V3(0, 52));
+        setOriginAndAlign(Relative.TOP);
+        setSkipRenderWhenPlayerListOpen(true);
+        setSkipRenderWhenDebugInfoOpen(true);
+        setEnabled(false);
+
+        addChild(nameText, rarityText, durationText, actionText);
+    }
+
+    public void update(FlowerVisualData data, boolean harvesting) {
+        long totalMillis = data.getHarvestDurationMillis();
+
+        nameText.setValue(data.getRarity().getTextColor() + data.getDisplayName());
+
+        rarityText.setValue("§7Редкость: " + data.getRarity().getColoredDisplayName());
+
+        durationText.setValue(String.format("§7Время добычи: §f%.1f сек.", totalMillis / 1000.0));
+
+        actionText.setValue(
+                harvesting
+                        ? "§fИдёт добыча..."
+                        : "§7Зажмите §fПКМ§7 для добычи"
+        );
+    }
+}

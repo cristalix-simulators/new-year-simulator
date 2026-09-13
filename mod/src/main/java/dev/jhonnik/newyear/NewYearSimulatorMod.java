@@ -1,16 +1,33 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.admin.ModelPreviewer;
+import dev.jhonnik.newyear.flower.FlowerVisualData;
+import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.player.inventory.GiftPage;
+import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
+import dev.jhonnik.newyear.player.inventory.ResourcePage;
+import dev.jhonnik.newyear.flower.Flower;
 import dev.matswuuu.simulator.SimulatorMod;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.aura.AuraPage;
 import dev.matswuuu.simulator.element.HudService;
+import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
+import dev.matswuuu.simulator.player.SettingsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
+import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
+import dev.matswuuu.simulator.visual.VisualObjectService;
+import dev.xdark.clientapi.event.render.ExpBarRender;
+import dev.xdark.clientapi.event.render.HealthRender;
+import dev.xdark.clientapi.event.render.HotbarRender;
+import dev.xdark.clientapi.event.render.HungerRender;
+import gg.cristalix.enginex.Enginex;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -20,22 +37,61 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     }
 
     @Override
+    protected void registerBeans() {
+        super.registerBeans();
+
+        registerBean(new ModelPreviewer());
+
+        GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
+
+        GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
+
+        VisualObjectService visualObjectService = getBean(VisualObjectService.class);
+
+        FlowerVisualManager flowerVisualManager =
+                registerBean(new FlowerVisualManager());
+
+        visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
+
+        visualObjectService.registerManager(flowerVisualManager);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+
+        Enginex.registerEvent(HotbarRender.class, event -> event.setCancelled(true));
+        Enginex.registerEvent(HealthRender.class, event -> event.setCancelled(true));
+        Enginex.registerEvent(HungerRender.class, event -> event.setCancelled(true));
+        Enginex.registerEvent(ExpBarRender.class, event -> event.setCancelled(true));
+    }
+
+    @Override
     public void init() {
         super.init();
 
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
+        inventoryMenu.addPage(new ResourcePage(inventoryMenu));
+        inventoryMenu.addPage(new GiftPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
+        inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, SimulatorTexture.INVENTORY_BIND)
-                .addValueElement(0, new ValueElement<>("money", "\uE108", "Деньги"))
-                .addValueElement(0,new ValueElement<>("rebirth","\uE0CE","Перерождения"));
+                .addValueElement(1,new ValueElement<>("rebirth","\uE0CE","Перерождения"))
+                .addValueElement(1, new ValueElement<>("money", "\uE108", "Деньги"));
+
+        TopHud topHud = hudService.getTopHud()
+                .addValueElements(
+                        new ValueElement<>("playtime", "\uE0C3", "Время, проведенное в игре", true),
+                        new ValueElement<>("top", "\uE120", "Ваше место в топе", true)
+                );
 
         hudService.registerHudUpdater(
                 "money",
@@ -55,6 +111,18 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                         "rebirth",
                         String.valueOf(value)
                 )
+        );
+
+        hudService.registerHudUpdater(
+                "playtime",
+                String.class,
+                value -> topHud.updateText("playtime", value)
+        );
+
+        hudService.registerHudUpdater(
+                "top",
+                String.class,
+                value -> topHud.updateText("top", value)
         );
     }
 }

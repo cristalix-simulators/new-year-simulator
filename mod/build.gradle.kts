@@ -45,11 +45,12 @@ bundle {
     modName = "NewYearSimulator"
     mainClass = "dev.jhonnik.newyear.NewYearSimulatorMod"
     author = "jhonnik"
-    modVersion = project.version.toString()
 
     asyncModLoad = true
     obfuscate = true
     optimizationPasses = 10
+
+    modVersion = version.toString()
 }
 
 fun stripDebugAttributes(bytes: ByteArray): ByteArray {
@@ -57,6 +58,9 @@ fun stripDebugAttributes(bytes: ByteArray): ByteArray {
     val writer = ClassWriter(reader, 0)
 
     reader.accept(object : ClassVisitor(Opcodes.ASM9, writer) {
+
+        override fun visitSource(source: String?, debug: String?) = Unit
+
         override fun visitAnnotation(
             descriptor: String?,
             visible: Boolean
@@ -85,6 +89,7 @@ fun stripDebugAttributes(bytes: ByteArray): ByteArray {
             )
 
             return object : FieldVisitor(Opcodes.ASM9, delegate) {
+
                 override fun visitAnnotation(
                     descriptor: String?,
                     visible: Boolean
@@ -115,6 +120,7 @@ fun stripDebugAttributes(bytes: ByteArray): ByteArray {
             )
 
             return object : MethodVisitor(Opcodes.ASM9, delegate) {
+
                 override fun visitLineNumber(
                     line: Int,
                     start: org.objectweb.asm.Label
@@ -164,11 +170,10 @@ tasks {
             "META-INF/*.RSA"
         )
 
-        val runtimeClasspathConfiguration =
-            configurations.getByName("runtimeClasspath")
+        val runtimeClasspath = configurations.getByName("runtimeClasspath")
 
         from(
-            runtimeClasspathConfiguration.map { dependency ->
+            runtimeClasspath.map { dependency ->
                 if (dependency.isDirectory) {
                     dependency
                 } else {
@@ -228,7 +233,7 @@ tasks {
     }
 
     build {
-        dependsOn("stripBundleDebugInfo")
+        dependsOn("bundle", "stripBundleDebugInfo")
     }
 }
 
@@ -244,7 +249,7 @@ afterEvaluate {
                         "!RuntimeInvisibleAnnotations," +
                         "!RuntimeVisibleParameterAnnotations," +
                         "!RuntimeInvisibleParameterAnnotations," +
-                        "Signature,SourceFile,InnerClasses,EnclosingMethod"
+                        "Signature,InnerClasses,EnclosingMethod"
             )
         }
 
