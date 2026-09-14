@@ -32,7 +32,6 @@ import java.util.UUID;
 public class FlowerService {
 
     private final Map<FlowerPosition, FlowerPoint> points;
-    private final Map<UUID, Map<FlowerPosition, SpawnedFlower>> playerFlowers;
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<FlowerConfig> flowerConfig;
@@ -56,7 +55,6 @@ public class FlowerService {
         this.visualObjectService = visualObjectService;
 
         this.points = new HashMap<>();
-        this.playerFlowers = new HashMap<>();
 
         initialize();
     }
@@ -108,7 +106,7 @@ public class FlowerService {
     }
 
     public void initializeFlowers(NewYearPlayer simulatorPlayer) {
-        Map<FlowerPosition, SpawnedFlower> flowers = new HashMap<>();
+        Map<FlowerPosition, SpawnedFlower> flowers = simulatorPlayer.getFlowers();
         Collection<FlowerVisualObject> visualObjects = new ArrayList<>();
 
         for (FlowerPoint point : points.values()) {
@@ -118,7 +116,6 @@ public class FlowerService {
             visualObjects.add(flower.getVisualObject());
         }
 
-        playerFlowers.put(simulatorPlayer.getId(), flowers);
         visualObjectService.addVisualObjects(visualObjects);
     }
 
@@ -189,13 +186,7 @@ public class FlowerService {
     }
 
     public Collection<SpawnedFlower> getFlowers(NewYearPlayer simulatorPlayer) {
-        Map<FlowerPosition, SpawnedFlower> flowers = playerFlowers.get(simulatorPlayer.getId());
-
-        if (flowers == null) {
-            return Collections.emptyList();
-        }
-
-        return flowers.values();
+        return simulatorPlayer.getFlowers().values();
     }
 
     public void completeHarvest(NewYearPlayer simulatorPlayer, SpawnedFlower spawnedFlower) {
@@ -238,16 +229,15 @@ public class FlowerService {
     public void tickRespawns() {
         long now = System.currentTimeMillis();
 
-        for (Map.Entry<UUID, Map<FlowerPosition, SpawnedFlower>> entry : playerFlowers.entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer simulatorPlayer = player.getBungeePlayer();
 
-            if (player == null || !player.isOnline()) {
+            if (simulatorPlayer == null) {
                 continue;
             }
 
-            NewYearPlayer simulatorPlayer = player.getBungeePlayer();
+            for (SpawnedFlower flower : simulatorPlayer.getFlowers().values()) {
 
-            for (SpawnedFlower flower : entry.getValue().values()) {
                 if (flower.isSpawned()) {
                     continue;
                 }
@@ -276,9 +266,9 @@ public class FlowerService {
     }
 
     public void destroy(NewYearPlayer simulatorPlayer) {
-        Map<FlowerPosition, SpawnedFlower> flowers = playerFlowers.remove(simulatorPlayer.getId());
+        Map<FlowerPosition, SpawnedFlower> flowers = simulatorPlayer.getFlowers();
 
-        if (flowers == null) {
+        if (flowers.isEmpty()) {
             return;
         }
 
@@ -287,5 +277,6 @@ public class FlowerService {
                 .toList();
 
         visualObjectService.removeVisualObjects(visualObjects);
+        flowers.clear();
     }
 }

@@ -84,6 +84,12 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
             return;
         }
 
+        if (!hoveredFlower.isWithinHarvestDistance()) {
+            hoverInfo.setEnabled(false);
+            stopHarvest();
+            return;
+        }
+
         UUID hoveredFlowerId = hoveredFlower.getObjectId();
         boolean rightButtonDown = Mouse.isButtonDown(1);
         boolean harvesting = Objects.equals(harvestingFlowerId, hoveredFlowerId);

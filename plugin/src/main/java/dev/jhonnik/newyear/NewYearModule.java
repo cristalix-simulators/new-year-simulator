@@ -5,6 +5,10 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
+import dev.jhonnik.newyear.flower.tool.FlowerTool;
+import dev.jhonnik.newyear.flower.tool.FlowerToolFactory;
+import dev.jhonnik.newyear.flower.tool.FlowerToolService;
+import dev.jhonnik.newyear.flower.tool.persistent.FlowerToolDocument;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
@@ -36,6 +40,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private FlowerService flowerService;
     private FlowerHarvestService flowerHarvestService;
     private FlowerHarvestSpeedService flowerHarvestSpeedService;
+    private FlowerToolService flowerToolService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -73,7 +78,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 battlePassService,
                 boosterService,
                 flowerService,
-                flowerHarvestService
+                flowerHarvestService,
+                flowerToolService
         );
     }
 
@@ -115,6 +121,19 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 flowerService::tickRespawns,
                 0,
                 20
+        );
+
+        GameObject.REGISTRY.registerSubtype(FlowerTool.TYPE, FlowerTool.class);
+        GameObjectDocument.REGISTRY.registerSubtype(FlowerTool.TYPE, FlowerToolDocument.class);
+        gameObjectService.registerConfig(configModule.getFlowerToolConfig());
+        gameObjectService.registerFactory(new FlowerToolFactory());
+
+        this.flowerToolService = new FlowerToolService(configModule.getFlowerToolConfig(), gameObjectService);
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                flowerToolService::tick,
+                0,
+                10
         );
 
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);

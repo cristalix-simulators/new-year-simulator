@@ -5,6 +5,8 @@ import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
+import dev.jhonnik.newyear.flower.tool.FlowerTool;
+import dev.jhonnik.newyear.flower.tool.persistent.FlowerToolDocument;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
@@ -29,7 +31,10 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(FlowerVisualData.class, FlowerVisualData.TYPE),
 
                                 new NamedType(Gift.class, Gift.TYPE),
-                                new NamedType(GiftDocument.class, Gift.TYPE)
+                                new NamedType(GiftDocument.class, Gift.TYPE),
+
+                                new NamedType(FlowerTool.class, FlowerTool.TYPE),
+                                new NamedType(FlowerToolDocument.class, FlowerTool.TYPE)
                         ))
         );
 

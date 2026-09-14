@@ -1,9 +1,10 @@
 package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
-import dev.jhonnik.newyear.util.visual.VisualUtils;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestConstants;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
 import dev.matswuuu.simulator.util.MessageUtils;
+import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.AbstractElement;
@@ -56,6 +57,15 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
 
         applyData(data);
         addChild(progressBar);
+    }
+
+    public boolean isWithinHarvestDistance() {
+        MutableV3 playerPos = Enginex.getGameSettings().getInterpolatedPlayerPos();
+
+        double deltaX = pos.getX() - playerPos.getX();
+        double deltaZ = pos.getZ() - playerPos.getZ();
+
+        return deltaX * deltaX + deltaZ * deltaZ <= FlowerHarvestConstants.MAX_DISTANCE_SQUARED;
     }
 
     private void updateProgressBar() {

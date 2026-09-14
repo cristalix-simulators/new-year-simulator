@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower.config;
 
 import dev.matswuuu.simulator.game.GameObjectConfig;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,7 @@ public class FlowerConfig implements GameObjectConfig {
     @DurationMin(seconds = 1)
     private Duration respawnInterval;
 
+    @Valid
     @NotEmpty
     private Set<FlowerDefinition> flowers;
 

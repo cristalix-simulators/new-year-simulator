@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
+import dev.jhonnik.newyear.flower.tool.FlowerToolService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
 import dev.matswuuu.simulator.booster.BoosterService;
@@ -27,6 +28,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     private final FlowerService flowerService;
     private final FlowerHarvestService flowerHarvestService;
+    private final FlowerToolService flowerToolService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -46,7 +48,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             BattlePassService battlePassService,
             BoosterService boosterService,
             FlowerService flowerService,
-            FlowerHarvestService flowerHarvestService
+            FlowerHarvestService flowerHarvestService,
+            FlowerToolService flowerToolService
     ) {
         super(
                 BIND_CATEGORY,
@@ -70,17 +73,21 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         this.flowerService = flowerService;
         this.flowerHarvestService = flowerHarvestService;
+        this.flowerToolService = flowerToolService;
     }
 
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
-        flowerService.initializeFlowers(simulatorPlayer);
+
+        flowerToolService.initialize(simulatorPlayer);
     }
 
     @Override
     public void initializePlayer(NewYearPlayer simulatorPlayer) {
         super.initializePlayer(simulatorPlayer);
+
+        flowerService.initializeFlowers(simulatorPlayer);
     }
 
     @Override
@@ -90,8 +97,10 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     @Override
     public void destroy(NewYearPlayer simulatorPlayer) {
+        flowerToolService.destroy(simulatorPlayer);
         flowerHarvestService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);
+
         super.destroy(simulatorPlayer);
     }
 }

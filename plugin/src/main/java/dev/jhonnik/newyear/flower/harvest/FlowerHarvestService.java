@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 
 public class FlowerHarvestService {
 
-    private static final double MAX_DISTANCE_SQUARED = 16;
+    private static final long VISUAL_UPDATE_INTERVAL_MILLIS = 100;
 
     private final Map<UUID, FlowerHarvestSession> sessions = new HashMap<>();
 
@@ -34,7 +34,10 @@ public class FlowerHarvestService {
     }
 
     public void startHarvest(NewYearPlayer simulatorPlayer, SpawnedFlower flower) {
-        if (!flower.isSpawned()) {
+        Player player = simulatorPlayer.getPlayer();
+
+        if (player == null || !canContinue(player, flower)) {
+            stopHarvest(simulatorPlayer);
             return;
         }
 
@@ -45,6 +48,8 @@ public class FlowerHarvestService {
             return;
         }
 
+        stopHarvest(playerId);
+
         sessions.put(playerId, new FlowerHarvestSession(playerId, flower));
     }
 
@@ -53,7 +58,11 @@ public class FlowerHarvestService {
     }
 
     public void stopHarvest(UUID playerId) {
-        sessions.remove(playerId);
+        FlowerHarvestSession session = sessions.remove(playerId);
+
+        if (session == null) return;
+
+        updateVisual(session.getFlower());
     }
 
     public boolean isHarvesting(NewYearPlayer player) {
@@ -90,6 +99,7 @@ public class FlowerHarvestService {
 
             if (!canContinue(bukkitPlayer, flower)) {
                 iterator.remove();
+                updateVisual(flower);
                 continue;
             }
 
@@ -102,7 +112,9 @@ public class FlowerHarvestService {
 
             flower.addHarvestProgress(elapsedMillis, speedMultiplier);
 
-            visualObjectService.updateVisualObjects(flower.getVisualObject());
+            if (session.shouldUpdateVisual(now, VISUAL_UPDATE_INTERVAL_MILLIS)) {
+                updateVisual(flower);
+            }
 
             if (!flower.isHarvestCompleted()) {
                 continue;
@@ -111,6 +123,12 @@ public class FlowerHarvestService {
             iterator.remove();
             completionHandler.accept(simulatorPlayer, flower);
         }
+    }
+
+    private void updateVisual(SpawnedFlower flower) {
+        visualObjectService.updateVisualObjects(
+                flower.getVisualObject()
+        );
     }
 
     private boolean canContinue(Player player, SpawnedFlower flower) {
@@ -128,7 +146,12 @@ public class FlowerHarvestService {
             return false;
         }
 
-        return player.getLocation().distanceSquared(flowerLocation) <= MAX_DISTANCE_SQUARED;
+        Location playerLocation = player.getLocation();
+
+        double deltaX = playerLocation.getX() - flowerLocation.getX();
+        double deltaZ = playerLocation.getZ() - flowerLocation.getZ();
+
+        return deltaX * deltaX + deltaZ * deltaZ <= FlowerHarvestConstants.MAX_DISTANCE_SQUARED;
     }
 
     public void destroy(NewYearPlayer player) {

@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
+import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
@@ -15,13 +16,13 @@ public class FlowerHoverInfo extends VerticalLayout {
     private final Text actionText;
 
     public FlowerHoverInfo() {
-        nameText = new Text().setScale(1).setOriginAndAlign(Relative.CENTER);
+        nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24).setOriginAndAlign(Relative.CENTER);
 
-        rarityText = new Text().setScale(0.85).setOriginAndAlign(Relative.CENTER);
+        rarityText = new Text().setScale(1.16).setOriginAndAlign(Relative.CENTER);
 
-        durationText = new Text().setScale(0.85).setOriginAndAlign(Relative.CENTER);
+        durationText = new Text().setScale(1.16).setOriginAndAlign(Relative.CENTER);
 
-        actionText = new Text("§7Зажмите §fПКМ§7 для добычи").setScale(0.75).setOriginAndAlign(Relative.CENTER);
+        actionText = new Text("§7Зажмите §fПКМ§7 для добычи").setScale(1).setOriginAndAlign(Relative.CENTER);
 
         setInset(12);
         setSpacing(6);

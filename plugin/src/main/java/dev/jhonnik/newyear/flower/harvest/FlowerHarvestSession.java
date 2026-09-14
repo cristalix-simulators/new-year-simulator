@@ -12,6 +12,7 @@ public class FlowerHarvestSession {
     private final SpawnedFlower flower;
     private final long startedAt;
     private long lastUpdatedAt;
+    private long lastVisualUpdateAt;
 
     public FlowerHarvestSession(UUID playerId, SpawnedFlower flower) {
         long now = System.currentTimeMillis();
@@ -21,6 +22,16 @@ public class FlowerHarvestSession {
 
         this.startedAt = now;
         this.lastUpdatedAt = now;
+        this.lastVisualUpdateAt = now;
+    }
+
+    public boolean shouldUpdateVisual(long now, long intervalMillis) {
+        if (now - lastVisualUpdateAt < intervalMillis) {
+            return false;
+        }
+
+        lastVisualUpdateAt = now;
+        return true;
     }
 
     public long updateAndGetElapsedMillis(long now) {
