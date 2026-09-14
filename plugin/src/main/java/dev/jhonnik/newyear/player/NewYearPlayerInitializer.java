@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.player;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.tool.FlowerToolService;
+import dev.jhonnik.newyear.tool.ToolService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
 import dev.matswuuu.simulator.booster.BoosterService;
@@ -29,6 +30,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final FlowerService flowerService;
     private final FlowerHarvestService flowerHarvestService;
     private final FlowerToolService flowerToolService;
+    private final ToolService toolService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -49,6 +51,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             BoosterService boosterService,
             FlowerService flowerService,
             FlowerHarvestService flowerHarvestService,
+            ToolService toolService,
             FlowerToolService flowerToolService
     ) {
         super(
@@ -73,6 +76,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         this.flowerService = flowerService;
         this.flowerHarvestService = flowerHarvestService;
+        this.toolService = toolService;
         this.flowerToolService = flowerToolService;
     }
 
@@ -80,7 +84,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
 
-        flowerToolService.initialize(simulatorPlayer);
+        toolService.initialize(simulatorPlayer);
     }
 
     @Override

@@ -5,10 +5,7 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
-import dev.jhonnik.newyear.flower.tool.FlowerTool;
-import dev.jhonnik.newyear.flower.tool.FlowerToolFactory;
 import dev.jhonnik.newyear.flower.tool.FlowerToolService;
-import dev.jhonnik.newyear.flower.tool.persistent.FlowerToolDocument;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
@@ -18,6 +15,13 @@ import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
+import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.tool.ToolFactory;
+import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.tool.persistent.ToolDocument;
+import dev.jhonnik.newyear.tool.upgrade.PlayerFlexibleNpcInteractToolUpgradeListener;
+import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenu;
+import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
 import dev.matswuuu.simulator.SimulatorModule;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
@@ -40,7 +44,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private FlowerService flowerService;
     private FlowerHarvestService flowerHarvestService;
     private FlowerHarvestSpeedService flowerHarvestSpeedService;
+    private ToolService toolService;
     private FlowerToolService flowerToolService;
+    private ToolUpgradeViewFactory toolUpgradeViewFactory;
+    private ToolUpgradeMenu toolUpgradeMenu;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -79,6 +86,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 boosterService,
                 flowerService,
                 flowerHarvestService,
+                toolService,
                 flowerToolService
         );
     }
@@ -123,12 +131,25 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 20
         );
 
-        GameObject.REGISTRY.registerSubtype(FlowerTool.TYPE, FlowerTool.class);
-        GameObjectDocument.REGISTRY.registerSubtype(FlowerTool.TYPE, FlowerToolDocument.class);
-        gameObjectService.registerConfig(configModule.getFlowerToolConfig());
-        gameObjectService.registerFactory(new FlowerToolFactory());
+        GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Tool.TYPE, ToolDocument.class);
 
-        this.flowerToolService = new FlowerToolService(configModule.getFlowerToolConfig(), gameObjectService);
+        gameObjectService.registerConfig(configModule.getToolConfig());
+        gameObjectService.registerFactory(new ToolFactory());
+
+        this.toolService = new ToolService(
+                configModule.getToolConfig(),
+                gameObjectService,
+                playerService,
+                requirementService
+        );
+
+        this.toolUpgradeViewFactory = new ToolUpgradeViewFactory(toolService, requirementService);
+
+        this.toolUpgradeMenu = new ToolUpgradeMenu(toolService, toolUpgradeViewFactory, messageService);
+
+        this.flowerToolService = new FlowerToolService(configModule.getFlowerToolConfig());
+
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
                 flowerToolService::tick,
@@ -182,5 +203,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
 
         messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
+    }
+
+    @Override
+    protected void registerEventListeners() {
+        super.registerEventListeners();
+
+        plugin.getServer().getPluginManager().registerEvents(
+                new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
+        );
     }
 }

@@ -5,10 +5,10 @@ import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
-import dev.jhonnik.newyear.flower.tool.FlowerTool;
-import dev.jhonnik.newyear.flower.tool.persistent.FlowerToolDocument;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
@@ -33,8 +33,8 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(Gift.class, Gift.TYPE),
                                 new NamedType(GiftDocument.class, Gift.TYPE),
 
-                                new NamedType(FlowerTool.class, FlowerTool.TYPE),
-                                new NamedType(FlowerToolDocument.class, FlowerTool.TYPE)
+                                new NamedType(Tool.class, Tool.TYPE),
+                                new NamedType(ToolDocument.class, Tool.TYPE)
                         ))
         );
 

@@ -2,8 +2,8 @@ package dev.jhonnik.newyear.flower.tool;
 
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.tool.Tool;
 import dev.matswuuu.config.ConfigSupplier;
-import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.world.zone.WorldZone;
@@ -25,26 +25,9 @@ public class FlowerToolService {
     private final Set<UUID> zonePlayers = new HashSet<>();
 
     private final ConfigSupplier<FlowerToolConfig> config;
-    private final GameObjectService gameObjectService;
 
-    public FlowerToolService(ConfigSupplier<FlowerToolConfig> config, GameObjectService gameObjectService) {
+    public FlowerToolService(ConfigSupplier<FlowerToolConfig> config) {
         this.config = config;
-        this.gameObjectService = gameObjectService;
-    }
-
-    public void initialize(NewYearPlayer player) {
-        gameObjectService.normalize(player.getFlowerTools().values());
-
-        String defaultToolName = config.get().getDefaultTool();
-
-        if (!player.hasFlowerTool(defaultToolName)) {
-            FlowerTool defaultTool = gameObjectService.create(defaultToolName);
-            player.addFlowerTool(defaultTool);
-        }
-
-        if (player.getSelectedFlowerTool().isEmpty()) {
-            player.setSelectedFlowerToolName(defaultToolName);
-        }
     }
 
     public void tick() {
@@ -108,15 +91,18 @@ public class FlowerToolService {
     }
 
     public void giveTool(NewYearPlayer player) {
-        Optional<FlowerTool> toolOptional = player.getSelectedFlowerTool();
+        String category = config.get().getToolCategory();
+
+        Optional<Tool> toolOptional = player.getSelectedTool(category);
 
         if (toolOptional.isEmpty()) return;
 
-        FlowerTool tool = toolOptional.get();
+        Tool tool = toolOptional.get();
         ItemDisplay display = (ItemDisplay) tool.getDisplay();
         ItemStack itemStack = display.getItem();
 
         Player bukkitPlayer = player.getPlayer();
+        if (bukkitPlayer == null) return;
 
         for (int slot = 0; slot < 9; slot++) {
             bukkitPlayer.getInventory().setItem(slot, itemStack.clone());

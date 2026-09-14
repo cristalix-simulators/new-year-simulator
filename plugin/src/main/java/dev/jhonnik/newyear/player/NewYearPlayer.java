@@ -2,8 +2,8 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
-import dev.jhonnik.newyear.flower.tool.FlowerTool;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
+import dev.jhonnik.newyear.tool.Tool;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
 import dev.matswuuu.simulator.player.SimulatorPlayerSettings;
@@ -20,11 +20,11 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     @Setter
-    private Map<String, FlowerTool> flowerTools = new HashMap<>();
+    private Map<String, Tool> tools = new HashMap<>();
 
     @Getter
     @Setter
-    private String selectedFlowerToolName;
+    private Map<String, String> selectedToolNames = new HashMap<>();
 
     @Getter
     private final Map<FlowerPosition, SpawnedFlower> flowers = new HashMap<>();
@@ -50,19 +50,44 @@ public class NewYearPlayer extends SimulatorPlayer {
         return document;
     }
 
-    public void addFlowerTool(FlowerTool flowerTool) {
-        flowerTools.put(flowerTool.getName(), flowerTool);
+    public void addTool(Tool tool) {
+        tools.put(tool.getName(), tool);
     }
 
-    public Optional<FlowerTool> getFlowerTool(String name) {
-        return Optional.ofNullable(flowerTools.get(name));
+    public Optional<Tool> getTool(String toolName) {
+        return Optional.ofNullable(tools.get(toolName));
     }
 
-    public Optional<FlowerTool> getSelectedFlowerTool() {
-        return Optional.ofNullable(flowerTools.get(selectedFlowerToolName));
+    public boolean hasTool(String toolName) {
+        return tools.containsKey(toolName);
     }
 
-    public boolean hasFlowerTool(String name) {
-        return flowerTools.containsKey(name);
+    public Optional<Tool> getSelectedTool(String category) {
+        String toolName = selectedToolNames.get(category);
+        Tool tool = tools.get(toolName);
+
+        if (tool == null) {
+            return Optional.empty();
+        }
+
+        if (!category.equals(tool.getCategory())) {
+            return Optional.empty();
+        }
+
+        return Optional.of(tool);
+    }
+
+    public void selectTool(String category, String toolName) {
+        Tool tool = tools.get(toolName);
+
+        if (tool == null) {
+            throw new IllegalArgumentException("Player does not own tool '" + toolName + "'");
+        }
+
+        if (!category.equals(tool.getCategory())) {
+            throw new IllegalArgumentException("Tool '" + toolName + "' does not belong to category '" + category + "'");
+        }
+
+        selectedToolNames.put(category, toolName);
     }
 }

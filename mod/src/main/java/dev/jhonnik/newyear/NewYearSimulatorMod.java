@@ -8,6 +8,8 @@ import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
 import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.flower.Flower;
+import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.matswuuu.simulator.SimulatorMod;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.aura.AuraPage;
@@ -17,7 +19,7 @@ import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
-import dev.matswuuu.simulator.player.SettingsPage;
+import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
@@ -46,10 +48,12 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
 
+        GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
+        registerBean(new ToolUpgradeMenuManager());
+
         VisualObjectService visualObjectService = getBean(VisualObjectService.class);
 
-        FlowerVisualManager flowerVisualManager =
-                registerBean(new FlowerVisualManager());
+        FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager());
 
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
 
@@ -59,11 +63,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     @Override
     public void onLoad() {
         super.onLoad();
-
-        Enginex.registerEvent(HotbarRender.class, event -> event.setCancelled(true));
-        Enginex.registerEvent(HealthRender.class, event -> event.setCancelled(true));
-        Enginex.registerEvent(HungerRender.class, event -> event.setCancelled(true));
-        Enginex.registerEvent(ExpBarRender.class, event -> event.setCancelled(true));
     }
 
     @Override
@@ -76,6 +75,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new GiftPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
+        inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 

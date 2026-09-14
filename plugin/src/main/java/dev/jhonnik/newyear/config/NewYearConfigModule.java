@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.chat.config.ChatConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
+import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
@@ -27,6 +28,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<ChatConfig> chatConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
     private ConfigSupplier<GiftConfig> giftConfig;
+    private ConfigSupplier<ToolConfig> toolConfig;
     private ConfigSupplier<FlowerToolConfig> flowerToolConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
@@ -44,6 +46,7 @@ public final class NewYearConfigModule extends ConfigModule {
         chatConfig = service.registerConfig(ChatConfig.class, "newYear.chat");
         flowerConfig = service.registerConfig(FlowerConfig.class, "newYear.flower");
         giftConfig = service.registerConfig(GiftConfig.class, "newYear.gift");
+        toolConfig = service.registerConfig(ToolConfig.class, "newYear.tool");
         flowerToolConfig = service.registerConfig(FlowerToolConfig.class, "newYear.flowerTool");
     }
 }
