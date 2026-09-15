@@ -1,22 +1,29 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tool.Tool;
+import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
+import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
 import dev.xdark.clientapi.item.ItemStack;
 import dev.xdark.clientapi.nbt.NBTTagCompound;
 import dev.xdark.clientapi.render.font.Font;
+import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.element.LayoutRescaleEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import lombok.Getter;
@@ -26,25 +33,28 @@ import java.util.Objects;
 
 public class ToolUpgradeMenu extends AbstractMenu {
 
-    private static final V3 PANEL_SIZE = new V3(460, 590);
-    private static final double CONTENT_WIDTH = 432;
+    private static final V3 PANEL_SIZE = new V3(566, 552);
+    private static final double INSET = 14;
+    private static final double CONTENT_WIDTH = PANEL_SIZE.getX() - INSET * 2;
+    private static final double SCROLL_BAR_WIDTH = 14;
+    private static final double SCROLL_CONTENT_WIDTH = CONTENT_WIDTH - SCROLL_BAR_WIDTH;
 
-    private static final V3 UPGRADES_SCROLL_SIZE =
-            new V3(CONTENT_WIDTH, 104);
-
-    private static final V3 REQUIREMENTS_SCROLL_SIZE =
-            new V3(CONTENT_WIDTH, 180);
+    private static final V3 UPGRADES_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 90);
+    private static final V3 REQUIREMENTS_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 120);
 
     private final ResourceLayout balanceLayout;
 
-    private final CompoundDisplay currentToolDisplay;
-    private final Text currentToolName;
-    private final Text currentUpgradeValue;
+    private final CompoundDisplay toolDisplay;
+    private final Text toolNameText;
+    private final Text toolDescriptionText;
+
+    private final Text selectedLevelText;
+    private final Text selectedValueText;
 
     private final VerticalScrollView<VerticalLayout> upgradesScroll;
     private final VerticalScrollView<VerticalLayout> requirementsScroll;
 
-    private final Container resultWrapper;
+    private final Button upgradeButton;
 
     private ToolUpgradeMenuPayload payload;
 
@@ -54,92 +64,94 @@ public class ToolUpgradeMenu extends AbstractMenu {
     public ToolUpgradeMenu() {
         this.balanceLayout = new ResourceLayout();
 
-        this.currentToolName = new Text()
+        this.toolDisplay = new CompoundDisplay()
+                .setSize(new V3(112, 112))
+                .setPos(new V3(8, 0))
+                .setOriginAndAlign(Relative.LEFT);
+
+        this.toolNameText = new Text()
                 .setFont(Font.MINECRAFT_FIVE)
-                .setScale(1.16)
-                .setPos(new V3(0, 0))
-                .setOriginAndAlign(Relative.TOP);
+                .setScale(1.16);
 
-        this.currentToolDisplay = new CompoundDisplay()
-                .setSize(new V3(150, 150))
-                .setPos(new V3(0, 24))
-                .setOriginAndAlign(Relative.TOP);
+        this.toolDescriptionText = new Text()
+                .setScale(1)
+                .setColor(MinecraftColor.MINECRAFT_7)
+                .setClientAutoSkip(190);
 
-        this.currentUpgradeValue =
-                new Text("Выберите улучшение")
-                        .setScale(1)
-                        .setColor(MinecraftColor.MINECRAFT_7)
-                        .setPos(new V3(0, -2))
-                        .setOriginAndAlign(Relative.BOTTOM);
+        this.selectedLevelText = new Text("Уровень —")
+                .setScale(1)
+                .setColor(Palette.BLUE_LIGHT);
 
-        Container currentToolPreview = new Container()
-                .setSize(new V3(CONTENT_WIDTH, 182))
-                .addChild(
-                        currentToolName,
-                        currentToolDisplay,
-                        currentUpgradeValue
-                );
+        this.selectedValueText = new Text("Выберите улучшение")
+                .setScale(1);
 
-        this.upgradesScroll =
-                new VerticalScrollView<>(VerticalLayout.class)
-                        .setSize(UPGRADES_SCROLL_SIZE);
+        VerticalLayout toolInfoLayout = new VerticalLayout()
+                .setSpacing(8)
+                .setPos(new V3(140, 0))
+                .addChild(toolNameText, toolDescriptionText, selectedLevelText, selectedValueText);
 
-        upgradesScroll.getLayout().setSpacing(6);
-        configureScroll(upgradesScroll);
+        Container toolPreview = new Container()
+                .setSize(new V3(CONTENT_WIDTH, 128))
+                .addChild(toolDisplay, toolInfoLayout);
 
-        this.requirementsScroll =
-                new VerticalScrollView<>(VerticalLayout.class)
-                        .setSize(REQUIREMENTS_SCROLL_SIZE);
+        toolInfoLayout.registerEvent(
+                LayoutRescaleEvent.class,
+                event -> toolPreview.setSizeY(Math.max(128, toolInfoLayout.getSizeY()))
+        );
 
+        Rectangle previewSeparator = createSeparator();
+
+        this.upgradesScroll = new VerticalScrollView<>(VerticalLayout.class).setSize(UPGRADES_SCROLL_SIZE);
+        upgradesScroll.getLayout().setSpacing(8);
+        upgradesScroll.getBar().setColor(Palette.GREY_DARK_62);
+        upgradesScroll.getHandle().setColor(Palette.GREY_62);
+
+        Wrapper upgradesWrapper = new Wrapper(upgradesScroll);
+
+        this.requirementsScroll = new VerticalScrollView<>(VerticalLayout.class).setSize(REQUIREMENTS_SCROLL_SIZE);
         requirementsScroll.getLayout().setSpacing(10);
-        configureScroll(requirementsScroll);
+        requirementsScroll.getBar().setColor(Palette.GREY_DARK_62);
+        requirementsScroll.getHandle().setColor(Palette.GREY_62);
 
-        VerticalLayout leftContent = new VerticalLayout()
-                .setSpacing(10)
-                .setPos(new V3(14, 14))
+        Wrapper requirementsWrapper = new Wrapper(requirementsScroll);
+
+        this.upgradeButton = new Button("Выберите улучшение")
+                .setSize(new V3(CONTENT_WIDTH, 38))
+                .setButtonColor(ButtonColor.BLUE);
+
+        upgradeButton.getTextElement().setScale(1.16);
+        upgradeButton.setActiveInstant(false);
+
+        upgradeButton.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> purchaseSelectedUpgrade()
+        );
+
+        VerticalLayout content = new VerticalLayout()
+                .setSpacing(8)
+                .setPos(new V3(INSET, INSET))
                 .addChild(
-                        getTitleElement(
-                                "Текущий инструмент",
-                                CONTENT_WIDTH
-                        ),
-
-                        currentToolPreview,
-
-                        getTitleElement(
-                                "Доступные улучшения",
-                                CONTENT_WIDTH
-                        ),
-
-                        upgradesScroll,
-
-                        getTitleElement(
-                                "Требования",
-                                CONTENT_WIDTH
-                        ),
-
-                        requirementsScroll
+                        toolPreview,
+                        previewSeparator,
+                        getTitleElement("Улучшения", CONTENT_WIDTH),
+                        upgradesWrapper,
+                        getTitleElement("Требования", CONTENT_WIDTH),
+                        requirementsWrapper
                 );
 
-        CarvedRectangle leftBlock = new CarvedRectangle()
+        upgradeButton
+                .setSize(new V3(CONTENT_WIDTH, 38))
+                .setPos(new V3(0, -INSET))
+                .setOriginAndAlign(Relative.BOTTOM);
+
+        CarvedRectangle panel = new CarvedRectangle()
                 .setSize(PANEL_SIZE)
                 .setCarveSize(2)
                 .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(
-                        Palette.getOutlineColor(BACKGROUND_COLOR)
-                )
-                .addChild(leftContent);
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .addChild(content, upgradeButton);
 
-        this.resultWrapper = new Container()
-                .setSize(ToolUpgradeDetailsElement.SIZE);
-
-        HorizontalLayout mainLayout = new HorizontalLayout()
-                .setSpacing(14)
-                .addChild(
-                        leftBlock,
-                        resultWrapper
-                );
-
-        getRootElement().addChild(mainLayout);
+        getRootElement().addChild(panel);
 
         setHeader("Улучшение инструментов");
 
@@ -148,140 +160,107 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.RIGHT);
 
         header.getBackgroundCarved().addChild(balanceLayout);
-
-        setFooter(Collections.singletonList(
-                "Выберите улучшение слева, чтобы увидеть результат"
-        ));
     }
 
-    private static void configureScroll(
-            VerticalScrollView<VerticalLayout> scroll
-    ) {
-        scroll.getBar().setColor(Palette.GREY_DARK_62);
-        scroll.getHandle().setColor(Palette.GREY_62);
+    private static Rectangle createSeparator() {
+        return new Rectangle()
+                .setSize(new V3(CONTENT_WIDTH, 2))
+                .setColor(Palette.GRAY_28);
     }
 
     public void setPayload(ToolUpgradeMenuPayload payload) {
         setPayload(payload, null);
     }
 
-    public void setPayload(
-            ToolUpgradeMenuPayload payload,
-            String selectedUpgradeId
-    ) {
+    public void setPayload(ToolUpgradeMenuPayload payload, String selectedUpgradeId) {
         this.payload = payload;
 
         upgradesScroll.clearChildren();
         requirementsScroll.clearChildren();
-        resultWrapper.clearChildren();
 
         selectedElement = null;
 
-        if (payload == null) {
-            currentToolName.setValue("Нет данных");
-            currentUpgradeValue.setValue("");
-            currentToolDisplay.reset();
+        if (payload == null || payload.getTool() == null) {
+            renderMissingTool();
             return;
         }
 
         balanceLayout.setResources(payload.getBalances());
 
         Tool tool = payload.getTool();
+        toolNameText.setValue(tool.getDisplayName());
+        toolDescriptionText.setValue(tool.getDescription() == null ? "" : tool.getDescription());
 
-        if (tool == null) {
-            currentToolName.setValue("Инструмент не найден");
-            currentUpgradeValue.setValue("");
-            currentToolDisplay.reset();
-            return;
-        }
-
-        currentToolName.setValue(tool.getDisplayName());
-        renderCurrentTool(tool);
+        renderTool(tool);
 
         ToolUpgradeOptionElement elementToSelect = null;
 
         if (payload.getUpgrades() != null) {
             for (ToolUpgradeView upgrade : payload.getUpgrades()) {
-                ToolUpgradeOptionElement element =
-                        createUpgradeElement(upgrade);
-
+                ToolUpgradeOptionElement element = createUpgradeElement(upgrade);
                 upgradesScroll.addChild(element);
 
-                if (Objects.equals(
-                        upgrade.getId(),
-                        selectedUpgradeId
-                )) {
+                if (Objects.equals(upgrade.getId(), selectedUpgradeId)) {
                     elementToSelect = element;
                 }
             }
         }
 
-        if (elementToSelect == null
-                && upgradesScroll.getChildCount() > 0) {
-            elementToSelect =
-                    (ToolUpgradeOptionElement)
-                            upgradesScroll.getChild(0);
+        if (elementToSelect == null && upgradesScroll.getChildCount() > 0) {
+            elementToSelect = (ToolUpgradeOptionElement) upgradesScroll.getChild(0);
         }
 
         if (elementToSelect != null) {
             select(elementToSelect);
         } else {
-            currentUpgradeValue.setValue(
-                    "У инструмента нет улучшений"
-            );
-
-            requirementsScroll.addChild(
-                    new ToolUpgradeStatusElement(
-                            "Нет доступных улучшений",
-                            false
-                    )
-            );
+            selectedLevelText.setValue("Уровень —");
+            selectedValueText.setValue("Нет доступных улучшений");
+            upgradeButton.setText("Нет доступных улучшений");
+            upgradeButton.setActiveInstant(false);
         }
     }
 
-    private void renderCurrentTool(Tool tool) {
-        currentToolDisplay.reset();
+    private void renderMissingTool() {
+        toolDisplay.reset();
+        toolNameText.setValue("Инструмент не найден");
+        toolDescriptionText.setValue("");
+        selectedLevelText.setValue("");
+        selectedValueText.setValue("");
+        upgradeButton.setText("Недоступно");
+        upgradeButton.setActiveInstant(false);
+    }
+
+    private void renderTool(Tool tool) {
+        toolDisplay.reset();
 
         if (!(tool.getDisplay() instanceof ItemDisplay)) {
-            currentToolDisplay.apply(tool);
+            toolDisplay.apply(tool);
             return;
         }
 
-        ItemDisplay itemDisplay =
-                (ItemDisplay) tool.getDisplay();
-
+        ItemDisplay itemDisplay = (ItemDisplay) tool.getDisplay();
         ItemStack source = itemDisplay.getItem();
 
         if (source == null) {
-            currentToolDisplay.apply(tool);
+            toolDisplay.apply(tool);
             return;
         }
 
         ItemStack item = source.copy();
         removeEnchantmentGlint(item);
-
-        currentToolDisplay.setItem(item);
+        toolDisplay.setItem(item);
     }
 
     private static void removeEnchantmentGlint(ItemStack item) {
         NBTTagCompound tag = item.getTagCompound();
-
         if (tag != null) {
             tag.remove("ench");
         }
     }
 
-    private ToolUpgradeOptionElement createUpgradeElement(
-            ToolUpgradeView upgrade
-    ) {
-        ToolUpgradeOptionElement element =
-                new ToolUpgradeOptionElement(upgrade);
-
-        element.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> select(element)
-        );
-
+    private ToolUpgradeOptionElement createUpgradeElement(ToolUpgradeView upgrade) {
+        ToolUpgradeOptionElement element = new ToolUpgradeOptionElement(upgrade);
+        element.registerEvent(ButtonLeftActionEvent.class, event -> select(element));
         return element;
     }
 
@@ -299,61 +278,96 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         ToolUpgradeView upgrade = element.getUpgrade();
 
-        currentUpgradeValue.setValue(
-                upgrade.getDisplayName()
-                        + ": "
-                        + upgrade.getCurrentValue()
-        );
-
+        updateSelectedPreview(upgrade);
         renderRequirements(upgrade);
+        updateUpgradeButton(upgrade);
+    }
 
-        resultWrapper.clearChildren();
-        resultWrapper.addChild(
-                new ToolUpgradeDetailsElement(
-                        payload.getTool(),
-                        upgrade
-                )
+    private void updateSelectedPreview(ToolUpgradeView upgrade) {
+        selectedLevelText.setValue(getLevelTransition(upgrade));
+
+        if (upgrade.isMaximumLevel()) {
+            selectedValueText.setValue(upgrade.getDisplayName() + ": " + upgrade.getCurrentValue());
+            return;
+        }
+
+        selectedValueText.setValue(
+                upgrade.getDisplayName() + ": " + upgrade.getCurrentValue() + " §b→§r " + upgrade.getNextValue()
         );
     }
 
-    private void renderRequirements(
-            ToolUpgradeView upgrade
-    ) {
+    private void renderRequirements(ToolUpgradeView upgrade) {
         requirementsScroll.clearChildren();
 
         if (upgrade.isMaximumLevel()) {
-            requirementsScroll.addChild(
-                    new ToolUpgradeStatusElement(
-                            "Достигнут максимальный уровень",
-                            true
-                    )
-            );
+            requirementsScroll.addChild(new ToolUpgradeStatusElement("Достигнут максимальный уровень", true));
             return;
         }
 
-        if (upgrade.getConditions() == null
-                || upgrade.getConditions().isEmpty()) {
-            requirementsScroll.addChild(
-                    new ToolUpgradeStatusElement(
-                            "Дополнительных требований нет",
-                            true
-                    )
-            );
+        if (upgrade.getConditions() == null || upgrade.getConditions().isEmpty()) {
+            requirementsScroll.addChild(new ToolUpgradeStatusElement("Дополнительных требований нет", true));
             return;
         }
 
-        for (ToolUpgradeConditionView condition
-                : upgrade.getConditions()) {
-            requirementsScroll.addChild(
-                    new ToolUpgradeConditionElement(condition)
-            );
+        for (ToolUpgradeConditionView condition : upgrade.getConditions()) {
+            requirementsScroll.addChild(new ToolUpgradeConditionElement(condition));
         }
     }
 
+    private void updateUpgradeButton(ToolUpgradeView upgrade) {
+        if (upgrade.isMaximumLevel()) {
+            upgradeButton.setText("Максимальный уровень");
+            upgradeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            upgradeButton.setActiveInstant(false);
+            return;
+        }
+
+        upgradeButton.setButtonColorInstant(ButtonColor.BLUE);
+
+        if (!upgrade.isPurchasable()) {
+            upgradeButton.setText("Не выполнены требования");
+            upgradeButton.setActiveInstant(false);
+            return;
+        }
+
+        upgradeButton.setText("Улучшить до " + formatLevel(upgrade.getNextLevel()));
+        upgradeButton.setActiveInstant(true);
+    }
+
+    private void purchaseSelectedUpgrade() {
+        if (payload == null || payload.getTool() == null || selectedElement == null) {
+            return;
+        }
+
+        ToolUpgradeView upgrade = selectedElement.getUpgrade();
+
+        if (!upgrade.isPurchasable() || upgrade.isMaximumLevel()) {
+            return;
+        }
+
+        upgradeButton.setActiveInstant(false);
+        upgradeButton.setText("Улучшаем...");
+
+        MessageService.get().sendJson(
+                NewYearChannel.BUY_TOOL_UPGRADE,
+                new BuyToolUpgradePayload(payload.getTool().getName(), upgrade.getId())
+        );
+    }
+
+    private static String getLevelTransition(ToolUpgradeView upgrade) {
+        if (upgrade.isMaximumLevel()) {
+            return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " · MAX";
+        }
+
+        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b→§r " + formatLevel(upgrade.getNextLevel());
+    }
+
+    private static String formatLevel(int level) {
+        return level <= 0 ? "0" : NumberUtils.toRoman(level);
+    }
+
     public String getSelectedUpgradeId() {
-        return selectedElement == null
-                ? null
-                : selectedElement.getUpgrade().getId();
+        return selectedElement == null ? null : selectedElement.getUpgrade().getId();
     }
 
     public double getScrollProgress() {
@@ -365,11 +379,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
     }
 
     public boolean isShowingTool(String toolName) {
-        return payload != null
-                && payload.getTool() != null
-                && Objects.equals(
-                payload.getTool().getName(),
-                toolName
-        );
+        return payload != null && payload.getTool() != null && Objects.equals(payload.getTool().getName(), toolName);
     }
 }

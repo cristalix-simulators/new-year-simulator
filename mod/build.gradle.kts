@@ -36,14 +36,6 @@ java {
 dependencies {
     implementation(project(":commons"))
 
-    // Temporary compatibility pin: tutorial:0.0.1 still targets the
-    // AbstractButton#setEnabled bridge method removed in Enginex 5.17.1.
-    implementation("gg.cristalix:enginex:5.17.0") {
-        version {
-            strictly("5.17.0")
-        }
-    }
-
     implementation("dev.matswuuu.simulator:mod:1.0.0-SNAPSHOT")
     implementation("dev.matswuuu.simulator:pet-mod:1.0.0-SNAPSHOT")
     implementation("dev.matswuuu.simulator:aura-mod:1.0.0-SNAPSHOT")

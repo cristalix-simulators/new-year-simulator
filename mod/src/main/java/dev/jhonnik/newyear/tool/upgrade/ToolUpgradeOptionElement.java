@@ -14,36 +14,27 @@ import lombok.Getter;
 @Getter
 public class ToolUpgradeOptionElement extends Button {
 
-    public static final V3 SIZE = new V3(432, 44);
+    public static final V3 SIZE = new V3(524, 40);
 
     private final ToolUpgradeView upgrade;
 
     public ToolUpgradeOptionElement(ToolUpgradeView upgrade) {
         this.upgrade = upgrade;
 
-        Text name = new Text(upgrade.getDisplayName())
+        Text nameText = new Text(upgrade.getDisplayName())
                 .setScale(1)
-                .setPos(new V3(12, -8))
+                .setPos(new V3(12, 0))
                 .setOriginAndAlign(Relative.LEFT);
 
-        Text value = new Text(getValueText())
+        Text valueText = new Text(getValueText())
                 .setScale(1)
-                .setColor(MinecraftColor.MINECRAFT_7)
-                .setPos(new V3(12, 9))
-                .setOriginAndAlign(Relative.LEFT);
-
-        Text level = new Text(getLevelText())
-                .setScale(1)
+                .setColor(upgrade.isMaximumLevel() ? Palette.GREEN : MinecraftColor.MINECRAFT_7)
                 .setPos(new V3(-12, 0))
                 .setOriginAndAlign(Relative.RIGHT);
 
         Container content = new Container()
                 .setSize(SIZE)
-                .addChild(
-                        name,
-                        value,
-                        level
-                );
+                .addChild(nameText, valueText);
 
         setSize(SIZE);
 
@@ -51,14 +42,11 @@ public class ToolUpgradeOptionElement extends Button {
                 ButtonColor.GRAY_62
                         .withHoverOutlineColor(Palette.BLUE_LIGHT)
                         .withActiveOutlineColor(Palette.BLUE)
-                        .withNonActiveColor(
-                                Palette.BLUE.alpha(0.22)
-                        )
+                        .withNonActiveColor(Palette.BLUE.alpha(0.22))
                         .withNonActiveOutlineColor(Palette.BLUE)
         );
 
-        if (upgrade.getDescription() != null
-                && !upgrade.getDescription().isEmpty()) {
+        if (upgrade.getDescription() != null && !upgrade.getDescription().isEmpty()) {
             setTooltip(upgrade.getDescription());
         }
 
@@ -67,36 +55,13 @@ public class ToolUpgradeOptionElement extends Button {
 
     private String getValueText() {
         if (upgrade.isMaximumLevel()) {
-            return upgrade.getCurrentValue();
+            return upgrade.getCurrentValue() + " · MAX";
         }
 
-        return upgrade.getCurrentValue()
-                + " → "
-                + upgrade.getNextValue();
-    }
-
-    private String getLevelText() {
-        if (upgrade.isMaximumLevel()) {
-            return "§aMAX";
-        }
-
-        return "§b"
-                + formatLevel(upgrade.getCurrentLevel())
-                + " → "
-                + formatLevel(upgrade.getNextLevel());
-    }
-
-    private static String formatLevel(int level) {
-        return level <= 0
-                ? "0"
-                : NumberUtils.toRoman(level);
+        return upgrade.getCurrentValue() + "  →  §a" + upgrade.getNextValue();
     }
 
     public void setSelected(boolean selected) {
-        /*
-         * Non-active стиль используется как закреплённое
-         * визуальное состояние выбранного элемента.
-         */
         setActiveInstant(!selected);
     }
 }
