@@ -1,6 +1,5 @@
-package dev.jhonnik.newyear.flower.inventory;
+package dev.jhonnik.newyear.player.inventory;
 
-import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.player.SimulatorPlayer;

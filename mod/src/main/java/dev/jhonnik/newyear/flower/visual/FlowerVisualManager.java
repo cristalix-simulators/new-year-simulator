@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayload;
+import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
@@ -22,6 +23,11 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
 
     private UUID harvestingFlowerId;
+    private final TopHudVisibility topHudVisibility;
+
+    public FlowerVisualManager(TopHudVisibility topHudVisibility) {
+        this.topHudVisibility = topHudVisibility;
+    }
 
     @Override
     public void init() {
@@ -53,7 +59,6 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
         if (Objects.equals(harvestingFlowerId, flowerId)) {
             stopHarvest();
-            hoverInfo.setEnabled(false);
         }
 
         flowers.remove(flowerId);
@@ -71,7 +76,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private void updateHarvestInput() {
         if (Enginex.getScreen() != null) {
-            hoverInfo.setEnabled(false);
+            hideHoverInfo();
             stopHarvest();
             return;
         }
@@ -79,13 +84,13 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         FlowerVisual hoveredFlower = getHoveredFlower();
 
         if (hoveredFlower == null) {
-            hoverInfo.setEnabled(false);
+            hideHoverInfo();
             stopHarvest();
             return;
         }
 
         if (!hoveredFlower.isWithinHarvestDistance()) {
-            hoverInfo.setEnabled(false);
+            hideHoverInfo();
             stopHarvest();
             return;
         }
@@ -96,6 +101,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
         hoverInfo.update(hoveredFlower.getData(), rightButtonDown && harvesting);
         hoverInfo.setEnabled(true);
+        topHudVisibility.setFlowerHovered(true);
 
         if (!rightButtonDown) {
             stopHarvest();
@@ -110,6 +116,11 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         startHarvest(hoveredFlowerId);
 
         hoverInfo.update(hoveredFlower.getData(), true);
+    }
+
+    private void hideHoverInfo() {
+        hoverInfo.setEnabled(false);
+        topHudVisibility.setFlowerHovered(false);
     }
 
     private void startHarvest(UUID flowerId) {

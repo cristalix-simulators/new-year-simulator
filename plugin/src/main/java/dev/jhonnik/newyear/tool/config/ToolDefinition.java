@@ -9,7 +9,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.hibernate.validator.constraints.time.DurationMin;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -19,6 +21,9 @@ public class ToolDefinition implements GameObjectDefinition<Tool> {
 
     @NotBlank
     private String name;
+
+    @DurationMin(millis = 1)
+    private Duration useCooldown;
 
     @NotBlank
     private String category;

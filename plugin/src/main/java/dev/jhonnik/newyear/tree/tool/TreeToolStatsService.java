@@ -1,0 +1,66 @@
+package dev.jhonnik.newyear.tree.tool;
+
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.tool.zone.ZoneToolService;
+
+import java.time.Duration;
+
+public class TreeToolStatsService {
+
+    public static final String TOOL_CATEGORY = "axe";
+    public static final String STRENGTH_UPGRADE = "strength";
+    public static final String EFFICIENCY_UPGRADE = "efficiency";
+
+    private final ZoneToolService zoneToolService;
+    private final ToolService toolService;
+
+    public TreeToolStatsService(ZoneToolService zoneToolService, ToolService toolService) {
+        this.zoneToolService = zoneToolService;
+        this.toolService = toolService;
+    }
+
+    public boolean canHit(NewYearPlayer player) {
+        return getActiveAxe(player) != null;
+    }
+
+    public int getStrength(NewYearPlayer player) {
+        Tool axe = getActiveAxe(player);
+
+        if (axe == null) return 0;
+
+        double value = toolService
+                .getUpgradeDefinition(axe, STRENGTH_UPGRADE)
+                .map(upgrade -> upgrade.getValue(axe.getUpgradeLevel(STRENGTH_UPGRADE)))
+                .orElse(1.0);
+
+        return Math.max(1, (int) Math.floor(value));
+    }
+
+    public long getCooldownMillis(NewYearPlayer player) {
+        Tool axe = getActiveAxe(player);
+        if (axe == null) return 0;
+
+        Duration base = toolService.getDefinition(axe.getName())
+                .orElseThrow()
+                .getUseCooldown();
+
+        if (base == null) return 0;
+
+        double efficiency = toolService
+                .getUpgradeDefinition(axe, EFFICIENCY_UPGRADE)
+                .map(upgrade -> upgrade.getValue(axe.getUpgradeLevel(EFFICIENCY_UPGRADE)))
+                .orElse(1.0);
+
+        if (efficiency <= 0) {
+            throw new IllegalStateException("Axe efficiency must be positive: " + axe.getName());
+        }
+
+        return Math.max(50L, Math.round(base.toMillis() / efficiency));
+    }
+
+    private Tool getActiveAxe(NewYearPlayer player) {
+        return zoneToolService.getActiveTool(player, TOOL_CATEGORY).orElse(null);
+    }
+}

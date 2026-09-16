@@ -15,6 +15,9 @@ public class FlowerHoverInfo extends VerticalLayout {
     private final Text durationText;
     private final Text actionText;
 
+    private static final String ACTION_TEXT = "\uE3FF §7Для добычи";
+    private static final String HARVESTING_TEXT = "§fИдёт добыча...";
+
     public FlowerHoverInfo() {
         nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24).setOriginAndAlign(Relative.CENTER);
 
@@ -22,13 +25,17 @@ public class FlowerHoverInfo extends VerticalLayout {
 
         durationText = new Text().setScale(1.16).setOriginAndAlign(Relative.CENTER);
 
-        actionText = new Text("§7Зажмите §fПКМ§7 для добычи").setScale(1).setOriginAndAlign(Relative.CENTER);
+        actionText = new Text(ACTION_TEXT)
+                .setScale(1)
+                .setPos(new V3(0, 4))
+                .setOriginAndAlign(Relative.CENTER);
+
 
         setInset(12);
         setSpacing(6);
         setColor(Palette.BLACK_62);
         setCarveSize(2);
-        setPos(new V3(0, 52));
+        setPos(new V3(0, 16));
         setOriginAndAlign(Relative.TOP);
         setSkipRenderWhenPlayerListOpen(true);
         setSkipRenderWhenDebugInfoOpen(true);
@@ -48,8 +55,8 @@ public class FlowerHoverInfo extends VerticalLayout {
 
         actionText.setValue(
                 harvesting
-                        ? "§fИдёт добыча..."
-                        : "§7Зажмите §fПКМ§7 для добычи"
+                        ? HARVESTING_TEXT
+                        : ACTION_TEXT
         );
     }
 }

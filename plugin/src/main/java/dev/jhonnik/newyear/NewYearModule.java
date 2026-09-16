@@ -5,7 +5,6 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
-import dev.jhonnik.newyear.flower.tool.FlowerToolService;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
@@ -13,7 +12,7 @@ import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
-import dev.jhonnik.newyear.flower.inventory.RequestLoadResourcesListener;
+import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
@@ -22,6 +21,13 @@ import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.jhonnik.newyear.tool.upgrade.PlayerFlexibleNpcInteractToolUpgradeListener;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenu;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
+import dev.jhonnik.newyear.tool.zone.ZoneToolService;
+import dev.jhonnik.newyear.tree.*;
+import dev.jhonnik.newyear.tree.listener.TreeAttackPayloadListener;
+import dev.jhonnik.newyear.tree.persistent.WoodDocument;
+import dev.jhonnik.newyear.tree.structure.TreePlacementService;
+import dev.jhonnik.newyear.tree.structure.TreeStructureFactory;
+import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.matswuuu.simulator.SimulatorModule;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
@@ -45,9 +51,15 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private FlowerHarvestService flowerHarvestService;
     private FlowerHarvestSpeedService flowerHarvestSpeedService;
     private ToolService toolService;
-    private FlowerToolService flowerToolService;
+    private ZoneToolService zoneToolService;
     private ToolUpgradeViewFactory toolUpgradeViewFactory;
     private ToolUpgradeMenu toolUpgradeMenu;
+    private TreeStructureFactory treeStructureFactory;
+    private TreePlacementService treePlacementService;
+    private TreeToolStatsService treeToolStatsService;
+    private TreeService treeService;
+    private TreeHitService treeHitService;
+    private TreeAttackService treeAttackService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -87,7 +99,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 flowerService,
                 flowerHarvestService,
                 toolService,
-                flowerToolService
+                zoneToolService,
+                treeService,
+                treeAttackService
         );
     }
 
@@ -96,6 +110,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+
+        GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Wood.TYPE, WoodDocument.class);
+        gameObjectService.registerConfig(configModule.getWoodConfig());
+        gameObjectService.registerFactory(new WoodFactory());
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
@@ -148,13 +167,58 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(toolService, toolUpgradeViewFactory, messageService);
 
-        this.flowerToolService = new FlowerToolService(configModule.getFlowerToolConfig());
+        this.zoneToolService = new ZoneToolService();
+        zoneToolService.register(configModule.getFlowerToolConfig());
+        zoneToolService.register(configModule.getTreeToolConfig());
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                zoneToolService::tick,
+                0,
+                10
+        );
+
+        this.treeToolStatsService = new TreeToolStatsService(zoneToolService, toolService);
+        this.treeStructureFactory = new TreeStructureFactory();
+        this.treePlacementService = new TreePlacementService(
+                worldService,
+                treeStructureFactory,
+                configModule.getTreeConfig()
+        );
+
+        this.treeService = new TreeService(
+                treePlacementService,
+                treeToolStatsService
+        );
+
+        this.treeHitService = new TreeHitService(
+                treeService,
+                gameObjectService,
+                newYearPlayerService,
+                configModule.getTreeConfig()
+        );
+
+        TreeTargetService treeTargetService =
+                new TreeTargetService(treeService);
+
+        this.treeAttackService = new TreeAttackService(
+                treeTargetService,
+                treeHitService,
+                treeToolStatsService,
+                messageService
+        );
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                flowerToolService::tick,
+                treeAttackService::tick,
                 0,
-                10
+                1
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                treeService::tickRespawns,
+                0,
+                20
         );
 
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
@@ -203,6 +267,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
 
         messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
+
+        messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
     }
 
     @Override

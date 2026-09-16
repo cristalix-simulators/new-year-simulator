@@ -2,8 +2,10 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
-import dev.jhonnik.newyear.flower.tool.FlowerToolService;
 import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.tool.zone.ZoneToolService;
+import dev.jhonnik.newyear.tree.TreeAttackService;
+import dev.jhonnik.newyear.tree.TreeService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
 import dev.matswuuu.simulator.booster.BoosterService;
@@ -29,8 +31,10 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     private final FlowerService flowerService;
     private final FlowerHarvestService flowerHarvestService;
-    private final FlowerToolService flowerToolService;
+    private final ZoneToolService zoneToolService;
     private final ToolService toolService;
+    private final TreeService treeService;
+    private final TreeAttackService treeAttackService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -52,7 +56,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             FlowerService flowerService,
             FlowerHarvestService flowerHarvestService,
             ToolService toolService,
-            FlowerToolService flowerToolService
+            ZoneToolService zoneToolService,
+            TreeService treeService,
+            TreeAttackService treeAttackService
     ) {
         super(
                 BIND_CATEGORY,
@@ -77,7 +83,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.flowerService = flowerService;
         this.flowerHarvestService = flowerHarvestService;
         this.toolService = toolService;
-        this.flowerToolService = flowerToolService;
+        this.zoneToolService = zoneToolService;
+        this.treeService = treeService;
+        this.treeAttackService = treeAttackService;
     }
 
     @Override
@@ -85,6 +93,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         super.initializeData(simulatorPlayer);
 
         toolService.initialize(simulatorPlayer);
+        treeService.initializePlayer(simulatorPlayer);
     }
 
     @Override
@@ -101,7 +110,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     @Override
     public void destroy(NewYearPlayer simulatorPlayer) {
-        flowerToolService.destroy(simulatorPlayer);
+        treeAttackService.destroy(simulatorPlayer.getId());
+        zoneToolService.destroy(simulatorPlayer);
         flowerHarvestService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);
 
