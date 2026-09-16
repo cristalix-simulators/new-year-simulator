@@ -9,6 +9,9 @@ import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.paint.Paint;
+import dev.jhonnik.newyear.paint.PaintFactory;
+import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
@@ -28,6 +31,9 @@ import dev.jhonnik.newyear.tree.persistent.WoodDocument;
 import dev.jhonnik.newyear.tree.structure.TreePlacementService;
 import dev.jhonnik.newyear.tree.structure.TreeStructureFactory;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaperFactory;
+import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorModule;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
@@ -115,6 +121,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         GameObjectDocument.REGISTRY.registerSubtype(Wood.TYPE, WoodDocument.class);
         gameObjectService.registerConfig(configModule.getWoodConfig());
         gameObjectService.registerFactory(new WoodFactory());
+
+        GameObject.REGISTRY.registerSubtype(Paint.TYPE, Paint.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Paint.TYPE, PaintDocument.class);
+        gameObjectService.registerConfig(configModule.getPaintConfig());
+        gameObjectService.registerFactory(new PaintFactory());
+
+        GameObject.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaper.class);
+        GameObjectDocument.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaperDocument.class);
+        gameObjectService.registerConfig(configModule.getWrappingPaperConfig());
+        gameObjectService.registerFactory(new WrappingPaperFactory());
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
