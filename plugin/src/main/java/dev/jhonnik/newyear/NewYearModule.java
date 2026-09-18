@@ -12,11 +12,16 @@ import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
+import dev.jhonnik.newyear.paper.Paper;
+import dev.jhonnik.newyear.paper.PaperFactory;
+import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
+import dev.jhonnik.newyear.recycler.RecyclerService;
+import dev.jhonnik.newyear.recycler.RecyclerStations;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -66,6 +71,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private TreeService treeService;
     private TreeHitService treeHitService;
     private TreeAttackService treeAttackService;
+    private RecyclerService recyclerService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -127,6 +133,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         gameObjectService.registerConfig(configModule.getPaintConfig());
         gameObjectService.registerFactory(new PaintFactory());
 
+        GameObject.REGISTRY.registerSubtype(Paper.TYPE, Paper.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Paper.TYPE, PaperDocument.class);
+        gameObjectService.registerConfig(configModule.getPaperConfig());
+        gameObjectService.registerFactory(new PaperFactory());
+
         GameObject.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaper.class);
         GameObjectDocument.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaperDocument.class);
         gameObjectService.registerConfig(configModule.getWrappingPaperConfig());
@@ -165,6 +176,28 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 0,
                 20
         );
+
+        this.recyclerService = new RecyclerService(
+                configModule.getRecyclerConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                visualObjectService
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                recyclerService::tick,
+                20,
+                20
+        );
+
+        new RecyclerStations(
+                worldService,
+                visualObjectService,
+                gameObjectService,
+                recyclerService,
+                configModule.getRecyclerConfig()
+        ).register();
 
         GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
         GameObjectDocument.REGISTRY.registerSubtype(Tool.TYPE, ToolDocument.class);

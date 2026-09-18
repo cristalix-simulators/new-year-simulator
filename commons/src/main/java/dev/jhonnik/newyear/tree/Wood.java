@@ -11,7 +11,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class Wood implements NewYearResourceObject, HasRarity {
+public class Wood implements NewYearResourceObject {
 
     public static final String TYPE = "wood";
 
@@ -21,20 +21,9 @@ public class Wood implements NewYearResourceObject, HasRarity {
 
     private ItemDisplay display;
     private BigNumber quantity;
-    private Rarity rarity;
 
     @Override
     public Display getDisplay() {
         return display;
-    }
-
-    @Override
-    public String getDisplayNameColor() {
-        return HasRarity.super.getDisplayNameColor();
-    }
-
-    @Override
-    public List<String> getExtraDescription() {
-        return HasRarity.super.getExtraDescription();
     }
 }

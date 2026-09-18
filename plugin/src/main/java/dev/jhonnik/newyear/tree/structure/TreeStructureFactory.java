@@ -11,6 +11,7 @@ import java.util.List;
 
 public class TreeStructureFactory {
 
+    @SuppressWarnings("deprecation")
     public TreeStructure create(Cube cube, WorldPoint sourcePoint) {
         Location origin = sourcePoint.getAdjustedLocation();
 

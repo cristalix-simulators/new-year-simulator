@@ -10,9 +10,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.hibernate.validator.constraints.time.DurationMin;
+
+import java.time.Duration;
 
 @Data
-public class WoodDefinition implements GameObjectDefinition<Wood>, HasRarityDefinition {
+public class WoodDefinition implements GameObjectDefinition<Wood> {
 
     @NotBlank
     private String name;
@@ -28,7 +31,8 @@ public class WoodDefinition implements GameObjectDefinition<Wood>, HasRarityDefi
     private ItemDisplay itemDisplay;
 
     @NotNull
-    private Rarity rarity;
+    @DurationMin(millis = 100)
+    private Duration recycleDuration;
 
     @Override
     public Display getDisplay() {

@@ -5,11 +5,12 @@ import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.paint.config.PaintConfig;
+import dev.jhonnik.newyear.paper.config.PaperConfig;
+import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.jhonnik.newyear.tree.config.WoodConfig;
 import dev.jhonnik.newyear.tree.tool.config.TreeToolConfig;
-import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.config.ConfigurationService;
@@ -40,7 +41,9 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<TreeToolConfig> treeToolConfig;
     private ConfigSupplier<WoodConfig> woodConfig;
     private ConfigSupplier<PaintConfig> paintConfig;
+    private ConfigSupplier<PaperConfig> paperConfig;
     private ConfigSupplier<WrappingPaperConfig> wrappingPaperConfig;
+    private ConfigSupplier<RecyclerConfig> recyclerConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -63,6 +66,8 @@ public final class NewYearConfigModule extends ConfigModule {
         treeToolConfig = service.registerConfig(TreeToolConfig.class, "newYear.treeTool");
         woodConfig = service.registerConfig(WoodConfig.class, "newYear.wood");
         paintConfig = service.registerConfig(PaintConfig.class, "newYear.paint");
+        paperConfig = service.registerConfig(PaperConfig.class, "newYear.paper");
         wrappingPaperConfig = service.registerConfig(WrappingPaperConfig.class, "newYear.wrappingPaper");
+        recyclerConfig = service.registerConfig(RecyclerConfig.class, "newYear.recycler");
     }
 }

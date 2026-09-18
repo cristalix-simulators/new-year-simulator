@@ -4,16 +4,21 @@ import dev.jhonnik.newyear.admin.ModelPreviewer;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.paint.Paint;
+import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
 import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.flower.Flower;
+import dev.jhonnik.newyear.recycler.RecyclerBarData;
+import dev.jhonnik.newyear.recycler.RecyclerBarManager;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
 import dev.jhonnik.newyear.tree.Wood;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.simulator.SimulatorMod;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.aura.AuraPage;
@@ -23,12 +28,18 @@ import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
+import dev.matswuuu.simulator.player.InventoryPage;
 import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
 import dev.matswuuu.simulator.visual.VisualObjectService;
+import gg.cristalix.enginex.element.AbstractElement;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.scrollview.AbstractScrollView;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -43,22 +54,28 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         registerBean(new ModelPreviewer());
 
+        VisualObjectService visualObjectService = getBean(VisualObjectService.class);
+
         TopHudVisibility visibility = new TopHudVisibility(getBean(HudService.class).getTopHud());
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
-
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
-
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
-
         GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
+        GameObject.REGISTRY.registerSubtype(Paint.TYPE, Paint.class);
+        GameObject.REGISTRY.registerSubtype(Paper.TYPE, Paper.class);
+        GameObject.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaper.class);
+
+        RecyclerBarManager recyclerBarManager = registerBean(new RecyclerBarManager());
+
+        visualObjectService.registerVisualType(RecyclerBarData.TYPE, RecyclerBarData.class);
+        visualObjectService.registerManager(recyclerBarManager);
+
 
         registerBean(new ToolUpgradeMenuManager());
 
         registerBean(new TreeAttackInput());
         registerBean(new TreeProgressHud(visibility));
-
-        VisualObjectService visualObjectService = getBean(VisualObjectService.class);
 
         FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager(visibility));
 
@@ -78,19 +95,21 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
-        inventoryMenu.addPage(new ResourcePage(inventoryMenu));
         inventoryMenu.addPage(new GiftPage(inventoryMenu));
+        inventoryMenu.addPage(new ResourcePage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
+        inventoryMenu.setBodySize(716, 632);
+
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
-                .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
-                .addBindElement(OPEN_INVENTORY, SimulatorTexture.INVENTORY_BIND)
+                .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
+                .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
                 .addValueElement(1,new ValueElement<>("rebirth","\uE0CE","Перерождения"))
                 .addValueElement(1, new ValueElement<>("money", "\uE108", "Деньги"));
 
@@ -131,5 +150,31 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 String.class,
                 value -> topHud.updateText("top", value)
         );
+    }
+
+    private void increaseInventoryHeight(
+            InventoryMenu menu,
+            InventoryPage[] pages,
+            double extraHeight
+    ) {
+        HorizontalLayout body =
+                menu.getRootElement().getChildren(HorizontalLayout.class).get(0);
+
+        VerticalLayout left = (VerticalLayout) body.getChild(0);
+        CarvedRectangle leftBackground = (CarvedRectangle) left.getChild(0);
+        CarvedRectangle rightBackground = (CarvedRectangle) body.getChild(1);
+
+        leftBackground.setSizeY(leftBackground.getSizeY() + extraHeight);
+        rightBackground.setSizeY(rightBackground.getSizeY() + extraHeight);
+
+        for (InventoryPage page : pages) {
+            page.setSizeY(page.getSizeY() + extraHeight);
+
+            for (AbstractElement<?> child : page.getChildren()) {
+                if (child instanceof AbstractScrollView) {
+                    child.setSizeY(child.getSizeY() + extraHeight);
+                }
+            }
+        }
     }
 }

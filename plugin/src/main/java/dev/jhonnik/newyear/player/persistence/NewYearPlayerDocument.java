@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.player.persistence;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
+import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
@@ -19,6 +20,9 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private List<ToolDocument> tools = new ArrayList<>();
     private Map<String, String> selectedToolNames = new HashMap<>();
+
+    private RecyclerState flowerRecycler = new RecyclerState();
+    private RecyclerState woodRecycler = new RecyclerState();
 
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
@@ -40,6 +44,9 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         );
 
         setSelectedToolNames(new HashMap<>(player.getSelectedToolNames()));
+
+        setFlowerRecycler(player.getFlowerRecycler());
+        setWoodRecycler(player.getWoodRecycler());
     }
 
     @Override
@@ -56,6 +63,9 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                         ? new HashMap<>()
                         : new HashMap<>(selectedToolNames)
         );
+
+        player.setFlowerRecycler(flowerRecycler == null ? new RecyclerState() : flowerRecycler);
+        player.setWoodRecycler(woodRecycler == null ? new RecyclerState() : woodRecycler);
 
         return player;
     }

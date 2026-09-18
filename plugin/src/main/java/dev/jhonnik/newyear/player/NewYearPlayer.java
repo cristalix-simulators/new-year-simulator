@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.player;
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
+import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
@@ -28,6 +29,14 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     private final Map<FlowerPosition, SpawnedFlower> flowers = new HashMap<>();
+
+    @Getter
+    @Setter
+    private RecyclerState flowerRecycler = new RecyclerState();
+
+    @Getter
+    @Setter
+    private RecyclerState woodRecycler = new RecyclerState();
 
     public NewYearPlayer(UUID id) {
         super(id);

@@ -43,6 +43,10 @@ public class FlowerDefinition implements GameObjectDefinition<Flower>, HasRarity
     @DurationMin(millis = 100)
     private Duration harvestDuration;
 
+    @NotNull
+    @DurationMin(millis = 100)
+    private Duration recycleDuration;
+
     @Override
     public Display getDisplay() {
         return modelDisplay;

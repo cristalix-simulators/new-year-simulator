@@ -7,10 +7,17 @@ import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.paint.Paint;
+import dev.jhonnik.newyear.paint.persistent.PaintDocument;
+import dev.jhonnik.newyear.paper.Paper;
+import dev.jhonnik.newyear.paper.persistent.PaperDocument;
+import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.persistent.WoodDocument;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
+import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
@@ -39,7 +46,18 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(WoodDocument.class, Wood.TYPE),
 
                                 new NamedType(Tool.class, Tool.TYPE),
-                                new NamedType(ToolDocument.class, Tool.TYPE)
+                                new NamedType(ToolDocument.class, Tool.TYPE),
+
+                                new NamedType(Paint.class, Paint.TYPE),
+                                new NamedType(PaintDocument.class, Paint.TYPE),
+
+                                new NamedType(Paper.class, Paper.TYPE),
+                                new NamedType(PaperDocument.class, Paper.TYPE),
+
+                                new NamedType(WrappingPaper.class, WrappingPaper.TYPE),
+                                new NamedType(WrappingPaperDocument.class, WrappingPaper.TYPE),
+
+                                new NamedType(RecyclerBarData.class, RecyclerBarData.TYPE)
                         ))
         );
 

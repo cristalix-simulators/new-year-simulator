@@ -32,6 +32,5 @@ public class WoodFactory implements GameObjectFactory<WoodDefinition, Wood> {
         wood.setDisplayName(definition.getDisplayName());
         wood.setDescription(definition.getDescription());
         wood.setDisplay(definition.getItemDisplay());
-        wood.setRarity(definition.getRarity());
     }
 }

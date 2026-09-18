@@ -1,0 +1,105 @@
+package dev.jhonnik.newyear.recycler;
+
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.resource.NewYearResourceObject;
+import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.util.MessageUtils;
+import dev.matswuuu.simulator.visual.VisualObjectData;
+import dev.matswuuu.simulator.visual.VisualViewer;
+import dev.matswuuu.simulator.visual.WorldVisualObject;
+import org.bukkit.Location;
+
+import java.util.Map;
+
+public final class RecyclerBar extends WorldVisualObject {
+
+    private final RecyclerService service;
+    private final GameObjectService objects;
+    private final RecyclerService.Station station;
+    private final String title;
+    private final double[] size;
+
+    public RecyclerBar(
+            Location location,
+            double[] size,
+            String title,
+            RecyclerService.Station station,
+            RecyclerService service,
+            GameObjectService objects
+    ) {
+        super(location);
+        this.size = size.clone();
+        this.title = title;
+        this.station = station;
+        this.service = service;
+        this.objects = objects;
+    }
+
+    @Override
+    public VisualObjectData serialize(VisualViewer viewer) {
+        NewYearPlayer player = (NewYearPlayer) viewer;
+        RecyclerState state = service.state(player, station);
+        long now = System.currentTimeMillis();
+
+        RecyclerBarData data = new RecyclerBarData();
+        data.setId(getId());
+        data.setStation(station.name());
+        data.setTitle(title);
+        data.setPos(MessageUtils.toArray(getLocation()));
+        data.setRotation(new double[] {
+                normalized(getLocation().getPitch()),
+                normalized(getLocation().getYaw()),
+                0
+        }
+        );
+        data.setSize(size.clone());
+        data.setSnapshotAt(now);
+        data.setRemainingMillis(service.remainingMillis(state, now));
+
+        for (RecyclerStock stock : state.getStocks()) {
+            if (stock.getRemainingCount() == null || !stock.getRemainingCount().greaterThan(BigNumber.ZERO)) {
+                continue;
+            }
+
+            data.getStocks().add(view(stock.getInputName(), stock.getRemainingCount()));
+        }
+
+        RecyclerStock active = state.getActiveStock();
+        if (active != null) {
+            data.setCurrentInput(view(active.getInputName(), new BigNumber(1)));
+            data.setCurrentOutput(view(active.getOutputName(), new BigNumber(1)));
+            data.setActiveStartedAt(state.getActiveStartedAt());
+            data.setActiveFinishesAt(state.getActiveFinishesAt());
+        }
+
+        BigNumber readyCount = new BigNumber();
+        for (Map.Entry<String, BigNumber> entry : state.getReadyOutputs().entrySet()) {
+            readyCount.add(entry.getValue());
+        }
+        data.setReadyCount(readyCount);
+
+        return data;
+    }
+
+    private RecyclerItemView view(String name, BigNumber count) {
+        GameObject object = objects.create(name);
+
+        if (!(object instanceof NewYearResourceObject resource)) {
+            throw new IllegalStateException("Recycler item is not a resource: " + name);
+        }
+
+        RecyclerItemView view = new RecyclerItemView();
+        view.setName(name);
+        view.setDisplayName(resource.getDisplayNameColor() + resource.getDisplayName());
+        view.setDisplay(resource.getDisplay().copy());
+        view.setCount(count.copy());
+        return view;
+    }
+
+    private double normalized(float angle) {
+        double result = angle % 360;
+        return result < 0 ? result + 360 : result;
+    }
+}
