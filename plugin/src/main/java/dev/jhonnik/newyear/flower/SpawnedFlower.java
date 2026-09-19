@@ -73,4 +73,12 @@ public class SpawnedFlower {
 
         return definition.getHarvestDuration().toMillis();
     }
+
+    public long getHarvestDurationMillis() {
+        if (definition == null || definition.getHarvestDuration() == null) {
+            return 0L;
+        }
+
+        return definition.getHarvestDuration().toMillis();
+    }
 }

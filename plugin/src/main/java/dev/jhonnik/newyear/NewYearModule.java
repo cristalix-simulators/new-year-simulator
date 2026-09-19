@@ -159,7 +159,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.flowerHarvestService = new FlowerHarvestService(
                 flowerHarvestSpeedService,
-                visualObjectService,
+                messageService,
                 flowerService::completeHarvest
         );
 

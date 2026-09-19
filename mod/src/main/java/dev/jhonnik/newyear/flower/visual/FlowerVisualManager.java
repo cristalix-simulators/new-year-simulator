@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayload;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestStatePayload;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
@@ -17,12 +18,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-public class FlowerVisualManager implements VisualManager<FlowerVisualData, FlowerVisual> {
+public class FlowerVisualManager
+        implements VisualManager<FlowerVisualData, FlowerVisual> {
 
     private final Map<UUID, FlowerVisual> flowers = new HashMap<>();
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
 
     private UUID harvestingFlowerId;
+
     private final TopHudVisibility topHudVisibility;
 
     public FlowerVisualManager(TopHudVisibility topHudVisibility) {
@@ -32,7 +35,17 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     @Override
     public void init() {
         Overlay.add(hoverInfo);
-        Enginex.registerEvent(GameTickPre.class, event -> updateHarvestInput());
+
+        Enginex.registerEvent(
+                GameTickPre.class,
+                event -> updateHarvestInput()
+        );
+
+        MessageService.registerListener(
+                FlowerHarvestStatePayload.class,
+                FlowerHarvestStatePayload.CHANNEL,
+                this::handleHarvestState
+        );
     }
 
     @Override
@@ -58,7 +71,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         UUID flowerId = flower.getObjectId();
 
         if (Objects.equals(harvestingFlowerId, flowerId)) {
-            stopHarvest();
+            harvestingFlowerId = null;
         }
 
         flowers.remove(flowerId);
@@ -72,6 +85,24 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     public FlowerVisual getHoveredFlower() {
         return (FlowerVisual) BoundingBoxUtil.getClosestVisibleElement(flowers.values());
+    }
+
+    private void handleHarvestState(FlowerHarvestStatePayload payload) {
+        FlowerVisual flower = flowers.get(payload.getFlowerId());
+
+        if (flower == null) {
+            return;
+        }
+
+        if (payload.isHarvesting() && !Objects.equals(harvestingFlowerId, payload.getFlowerId())) {
+            return;
+        }
+
+        flower.applyHarvestState(payload);
+
+        if (!payload.isHarvesting() && Objects.equals(harvestingFlowerId, payload.getFlowerId())) {
+            harvestingFlowerId = null;
+        }
     }
 
     private void updateHarvestInput() {
@@ -100,6 +131,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         boolean harvesting = Objects.equals(harvestingFlowerId, hoveredFlowerId);
 
         hoverInfo.update(hoveredFlower.getData(), rightButtonDown && harvesting);
+
         hoverInfo.setEnabled(true);
         topHudVisibility.setFlowerHovered(true);
 
@@ -125,7 +157,6 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private void startHarvest(UUID flowerId) {
         harvestingFlowerId = flowerId;
-        setHarvesting(flowerId, true);
 
         MessageService.get().sendJson(
                 FlowerHarvestPayload.CHANNEL,
@@ -134,26 +165,14 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     }
 
     private void stopHarvest() {
-        if (harvestingFlowerId == null) {
-            return;
-        }
+        if (harvestingFlowerId == null) return;
 
         UUID flowerId = harvestingFlowerId;
-        setHarvesting(flowerId, false);
+        harvestingFlowerId = null;
 
         MessageService.get().sendJson(
                 FlowerHarvestPayload.CHANNEL,
                 new FlowerHarvestPayload(flowerId, false)
         );
-
-        harvestingFlowerId = null;
-    }
-
-    private void setHarvesting(UUID flowerId, boolean harvesting) {
-        FlowerVisual flower = flowers.get(flowerId);
-
-        if (flower != null) {
-            flower.setHarvesting(harvesting);
-        }
     }
 }

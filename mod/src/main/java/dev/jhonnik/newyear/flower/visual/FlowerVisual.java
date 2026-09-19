@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestConstants;
+import dev.jhonnik.newyear.flower.harvest.FlowerHarvestStatePayload;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
@@ -27,7 +28,12 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
     private FlowerVisualData data;
 
     private final ProgressBar progressBar;
+
     private boolean harvesting;
+    private double authoritativeProgress;
+
+    private long harvestStartedAt;
+    private long remainingHarvestMillis;
 
     public FlowerVisual(FlowerVisualData data) {
         setOrigin(new V3(0.5, 0, 0.5));
@@ -41,8 +47,7 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
                 .setOutline(2)
                 .setEnabled(false);
 
-        progressBar.getBar()
-                .setPosZ(-0.02);
+        progressBar.getBar().setPosZ(-0.02);
 
         progressBar.getTextElement()
                 .setScale(0.22)
@@ -68,41 +73,84 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
         return deltaX * deltaX + deltaZ * deltaZ <= FlowerHarvestConstants.MAX_DISTANCE_SQUARED;
     }
 
+    public void applyHarvestState(FlowerHarvestStatePayload payload) {
+        authoritativeProgress = Math.max(0.0, Math.min(1.0, payload.getHarvestProgress()));
+
+        if (!payload.isHarvesting()) {
+            harvesting = false;
+            updateProgressBar();
+            return;
+        }
+
+        harvesting = true;
+        harvestStartedAt = System.currentTimeMillis();
+        remainingHarvestMillis = Math.max(1L, payload.getRemainingMillis());
+
+        updateProgressBar();
+    }
+
     private void updateProgressBar() {
         if (data == null) {
             progressBar.setEnabled(false);
             return;
         }
 
-        double harvestProgress = Math.max(0, Math.min(1, data.getHarvestProgress()));
-        double health = 1 - harvestProgress;
+        double harvestProgress = getDisplayedProgress();
+        double health = 1.0 - harvestProgress;
 
         progressBar.setProgressInstant(health);
-        double remainingSeconds = data.getHarvestDurationMillis() * health / 1000.0;
 
-        progressBar.setText(String.format("%.1f сек.", remainingSeconds));
+        long remainingMillis = getRemainingMillis(harvestProgress);
+        progressBar.setText(String.format("%.1f сек.", remainingMillis / 1000.0));
 
         MutableV3 playerPos = Enginex.getGameSettings().getInterpolatedPlayerPos();
         double renderDistance = progressBar.getWorldRenderDistance();
 
         boolean tooFar = pos.squaredDistance(playerPos) >= renderDistance * renderDistance;
 
-        boolean shouldShow = harvesting || (harvestProgress > 0 && harvestProgress < 1);
+        boolean shouldShow = harvesting || (harvestProgress > 0.0 && harvestProgress < 1.0);
 
         progressBar.setEnabled(shouldShow && !tooFar);
     }
 
-    public void setHarvesting(boolean harvesting) {
-        this.harvesting = harvesting;
-        updateProgressBar();
+    private double getDisplayedProgress() {
+        if (!harvesting) {
+            return authoritativeProgress;
+        }
+
+        long elapsedMillis = Math.max(0L, System.currentTimeMillis() - harvestStartedAt);
+
+        double completedPart = Math.min(1.0, (double) elapsedMillis / remainingHarvestMillis);
+
+        return Math.max(0.0, Math.min(1.0, authoritativeProgress + (1.0 - authoritativeProgress) * completedPart));
+    }
+
+    private long getRemainingMillis(double harvestProgress) {
+        if (harvesting) {
+            long elapsedMillis = Math.max(
+                    0L,
+                    System.currentTimeMillis() - harvestStartedAt
+            );
+
+            return Math.max(0L, remainingHarvestMillis - elapsedMillis);
+        }
+
+        return Math.max(0L, Math.round(data.getHarvestDurationMillis() * (1.0 - harvestProgress)));
     }
 
     public void applyData(FlowerVisualData data) {
         boolean modelChanged = this.data == null
-                || !Objects.equals(this.data.getModelDisplay(), data.getModelDisplay());
+                || !Objects.equals(
+                this.data.getModelDisplay(),
+                data.getModelDisplay()
+        );
 
         this.data = data;
         this.objectId = data.getId();
+
+        if (!harvesting) {
+            authoritativeProgress = Math.max(0.0, Math.min(1.0, data.getHarvestProgress()));
+        }
 
         setPos(MessageUtils.from(data.getPosition()));
         setRotation(MessageUtils.from(data.getRotation()));

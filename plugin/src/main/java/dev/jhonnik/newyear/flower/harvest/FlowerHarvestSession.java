@@ -10,33 +10,19 @@ public class FlowerHarvestSession {
 
     private final UUID playerId;
     private final SpawnedFlower flower;
-    private final long startedAt;
+    private final double speedMultiplier;
+
     private long lastUpdatedAt;
-    private long lastVisualUpdateAt;
 
-    public FlowerHarvestSession(UUID playerId, SpawnedFlower flower) {
-        long now = System.currentTimeMillis();
-
+    public FlowerHarvestSession(UUID playerId, SpawnedFlower flower, double speedMultiplier) {
         this.playerId = playerId;
         this.flower = flower;
-
-        this.startedAt = now;
-        this.lastUpdatedAt = now;
-        this.lastVisualUpdateAt = now;
-    }
-
-    public boolean shouldUpdateVisual(long now, long intervalMillis) {
-        if (now - lastVisualUpdateAt < intervalMillis) {
-            return false;
-        }
-
-        lastVisualUpdateAt = now;
-        return true;
+        this.speedMultiplier = speedMultiplier;
+        this.lastUpdatedAt = System.currentTimeMillis();
     }
 
     public long updateAndGetElapsedMillis(long now) {
-        long elapsedMillis = Math.max(0, now - lastUpdatedAt);
-
+        long elapsedMillis = Math.max(0L, now - lastUpdatedAt);
         lastUpdatedAt = now;
 
         return elapsedMillis;
