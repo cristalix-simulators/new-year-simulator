@@ -30,6 +30,11 @@ import dev.jhonnik.newyear.tool.upgrade.PlayerFlexibleNpcInteractToolUpgradeList
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenu;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
+import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.ToyFactory;
+import dev.jhonnik.newyear.toy.machine.ToyMachineService;
+import dev.jhonnik.newyear.toy.machine.ToyMachineUsePayloadListener;
+import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.*;
 import dev.jhonnik.newyear.tree.listener.TreeAttackPayloadListener;
 import dev.jhonnik.newyear.tree.persistent.WoodDocument;
@@ -72,6 +77,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private TreeHitService treeHitService;
     private TreeAttackService treeAttackService;
     private RecyclerService recyclerService;
+    private ToyMachineService toyMachineService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -142,6 +148,21 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         GameObjectDocument.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaperDocument.class);
         gameObjectService.registerConfig(configModule.getWrappingPaperConfig());
         gameObjectService.registerFactory(new WrappingPaperFactory());
+
+        GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Toy.TYPE, ToyDocument.class);
+        gameObjectService.registerConfig(configModule.getToyConfig());
+        gameObjectService.registerFactory(new ToyFactory(configModule.getToyConfig()));
+
+        this.toyMachineService = new ToyMachineService(
+                worldService,
+                configModule.getToyMachineConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                visualObjectService
+        );
+
+        toyMachineService.register();
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
@@ -318,6 +339,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
+
+        messageService.registerListener(new ToyMachineUsePayloadListener(toyMachineService));
     }
 
     @Override

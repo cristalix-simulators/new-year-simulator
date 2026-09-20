@@ -19,7 +19,6 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
         Gift gift = new Gift();
 
         gift.setId(UUID.randomUUID());
-        gift.setName(definition.getName());
         gift.setPrice(randomPrice(definition.getMinPrice(), definition.getMaxPrice()));
 
         gift.setPriceBonus(0);
@@ -34,6 +33,7 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
             return;
         }
 
+        gift.setName(definition.getName());
         gift.setDisplayName(definition.getDisplayName());
         gift.setDescription(definition.getDescription());
         gift.setDisplay(definition.getItemDisplay());

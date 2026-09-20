@@ -24,6 +24,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private RecyclerState flowerRecycler = new RecyclerState();
     private RecyclerState woodRecycler = new RecyclerState();
 
+    private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -47,6 +49,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
         setFlowerRecycler(player.getFlowerRecycler());
         setWoodRecycler(player.getWoodRecycler());
+
+        setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
     }
 
     @Override
@@ -66,6 +70,12 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
         player.setFlowerRecycler(flowerRecycler == null ? new RecyclerState() : flowerRecycler);
         player.setWoodRecycler(woodRecycler == null ? new RecyclerState() : woodRecycler);
+
+        player.setToyMachineCooldownEndsAt(
+                toyMachineCooldownEndsAt == null
+                        ? new HashMap<>()
+                        : new HashMap<>(toyMachineCooldownEndsAt)
+        );
 
         return player;
     }

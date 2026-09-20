@@ -11,10 +11,14 @@ import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
 import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.flower.Flower;
+import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
+import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
+import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
 import dev.jhonnik.newyear.tree.Wood;
@@ -65,12 +69,11 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObject.REGISTRY.registerSubtype(Paint.TYPE, Paint.class);
         GameObject.REGISTRY.registerSubtype(Paper.TYPE, Paper.class);
         GameObject.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaper.class);
+        GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
 
         RecyclerBarManager recyclerBarManager = registerBean(new RecyclerBarManager());
-
         visualObjectService.registerVisualType(RecyclerBarData.TYPE, RecyclerBarData.class);
         visualObjectService.registerManager(recyclerBarManager);
-
 
         registerBean(new ToolUpgradeMenuManager());
 
@@ -78,10 +81,12 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new TreeProgressHud(visibility));
 
         FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager(visibility));
-
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
-
         visualObjectService.registerManager(flowerVisualManager);
+
+        ToyMachineVisualManager toyMachineVisualManager = registerBean(new ToyMachineVisualManager());
+        visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
+        visualObjectService.registerManager(toyMachineVisualManager);
     }
 
     @Override
@@ -97,6 +102,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu));
         inventoryMenu.addPage(new ResourcePage(inventoryMenu));
+        inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));

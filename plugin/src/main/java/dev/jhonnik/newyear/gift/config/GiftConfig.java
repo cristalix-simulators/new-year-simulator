@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.config;
 
 import dev.matswuuu.simulator.game.GameObjectConfig;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
@@ -11,6 +12,7 @@ import java.util.Set;
 @Data
 public class GiftConfig implements GameObjectConfig {
 
+    @Valid
     @NotEmpty
     private Set<GiftDefinition> gifts;
 

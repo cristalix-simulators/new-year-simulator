@@ -14,6 +14,9 @@ import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
+import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
+import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.persistent.WoodDocument;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -56,6 +59,14 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
                                 new NamedType(WrappingPaper.class, WrappingPaper.TYPE),
                                 new NamedType(WrappingPaperDocument.class, WrappingPaper.TYPE),
+
+                                new NamedType(Toy.class, Toy.TYPE),
+                                new NamedType(ToyDocument.class, Toy.TYPE),
+
+                                new NamedType(
+                                        ToyMachineVisualData.class,
+                                        ToyMachineVisualData.TYPE
+                                ),
 
                                 new NamedType(RecyclerBarData.class, RecyclerBarData.TYPE)
                         ))

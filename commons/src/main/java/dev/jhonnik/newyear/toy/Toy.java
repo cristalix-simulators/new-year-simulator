@@ -1,0 +1,43 @@
+package dev.jhonnik.newyear.toy;
+
+import dev.matswuuu.simulator.game.IdentifiableGameObject;
+import dev.matswuuu.simulator.rare.HasRarity;
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+public class Toy implements IdentifiableGameObject, HasRarity {
+
+    public static final String TYPE = "toy";
+    public static final String SECTION = "toys";
+
+    private UUID id;
+
+    private String name;
+    private String displayName;
+    private String description;
+    private ModelDisplay display;
+    private Rarity rarity;
+
+    private double weight;
+    private ToyCondition condition;
+
+    @Override
+    public String getDisplayNameColor() {
+        return IdentifiableGameObject.super.getDisplayNameColor();
+    }
+
+    @Override
+    public List<String> getExtraDescription() {
+        List<String> extraDescription = new ArrayList<>();
+        extraDescription.addAll(HasRarity.super.getExtraDescription());
+        extraDescription.add("Состояние: §a" + condition.getDisplayName());
+        extraDescription.add("Вес §a" + weight + " кг");
+        return extraDescription;
+    }
+}

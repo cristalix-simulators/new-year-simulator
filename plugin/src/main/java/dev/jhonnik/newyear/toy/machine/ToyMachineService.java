@@ -1,0 +1,156 @@
+package dev.jhonnik.newyear.toy.machine;
+
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.config.ToyDefinition;
+import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
+import dev.jhonnik.newyear.toy.machine.config.ToyMachineDefinition;
+import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.notification.NotificationService;
+import dev.matswuuu.simulator.util.TimeUtils;
+import dev.matswuuu.simulator.visual.VisualObjectService;
+import dev.matswuuu.simulator.world.SimulatorWorldService;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+
+public class ToyMachineService {
+
+    private static final double INTERACTION_DISTANCE = 4.0;
+    private static final double INTERACTION_DISTANCE_SQUARED = INTERACTION_DISTANCE * INTERACTION_DISTANCE;
+
+    private final SimulatorWorldService worldService;
+    private final ConfigSupplier<ToyMachineConfig> config;
+    private final GameObjectService gameObjectService;
+    private final NewYearPlayerService playerService;
+    private final VisualObjectService visualObjectService;
+
+    private final Map<UUID, ToyMachine> machinesById = new HashMap<>();
+
+    public ToyMachineService(
+            SimulatorWorldService worldService,
+            ConfigSupplier<ToyMachineConfig> config,
+            GameObjectService gameObjectService,
+            NewYearPlayerService playerService,
+            VisualObjectService visualObjectService
+    ) {
+        this.worldService = worldService;
+        this.config = config;
+        this.gameObjectService = gameObjectService;
+        this.playerService = playerService;
+        this.visualObjectService = visualObjectService;
+    }
+
+    public void register() {
+        List<ToyMachineVisualObject> visuals = new ArrayList<>();
+
+        for (ToyMachineDefinition definition : config.get().getToyMachines()) {
+            Location location = worldService.requireLocation(definition.getPoint());
+            ToyMachineVisualObject visual = new ToyMachineVisualObject(location, definition);
+            ToyMachine toyMachine = new ToyMachine(definition, visual);
+
+            ToyMachine previous = machinesById.putIfAbsent(visual.getId(), toyMachine);
+
+            if (previous != null) {
+                throw new IllegalStateException("Duplicate toy machine visual id: " + visual.getId());
+            }
+
+            visuals.add(visual);
+        }
+
+        visualObjectService.addVisualObjects(visuals);
+    }
+
+    public void claim(NewYearPlayer player, UUID machineId) {
+        ToyMachine toyMachine = machinesById.get(machineId);
+
+        if (toyMachine == null) return;
+
+        if (!isNearToyMachine(player, toyMachine)) return;
+
+        ToyMachineDefinition machineDefinition = toyMachine.definition();
+        long now = System.currentTimeMillis();
+
+        long cooldownEndsAt = player.getToyMachineCooldownEndsAt()
+                .getOrDefault(machineDefinition.getName(), 0L);
+
+        if (now < cooldownEndsAt) {
+            long remainingMillis = cooldownEndsAt - now;
+
+            NotificationService.fail(
+                    player,
+                    "§cАвтомат будет готов через §f%s",
+                    TimeUtils.formatDuration(
+                            TimeUnit.MILLISECONDS,
+                            remainingMillis
+                    )
+            );
+            return;
+        }
+
+        Toy toy = createRandomToy();
+        if (!playerService.addItem(player, toy)) {
+            return;
+        }
+
+        long nextAvailableAt = now + machineDefinition.getCooldown().toMillis();
+
+        player.getToyMachineCooldownEndsAt().put(machineDefinition.getName(), nextAvailableAt);
+
+        NotificationService.success(
+                player,
+                "§aВы получили игрушку: §f%s",
+                toy.getDisplayName()
+        );
+    }
+
+    private Toy createRandomToy() {
+        List<ToyDefinition> definitions = new ArrayList<>(
+                gameObjectService.getAllDefinitions(ToyDefinition.class)
+        );
+
+        if (definitions.isEmpty()) {
+            throw new IllegalStateException("Cannot create toy: no toy definitions are registered");
+        }
+
+        ToyDefinition definition = definitions.get(ThreadLocalRandom.current().nextInt(definitions.size()));
+
+        return gameObjectService.create(definition);
+    }
+
+    private boolean isNearToyMachine(NewYearPlayer simulatorPlayer, ToyMachine machine) {
+        Player player = simulatorPlayer.getPlayer();
+
+        if (player == null || !player.isOnline()) {
+            return false;
+        }
+
+        Location playerLocation = player.getLocation();
+        Location machineLocation = machine.visual().getLocation();
+
+        if (machineLocation.getWorld() == null || !machineLocation.getWorld().equals(playerLocation.getWorld())) {
+            return false;
+        }
+
+        double deltaX = playerLocation.getX() - machineLocation.getX();
+        double deltaY = playerLocation.getY() - machineLocation.getY();
+        double deltaZ = playerLocation.getZ() - machineLocation.getZ();
+
+        return deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ <= INTERACTION_DISTANCE_SQUARED;
+    }
+
+    public void destroy() {
+        visualObjectService.removeVisualObjects(
+                machinesById.values().stream()
+                        .map(ToyMachine::visual)
+                        .toList()
+        );
+
+        machinesById.clear();
+    }
+}

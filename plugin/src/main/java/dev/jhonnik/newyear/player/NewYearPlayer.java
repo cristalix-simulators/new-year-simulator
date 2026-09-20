@@ -38,6 +38,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Setter
     private RecyclerState woodRecycler = new RecyclerState();
 
+    @Getter
+    @Setter
+    private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+
     public NewYearPlayer(UUID id) {
         super(id);
     }

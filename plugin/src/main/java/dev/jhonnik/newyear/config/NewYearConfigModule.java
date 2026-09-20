@@ -8,6 +8,8 @@ import dev.jhonnik.newyear.paint.config.PaintConfig;
 import dev.jhonnik.newyear.paper.config.PaperConfig;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.tool.config.ToolConfig;
+import dev.jhonnik.newyear.toy.config.ToyConfig;
+import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.jhonnik.newyear.tree.config.WoodConfig;
 import dev.jhonnik.newyear.tree.tool.config.TreeToolConfig;
@@ -44,6 +46,8 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<PaperConfig> paperConfig;
     private ConfigSupplier<WrappingPaperConfig> wrappingPaperConfig;
     private ConfigSupplier<RecyclerConfig> recyclerConfig;
+    private ConfigSupplier<ToyConfig> toyConfig;
+    private ConfigSupplier<ToyMachineConfig> toyMachineConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -69,5 +73,7 @@ public final class NewYearConfigModule extends ConfigModule {
         paperConfig = service.registerConfig(PaperConfig.class, "newYear.paper");
         wrappingPaperConfig = service.registerConfig(WrappingPaperConfig.class, "newYear.wrappingPaper");
         recyclerConfig = service.registerConfig(RecyclerConfig.class, "newYear.recycler");
+        toyConfig = service.registerConfig(ToyConfig.class, "newYear.toy");
+        toyMachineConfig = service.registerConfig(ToyMachineConfig.class, "newYear.toyMachine");
     }
 }
