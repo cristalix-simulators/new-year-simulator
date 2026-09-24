@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.gift.craft.button;
 
-import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftStationDefinition;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenu;
@@ -9,16 +8,12 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import org.bukkit.Location;
-import org.bukkit.entity.Player;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public class GiftCraftButtonManager {
-
-    private static final double INTERACTION_DISTANCE = 4.0;
-    private static final double INTERACTION_DISTANCE_SQUARED = INTERACTION_DISTANCE * INTERACTION_DISTANCE;
 
     private final Map<UUID, GiftCraftButton> buttons = new HashMap<>();
 
@@ -50,10 +45,6 @@ public class GiftCraftButtonManager {
             return;
         }
 
-        if (!isNear(player, button.getLocation())) {
-            return;
-        }
-
         button.click(player);
     }
 
@@ -79,25 +70,5 @@ public class GiftCraftButtonManager {
     private void clear(GiftCraftConfig ignored) {
         visualObjectService.removeVisualObjects(buttons.values());
         buttons.clear();
-    }
-
-    private boolean isNear(NewYearPlayer player, Location stationLocation) {
-        Player bukkitPlayer = player.getPlayer();
-
-        if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
-            return false;
-        }
-
-        Location playerLocation = bukkitPlayer.getLocation();
-
-        if (stationLocation.getWorld() == null || !stationLocation.getWorld().equals(playerLocation.getWorld())) {
-            return false;
-        }
-
-        double x = playerLocation.getX() - stationLocation.getX();
-        double y = playerLocation.getY() - stationLocation.getY();
-        double z = playerLocation.getZ() - stationLocation.getZ();
-
-        return x * x + y * y + z * z <= INTERACTION_DISTANCE_SQUARED;
     }
 }
