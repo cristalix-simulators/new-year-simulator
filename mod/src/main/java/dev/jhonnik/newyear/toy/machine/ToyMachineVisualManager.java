@@ -1,10 +1,13 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
+import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
+import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 import org.lwjgl.input.Mouse;
 
@@ -15,11 +18,19 @@ import java.util.UUID;
 public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualData, ToyMachineVisual> {
 
     private final Map<UUID, ToyMachineVisual> machines = new HashMap<>();
+    private final ToyMachineHoverInfo hoverInfo = new ToyMachineHoverInfo();
+    private final TopHudVisibility topHudVisibility;
 
     private boolean rightButtonWasDown;
 
+    public ToyMachineVisualManager(TopHudVisibility topHudVisibility) {
+        this.topHudVisibility = topHudVisibility;
+    }
+
     @Override
     public void init() {
+        Overlay.add(hoverInfo);
+
         Enginex.registerEvent(
                 GameTickPre.class,
                 event -> updateInteraction()
@@ -59,22 +70,34 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
         boolean rightButtonDown = Mouse.isButtonDown(1);
 
         if (Enginex.getScreen() != null) {
+            hideHoverInfo();
             rightButtonWasDown = rightButtonDown;
             return;
         }
 
-        if (rightButtonDown && !rightButtonWasDown) {
-            ToyMachineVisual machine = getHoveredMachine();
+        ToyMachineVisual machine = getHoveredMachine();
 
-            if (machine != null) {
-                MessageService.get().sendJson(
-                        ToyMachineUsePayload.CHANNEL,
-                        new ToyMachineUsePayload(machine.getObjectId())
-                );
-            }
+        if (machine == null) {
+            hideHoverInfo();
+        } else {
+            hoverInfo.update(machine.getData());
+            hoverInfo.setEnabled(true);
+            topHudVisibility.setBlocked(TopHudBlocker.TOY_MACHINE_HOVER, true);
+        }
+
+        if (rightButtonDown && !rightButtonWasDown && machine != null) {
+            MessageService.get().sendJson(
+                    ToyMachineUsePayload.CHANNEL,
+                    new ToyMachineUsePayload(machine.getObjectId())
+            );
         }
 
         rightButtonWasDown = rightButtonDown;
+    }
+
+    private void hideHoverInfo() {
+        hoverInfo.setEnabled(false);
+        topHudVisibility.setBlocked(TopHudBlocker.TOY_MACHINE_HOVER, false);
     }
 
     private ToyMachineVisual getHoveredMachine() {

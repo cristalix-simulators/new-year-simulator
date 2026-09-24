@@ -2,11 +2,14 @@ package dev.jhonnik.newyear.flower;
 
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
+import dev.jhonnik.newyear.flower.config.FlowerSpawnPointDefinition;
+import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorld;
@@ -38,6 +41,7 @@ public class FlowerService {
     private final GameObjectService gameObjectService;
     private final NewYearPlayerService playerService;
     private final VisualObjectService visualObjectService;
+    private final FlowerToolStatsService flowerToolStatsService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
 
@@ -46,13 +50,15 @@ public class FlowerService {
             ConfigSupplier<FlowerConfig> flowerConfig,
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
-            VisualObjectService visualObjectService
+            VisualObjectService visualObjectService,
+            FlowerToolStatsService flowerToolStatsService
     ) {
         this.worldService = worldService;
         this.flowerConfig = flowerConfig;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
         this.visualObjectService = visualObjectService;
+        this.flowerToolStatsService = flowerToolStatsService;
 
         this.points = new HashMap<>();
 
@@ -67,16 +73,18 @@ public class FlowerService {
                 FlowerDefinition::getSpawnWeight
         );
 
-        registerPoints(config.getSpawnPoint());
+        for (FlowerSpawnPointDefinition definition : config.getSpawnPoints()) {
+            registerPoints(definition.getName(), definition.getLevel());
+        }
     }
 
-    private void registerPoints(String pointName) {
+    private void registerPoints(String pointName, int level) {
         for (SimulatorWorld world : worldService.getWorlds()) {
             BaseWorld map = world.getMap();
             Collection<WorldPoint> worldPoints = map.getPoints(pointName);
 
             for (WorldPoint worldPoint : worldPoints) {
-                registerPoint(world.getId(), worldPoint);
+                registerPoint(world.getId(), worldPoint, level);
             }
 
             log.info(
@@ -87,9 +95,9 @@ public class FlowerService {
         }
     }
 
-    private void registerPoint(String worldName, WorldPoint worldPoint) {
+    private void registerPoint(String worldName, WorldPoint worldPoint, int level) {
         Block block = worldPoint.getBlock();
-        FlowerPoint flowerPoint = FlowerPoint.from(worldName, block);
+        FlowerPoint flowerPoint = FlowerPoint.from(worldName, block, level);
 
         FlowerPoint previous = points.putIfAbsent(
                 flowerPoint.position(),
@@ -125,9 +133,7 @@ public class FlowerService {
         World world = Bukkit.getWorld(point.worldId());
 
         if (world == null) {
-            throw new IllegalStateException(
-                    "Flower world is not loaded: " + point.worldName()
-            );
+            throw new IllegalStateException("Flower world is not loaded: " + point.worldName());
         }
 
         Location location = new Location(
@@ -137,8 +143,9 @@ public class FlowerService {
                 point.z() + 0.5
         );
 
-        FlowerVisualObject visualObject = new FlowerVisualObject(location, definition);
+        FlowerVisualObject visualObject = new FlowerVisualObject(location, definition, flowerToolStatsService);
 
+        visualObject.setLevel(point.level());
         visualObject.setWhoCanView(Collections.singleton(playerId));
         visualObject.setVisibleWhenEmpty(false);
 
@@ -189,6 +196,19 @@ public class FlowerService {
         return simulatorPlayer.getFlowers().values();
     }
 
+    public void refreshFlowerVisuals(NewYearPlayer player) {
+        Collection<FlowerVisualObject> visualObjects = getFlowers(player).stream()
+                .filter(SpawnedFlower::isSpawned)
+                .map(SpawnedFlower::getVisualObject)
+                .toList();
+
+        if (visualObjects.isEmpty()) {
+            return;
+        }
+
+        visualObjectService.updateViewers(player, visualObjects);
+    }
+
     public void completeHarvest(NewYearPlayer simulatorPlayer, SpawnedFlower spawnedFlower) {
         if (!spawnedFlower.isSpawned()) {
             return;
@@ -199,13 +219,24 @@ public class FlowerService {
         }
 
         Flower flower = gameObjectService.create(spawnedFlower.getDefinition());
-        flower.getQuantity().add(1);
+        flower.setLevel(spawnedFlower.getPoint().level());
+
+        int amount = flowerToolStatsService.shouldDoubleDrop(simulatorPlayer) ? 2 : 1;
+        flower.getQuantity().add(amount);
 
         boolean added = playerService.addItem(simulatorPlayer, flower);
 
         if (!added) {
             return;
         }
+
+        NotificationService.success(
+                simulatorPlayer,
+                "§aВы получили цветок: %s%s §7×%d",
+                flower.getDisplayNameColor(),
+                flower.getDisplayName(),
+                amount
+        );
 
         despawnFlower(simulatorPlayer, spawnedFlower);
     }

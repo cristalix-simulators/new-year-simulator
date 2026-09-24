@@ -18,6 +18,7 @@ public class FlowerVisualData implements VisualObjectData {
     private String displayName;
     private String description;
     private Rarity rarity;
+    private int level;
 
     private ModelDisplay modelDisplay;
 
@@ -27,6 +28,7 @@ public class FlowerVisualData implements VisualObjectData {
 
     private double harvestProgress;
     private long harvestDurationMillis;
+    private long effectiveHarvestDurationMillis;
 
     @Override
     public String getType() {
@@ -36,5 +38,27 @@ public class FlowerVisualData implements VisualObjectData {
     @Override
     public String getKey() {
         return null;
+    }
+
+    public FlowerVisualData copy() {
+        FlowerVisualData copy = new FlowerVisualData();
+
+        copy.setId(id);
+        copy.setFlowerName(flowerName);
+        copy.setDisplayName(displayName);
+        copy.setDescription(description);
+        copy.setRarity(rarity);
+        copy.setModelDisplay(modelDisplay);
+        copy.setLevel(level);
+
+        copy.setPosition(position == null ? null : position.clone());
+        copy.setRotation(rotation == null ? null : rotation.clone());
+        copy.setSize(size == null ? null : size.clone());
+
+        copy.setHarvestProgress(harvestProgress);
+        copy.setHarvestDurationMillis(harvestDurationMillis);
+        copy.setEffectiveHarvestDurationMillis(effectiveHarvestDurationMillis);
+
+        return copy;
     }
 }

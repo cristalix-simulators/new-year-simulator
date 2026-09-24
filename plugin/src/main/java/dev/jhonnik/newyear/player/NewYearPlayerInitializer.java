@@ -2,10 +2,13 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
+import dev.jhonnik.newyear.gift.craft.GiftCraftService;
+import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackService;
 import dev.jhonnik.newyear.tree.TreeService;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
 import dev.matswuuu.simulator.booster.BoosterService;
@@ -19,9 +22,11 @@ import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
+import dev.matswuuu.simulator.rebirth.RebirthService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
 import dev.matswuuu.simulator.settings.PlayerSettingsService;
 import dev.matswuuu.simulator.stat.StatService;
+import dev.matswuuu.simulator.vip.VipService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 
@@ -35,6 +40,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final ToolService toolService;
     private final TreeService treeService;
     private final TreeAttackService treeAttackService;
+    private final WrappingPaperCraftService wrappingPaperCraftService;
+    private final GiftStorageService giftStorageService;
+    private final GiftCraftService giftCraftService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -53,12 +61,17 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             GuideService guideService,
             BattlePassService battlePassService,
             BoosterService boosterService,
+            RebirthService rebirthService,
+            VipService vipService,
             FlowerService flowerService,
             FlowerHarvestService flowerHarvestService,
             ToolService toolService,
             ZoneToolService zoneToolService,
             TreeService treeService,
-            TreeAttackService treeAttackService
+            TreeAttackService treeAttackService,
+            WrappingPaperCraftService wrappingPaperCraftService,
+            GiftStorageService giftStorageService,
+            GiftCraftService giftCraftService
     ) {
         super(
                 BIND_CATEGORY,
@@ -77,7 +90,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 resourceConfig,
                 guideService,
                 battlePassService,
-                boosterService
+                boosterService,
+                rebirthService,
+                vipService
         );
 
         this.flowerService = flowerService;
@@ -86,14 +101,19 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.zoneToolService = zoneToolService;
         this.treeService = treeService;
         this.treeAttackService = treeAttackService;
+        this.wrappingPaperCraftService = wrappingPaperCraftService;
+        this.giftStorageService = giftStorageService;
+        this.giftCraftService = giftCraftService;
     }
 
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
 
+        giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);
         treeService.initializePlayer(simulatorPlayer);
+        wrappingPaperCraftService.process(simulatorPlayer, System.currentTimeMillis());
     }
 
     @Override
@@ -110,6 +130,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     @Override
     public void destroy(NewYearPlayer simulatorPlayer) {
+        giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());
         zoneToolService.destroy(simulatorPlayer);
         flowerHarvestService.destroy(simulatorPlayer);

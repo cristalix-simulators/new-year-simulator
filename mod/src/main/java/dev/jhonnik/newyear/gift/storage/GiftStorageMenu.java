@@ -1,0 +1,409 @@
+package dev.jhonnik.newyear.gift.storage;
+
+import dev.jhonnik.newyear.NewYearChannel;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.Wrapper;
+import dev.matswuuu.simulator.element.confirmation.ConfirmEvent;
+import dev.matswuuu.simulator.element.confirmation.ConfirmationElement;
+import dev.matswuuu.simulator.element.confirmation.ConfirmationModal;
+import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.element.tooltip.Tooltip;
+import gg.cristalix.enginex.color.palette.ButtonColor;
+import gg.cristalix.enginex.color.palette.MinecraftColor;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.button.Button;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.GridLayout;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.element.ButtonRightActionEvent;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+public class GiftStorageMenu extends AbstractMenu {
+
+    private static final double INSET = 14;
+    private static final V3 PANEL_SIZE = new V3(838, 620);
+    private static final double CONTENT_WIDTH = PANEL_SIZE.getX() - INSET * 2;
+    private static final V3 SLOT_SIZE = new V3(92, 94);
+    private static final V3 SCROLL_SIZE = new V3(CONTENT_WIDTH - 14, 430);
+
+    private final Text storageCountText = new Text();
+    private final Text inventoryCountText = new Text();
+
+    private final Text selectedText = new Text()
+            .setColor(MinecraftColor.MINECRAFT_7)
+            .setOriginAndAlign(Relative.LEFT);
+
+    private final Text deletionText = new Text()
+            .setColor(MinecraftColor.MINECRAFT_7)
+            .setOriginAndAlign(Relative.RIGHT);
+
+    private final Text emptyText = new Text("Склад пуст")
+            .setScale(1.25)
+            .setOriginAndAlign(Relative.CENTER);
+
+    private final VerticalScrollView<GridLayout> giftScroll =
+            new VerticalScrollView<>(GridLayout.class)
+                    .setSize(SCROLL_SIZE);
+
+    private final Button takeButton = new Button()
+            .setSize(new V3(CONTENT_WIDTH, 38))
+            .setButtonColor(ButtonColor.BLUE);
+
+    private final Set<UUID> selectedGiftIds = new LinkedHashSet<>();
+    private final Set<UUID> deletionGiftIds = new LinkedHashSet<>();
+    private final Map<UUID, Button> giftButtons = new HashMap<>();
+
+    private final ConfirmationModal deleteConfirmationModal;
+
+    private GiftStoragePayload payload;
+
+    public GiftStorageMenu() {
+        giftScroll.getLayout()
+                .setColumns(8)
+                .setSpacing(8);
+
+        giftScroll.getBar().setColor(Palette.GREY_DARK_62);
+        giftScroll.getHandle().setColor(Palette.GREY_62);
+
+        ConfirmationElement confirmation = new ConfirmationElement();
+        confirmation.setMessage("Удалить выбранные подарки безвозвратно?");
+
+        confirmation.registerEvent(ConfirmEvent.class, event -> {
+            if (event.isConfirmed()) {
+                deleteSelected();
+            }
+        });
+
+        deleteConfirmationModal = new ConfirmationModal(confirmation);
+        addModal(deleteConfirmationModal);
+
+        takeButton.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> submitAction()
+        );
+
+        Container counters = new Container().setSize(new V3(CONTENT_WIDTH, 24));
+
+        storageCountText
+                .setPos(new V3(0, 0))
+                .setOriginAndAlign(Relative.LEFT);
+
+        inventoryCountText
+                .setPos(new V3(0, 0))
+                .setOriginAndAlign(Relative.RIGHT);
+
+        counters.addChild(storageCountText, inventoryCountText);
+
+        Container selectionHints = new Container()
+                .setSize(new V3(CONTENT_WIDTH, 20))
+                .addChild(selectedText, deletionText);
+
+        Container scrollArea = new Container()
+                .setSize(SCROLL_SIZE)
+                .addChild(new Wrapper(giftScroll), emptyText);
+
+        VerticalLayout content = new VerticalLayout()
+                .setSpacing(10)
+                .setPos(new V3(INSET, INSET))
+                .addChild(counters, selectionHints, scrollArea);
+
+        takeButton
+                .setPos(new V3(0, -INSET))
+                .setOriginAndAlign(Relative.BOTTOM);
+
+        CarvedRectangle panel = new CarvedRectangle()
+                .setSize(PANEL_SIZE)
+                .setCarveSize(2)
+                .setColor(BACKGROUND_COLOR)
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .addChild(content, takeButton);
+
+        getRootElement().addChild(panel);
+        setHeader("Склад подарков");
+
+        render();
+    }
+
+    public void setPayload(GiftStoragePayload payload) {
+        this.payload = payload;
+
+        Set<UUID> availableIds = new HashSet<>();
+
+        if (payload != null && payload.getGifts() != null) {
+            payload.getGifts().forEach(gift -> availableIds.add(gift.getId()));
+        }
+
+        selectedGiftIds.retainAll(availableIds);
+        deletionGiftIds.retainAll(availableIds);
+        trimSelectedGiftsToInventoryCapacity();
+
+        render();
+    }
+
+    private void render() {
+        giftScroll.clearChildren();
+        giftButtons.clear();
+
+        if (payload == null) {
+            storageCountText.setValue("Склад: §f0 / 100");
+            inventoryCountText.setValue("Инвентарь: §f0 / 3");
+            emptyText.setEnabled(true);
+            updateTakeButton();
+            return;
+        }
+
+        Collection<Gift> gifts = payload.getGifts() == null
+                ? Collections.emptySet()
+                : payload.getGifts();
+
+        storageCountText.setValue(
+                "Склад: §f" + gifts.size()
+                        + "§7 / §f" + payload.getStorageCapacity()
+        );
+
+        inventoryCountText.setValue(
+                "Инвентарь: §f" + payload.getInventoryCount()
+                        + "§7 / §f" + payload.getInventoryLimit()
+        );
+
+        emptyText.setEnabled(gifts.isEmpty());
+
+        for (Gift gift : gifts) {
+            Button slot = createGiftSlot(gift);
+
+            giftButtons.put(gift.getId(), slot);
+            giftScroll.addChild(slot);
+        }
+
+        updateTakeButton();
+    }
+
+    private Button createGiftSlot(Gift gift) {
+        CompoundDisplay display = new CompoundDisplay()
+                .setSize(new V3(52, 52))
+                .setPos(new V3(0, 7))
+                .setOriginAndAlign(Relative.TOP);
+
+        display.apply(gift);
+
+        Text name = new Text(gift.getDisplayName())
+                .setScale(0.68)
+                .setClientAutoSkip(82)
+                .setPos(new V3(0, -18))
+                .setOriginAndAlign(Relative.BOTTOM);
+
+        Text price = new Text("§a" + gift.getFinalPrice().getFormatted())
+                .setScale(0.72)
+                .setPos(new V3(0, -6))
+                .setOriginAndAlign(Relative.BOTTOM);
+
+        Button slot = new Button()
+                .setSize(SLOT_SIZE)
+                .setButtonColor(getGiftButtonColor(gift.getId()))
+                .addChild(display, name, price);
+
+        Tooltip.add(slot, () -> Tooltip.update(gift));
+
+        slot.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> toggleGiftSelection(gift.getId())
+        );
+
+        slot.registerEvent(
+                ButtonRightActionEvent.class,
+                event -> toggleGiftDeletion(gift.getId())
+        );
+
+        return slot;
+    }
+
+    private void toggleGiftSelection(UUID giftId) {
+        if (!deletionGiftIds.isEmpty()) {
+            return;
+        }
+
+        if (selectedGiftIds.contains(giftId)) {
+            selectedGiftIds.remove(giftId);
+        } else {
+            if (selectedGiftIds.size() >= getFreeInventorySlots()) {
+                raiseError("§cВ инвентаре подарков нет свободных слотов");
+                return;
+            }
+
+            selectedGiftIds.add(giftId);
+        }
+
+        updateGiftButton(giftId);
+        updateTakeButton();
+    }
+
+    private void toggleGiftDeletion(UUID giftId) {
+        if (!selectedGiftIds.isEmpty()) {
+            return;
+        }
+
+        if (deletionGiftIds.contains(giftId)) {
+            deletionGiftIds.remove(giftId);
+        } else {
+            deletionGiftIds.add(giftId);
+        }
+
+        updateGiftButton(giftId);
+        updateTakeButton();
+    }
+
+    private ButtonColor getGiftButtonColor(UUID giftId) {
+        if (deletionGiftIds.contains(giftId)) {
+            return ButtonColor.RED_62;
+        }
+
+        if (selectedGiftIds.contains(giftId)) {
+            return ButtonColor.BLUE;
+        }
+
+        return SELECTABLE_BUTTON;
+    }
+
+    private void updateGiftButton(UUID giftId) {
+        Button button = giftButtons.get(giftId);
+
+        if (button != null) {
+            button.setButtonColorInstant(getGiftButtonColor(giftId));
+        }
+    }
+
+    private int getFreeInventorySlots() {
+        if (payload == null) {
+            return 0;
+        }
+
+        return Math.max(
+                0,
+                payload.getInventoryLimit() - payload.getInventoryCount()
+        );
+    }
+
+    private void trimSelectedGiftsToInventoryCapacity() {
+        int maxSelected = getFreeInventorySlots();
+        Iterator<UUID> iterator = selectedGiftIds.iterator();
+
+        while (selectedGiftIds.size() > maxSelected && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
+        }
+    }
+
+    private void updateTakeButton() {
+        int selectedCount = selectedGiftIds.size();
+        int deletionCount = deletionGiftIds.size();
+        int freeInventorySlots = getFreeInventorySlots();
+
+        selectedText.setValue(
+                "\uE3FE §7Выбрать"
+                        + (selectedCount == 0
+                        ? ""
+                        : ": §b" + selectedCount)
+        );
+
+        deletionText.setValue(
+                "\uE3FF §7Удалить"
+                        + (deletionCount == 0
+                        ? ""
+                        : ": §c" + deletionCount)
+        );
+
+        if (payload == null) {
+            takeButton.setText("Загрузка...");
+            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setActiveInstant(false);
+            return;
+        }
+
+        if (deletionCount > 0) {
+            takeButton.setText("Удалить выбранные: " + deletionCount);
+            takeButton.setButtonColorInstant(ButtonColor.RED);
+            takeButton.setActiveInstant(true);
+            return;
+        }
+
+        if (freeInventorySlots == 0) {
+            takeButton.setText("Инвентарь подарков заполнен");
+            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setActiveInstant(false);
+            return;
+        }
+
+        if (selectedCount == 0) {
+            takeButton.setText("Выберите подарки");
+            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setActiveInstant(false);
+            return;
+        }
+
+        takeButton.setText("Взять выбранные: " + selectedCount + " §7(мест: " + freeInventorySlots + ")");
+        takeButton.setButtonColorInstant(ButtonColor.BLUE);
+        takeButton.setActiveInstant(true);
+    }
+
+    private void submitAction() {
+        if (!takeButton.isActive()) {
+            return;
+        }
+
+        if (!deletionGiftIds.isEmpty()) {
+            deleteConfirmationModal.open();
+            return;
+        }
+
+        withdrawSelected();
+    }
+
+    private void withdrawSelected() {
+        if (selectedGiftIds.isEmpty() || !takeButton.isActive()) {
+            return;
+        }
+
+        takeButton.setActiveInstant(false);
+        takeButton.setText("Перемещаем...");
+
+        MessageService.get().sendJson(
+                NewYearChannel.WITHDRAW_GIFTS_FROM_STORAGE,
+                new WithdrawGiftsFromStoragePayload(
+                        new HashSet<>(selectedGiftIds)
+                )
+        );
+    }
+
+    private void deleteSelected() {
+        if (deletionGiftIds.isEmpty() || !takeButton.isActive()) {
+            return;
+        }
+
+        takeButton.setActiveInstant(false);
+        takeButton.setText("Удаляем...");
+
+        MessageService.get().sendJson(
+                NewYearChannel.DELETE_GIFTS_FROM_STORAGE,
+                new DeleteGiftsFromStoragePayload(
+                        new HashSet<>(deletionGiftIds)
+                )
+        );
+    }
+}

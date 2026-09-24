@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 @Slf4j
 public class ToolUpgradeMenu {
@@ -22,11 +23,18 @@ public class ToolUpgradeMenu {
     private final ToolService toolService;
     private final ToolUpgradeViewFactory viewFactory;
     private final MessageService messageService;
+    private final Consumer<NewYearPlayer> upgradeListener;
 
-    public ToolUpgradeMenu(ToolService toolService, ToolUpgradeViewFactory viewFactory, MessageService messageService) {
+    public ToolUpgradeMenu(
+            ToolService toolService,
+            ToolUpgradeViewFactory viewFactory,
+            MessageService messageService,
+            Consumer<NewYearPlayer> upgradeListener
+    ) {
         this.toolService = toolService;
         this.viewFactory = viewFactory;
         this.messageService = messageService;
+        this.upgradeListener = upgradeListener;
 
         messageService.registerListener(
                 NewYearChannel.BUY_TOOL_UPGRADE,
@@ -84,7 +92,15 @@ public class ToolUpgradeMenu {
         String toolName = payload.getToolName();
 
         try {
-            toolService.tryPurchaseUpgrade(player, toolName, payload.getUpgradeId());
+            boolean upgraded = toolService.tryPurchaseUpgrade(
+                    player,
+                    toolName,
+                    payload.getUpgradeId()
+            );
+
+            if (upgraded) {
+                upgradeListener.accept(player);
+            }
         } catch (Exception e) {
             log.error(
                     "Failed to upgrade tool. playerId={}, toolName={}, upgradeId={}",
@@ -100,7 +116,19 @@ public class ToolUpgradeMenu {
 
     public void openSelected(NewYearPlayer player, String category) {
         if (category == null) return;
+        Tool tool = player.getSelectedTool(category).orElse(null);
 
-        player.getSelectedTool(category).ifPresent(tool -> open(player, tool.getName()));
+        if (tool == null) {
+            log.warn(
+                    "Cannot open tool upgrade menu: no selected tool. playerId={}, category={}, selectedToolNames={}, tools={}",
+                    player.getId(),
+                    category,
+                    player.getSelectedToolNames(),
+                    player.getTools().keySet()
+            );
+            return;
+        }
+
+        open(player, tool.getName());
     }
 }

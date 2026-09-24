@@ -47,16 +47,42 @@ public class FlowerHoverInfo extends VerticalLayout {
     public void update(FlowerVisualData data, boolean harvesting) {
         long totalMillis = data.getHarvestDurationMillis();
 
-        nameText.setValue(data.getRarity().getTextColor() + data.getDisplayName());
+        nameText.setValue(
+                data.getRarity().getTextColor()
+                        + data.getDisplayName()
+                        + " §7(Ур. "
+                        + data.getLevel()
+                        + ")"
+        );
 
         rarityText.setValue("§7Редкость: " + data.getRarity().getColoredDisplayName());
 
-        durationText.setValue(String.format("§7Время добычи: §f%.1f сек.", totalMillis / 1000.0));
+        long effectiveMillis = data.getEffectiveHarvestDurationMillis();
+
+        durationText.setValue(
+                "§7Время добычи: §f"
+                        + formatSeconds(totalMillis)
+                        + " сек. §8→ §a"
+                        + formatSeconds(effectiveMillis)
+                        + " сек."
+        );
 
         actionText.setValue(
                 harvesting
                         ? HARVESTING_TEXT
                         : ACTION_TEXT
         );
+    }
+
+    private String formatSeconds(long millis) {
+        String value = String.format(
+                java.util.Locale.US,
+                "%.2f",
+                millis / 1000.0
+        );
+
+        return value
+                .replaceAll("0+$", "")
+                .replaceAll("\\.$", "");
     }
 }

@@ -19,13 +19,13 @@ public class ToyPage extends SelectablePage<Toy> {
         super(menu, Toy.SECTION, "Игрушки");
 
         iconElement.getDisplay()
-                .setTexture(NewYearTexture.INVENTORY_GIFT)
+                .setTexture(NewYearTexture.INVENTORY_TOYS)
                 .setSize(new V3(48, 48));
 
         emptyTextElement.setValue("У Вас пока нет игрушек");
 
         setSelectionEnabled(false);
-        setDeletionEnabled(false);
+        setDeletionEnabled(true);
         setLockEnabled(false);
     }
 

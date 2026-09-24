@@ -2,6 +2,8 @@ package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
+import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
+import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualObjectData;
 import dev.matswuuu.simulator.visual.VisualViewer;
@@ -14,9 +16,16 @@ import org.bukkit.Location;
 public class FlowerVisualObject extends WorldVisualObject {
 
     private final FlowerVisualData data;
+    private final FlowerToolStatsService flowerToolStatsService;
 
-    public FlowerVisualObject(Location location, FlowerDefinition definition) {
+    public FlowerVisualObject(
+            Location location,
+            FlowerDefinition definition,
+            FlowerToolStatsService flowerToolStatsService
+    ) {
         super(location);
+
+        this.flowerToolStatsService = flowerToolStatsService;
 
         this.data = new FlowerVisualData();
         data.setId(getId());
@@ -45,8 +54,19 @@ public class FlowerVisualObject extends WorldVisualObject {
     }
 
     @Override
-    public VisualObjectData serialize(VisualViewer visualViewer) {
-        return data;
+    public VisualObjectData serialize(VisualViewer viewer) {
+        NewYearPlayer player = (NewYearPlayer) viewer;
+
+        FlowerVisualData result = data.copy();
+        result.setEffectiveHarvestDurationMillis(
+                flowerToolStatsService.getEffectiveHarvestDurationMillis(player, data.getHarvestDurationMillis())
+        );
+
+        return result;
+    }
+
+    public void setLevel(int level) {
+        data.setLevel(level);
     }
 
     private double[] orDefault(double[] value, double[] defaultValue) {

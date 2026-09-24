@@ -108,7 +108,9 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         RecyclerItemView currentInput = data.getCurrentInput();
 
         for (RecyclerItemView item : data.getStocks()) {
-            boolean current = currentInput != null && currentInput.getName().equals(item.getName());
+            boolean current = currentInput != null
+                    && currentInput.getName().equals(item.getName())
+                    && currentInput.getLevel() == item.getLevel();
 
             AbstractElement<?> icon = icon(item.getDisplay(), 7, 0);
 
@@ -120,7 +122,9 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
 
             Text count = new Text(
                     item.getDisplayName()
-                            + " §f×"
+                            + " §7(Ур. "
+                            + item.getLevel()
+                            + ") §f×"
                             + item.getCount().getFormatted()
             )
                     .setFont(Font.MINECRAFT_FIVE)

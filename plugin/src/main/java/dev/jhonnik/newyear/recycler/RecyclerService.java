@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.recycler;
 
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
+import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -9,7 +10,7 @@ import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tree.Wood;
-import dev.jhonnik.newyear.tree.config.WoodDefinition;
+import dev.jhonnik.newyear.tree.wood.config.WoodDefinition;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.GameObjectService;
@@ -70,6 +71,7 @@ public final class RecyclerService {
 
             RecyclerStock existing = state.getStocks().stream()
                     .filter(stock -> stock.getInputName().equals(recipe.getInputName()))
+                    .filter(stock -> stock.getInputLevel() == recipe.getInputLevel())
                     .findFirst()
                     .orElse(null);
 
@@ -134,10 +136,15 @@ public final class RecyclerService {
             throw new IllegalStateException("Invalid recycle duration for " + item.getName());
         }
 
+        int level = ((LevelledGameObject) item).getLevel();
+
         RecyclerStock stock = new RecyclerStock();
         stock.setInputName(item.getName());
+        stock.setInputLevel(level);
         stock.setOutputName(outputName);
+        stock.setOutputLevel(level);
         stock.setUnitDurationMillis(duration);
+
         return stock;
     }
 
@@ -170,7 +177,7 @@ public final class RecyclerService {
             long completedAt = state.getActiveFinishesAt();
 
             state.getReadyOutputs()
-                    .computeIfAbsent(active.getOutputName(), ignored -> new BigNumber())
+                    .computeIfAbsent(active.getOutputName() + ":" + active.getOutputLevel(), ignored -> new BigNumber())
                     .add(1);
 
             active.getRemainingCount().subtract(1);
@@ -270,7 +277,23 @@ public final class RecyclerService {
                 continue;
             }
 
-            NewYearResourceObject existing = inventory.<NewYearResourceObject>getItem(entry.getKey()).orElse(null);
+            String key = entry.getKey();
+            int separator = key.lastIndexOf(':');
+
+            String outputName = separator < 0
+                    ? key
+                    : key.substring(0, separator);
+
+            int outputLevel = separator < 0
+                    ? 1
+                    : Integer.parseInt(key.substring(separator + 1));
+
+            NewYearResourceObject existing = inventory
+                    .<NewYearResourceObject>getItems(NewYearResourceObject.SECTION)
+                    .stream()
+                    .filter(item -> item.getStackKey().equals(outputName + ":" + outputLevel))
+                    .findFirst()
+                    .orElse(null);
 
             if (existing != null) {
                 existing.getQuantity().add(quantity);
@@ -279,14 +302,19 @@ public final class RecyclerService {
                 continue;
             }
 
-            GameObject created = objects.create(entry.getKey());
-            if (!(created instanceof NewYearResourceObject output)) {
-                throw new IllegalStateException("Recycler output is not a resource: " + entry.getKey());
+            GameObject created = objects.create(outputName);
+
+            if (!(created instanceof NewYearResourceObject output)
+                    || !(output instanceof LevelledGameObject levelled)) {
+                throw new IllegalStateException(
+                        "Recycler output is not a levelled resource: " + outputName
+                );
             }
 
+            levelled.setLevel(outputLevel);
             output.setQuantity(quantity.copy());
 
-            if (players.addItem(player, created)) {
+            if (players.addItem(player, output)) {
                 iterator.remove();
                 changed = true;
             }

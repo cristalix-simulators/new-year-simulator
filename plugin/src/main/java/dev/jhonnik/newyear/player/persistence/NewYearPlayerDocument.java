@@ -1,10 +1,13 @@
 package dev.jhonnik.newyear.player.persistence;
 
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
 import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
 import dev.matswuuu.simulator.player.persistence.SimulatorPlayerDocument;
 import dev.matswuuu.simulator.settings.persistence.PlayerSettingsDocument;
@@ -25,6 +28,12 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private RecyclerState woodRecycler = new RecyclerState();
 
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+
+    private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
+
+    private List<GiftDocument> giftStorage = new ArrayList<>();
+
+    private int giftStorageCapacity = NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY;
 
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
@@ -51,6 +60,14 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setWoodRecycler(player.getWoodRecycler());
 
         setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
+
+        setWrappingPaperCraft(player.getWrappingPaperCraft());
+
+        setGiftStorage(player.getGiftStorage().stream()
+                .map(gift -> GameObjectDocument.<Gift, GiftDocument>from(gift))
+                .toList()
+        );
+        setGiftStorageCapacity(player.getGiftStorageCapacity());
     }
 
     @Override
@@ -75,6 +92,26 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                 toyMachineCooldownEndsAt == null
                         ? new HashMap<>()
                         : new HashMap<>(toyMachineCooldownEndsAt)
+        );
+
+        player.setWrappingPaperCraft(
+                wrappingPaperCraft == null
+                        ? new WrappingPaperCraftState()
+                        : wrappingPaperCraft
+        );
+
+        player.setGiftStorage(
+                giftStorage == null
+                        ? new ArrayList<>()
+                        : giftStorage.stream()
+                        .map(GiftDocument::to)
+                        .collect(Collectors.toCollection(ArrayList::new))
+        );
+
+        player.setGiftStorageCapacity(
+                giftStorageCapacity > 0
+                        ? giftStorageCapacity
+                        : NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY
         );
 
         return player;

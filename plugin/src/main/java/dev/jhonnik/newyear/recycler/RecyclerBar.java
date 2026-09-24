@@ -63,13 +63,20 @@ public final class RecyclerBar extends WorldVisualObject {
                 continue;
             }
 
-            data.getStocks().add(view(stock.getInputName(), stock.getRemainingCount()));
+            data.getStocks().add(
+                    view(stock.getInputName(), stock.getInputLevel(), stock.getRemainingCount())
+            );
         }
 
         RecyclerStock active = state.getActiveStock();
         if (active != null) {
-            data.setCurrentInput(view(active.getInputName(), new BigNumber(1)));
-            data.setCurrentOutput(view(active.getOutputName(), new BigNumber(1)));
+            data.setCurrentInput(
+                    view(active.getInputName(), active.getInputLevel(), new BigNumber(1))
+            );
+
+            data.setCurrentOutput(
+                    view(active.getOutputName(), active.getOutputLevel(), new BigNumber(1))
+            );
             data.setActiveStartedAt(state.getActiveStartedAt());
             data.setActiveFinishesAt(state.getActiveFinishesAt());
         }
@@ -83,7 +90,7 @@ public final class RecyclerBar extends WorldVisualObject {
         return data;
     }
 
-    private RecyclerItemView view(String name, BigNumber count) {
+    private RecyclerItemView view(String name, int level, BigNumber count) {
         GameObject object = objects.create(name);
 
         if (!(object instanceof NewYearResourceObject resource)) {
@@ -95,6 +102,8 @@ public final class RecyclerBar extends WorldVisualObject {
         view.setDisplayName(resource.getDisplayNameColor() + resource.getDisplayName());
         view.setDisplay(resource.getDisplay().copy());
         view.setCount(count.copy());
+        view.setLevel(level);
+
         return view;
     }
 

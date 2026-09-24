@@ -14,6 +14,7 @@ public class ToyDocument extends IdentifiableGameObjectDocument<Toy> {
     private Rarity rarity;
     private ToyCondition condition;
     private double weight;
+    private int level = 1;
 
     @Override
     protected Toy read() {
@@ -27,6 +28,7 @@ public class ToyDocument extends IdentifiableGameObjectDocument<Toy> {
         setRarity(toy.getRarity());
         setCondition(toy.getCondition());
         setWeight(toy.getWeight());
+        setLevel(toy.getLevel());
     }
 
     @Override
@@ -36,5 +38,6 @@ public class ToyDocument extends IdentifiableGameObjectDocument<Toy> {
         toy.setRarity(getRarity());
         toy.setCondition(getCondition());
         toy.setWeight(getWeight());
+        toy.setLevel(Math.max(1, getLevel()));
     }
 }

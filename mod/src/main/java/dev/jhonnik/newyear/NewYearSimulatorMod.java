@@ -1,16 +1,22 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.admin.ModelPreviewer;
+import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
+import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
+import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
+import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
+import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
+import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
 import dev.jhonnik.newyear.player.inventory.ResourcePage;
-import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
@@ -23,8 +29,10 @@ import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
+import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
+import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
+import dev.jhonnik.newyear.wrappingpaper.menu.WrappingPaperCraftMenuManager;
 import dev.matswuuu.simulator.SimulatorMod;
-import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.aura.AuraPage;
 import dev.matswuuu.simulator.element.HudService;
 import dev.matswuuu.simulator.game.GameObject;
@@ -75,7 +83,32 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(RecyclerBarData.TYPE, RecyclerBarData.class);
         visualObjectService.registerManager(recyclerBarManager);
 
+        GiftStorageVisualManager giftStorageVisualManager = registerBean(new GiftStorageVisualManager(visibility));
+        visualObjectService.registerVisualType(
+                GiftStorageVisualData.TYPE,
+                GiftStorageVisualData.class
+        );
+
+        visualObjectService.registerManager(giftStorageVisualManager);
+
         registerBean(new ToolUpgradeMenuManager());
+        registerBean(new WrappingPaperCraftMenuManager());
+        registerBean(new GiftStorageMenuManager());
+        registerBean(new GiftCraftMenuManager());
+
+        WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
+        visualObjectService.registerVisualType(
+                WrappingPaperCraftButtonData.TYPE,
+                WrappingPaperCraftButtonData.class
+        );
+        visualObjectService.registerManager(wrappingPaperCraftButtonManager);
+
+        GiftCraftButtonManager giftCraftButtonManager = registerBean(new GiftCraftButtonManager());
+        visualObjectService.registerVisualType(
+                GiftCraftButtonData.TYPE,
+                GiftCraftButtonData.class
+        );
+        visualObjectService.registerManager(giftCraftButtonManager);
 
         registerBean(new TreeAttackInput());
         registerBean(new TreeProgressHud(visibility));
@@ -84,7 +117,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
         visualObjectService.registerManager(flowerVisualManager);
 
-        ToyMachineVisualManager toyMachineVisualManager = registerBean(new ToyMachineVisualManager());
+        ToyMachineVisualManager toyMachineVisualManager = registerBean(new ToyMachineVisualManager(visibility));
         visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
         visualObjectService.registerManager(toyMachineVisualManager);
     }
@@ -109,14 +142,14 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
-        inventoryMenu.setBodySize(716, 632);
+        inventoryMenu.setBodySize(716, 636);
 
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
-                .addValueElement(1,new ValueElement<>("rebirth","\uE0CE","Перерождения"))
+                .addValueElement(1, new ValueElement<>("rebirth", "\uE0CE", "Перерождения"))
                 .addValueElement(1, new ValueElement<>("money", "\uE108", "Деньги"));
 
         TopHud topHud = hudService.getTopHud()

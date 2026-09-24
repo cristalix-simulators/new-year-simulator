@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.tree.persistent;
+package dev.jhonnik.newyear.tree.wood.config.persistent;
 
 import dev.jhonnik.newyear.tree.Wood;
 import dev.matswuuu.simulator.game.BigNumberDocument;
@@ -11,6 +11,7 @@ import lombok.EqualsAndHashCode;
 public class WoodDocument extends GameObjectDocument<Wood> {
 
     private BigNumberDocument quantity;
+    private int level = 1;
 
     @Override
     protected Wood read() {
@@ -22,11 +23,13 @@ public class WoodDocument extends GameObjectDocument<Wood> {
         super.write(wood);
 
         setQuantity(BigNumberDocument.from(wood.getQuantity()));
+        setLevel(wood.getLevel());
     }
 
     @Override
     protected void bind(Wood wood) {
         wood.setName(getName());
         wood.setQuantity(BigNumberDocument.to(getQuantity()));
+        wood.setLevel(Math.max(1, getLevel()));
     }
 }

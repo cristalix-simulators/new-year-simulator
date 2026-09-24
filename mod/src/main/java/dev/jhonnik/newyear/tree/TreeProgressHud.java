@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tree;
 
+import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -79,7 +80,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
         visible = payload.isVisible();
 
         setEnabled(visible);
-        topHudVisibility.setTreeFocused(visible);
+        topHudVisibility.setBlocked(TopHudBlocker.TREE_FOCUSED, visible);
 
         if (!visible) {
             cooldownBar.setEnabled(false);

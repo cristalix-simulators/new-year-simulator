@@ -53,7 +53,8 @@ public class ToyFactory implements GameObjectFactory<ToyDefinition, Toy> {
             return min;
         }
 
-        return ThreadLocalRandom.current().nextDouble(min, max);
+        double weight = ThreadLocalRandom.current().nextDouble(min, max);
+        return Math.round(weight * 100.0) / 100.0;
     }
 
     private ToyCondition pickCondition(ToyConfig config) {

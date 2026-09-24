@@ -7,6 +7,8 @@ import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
+import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
@@ -18,8 +20,9 @@ import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.Wood;
-import dev.jhonnik.newyear.tree.persistent.WoodDocument;
+import dev.jhonnik.newyear.tree.wood.config.persistent.WoodDocument;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
+import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.database.MongoModule;
@@ -63,12 +66,15 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(Toy.class, Toy.TYPE),
                                 new NamedType(ToyDocument.class, Toy.TYPE),
 
-                                new NamedType(
-                                        ToyMachineVisualData.class,
-                                        ToyMachineVisualData.TYPE
-                                ),
+                                new NamedType(ToyMachineVisualData.class, ToyMachineVisualData.TYPE),
 
-                                new NamedType(RecyclerBarData.class, RecyclerBarData.TYPE)
+                                new NamedType(GiftStorageVisualData.class, GiftStorageVisualData.TYPE),
+
+                                new NamedType(RecyclerBarData.class, RecyclerBarData.TYPE),
+
+                                new NamedType(WrappingPaperCraftButtonData.class, WrappingPaperCraftButtonData.TYPE),
+
+                                new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE)
                         ))
         );
 

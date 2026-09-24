@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.flower.visual;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayload;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestStatePayload;
+import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
@@ -18,8 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-public class FlowerVisualManager
-        implements VisualManager<FlowerVisualData, FlowerVisual> {
+public class FlowerVisualManager implements VisualManager<FlowerVisualData, FlowerVisual> {
 
     private final Map<UUID, FlowerVisual> flowers = new HashMap<>();
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
@@ -133,7 +133,7 @@ public class FlowerVisualManager
         hoverInfo.update(hoveredFlower.getData(), rightButtonDown && harvesting);
 
         hoverInfo.setEnabled(true);
-        topHudVisibility.setFlowerHovered(true);
+        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, true);
 
         if (!rightButtonDown) {
             stopHarvest();
@@ -152,7 +152,7 @@ public class FlowerVisualManager
 
     private void hideHoverInfo() {
         hoverInfo.setEnabled(false);
-        topHudVisibility.setFlowerHovered(false);
+        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER,false);
     }
 
     private void startHarvest(UUID flowerId) {

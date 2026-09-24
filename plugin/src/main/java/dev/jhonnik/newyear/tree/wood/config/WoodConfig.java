@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.tree.config;
+package dev.jhonnik.newyear.tree.wood.config;
 
 import dev.matswuuu.simulator.game.GameObjectConfig;
 import dev.matswuuu.simulator.game.GameObjectDefinition;

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy;
 
+import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.matswuuu.simulator.game.IdentifiableGameObject;
 import dev.matswuuu.simulator.rare.HasRarity;
 import dev.matswuuu.simulator.rare.Rarity;
@@ -8,10 +9,11 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Data
-public class Toy implements IdentifiableGameObject, HasRarity {
+public class Toy implements IdentifiableGameObject, HasRarity, LevelledGameObject {
 
     public static final String TYPE = "toy";
     public static final String SECTION = "toys";
@@ -23,6 +25,7 @@ public class Toy implements IdentifiableGameObject, HasRarity {
     private String description;
     private ModelDisplay display;
     private Rarity rarity;
+    private int level = 1;
 
     private double weight;
     private ToyCondition condition;
@@ -36,8 +39,10 @@ public class Toy implements IdentifiableGameObject, HasRarity {
     public List<String> getExtraDescription() {
         List<String> extraDescription = new ArrayList<>();
         extraDescription.addAll(HasRarity.super.getExtraDescription());
-        extraDescription.add("Состояние: §a" + condition.getDisplayName());
-        extraDescription.add("Вес §a" + weight + " кг");
+        extraDescription.add("Состояние: " + condition.getColor() + condition.getDisplayName());
+        extraDescription.add(String.format(Locale.US, "Вес: §a%.2f кг", weight));
+        extraDescription.add("Уровень: §a" + level);
+
         return extraDescription;
     }
 }

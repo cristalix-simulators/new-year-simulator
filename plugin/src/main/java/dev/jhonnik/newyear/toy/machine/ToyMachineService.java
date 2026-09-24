@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.util.TimeUtils;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -19,6 +20,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 public class ToyMachineService {
 
     private static final double INTERACTION_DISTANCE = 4.0;
@@ -51,6 +53,16 @@ public class ToyMachineService {
 
         for (ToyMachineDefinition definition : config.get().getToyMachines()) {
             Location location = worldService.requireLocation(definition.getPoint());
+            log.info(
+                    "Toy machine {} ({}) -> world={}, x={}, y={}, z={}",
+                    definition.getName(),
+                    definition.getPoint(),
+                    location.getWorld().getName(),
+                    location.getX(),
+                    location.getY(),
+                    location.getZ()
+            );
+
             ToyMachineVisualObject visual = new ToyMachineVisualObject(location, definition);
             ToyMachine toyMachine = new ToyMachine(definition, visual);
 
@@ -85,15 +97,18 @@ public class ToyMachineService {
             NotificationService.fail(
                     player,
                     "§cАвтомат будет готов через §f%s",
-                    TimeUtils.formatDuration(
+                    TimeUtils.formatDurationPrecise(
                             TimeUnit.MILLISECONDS,
-                            remainingMillis
+                            remainingMillis,
+                            1
                     )
             );
             return;
         }
 
         Toy toy = createRandomToy();
+        toy.setLevel(machineDefinition.getLevel());
+
         if (!playerService.addItem(player, toy)) {
             return;
         }
@@ -101,11 +116,12 @@ public class ToyMachineService {
         long nextAvailableAt = now + machineDefinition.getCooldown().toMillis();
 
         player.getToyMachineCooldownEndsAt().put(machineDefinition.getName(), nextAvailableAt);
+        visualObjectService.updateViewers(player, toyMachine.visual());
 
         NotificationService.success(
                 player,
-                "§aВы получили игрушку: §f%s",
-                toy.getDisplayName()
+                "§aВы получили игрушку: %s%s",
+                toy.getCondition().getColor(), toy.getDisplayName()
         );
     }
 

@@ -7,10 +7,13 @@ import dev.matswuuu.simulator.rare.HasRarityDefinition;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
+
+import java.util.List;
 
 @Data
 public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefinition {
@@ -30,14 +33,39 @@ public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefi
     @NotNull
     private Rarity rarity;
 
-    @NotNull
-    private BigNumber minPrice;
-
-    @NotNull
-    private BigNumber maxPrice;
+    @Valid
+    @NotEmpty
+    private List<GiftLevelDefinition> levels;
 
     @Override
     public Display getDisplay() {
         return itemDisplay;
+    }
+
+    public GiftLevelDefinition requireLevel(int level) {
+        if (level < 1) {
+            throw new IllegalArgumentException("Gift level must be positive");
+        }
+
+        GiftLevelDefinition result = levels.stream()
+                .filter(entry -> entry.getLevel() == level)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Gift '" + name + "' has no price configuration for level " + level
+                ));
+
+        if (result.getMinPrice().lessThan(BigNumber.ZERO)) {
+            throw new IllegalArgumentException("minPrice cannot be negative");
+        }
+
+        if (result.getMaxPrice().lessThan(BigNumber.ZERO)) {
+            throw new IllegalArgumentException("maxPrice cannot be negative");
+        }
+
+        if (result.getMinPrice().greaterThan(result.getMaxPrice())) {
+            throw new IllegalArgumentException("Gift '" + name + "', level " + level + ": minPrice > maxPrice");
+        }
+
+        return result;
     }
 }

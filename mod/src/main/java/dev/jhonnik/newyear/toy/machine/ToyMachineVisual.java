@@ -6,6 +6,7 @@ import dev.matswuuu.simulator.visual.VisualObject;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.math.V3;
+import lombok.Getter;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import java.util.UUID;
 public class ToyMachineVisual extends AbstractElement<ToyMachineVisual> implements VisualObject {
 
     private UUID objectId;
+    @Getter
     private ToyMachineVisualData data;
     private WorldBedrockModel model;
 

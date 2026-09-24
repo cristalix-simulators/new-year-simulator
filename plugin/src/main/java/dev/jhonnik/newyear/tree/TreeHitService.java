@@ -2,10 +2,10 @@ package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
-import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.notification.NotificationService;
 
 import java.util.UUID;
 
@@ -29,31 +29,45 @@ public class TreeHitService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
+        Tree tree = treeService.getTree(worldId, blockKey).orElse(null);
+
+        if (tree == null) {
+            return null;
+        }
+
         TreeHitResult result = treeService.hit(player, worldId, blockKey);
 
         if (result == null || !result.wasApplied()) {
             return result;
         }
 
-        giveWood(player, result.removedDurability());
+        giveWood(
+                player,
+                result.removedDurability(),
+                tree.getPlacement().definition().getLevel()
+        );
+
         return result;
     }
 
-    private boolean giveWood(NewYearPlayer player, int amount) {
+    private boolean giveWood(NewYearPlayer player, int amount, int level) {
         String resourceName = treeConfig.get().getResourceName();
 
-        Wood existingWood = player.getInventory()
-                .<Wood>getItem(NewYearResourceObject.SECTION, resourceName)
-                .orElse(null);
-
-        if (existingWood != null) {
-            existingWood.getQuantity().add(amount);
-            return true;
-        }
-
         Wood wood = gameObjectService.create(resourceName);
+        wood.setLevel(level);
         wood.getQuantity().add(amount);
 
-        return playerService.addItem(player, wood);
+        boolean added = playerService.addItem(player, wood);
+
+        if (added) {
+            NotificationService.success(
+                    player,
+                    "§aВы получили древесину: §f%s §7×%d",
+                    wood.getDisplayName(),
+                    amount
+            );
+        }
+
+        return added;
     }
 }

@@ -12,8 +12,11 @@ public class ToyMachineVisualData implements VisualObjectData {
     public static final String TYPE = "new-year-toy-machine";
 
     private UUID id;
+    private String machineName;
     private String displayName;
     private ModelDisplay modelDisplay;
+
+    private long cooldownEndsAt;
 
     private double[] position;
     private double[] rotation = {};

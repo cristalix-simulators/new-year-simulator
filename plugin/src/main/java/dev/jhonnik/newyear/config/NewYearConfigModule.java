@@ -4,6 +4,8 @@ import dev.jhonnik.newyear.chat.config.ChatConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
+import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
+import dev.jhonnik.newyear.gift.storage.config.GiftStorageConfig;
 import dev.jhonnik.newyear.paint.config.PaintConfig;
 import dev.jhonnik.newyear.paper.config.PaperConfig;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
@@ -11,9 +13,10 @@ import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.toy.config.ToyConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
-import dev.jhonnik.newyear.tree.config.WoodConfig;
+import dev.jhonnik.newyear.tree.wood.config.WoodConfig;
 import dev.jhonnik.newyear.tree.tool.config.TreeToolConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
+import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
@@ -48,6 +51,9 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<RecyclerConfig> recyclerConfig;
     private ConfigSupplier<ToyConfig> toyConfig;
     private ConfigSupplier<ToyMachineConfig> toyMachineConfig;
+    private ConfigSupplier<WrappingPaperCraftConfig> wrappingPaperCraftConfig;
+    private ConfigSupplier<GiftStorageConfig> giftStorageConfig;
+    private ConfigSupplier<GiftCraftConfig> giftCraftConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -75,5 +81,8 @@ public final class NewYearConfigModule extends ConfigModule {
         recyclerConfig = service.registerConfig(RecyclerConfig.class, "newYear.recycler");
         toyConfig = service.registerConfig(ToyConfig.class, "newYear.toy");
         toyMachineConfig = service.registerConfig(ToyMachineConfig.class, "newYear.toyMachine");
+        wrappingPaperCraftConfig = service.registerConfig(WrappingPaperCraftConfig.class, "newYear.wrappingPaperCraft");
+        giftStorageConfig = service.registerConfig(GiftStorageConfig.class, "newYear.giftStorage");
+        giftCraftConfig = service.registerConfig(GiftCraftConfig.class, "newYear.giftCraft");
     }
 }

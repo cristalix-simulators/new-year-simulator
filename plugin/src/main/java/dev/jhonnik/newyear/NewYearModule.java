@@ -1,14 +1,24 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.config.NewYearConfigModule;
+import dev.jhonnik.newyear.flower.Flower;
+import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
-import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
+import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
+import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.gift.craft.GiftCraftService;
+import dev.jhonnik.newyear.gift.craft.button.ClickGiftCraftButtonPayloadListener;
+import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
+import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenu;
+import dev.jhonnik.newyear.gift.inventory.DeleteGiftsListener;
+import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
+import dev.jhonnik.newyear.gift.storage.*;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
@@ -16,10 +26,7 @@ import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.paper.PaperFactory;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.player.*;
-import dev.jhonnik.newyear.flower.Flower;
-import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
-import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.recycler.RecyclerStations;
 import dev.jhonnik.newyear.tool.Tool;
@@ -32,17 +39,24 @@ import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.toy.ToyFactory;
+import dev.jhonnik.newyear.toy.inventory.DeleteToysListener;
+import dev.jhonnik.newyear.toy.inventory.RequestLoadToysListener;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.jhonnik.newyear.toy.machine.ToyMachineUsePayloadListener;
 import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.*;
 import dev.jhonnik.newyear.tree.listener.TreeAttackPayloadListener;
-import dev.jhonnik.newyear.tree.persistent.WoodDocument;
 import dev.jhonnik.newyear.tree.structure.TreePlacementService;
 import dev.jhonnik.newyear.tree.structure.TreeStructureFactory;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
+import dev.jhonnik.newyear.tree.wood.WoodFactory;
+import dev.jhonnik.newyear.tree.wood.config.persistent.WoodDocument;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftService;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperFactory;
+import dev.jhonnik.newyear.wrappingpaper.button.ClickWrappingPaperCraftButtonPayloadListener;
+import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
+import dev.jhonnik.newyear.wrappingpaper.menu.WrappingPaperCraftMenu;
 import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorModule;
 import dev.matswuuu.simulator.game.GameObject;
@@ -56,6 +70,8 @@ import dev.matswuuu.simulator.util.TimeUtils;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
+import ru.cristalix.core.CoreApi;
+import ru.cristalix.core.commander.IBukkitCommanderService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.concurrent.TimeUnit;
@@ -78,6 +94,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private TreeAttackService treeAttackService;
     private RecyclerService recyclerService;
     private ToyMachineService toyMachineService;
+    private WrappingPaperCraftService wrappingPaperCraftService;
+    private GiftStorageService giftStorageService;
+    private WrappingPaperCraftMenu wrappingPaperCraftMenu;
+    private WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager;
+    private GiftStorageMenu giftStorageMenu;
+    private GiftStorageStationService giftStorageStationService;
+    private GiftFactory giftFactory;
+    private GiftCraftService giftCraftService;
+    private GiftCraftButtonManager giftCraftButtonManager;
+    private GiftCraftMenu giftCraftMenu;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -114,12 +140,17 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 guideService,
                 battlePassService,
                 boosterService,
+                rebirthService,
+                vipService,
                 flowerService,
                 flowerHarvestService,
                 toolService,
                 zoneToolService,
                 treeService,
-                treeAttackService
+                treeAttackService,
+                wrappingPaperCraftService,
+                giftStorageService,
+                giftCraftService
         );
     }
 
@@ -128,6 +159,24 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+
+        this.giftStorageService = new GiftStorageService(
+                newYearPlayerService,
+                gameObjectService
+        );
+
+        this.giftStorageMenu = new GiftStorageMenu(
+                giftStorageService,
+                messageService
+        );
+
+        this.giftStorageStationService = new GiftStorageStationService(
+                worldService,
+                visualObjectService,
+                giftStorageMenu,
+                configModule.getGiftStorageConfig()
+        );
+        giftStorageStationService.register();
 
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
         GameObjectDocument.REGISTRY.registerSubtype(Wood.TYPE, WoodDocument.class);
@@ -149,6 +198,37 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         gameObjectService.registerConfig(configModule.getWrappingPaperConfig());
         gameObjectService.registerFactory(new WrappingPaperFactory());
 
+        this.wrappingPaperCraftService = new WrappingPaperCraftService(
+                configModule.getWrappingPaperCraftConfig(),
+                gameObjectService,
+                newYearPlayerService
+        );
+
+        this.wrappingPaperCraftMenu = new WrappingPaperCraftMenu(
+                wrappingPaperCraftService,
+                gameObjectService,
+                messageService,
+                configModule.getPaintConfig(),
+                configModule.getPaperConfig()
+        );
+
+        this.wrappingPaperCraftButtonManager = new WrappingPaperCraftButtonManager(
+                visualObjectService,
+                worldService,
+                wrappingPaperCraftMenu,
+                configModule.getWrappingPaperCraftConfig()
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                () -> {
+                    wrappingPaperCraftService.tick();
+                    wrappingPaperCraftMenu.refreshOpenedMenus();
+                },
+                20,
+                20
+        );
+
         GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
         GameObjectDocument.REGISTRY.registerSubtype(Toy.TYPE, ToyDocument.class);
         gameObjectService.registerConfig(configModule.getToyConfig());
@@ -161,22 +241,63 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearPlayerService,
                 visualObjectService
         );
-
         toyMachineService.register();
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
         gameObjectService.registerConfig(configModule.getFlowerConfig());
         gameObjectService.registerFactory(new FlowerFactory());
+
+        GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Tool.TYPE, ToolDocument.class);
+        gameObjectService.registerConfig(configModule.getToolConfig());
+        gameObjectService.registerFactory(new ToolFactory());
+
+        this.toolService = new ToolService(
+                configModule.getToolConfig(),
+                gameObjectService,
+                playerService,
+                requirementService
+        );
+
+        this.toolUpgradeViewFactory = new ToolUpgradeViewFactory(
+                toolService,
+                requirementService
+        );
+
+        this.zoneToolService = new ZoneToolService();
+        zoneToolService.register(configModule.getFlowerToolConfig());
+        zoneToolService.register(configModule.getTreeToolConfig());
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                zoneToolService::tick,
+                0,
+                10
+        );
+
+        FlowerToolStatsService flowerToolStatsService = new FlowerToolStatsService(zoneToolService, toolService);
+
         this.flowerService = new FlowerService(
                 worldService,
                 configModule.getFlowerConfig(),
                 gameObjectService,
                 newYearPlayerService,
-                visualObjectService
+                visualObjectService,
+                flowerToolStatsService
         );
 
+        this.toolUpgradeMenu = new ToolUpgradeMenu(
+                toolService,
+                toolUpgradeViewFactory,
+                messageService,
+                flowerService::refreshFlowerVisuals
+        );
+
+        zoneToolService.addToolChangeListener(flowerService::refreshFlowerVisuals);
+
         this.flowerHarvestSpeedService = new FlowerHarvestSpeedService();
+        flowerHarvestSpeedService.registerProvider(flowerToolStatsService);
 
         this.flowerHarvestService = new FlowerHarvestService(
                 flowerHarvestSpeedService,
@@ -194,6 +315,54 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
                 flowerService::tickRespawns,
+                0,
+                20
+        );
+
+        this.treeToolStatsService = new TreeToolStatsService(
+                zoneToolService,
+                toolService
+        );
+
+        this.treeStructureFactory = new TreeStructureFactory();
+
+        this.treePlacementService = new TreePlacementService(
+                worldService,
+                treeStructureFactory,
+                configModule.getTreeConfig()
+        );
+
+        this.treeService = new TreeService(
+                treePlacementService,
+                treeToolStatsService
+        );
+
+        this.treeHitService = new TreeHitService(
+                treeService,
+                gameObjectService,
+                newYearPlayerService,
+                configModule.getTreeConfig()
+        );
+
+        TreeTargetService treeTargetService = new TreeTargetService(treeService);
+
+        this.treeAttackService = new TreeAttackService(
+                treeTargetService,
+                treeHitService,
+                treeToolStatsService,
+                messageService
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                treeAttackService::tick,
+                0,
+                1
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                treeService::tickRespawns,
                 0,
                 20
         );
@@ -220,82 +389,33 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getRecyclerConfig()
         ).register();
 
-        GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
-        GameObjectDocument.REGISTRY.registerSubtype(Tool.TYPE, ToolDocument.class);
-
-        gameObjectService.registerConfig(configModule.getToolConfig());
-        gameObjectService.registerFactory(new ToolFactory());
-
-        this.toolService = new ToolService(
-                configModule.getToolConfig(),
-                gameObjectService,
-                playerService,
-                requirementService
-        );
-
-        this.toolUpgradeViewFactory = new ToolUpgradeViewFactory(toolService, requirementService);
-
-        this.toolUpgradeMenu = new ToolUpgradeMenu(toolService, toolUpgradeViewFactory, messageService);
-
-        this.zoneToolService = new ZoneToolService();
-        zoneToolService.register(configModule.getFlowerToolConfig());
-        zoneToolService.register(configModule.getTreeToolConfig());
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                zoneToolService::tick,
-                0,
-                10
-        );
-
-        this.treeToolStatsService = new TreeToolStatsService(zoneToolService, toolService);
-        this.treeStructureFactory = new TreeStructureFactory();
-        this.treePlacementService = new TreePlacementService(
-                worldService,
-                treeStructureFactory,
-                configModule.getTreeConfig()
-        );
-
-        this.treeService = new TreeService(
-                treePlacementService,
-                treeToolStatsService
-        );
-
-        this.treeHitService = new TreeHitService(
-                treeService,
-                gameObjectService,
-                newYearPlayerService,
-                configModule.getTreeConfig()
-        );
-
-        TreeTargetService treeTargetService =
-                new TreeTargetService(treeService);
-
-        this.treeAttackService = new TreeAttackService(
-                treeTargetService,
-                treeHitService,
-                treeToolStatsService,
-                messageService
-        );
-
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                treeAttackService::tick,
-                0,
-                1
-        );
-
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                treeService::tickRespawns,
-                0,
-                20
-        );
-
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
         GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
         gameObjectService.registerConfig(configModule.getGiftConfig());
-        gameObjectService.registerFactory(new GiftFactory());
+        this.giftFactory = new GiftFactory(configModule.getGiftConfig());
+        gameObjectService.registerFactory(giftFactory);
 
+        this.giftCraftService = new GiftCraftService(
+                configModule.getGiftConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                giftStorageService,
+                giftFactory
+        );
+
+        this.giftCraftMenu = new GiftCraftMenu(
+                giftCraftService,
+                giftStorageService,
+                messageService,
+                configModule.getGiftCraftConfig()
+        );
+
+        this.giftCraftButtonManager = new GiftCraftButtonManager(
+                visualObjectService,
+                worldService,
+                giftCraftMenu,
+                configModule.getGiftCraftConfig()
+        );
 
         hudService.<NewYearPlayer>registerDataProvider(
                 "money",
@@ -337,10 +457,20 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
 
         messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
+        messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
+
+        messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
+        messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
+
+        messageService.registerListener(new GiftStorageUsePayloadListener(giftStorageStationService));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
 
         messageService.registerListener(new ToyMachineUsePayloadListener(toyMachineService));
+
+        messageService.registerListener(new ClickWrappingPaperCraftButtonPayloadListener(wrappingPaperCraftButtonManager));
+
+        messageService.registerListener(new ClickGiftCraftButtonPayloadListener(giftCraftButtonManager));
     }
 
     @Override
@@ -350,5 +480,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         plugin.getServer().getPluginManager().registerEvents(
                 new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
         );
+    }
+
+    @Override
+    protected void registerCommands() {
+        super.registerCommands();
+
+        IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
+
+        commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
     }
 }

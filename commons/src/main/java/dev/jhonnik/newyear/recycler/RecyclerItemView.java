@@ -11,4 +11,5 @@ public class RecyclerItemView {
     private String displayName;
     private Display display;
     private BigNumber count;
+    private int level;
 }

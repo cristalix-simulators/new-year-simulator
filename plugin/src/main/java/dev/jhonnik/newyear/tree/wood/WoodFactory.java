@@ -1,6 +1,7 @@
-package dev.jhonnik.newyear.tree;
+package dev.jhonnik.newyear.tree.wood;
 
-import dev.jhonnik.newyear.tree.config.WoodDefinition;
+import dev.jhonnik.newyear.tree.Wood;
+import dev.jhonnik.newyear.tree.wood.config.WoodDefinition;
 import dev.matswuuu.simulator.game.GameObjectFactory;
 import dev.matswuuu.simulator.number.BigNumber;
 

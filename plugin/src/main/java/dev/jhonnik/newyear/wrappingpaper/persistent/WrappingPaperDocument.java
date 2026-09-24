@@ -11,6 +11,7 @@ import lombok.EqualsAndHashCode;
 public class WrappingPaperDocument extends GameObjectDocument<WrappingPaper> {
 
     private BigNumberDocument quantity;
+    private int level = 1;
 
     @Override
     protected WrappingPaper read() {
@@ -22,11 +23,13 @@ public class WrappingPaperDocument extends GameObjectDocument<WrappingPaper> {
         super.write(wrappingPaper);
 
         setQuantity(BigNumberDocument.from(wrappingPaper.getQuantity()));
+        setLevel(wrappingPaper.getLevel());
     }
 
     @Override
     protected void bind(WrappingPaper wrappingPaper) {
         wrappingPaper.setName(getName());
         wrappingPaper.setQuantity(BigNumberDocument.to(getQuantity()));
+        wrappingPaper.setLevel(Math.max(1, getLevel()));
     }
 }

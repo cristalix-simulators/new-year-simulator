@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineDefinition;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualObjectData;
@@ -25,6 +26,7 @@ public class ToyMachineVisualObject extends WorldVisualObject {
     private void applyDefinition(ToyMachineDefinition definition) {
         ModelDisplay modelDisplay = definition.getModelDisplay();
 
+        data.setMachineName(definition.getName());
         data.setDisplayName(definition.getDisplayName());
         data.setModelDisplay(modelDisplay);
 
@@ -37,6 +39,20 @@ public class ToyMachineVisualObject extends WorldVisualObject {
 
     @Override
     public VisualObjectData serialize(VisualViewer viewer) {
-        return data;
+        NewYearPlayer player = (NewYearPlayer) viewer;
+
+        ToyMachineVisualData result = new ToyMachineVisualData();
+        result.setId(data.getId());
+        result.setMachineName(data.getMachineName());
+        result.setDisplayName(data.getDisplayName());
+        result.setModelDisplay(data.getModelDisplay());
+        result.setPosition(data.getPosition().clone());
+        result.setRotation(data.getRotation().clone());
+        result.setSize(data.getSize().clone());
+        result.setCooldownEndsAt(
+                player.getToyMachineCooldownEndsAt().getOrDefault(data.getMachineName(), 0L)
+        );
+
+        return result;
     }
 }

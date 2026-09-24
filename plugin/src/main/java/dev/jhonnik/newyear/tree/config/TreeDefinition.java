@@ -20,4 +20,7 @@ public class TreeDefinition {
     @NotNull
     @DurationMin(seconds = 1)
     private Duration respawnInterval;
+
+    @Min(1)
+    private int level = 1;
 }

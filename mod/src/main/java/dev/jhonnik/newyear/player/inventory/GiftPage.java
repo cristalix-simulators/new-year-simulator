@@ -24,7 +24,7 @@ public class GiftPage extends SelectablePage<Gift> {
         emptyTextElement.setValue("У Вас пока нет подарков");
 
         setSelectionEnabled(false);
-        setDeletionEnabled(false);
+        setDeletionEnabled(true);
         setLockEnabled(false);
     }
 

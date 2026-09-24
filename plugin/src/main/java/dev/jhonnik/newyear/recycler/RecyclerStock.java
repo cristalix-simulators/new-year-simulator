@@ -9,4 +9,6 @@ public class RecyclerStock {
     private String outputName;
     private BigNumber remainingCount = new BigNumber();
     private long unitDurationMillis;
+    private int inputLevel = 1;
+    private int outputLevel = 1;
 }

@@ -49,6 +49,7 @@ bundle {
     asyncModLoad = true
     obfuscate = true
     optimizationPasses = 10
+    shrink = true
 
     modVersion = version.toString()
 }
@@ -262,14 +263,6 @@ afterEvaluate {
         )
 
         keepclassmembers(
-            """
-            class * {
-                synthetic <methods>;
-            }
-            """.trimIndent()
-        )
-
-        keepclasseswithmembers(
             """
             class * {
                 synthetic <methods>;

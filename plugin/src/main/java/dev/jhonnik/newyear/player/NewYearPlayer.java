@@ -2,9 +2,11 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
+import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
 import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
 import dev.matswuuu.simulator.player.SimulatorPlayerSettings;
@@ -12,12 +14,11 @@ import dev.matswuuu.simulator.player.persistence.SimulatorPlayerDocument;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 public class NewYearPlayer extends SimulatorPlayer {
+
+    public static final int INITIAL_GIFT_STORAGE_CAPACITY = 100;
 
     @Getter
     @Setter
@@ -41,6 +42,18 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+
+    @Getter
+    @Setter
+    private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
+
+    @Getter
+    @Setter
+    private List<Gift> giftStorage = new ArrayList<>();
+
+    @Getter
+    @Setter
+    private int giftStorageCapacity = INITIAL_GIFT_STORAGE_CAPACITY;
 
     public NewYearPlayer(UUID id) {
         super(id);
