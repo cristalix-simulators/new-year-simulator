@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.config;
 
 import dev.jhonnik.newyear.chat.config.ChatConfig;
+import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
@@ -54,6 +55,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<WrappingPaperCraftConfig> wrappingPaperCraftConfig;
     private ConfigSupplier<GiftStorageConfig> giftStorageConfig;
     private ConfigSupplier<GiftCraftConfig> giftCraftConfig;
+    private ConfigSupplier<DayNightConfig> dayNightConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -84,5 +86,6 @@ public final class NewYearConfigModule extends ConfigModule {
         wrappingPaperCraftConfig = service.registerConfig(WrappingPaperCraftConfig.class, "newYear.wrappingPaperCraft");
         giftStorageConfig = service.registerConfig(GiftStorageConfig.class, "newYear.giftStorage");
         giftCraftConfig = service.registerConfig(GiftCraftConfig.class, "newYear.giftCraft");
+        dayNightConfig = service.registerConfig(DayNightConfig.class, "newYear.dayNight");
     }
 }

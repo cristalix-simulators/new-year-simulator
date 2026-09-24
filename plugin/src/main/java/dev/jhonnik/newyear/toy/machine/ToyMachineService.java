@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.util.TimeUtils;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import gg.cristalix.wada.component.soundplayer.SoundPlayer;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -118,6 +119,13 @@ public class ToyMachineService {
         player.getToyMachineCooldownEndsAt().put(machineDefinition.getName(), nextAvailableAt);
         visualObjectService.updateViewers(player, toyMachine.visual());
 
+        Player bukkitPlayer = player.getPlayer();
+        bukkitPlayer.playSound(
+                bukkitPlayer.getLocation(),
+                "minecraft:nye.success",
+                1.0f,
+                1.0f
+        );
         NotificationService.success(
                 player,
                 "§aВы получили игрушку: %s%s",

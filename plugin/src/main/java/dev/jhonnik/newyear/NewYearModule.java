@@ -1,6 +1,9 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.config.NewYearConfigModule;
+import dev.jhonnik.newyear.daynight.DayNightPhaseCommand;
+import dev.jhonnik.newyear.daynight.DayNightService;
+import dev.jhonnik.newyear.daynight.DayNightStateSender;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
@@ -104,6 +107,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private GiftCraftService giftCraftService;
     private GiftCraftButtonManager giftCraftButtonManager;
     private GiftCraftMenu giftCraftMenu;
+    private DayNightService dayNightService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -159,6 +163,22 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+
+        this.dayNightService = new DayNightService(configModule.getDayNightConfig());
+        DayNightStateSender dayNightStateSender = new DayNightStateSender(
+                dayNightService,
+                configModule.getDayNightConfig(),
+                messageService
+        );
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                () -> {
+                    dayNightService.tick();
+                    dayNightStateSender.sendToAll();
+                },
+                20L,
+                20L
+        );
 
         this.giftStorageService = new GiftStorageService(
                 newYearPlayerService,
@@ -489,5 +509,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
 
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
+
+        commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
     }
 }

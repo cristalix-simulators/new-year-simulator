@@ -12,6 +12,8 @@ import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 @Slf4j
 public class FlowerVisualObject extends WorldVisualObject {
 
@@ -30,7 +32,7 @@ public class FlowerVisualObject extends WorldVisualObject {
         this.data = new FlowerVisualData();
         data.setId(getId());
         data.setPosition(MessageUtils.toArray(location));
-        data.setRotation(new double[]{0, 0, 0});
+        randomizeYaw();
 
         setDefinition(definition);
         setHarvestProgress(0);
@@ -47,6 +49,11 @@ public class FlowerVisualObject extends WorldVisualObject {
         data.setHarvestDurationMillis(definition.getHarvestDuration().toMillis());
 
         data.setSize(orDefault(modelDisplay.getSize(), new double[]{1, 1, 1}));
+    }
+
+    public void randomizeYaw() {
+        double yaw = ThreadLocalRandom.current().nextDouble(360.0);
+        data.setRotation(new double[]{0, yaw, 0});
     }
 
     public void setHarvestProgress(double progress) {

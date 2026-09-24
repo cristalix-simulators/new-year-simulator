@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.admin.ModelPreviewer;
+import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
@@ -91,6 +92,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         visualObjectService.registerManager(giftStorageVisualManager);
 
+        registerBean(new DayNightHud());
         registerBean(new ToolUpgradeMenuManager());
         registerBean(new WrappingPaperCraftMenuManager());
         registerBean(new GiftStorageMenuManager());

@@ -33,6 +33,7 @@ import gg.cristalix.enginex.event.input.MouseClickEvent;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
@@ -375,16 +376,35 @@ public final class GiftCraftMenu extends AbstractMenu {
         if (next == null) {
             return;
         }
+
+        GiftCraftMenuPayload previous = payload;
+
         boolean newSession = payload == null || payload.getSessionId() == null || !payload.getSessionId().equals(next.getSessionId());
         if (newSession) {
             finished = false;
             cancelSent = false;
+        } else {
+            if (previous.getSelectedPaper() == null && next.getSelectedPaper() != null) {
+                SoundPlayer.play(
+                        ResourceLocation.of("minecraft", "sounds/nye/paper.ogg"),
+                        1.0f
+                );
+            }
+
+            if (previous.getSelectedToy() == null && next.getSelectedToy() != null) {
+                SoundPlayer.play(
+                        ResourceLocation.of("minecraft", "sounds/nye/toy.ogg"),
+                        1.0f
+                );
+            }
         }
+
         payload = next;
         requestPending = false;
         dragKind = DragKind.NONE;
         draggedPaperName = null;
         draggedToyId = null;
+
         dragPreview.setEnabled(false);
         hideDragLine();
         loadBackground();
@@ -395,6 +415,12 @@ public final class GiftCraftMenu extends AbstractMenu {
         if (result == null || result.getGift() == null || finished) {
             return;
         }
+
+        SoundPlayer.play(
+                ResourceLocation.of("minecraft", "sounds/nye/success.ogg"),
+                1.0f
+        );
+
         finished = true;
         requestPending = false;
         dragKind = DragKind.NONE;
@@ -573,11 +599,11 @@ public final class GiftCraftMenu extends AbstractMenu {
         }
 
         for (int i = 0; i < labels.length; i++) {
-            Color color = done[i] ? Palette.GREEN_LIGHT : i == current ? Palette.BLUE_LIGHT : MinecraftColor.MINECRAFT_7;
-            String marker = done[i] ? "\uE3F2 " : i == current ? "\uE40D " : "\uE403 ";
+            boolean currentStep = i == current;
 
             progressLayout.addChild(fit(
-                    new Text(marker + labels[i]).setColor(color),
+                    new Text(getProgressMarker(done[i], currentStep) + labels[i])
+                            .setColor(getProgressColor(done[i], currentStep)),
                     BODY_SCALE,
                     CONTENT_WIDTH
             ));
@@ -593,6 +619,29 @@ public final class GiftCraftMenu extends AbstractMenu {
                     CONTENT_WIDTH
             ));
         }
+    }
+
+    private Color getProgressColor(boolean done, boolean current) {
+        if (done) {
+            return Palette.GREEN_LIGHT;
+        }
+
+        if (current) {
+            return Palette.BLUE_LIGHT;
+        }
+
+        return MinecraftColor.MINECRAFT_7;
+    }
+
+    private String getProgressMarker(boolean done, boolean current) {
+        if (done) {
+            return "\uE3F2 ";
+        }
+        if (current) {
+            return "\uE40D ";
+        }
+
+        return "\uE403 ";
     }
 
     private void addPapers(List<WrappingPaper> papers) {
@@ -673,13 +722,10 @@ public final class GiftCraftMenu extends AbstractMenu {
         for (int i = 0; i < WRAPPING_STEPS.length; i++) {
             boolean done = ready || i < completed;
             boolean current = !ready && i == completed;
-            String marker = done ? "✓ " : current ? "› " : "· ";
-            Color color = done ? Palette.GREEN_LIGHT : current ? Palette.BLUE_LIGHT : MinecraftColor.MINECRAFT_7;
 
             wrappingScroll.addChild(
-                    fit(
-                            new Text(marker + WRAPPING_STEPS[i])
-                                    .setColor(color)
+                    fit(new Text(getProgressMarker(done, current) + WRAPPING_STEPS[i])
+                                    .setColor(getProgressColor(done, current))
                                     .setLineHeight(16),
                             BODY_SCALE,
                             SCROLL_WIDTH - 6
@@ -710,7 +756,7 @@ public final class GiftCraftMenu extends AbstractMenu {
 
         Image image = SimulatorTexture.image(SimulatorTexture.register(path))
                 .setSize(new V3(WRAPPING_FRAME_SIZE, WRAPPING_FRAME_SIZE))
-                .setPos(new V3(DESIGN_WIDTH / 2 - WRAPPING_FRAME_SIZE / 2.0, DESIGN_HEIGHT / 2 - 125))
+                .setPos(new V3(DESIGN_WIDTH / 2 - WRAPPING_FRAME_SIZE / 2.0, DESIGN_HEIGHT / 2 - 150))
                 .setEnabled(false);
 
         wrappingLayer.addChild(image);

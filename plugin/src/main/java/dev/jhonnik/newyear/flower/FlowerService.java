@@ -292,6 +292,7 @@ public class FlowerService {
 
         FlowerVisualObject visualObject = flower.getVisualObject();
         visualObject.setDefinition(definition);
+        visualObject.randomizeYaw();
 
         visualObjectService.addViewers(simulatorPlayer, visualObject);
     }

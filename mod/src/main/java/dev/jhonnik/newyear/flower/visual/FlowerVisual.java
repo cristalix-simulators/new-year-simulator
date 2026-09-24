@@ -153,7 +153,7 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
         }
 
         setPos(MessageUtils.from(data.getPosition()));
-        setRotation(MessageUtils.from(data.getRotation()));
+        setRotation(new V3(0, 0, 0));
         setSize(MessageUtils.from(data.getSize()));
 
         if (modelChanged) {
@@ -165,6 +165,10 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
             model.setAlign(new V3(0.5, 0, 0.5));
 
             addChild(model);
+        }
+
+        if (model != null) {
+            model.setRotation(MessageUtils.from(data.getRotation()));
         }
 
         updateProgressBar();
