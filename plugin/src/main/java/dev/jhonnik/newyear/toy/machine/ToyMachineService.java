@@ -126,10 +126,14 @@ public class ToyMachineService {
                 1.0f,
                 1.0f
         );
+
+        String stats = String.join("\n", toy.getExtraDescription());
+        String coloredName = toy.getRarity().getTextColor() + toy.getDisplayName() + "§r";
         NotificationService.success(
                 player,
-                "§aВы получили игрушку: %s%s",
-                toy.getCondition().getColor(), toy.getDisplayName()
+                "§aВы получили игрушку: %s\n%s",
+                coloredName,
+                stats
         );
     }
 

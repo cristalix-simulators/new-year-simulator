@@ -10,6 +10,7 @@ import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.event.component.SocialsUpdateStateEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.Overlay;
@@ -31,8 +32,8 @@ public class DayNightHud extends CarvedRectangle implements Bean {
 
     public DayNightHud() {
         setSize(new V3(SIZE, SIZE));
-        setPos(new V3(12, 12));
-        setOriginAndAlign(Relative.TOP_LEFT);
+        setPos(new V3(-16, 16));
+        setOriginAndAlign(Relative.TOP_RIGHT);
         setCarveSize(2);
         setColor(Palette.BLACK_86);
         setEnabled(false);
@@ -49,6 +50,11 @@ public class DayNightHud extends CarvedRectangle implements Bean {
 
     @Override
     public void init() {
+        registerEvent(
+                SocialsUpdateStateEvent.class,
+                event -> setPosX(event.isMenuOpened() ? -80 : -16)
+        );
+
         Overlay.add(this);
 
         MessageService.registerListener(
@@ -59,7 +65,10 @@ public class DayNightHud extends CarvedRectangle implements Bean {
 
         Enginex.registerEvent(
                 GameTickPre.class,
-                event -> updateFill()
+                event -> {
+                    updateFill();
+                    updateVisibility();
+                }
         );
     }
 
@@ -69,6 +78,9 @@ public class DayNightHud extends CarvedRectangle implements Bean {
 
     private void updateState(DayNightStatePayload payload) {
         if (payload == null || payload.getPhase() == null || payload.getDurationMillis() <= 0) {
+            phase = null;
+            durationMillis = 0;
+            endsAtMillis = 0;
             setEnabled(false);
             return;
         }
@@ -81,7 +93,11 @@ public class DayNightHud extends CarvedRectangle implements Bean {
 
         updateIcon(payload.getTexturePath());
         updateFill();
-        setEnabled(true);
+        updateVisibility();
+    }
+
+    private void updateVisibility() {
+        setEnabled(phase != null && durationMillis > 0 && Enginex.getCurrentScreen() == null);
     }
 
     private void updateIcon(String texturePath) {

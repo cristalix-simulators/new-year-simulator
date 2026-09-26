@@ -33,7 +33,9 @@ public class RequestLoadGiftsListener implements PayloadListener<RequestLoadItem
         inventoryMenu.loadItems(
                 simulatorPlayer,
                 Gift.SECTION,
-                -1
+                -1,
+                payload.getOffset(),
+                payload.getSortSettings()
         );
     }
 }

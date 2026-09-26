@@ -33,24 +33,4 @@ public class ToyPage extends SelectablePage<Toy> {
     protected SelectableItemElement<Toy> createElement(Toy toy) {
         return new SelectableItemElement<>(this, toy);
     }
-
-    @Override
-    protected List<Toy> sort(Collection<Toy> toys) {
-        return toys.stream()
-                .sorted(
-                        HasRarityElement.RARITY_DESC_COMPARATOR
-                                .thenComparing(
-                                        item -> ((Toy) item).getCondition(),
-                                        Comparator.reverseOrder()
-                                )
-                                .thenComparing(
-                                        Comparator.comparingDouble(
-                                                item -> ((Toy) item).getWeight()
-                                        ).reversed()
-                                ).thenComparing(
-                                        item -> ((Toy) item).getDisplayName()
-                                )
-                )
-                .collect(Collectors.toList());
-    }
 }

@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.config.NewYearConfigModule;
+import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightPhaseCommand;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.daynight.DayNightStateSender;
@@ -19,6 +20,10 @@ import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.button.ClickGiftCraftButtonPayloadListener;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenu;
+import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerService;
+import dev.jhonnik.newyear.gift.delivery.GiftDeliveryArrowVisibilityPayload;
+import dev.jhonnik.newyear.gift.delivery.GiftDeliveryInteractionService;
+import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.gift.inventory.DeleteGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.storage.*;
@@ -32,6 +37,8 @@ import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.recycler.RecyclerStations;
+import dev.jhonnik.newyear.snowflake.SnowflakeService;
+import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -72,6 +79,7 @@ import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdateListener;
 import dev.matswuuu.simulator.util.TimeUtils;
 import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import ru.cristalix.core.CoreApi;
 import ru.cristalix.core.commander.IBukkitCommanderService;
@@ -108,6 +116,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private GiftCraftButtonManager giftCraftButtonManager;
     private GiftCraftMenu giftCraftMenu;
     private DayNightService dayNightService;
+    private GiftDeliveryService giftDeliveryService;
+    private ChimneyMarkerService chimneyMarkerService;
+    private SnowflakeService snowflakeService;
+    private TreeSnowflakeContributionService treeSnowflakeContributionService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -164,7 +176,48 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
 
+        this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig());
+
         this.dayNightService = new DayNightService(configModule.getDayNightConfig());
+        dayNightService.addPhaseChangeListener(phase -> {
+            String sound = phase == DayNightPhase.DAY ? "minecraft:nye.day_start" : "minecraft:nye.night_start";
+
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                player.playSound(
+                        player.getLocation(),
+                        sound,
+                        1.0f,
+                        1.0f
+                );
+            }
+        });
+
+        this.giftDeliveryService = new GiftDeliveryService(
+                dayNightService,
+                worldService,
+                newYearPlayerService,
+                configModule.getGiftDeliveryConfig()
+        );
+
+        this.chimneyMarkerService = new ChimneyMarkerService(
+                giftDeliveryService,
+                visualObjectService,
+                configModule.getGiftDeliveryConfig()
+        );
+
+        new GiftDeliveryInteractionService(
+                giftDeliveryService,
+                chimneyMarkerService,
+                messageService
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                chimneyMarkerService::tick,
+                20L,
+                20L
+        );
+
         DayNightStateSender dayNightStateSender = new DayNightStateSender(
                 dayNightService,
                 configModule.getDayNightConfig(),
@@ -304,7 +357,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 gameObjectService,
                 newYearPlayerService,
                 visualObjectService,
-                flowerToolStatsService
+                flowerToolStatsService,
+                snowflakeService
         );
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(
@@ -344,6 +398,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 toolService
         );
 
+        this.treeSnowflakeContributionService = new TreeSnowflakeContributionService(
+                snowflakeService,
+                treeToolStatsService
+        );
+
         this.treeStructureFactory = new TreeStructureFactory();
 
         this.treePlacementService = new TreePlacementService(
@@ -361,7 +420,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeService,
                 gameObjectService,
                 newYearPlayerService,
-                configModule.getTreeConfig()
+                configModule.getTreeConfig(),
+                treeSnowflakeContributionService
         );
 
         TreeTargetService treeTargetService = new TreeTargetService(treeService);
@@ -442,6 +502,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 player -> player.requireResource("money").getValue()
         );
 
+        String snowflakeResource = configModule.getSnowflakesConfig().get().getResourceName();
+        hudService.<NewYearPlayer>registerDataProvider(
+                snowflakeResource,
+                player -> player.requireResource(snowflakeResource).getValue()
+        );
+
         hudService.<NewYearPlayer>registerDataProvider(
                 "rebirth",
                 player -> player.getRebirth()
@@ -491,6 +557,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new ClickWrappingPaperCraftButtonPayloadListener(wrappingPaperCraftButtonManager));
 
         messageService.registerListener(new ClickGiftCraftButtonPayloadListener(giftCraftButtonManager));
+
+        messageService.registerListener(
+                GiftDeliveryArrowVisibilityPayload.CHANNEL,
+                GiftDeliveryArrowVisibilityPayload.class,
+                (player, payload) ->
+                        chimneyMarkerService.setArrowHidden(player, payload.isHidden())
+        );
     }
 
     @Override

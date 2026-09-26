@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
@@ -15,17 +16,20 @@ public class TreeHitService {
     private final GameObjectService gameObjectService;
     private final NewYearPlayerService playerService;
     private final ConfigSupplier<TreeConfig> treeConfig;
+    private final TreeSnowflakeContributionService snowflakeContributionService;
 
     public TreeHitService(
             TreeService treeService,
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
-            ConfigSupplier<TreeConfig> treeConfig
+            ConfigSupplier<TreeConfig> treeConfig,
+            TreeSnowflakeContributionService snowflakeContributionService
     ) {
         this.treeService = treeService;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
         this.treeConfig = treeConfig;
+        this.snowflakeContributionService = snowflakeContributionService;
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
@@ -41,11 +45,23 @@ public class TreeHitService {
             return result;
         }
 
-        giveWood(
+        boolean woodAdded = giveWood(
                 player,
                 result.removedDurability(),
                 tree.getPlacement().definition().getLevel()
         );
+
+        if (woodAdded) {
+            snowflakeContributionService.record(
+                    tree,
+                    player,
+                    result.removedDurability()
+            );
+        }
+
+        if (result.destroyed()) {
+            snowflakeContributionService.complete(tree);
+        }
 
         return result;
     }
@@ -60,7 +76,7 @@ public class TreeHitService {
         boolean added = playerService.addItem(player, wood);
 
         if (added) {
-            NotificationService.success(
+            NotificationService.send(
                     player,
                     "§aВы получили древесину: §f%s §7×%d",
                     wood.getDisplayName(),

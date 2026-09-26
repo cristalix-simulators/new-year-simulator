@@ -10,6 +10,7 @@ import dev.matswuuu.simulator.element.confirmation.ConfirmationElement;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.element.tooltip.Tooltip;
+import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
@@ -119,12 +120,25 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setSize(SCROLL_SIZE)
                 .addChild(new Wrapper(giftScroll), emptyText);
 
+        TutorialHintElement giftsHint = new TutorialHintElement(scrollArea)
+                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на подарок, чтобы выбрать его для переноса в инвентарь.\n\n"
+                        + "%color%Нажмите §r\uE3FF %color%ПКМ, чтобы выбрать подарок для удаления. "
+                        + "Для переноса нужны свободные места в инвентаре")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
         VerticalLayout content = new VerticalLayout()
                 .setSpacing(10)
                 .setPos(new V3(INSET, INSET))
-                .addChild(counters, selectionHints, scrollArea);
+                .addChild(counters, selectionHints, giftsHint);
 
-        takeButton
+        takeButton.setOriginAndAlign(Relative.BOTTOM);
+
+        TutorialHintElement actionHint = new TutorialHintElement(takeButton)
+                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ, чтобы забрать выбранные подарки. "
+                        + "Если выбраны подарки для удаления, кнопка предложит подтвердить удаление")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        actionHint
                 .setPos(new V3(0, -INSET))
                 .setOriginAndAlign(Relative.BOTTOM);
 
@@ -133,12 +147,18 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setCarveSize(2)
                 .setColor(BACKGROUND_COLOR)
                 .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
-                .addChild(content, takeButton);
+                .addChild(content, actionHint);
 
         getRootElement().addChild(panel);
         setHeader("Склад подарков");
 
-        render();
+        getTutorialSequence().addHint(giftsHint, actionHint);
+        init();
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-gift-storage";
     }
 
     public void setPayload(GiftStoragePayload payload) {

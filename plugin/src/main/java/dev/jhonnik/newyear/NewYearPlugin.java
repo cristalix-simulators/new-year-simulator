@@ -8,6 +8,7 @@ import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
+import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerData;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
@@ -74,7 +75,9 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
                                 new NamedType(WrappingPaperCraftButtonData.class, WrappingPaperCraftButtonData.TYPE),
 
-                                new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE)
+                                new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE),
+
+                                new NamedType(ChimneyMarkerData.class, ChimneyMarkerData.TYPE)
                         ))
         );
 

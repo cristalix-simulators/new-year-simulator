@@ -37,37 +37,4 @@ public class ResourcePage extends SelectablePage<NewYearResourceObject> {
     protected SelectableItemElement<NewYearResourceObject> createElement(NewYearResourceObject resourceObject) {
         return new SelectableItemElement<>(this, resourceObject);
     }
-
-    @Override
-    protected List<NewYearResourceObject> sort(
-            Collection<NewYearResourceObject> resourceObjects
-    ) {
-        return resourceObjects.stream()
-                .sorted(
-                        Comparator.comparingInt(this::getLevel)
-                                .reversed()
-                                .thenComparingInt(this::getTypeOrder)
-                                .thenComparing(HasRarityElement.RARITY_DESC_COMPARATOR)
-                                .thenComparing(NewYearResourceObject::getDisplayName)
-                )
-                .collect(Collectors.toList());
-    }
-
-    private int getTypeOrder(NewYearResourceObject resource) {
-        if (resource instanceof Flower) return 0;
-        if (resource instanceof Wood) return 1;
-        if (resource instanceof Paint) return 2;
-        if (resource instanceof WrappingPaper) return 3;
-        if (resource instanceof Paper) return 4;
-
-        return Integer.MAX_VALUE;
-    }
-
-    private int getLevel(NewYearResourceObject resource) {
-        if (resource instanceof LevelledGameObject) {
-            return ((LevelledGameObject) resource).getLevel();
-        }
-
-        return 1;
-    }
 }

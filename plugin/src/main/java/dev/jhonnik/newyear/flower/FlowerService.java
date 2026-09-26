@@ -7,9 +7,11 @@ import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.notification.NotificationService;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorld;
@@ -42,6 +44,7 @@ public class FlowerService {
     private final NewYearPlayerService playerService;
     private final VisualObjectService visualObjectService;
     private final FlowerToolStatsService flowerToolStatsService;
+    private final SnowflakeService snowflakeService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
 
@@ -51,7 +54,8 @@ public class FlowerService {
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
             VisualObjectService visualObjectService,
-            FlowerToolStatsService flowerToolStatsService
+            FlowerToolStatsService flowerToolStatsService,
+            SnowflakeService snowflakeService
     ) {
         this.worldService = worldService;
         this.flowerConfig = flowerConfig;
@@ -59,6 +63,7 @@ public class FlowerService {
         this.playerService = playerService;
         this.visualObjectService = visualObjectService;
         this.flowerToolStatsService = flowerToolStatsService;
+        this.snowflakeService = snowflakeService;
 
         this.points = new HashMap<>();
 
@@ -230,12 +235,30 @@ public class FlowerService {
             return;
         }
 
-        NotificationService.success(
+        Player bukkitPlayer = simulatorPlayer.getPlayer();
+
+        if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
+            bukkitPlayer.playSound(
+                    bukkitPlayer.getLocation(),
+                    "minecraft:entity.sheep.shear",
+                    1.0f,
+                    1.0f
+            );
+        }
+
+        BigNumber snowflakeAmount = snowflakeService.giveForFlower(
                 simulatorPlayer,
-                "§aВы получили цветок: %s%s §7×%d",
+                flower,
+                flowerToolStatsService.getSnowflakeMultiplier(simulatorPlayer)
+        );
+
+        NotificationService.send(
+                simulatorPlayer,
+                "§aВы получили: " + "§7%s%s §7×%d, " + "§7§b\uE3C5 §f%s",
                 flower.getDisplayNameColor(),
                 flower.getDisplayName(),
-                amount
+                amount,
+                snowflakeAmount.getFormatted()
         );
 
         despawnFlower(simulatorPlayer, spawnedFlower);

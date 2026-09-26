@@ -12,6 +12,7 @@ public class TreeToolStatsService {
     public static final String TOOL_CATEGORY = "axe";
     public static final String STRENGTH_UPGRADE = "strength";
     public static final String EFFICIENCY_UPGRADE = "efficiency";
+    public static final String SNOWFLAKE_DROP_UPGRADE = "snowflake-drop";
 
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
@@ -58,6 +59,22 @@ public class TreeToolStatsService {
         }
 
         return Math.max(50L, Math.round(base.toMillis() / efficiency));
+    }
+
+    public double getSnowflakeMultiplier(NewYearPlayer player) {
+        Tool axe = getActiveAxe(player);
+
+        if (axe == null) {
+            return 1.0;
+        }
+
+        return toolService
+                .getUpgradeDefinition(axe, SNOWFLAKE_DROP_UPGRADE)
+                .map(upgrade -> Math.max(
+                        0.0,
+                        upgrade.getValue(axe.getUpgradeLevel(SNOWFLAKE_DROP_UPGRADE))
+                ))
+                .orElse(1.0);
     }
 
     private Tool getActiveAxe(NewYearPlayer player) {

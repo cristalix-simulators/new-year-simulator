@@ -145,9 +145,13 @@ public class GiftCraftMenu {
                 )
         );
 
-        NotificationService.send(
+        String stats = String.join("\n", gift.getReceiveDescription());
+        String coloredName = gift.getDisplayNameColor() + gift.getDisplayName() + "§r";
+        NotificationService.success(
                 player,
-                "§aПодарок получен: §f" + gift.getDisplayName()
+                "§aПодарок создан: %s\n§7%s",
+                coloredName,
+                stats
         );
     }
 

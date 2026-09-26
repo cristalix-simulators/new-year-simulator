@@ -7,6 +7,7 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
@@ -164,23 +165,55 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         enqueueButton.setSize(new V3(LEFT_WIDTH - INSET * 2, 38))
                 .registerEvent(ButtonLeftActionEvent.class, event -> enqueue());
 
+        Container recipeArea = new Container()
+                .setSize(new V3(LEFT_CONTENT_WIDTH, RECIPE_BUTTON_SIZE.getY()))
+                .addChild(recipeButtons);
+
+        TutorialHintElement recipeHint = new TutorialHintElement(recipeArea)
+                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на бумагу, которую хотите изготовить")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        TutorialHintElement amountHint = new TutorialHintElement(amountSection)
+                .setText("%color%Укажите размер партии в поле или используйте кнопки количества")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        TutorialHintElement ingredientsHint = new TutorialHintElement(ingredientsSection)
+                .setText("%color%Здесь показано, сколько краски и обычной бумаги потребуется для партии")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        TutorialHintElement enqueueHint = new TutorialHintElement(enqueueButton)
+                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ, чтобы добавить выбранную партию в очередь")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
         VerticalLayout leftContent = new VerticalLayout().setSpacing(12).setPos(new V3(INSET, INSET))
                 .addChild(
                         getTitleElement("Выбери бумагу", LEFT_WIDTH - INSET * 2),
-                        recipeButtons,
+                        recipeHint,
                         createSeparator(LEFT_WIDTH - INSET * 2),
                         selectedPreview,
-                        amountSection,
-                        ingredientsSection,
+                        amountHint,
+                        ingredientsHint,
                         durationSection
                 );
 
-        CarvedRectangle leftPanel = new CarvedRectangle().setSize(new V3(LEFT_WIDTH, CONTENT_HEIGHT)).setCarveSize(2)
-                .setColor(BACKGROUND_COLOR).setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
-                .addChild(leftContent, enqueueButton.setPos(new V3(0, -INSET)).setOriginAndAlign(Relative.BOTTOM));
+        enqueueHint
+                .setPos(new V3(0, -INSET))
+                .setOriginAndAlign(Relative.BOTTOM);
+
+        CarvedRectangle leftPanel = new CarvedRectangle()
+                .setSize(new V3(LEFT_WIDTH, CONTENT_HEIGHT))
+                .setCarveSize(2)
+                .setColor(BACKGROUND_COLOR)
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .addChild(leftContent, enqueueHint);
 
         VerticalLayout queueMetrics = new VerticalLayout().setSpacing(4)
                 .addChild(queueCountText, queueTimeText);
+
+        TutorialHintElement queueHint = new TutorialHintElement(new Wrapper(queueScroll))
+                .setText("%color%Здесь показана очередь изготовления. "
+                        + "Выше можно посмотреть текущую работу и время до завершения")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout rightContent = new VerticalLayout().setSpacing(12).setPos(new V3(INSET, INSET))
                 .addChild(
@@ -202,6 +235,20 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         setHeader("Упаковочная бумага");
         registerEvent(PreTickEvent.class, event -> updateTimers());
         renderEmptyState();
+
+        getTutorialSequence().addHint(
+                recipeHint,
+                amountHint,
+                ingredientsHint,
+                enqueueHint,
+                queueHint
+        );
+        init();
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-wrapping-paper";
     }
 
     private void setAmountFromInput(BigNumber amount) {

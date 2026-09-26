@@ -28,6 +28,12 @@ public class RequestLoadResourcesListener implements PayloadListener<RequestLoad
             return;
         }
         SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
-        inventoryMenu.loadItems(simulatorPlayer, NewYearResourceObject.SECTION, -1);
+        inventoryMenu.loadItems(
+                simulatorPlayer,
+                NewYearResourceObject.SECTION,
+                -1,
+                payload.getOffset(),
+                payload.getSortSettings()
+        );
     }
 }

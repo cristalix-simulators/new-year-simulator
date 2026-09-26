@@ -9,6 +9,9 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
+import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerData;
+import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerManager;
+import dev.jhonnik.newyear.gift.delivery.GiftDeliveryMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
@@ -97,6 +100,15 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new WrappingPaperCraftMenuManager());
         registerBean(new GiftStorageMenuManager());
         registerBean(new GiftCraftMenuManager());
+        registerBean(new GiftDeliveryMenuManager());
+
+        ChimneyMarkerManager chimneyMarkerManager = registerBean(new ChimneyMarkerManager());
+
+        visualObjectService.registerVisualType(
+                ChimneyMarkerData.TYPE,
+                ChimneyMarkerData.class
+        );
+        visualObjectService.registerManager(chimneyMarkerManager);
 
         WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
         visualObjectService.registerVisualType(
@@ -144,15 +156,17 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
-        inventoryMenu.setBodySize(716, 636);
+        inventoryMenu.setBodySize(716, 536);
 
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
-                .addValueElement(1, new ValueElement<>("rebirth", "\uE0CE", "Перерождения"))
+                .addValueElement(0, new ValueElement<>("rebirth", "\uE0CE", "Перерождения"))
+                .addValueElement(0, new ValueElement<>("snowflakes", "\uE3C5", "Снежинки"))
                 .addValueElement(1, new ValueElement<>("money", "\uE108", "Деньги"));
+
 
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(
@@ -177,6 +191,17 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 value -> mainHud.updateText(
                         "rebirth",
                         String.valueOf(value)
+                )
+        );
+
+        hudService.registerHudUpdater(
+                "snowflakes",
+                BigNumber.class,
+                value -> mainHud.updateText(
+                        "snowflakes",
+                        value,
+                        ValueElement.NUMBER,
+                        ValueElement.NUMBER_DIFF
                 )
         );
 

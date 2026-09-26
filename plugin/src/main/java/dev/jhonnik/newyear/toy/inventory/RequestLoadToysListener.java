@@ -31,6 +31,12 @@ public class RequestLoadToysListener implements PayloadListener<RequestLoadItems
 
         SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
 
-        inventoryMenu.loadItems(simulatorPlayer, Toy.SECTION, -1);
+        inventoryMenu.loadItems(
+                simulatorPlayer,
+                Toy.SECTION,
+                -1,
+                payload.getOffset(),
+                payload.getSortSettings()
+        );
     }
 }

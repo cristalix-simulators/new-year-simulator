@@ -14,6 +14,7 @@ public class FlowerToolStatsService implements FlowerHarvestSpeedProvider {
     public static final String TOOL_CATEGORY = "shears";
     public static final String EFFICIENCY_UPGRADE = "efficiency";
     public static final String DOUBLE_DROP_UPGRADE = "double-drop";
+    public static final String SNOWFLAKE_DROP_UPGRADE = "snowflake-drop";
 
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
@@ -62,6 +63,16 @@ public class FlowerToolStatsService implements FlowerHarvestSpeedProvider {
 
     public boolean shouldDoubleDrop(NewYearPlayer player) {
         return ThreadLocalRandom.current().nextDouble() < getDoubleDropChance(player);
+    }
+
+    public double getSnowflakeMultiplier(NewYearPlayer player) {
+        Tool shears = getActiveShears(player);
+
+        if (shears == null) {
+            return 1.0;
+        }
+
+        return Math.max(0.0, getUpgradeValue(shears, SNOWFLAKE_DROP_UPGRADE, 1.0));
     }
 
     private double getUpgradeValue(Tool tool, String upgradeId, double defaultValue) {

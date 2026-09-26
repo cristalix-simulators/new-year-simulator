@@ -14,6 +14,7 @@ import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.element.menu.MenuManager;
 import dev.matswuuu.simulator.element.tooltip.Tooltip;
 import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.color.Color;
@@ -57,12 +58,14 @@ public final class GiftCraftMenu extends AbstractMenu {
     private static final double LIST_HEIGHT = 164;
     private static final double SELECTED_HEIGHT = 64;
     private static final int WRAPPING_FRAME_SIZE = 372;
+    private static final double CARD_HEIGHT = 48;
 
     private static final double TITLE_SCALE = 0.76;
     private static final double BODY_SCALE = 0.68;
-    private static final double CARD_SCALE = 0.68;
-    private static final double META_SCALE = 0.60;
-    private static final double BUTTON_SCALE = 0.76;
+    private static final double CARD_SCALE = 0.60;
+    private static final double META_SCALE = 0.54;
+    private static final double BUTTON_SCALE = 0.8;
+    private static final double POINT_BUTTON_SCALE = 0.7;
 
     private static final String[] WRAPPING_STEPS = {
             "Сложить верхнюю сторону",
@@ -77,15 +80,15 @@ public final class GiftCraftMenu extends AbstractMenu {
             {512, 420},
             {360, 306},
             {664, 306},
-            {474, 254}
+            {472, 190}
     };
 
     private static final int[][] TO = {
             {512, 318},
-            {512, 300},
-            {514, 306},
-            {514, 306},
-            {550, 362}
+            {512, 318},
+            {514, 318},
+            {514, 318},
+            {546, 362}
     };
 
     private final Container viewport = new Container();
@@ -100,7 +103,7 @@ public final class GiftCraftMenu extends AbstractMenu {
             fit(
                     new Text()
                             .setColor(MinecraftColor.MINECRAFT_7)
-                            .setLineHeight(16),
+                            .setLineHeight(18),
                     BODY_SCALE,
                     CONTENT_WIDTH
             );
@@ -165,10 +168,19 @@ public final class GiftCraftMenu extends AbstractMenu {
 
     private final CompoundDisplay dragPreview = new CompoundDisplay().setSize(new V3(46, 46));
 
-    private final Button fromPoint = pointButton("\uE403");
-    private final Button toPoint = pointButton("+");
+    private final Button fromPoint = pointButton("\uE403", ButtonColor.BLUE_86);;
+    private final Button toPoint = pointButton("\uE0D9", ButtonColor.GREEN_86);
 
     private final Rectangle[] dragLine = new Rectangle[24];
+
+    private TutorialHintElement selectionHint;
+    private TutorialHintElement tableHint;
+    private TutorialHintElement actionHint;
+    private TutorialHintElement fromHint;
+    private TutorialHintElement toHint;
+
+    private GuideStage guideStage = GuideStage.PAPER;
+    private boolean guideCompleted;
 
     private final Map<Rarity, Image> wrappingFrames = new EnumMap<>(Rarity.class);
     private final Map<Rarity, String> wrappingFramePaths = new EnumMap<>(Rarity.class);
@@ -212,8 +224,14 @@ public final class GiftCraftMenu extends AbstractMenu {
 
         backButton.getTextElement().setScale(BUTTON_SCALE);
         actionButton.getTextElement().setScale(BUTTON_SCALE);
-        fromPoint.getTextElement().setScale(BUTTON_SCALE);
-        toPoint.getTextElement().setScale(BUTTON_SCALE);
+
+        fromPoint.getTextElement()
+                .setScale(POINT_BUTTON_SCALE)
+                .setPos(new V3(1, 0));
+
+        toPoint.getTextElement()
+                .setScale(POINT_BUTTON_SCALE)
+                .setPos(new V3(1, 0));
 
         listSlot.addChild(
                 paperWrapper,
@@ -231,13 +249,34 @@ public final class GiftCraftMenu extends AbstractMenu {
 
         progressBox.addChild(progressLayout);
 
+        selectionHint = new TutorialHintElement(listSlot)
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
+
+        tableHint = new TutorialHintElement(tableDropZone)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+
+        actionHint = new TutorialHintElement(actionButton)
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        fromHint = new TutorialHintElement(fromPoint)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+
+        toHint = new TutorialHintElement(toPoint)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+
+        tableDropZone.setPos(new V3(0, 0));
+        tableHint.setPos(new V3(293, 192));
+
+        actionButton.setPos(new V3(0, 0));
+        actionHint.setPos(new V3(RIGHT_X + INSET, 479));
+
         VerticalLayout leftContent = new VerticalLayout()
                 .setSpacing(8)
                 .setPos(new V3(INSET, INSET))
                 .addChild(
                         leftTitle,
                         instructionBox,
-                        listSlot,
+                        selectionHint,
                         separator(),
                         selectedTitle,
                         selectedWrapper
@@ -258,12 +297,12 @@ public final class GiftCraftMenu extends AbstractMenu {
                 panel(LEFT_X).addChild(leftContent),
                 panel(RIGHT_X).addChild(rightContent),
                 backButton,
-                actionButton,
-                tableDropZone,
+                actionHint,
+                tableHint,
                 wrappingLayer,
                 toyOnTable,
-                fromPoint,
-                toPoint,
+                fromHint,
+                toHint,
                 dragPreview
         );
 
@@ -298,6 +337,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                             && !requestPending
                             && !finished) {
                         dragKind = DragKind.WRAPPING;
+                        advanceGuideFrom(fromHint);
                     }
                 }
         );
@@ -308,15 +348,107 @@ public final class GiftCraftMenu extends AbstractMenu {
                     resizeToViewport();
                     updateDragVisuals();
                     pollDrag();
+                    updateBackButtonState();
                 }
         );
 
         resizeToViewport();
+
+        getTutorialSequence().addHint(
+                selectionHint,
+                tableHint,
+                actionHint,
+
+                selectionHint,
+                tableHint,
+                actionHint,
+
+                fromHint,
+                toHint,
+
+                actionHint
+        );
+        init();
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-gift-craft";
+    }
+
+    @Override
+    public void onMouseClick() {
+    }
+
+    private void syncGuideVisibility(GiftCraftStage craftStage) {
+        TutorialHintElement current =
+                getTutorialSequence().getCurrent();
+
+        if (current == null || guideCompleted) {
+            return;
+        }
+
+        boolean shouldShow = matchesGuideStage(craftStage);
+
+        if (current.isActive() == shouldShow) {
+            return;
+        }
+
+        current.setActive(shouldShow);
+
+        if (shouldShow) {
+            current.playAppearAnimation();
+        }
+    }
+
+    private boolean matchesGuideStage(GiftCraftStage craftStage) {
+        if (craftStage == null) {
+            return false;
+        }
+
+        switch (guideStage) {
+            case PAPER:
+                return craftStage == GiftCraftStage.PAPER;
+
+            case TOY:
+                return craftStage == GiftCraftStage.TOY;
+
+            case WRAPPING:
+                return craftStage == GiftCraftStage.WRAPPING
+                        && payload != null
+                        && payload.getCompletedWrappingSteps() == 0;
+
+            case READY:
+                return craftStage == GiftCraftStage.READY;
+
+            default:
+                return false;
+        }
+    }
+
+    private boolean isGuideActive() {
+        TutorialHintElement current = getTutorialSequence().getCurrent();
+        return current != null && current.isActive();
+    }
+
+    private void updateBackButtonState() {
+        if (payload == null) {
+            backButton.setActiveInstant(false);
+            return;
+        }
+
+        GiftCraftStage stage = payload.getStage();
+        boolean canGoBack = (stage == GiftCraftStage.PAPER && payload.getSelectedPaper() != null)
+                || stage == GiftCraftStage.TOY
+                || stage == GiftCraftStage.WRAPPING
+                || stage == GiftCraftStage.READY;
+
+        backButton.setActiveInstant(!requestPending && canGoBack && !isGuideActive());
     }
 
     private static Text fit(Text text, double scale, double availableWidth) {
         double textWidth = Math.max(1, Math.floor((availableWidth - 4) / (2 * scale)));
-        return text.setScale(scale).setClientAutoSkip(textWidth);
+        return text.setScale(scale).setLineHeight(16).setClientAutoSkip(textWidth);
     }
 
     private static CarvedRectangle panel(double x) {
@@ -327,12 +459,14 @@ public final class GiftCraftMenu extends AbstractMenu {
         return new Rectangle().setSize(new V3(CONTENT_WIDTH, 2)).setColor(Palette.GRAY_28);
     }
 
-    private static Button pointButton(String label) {
-        return new Button(label).setSize(new V3(26, 26)).setButtonColor(ButtonColor.BLUE);
+    private static Button pointButton(String label, ButtonColor color) {
+        return new Button(label)
+                .setSize(new V3(24, 24))
+                .setButtonColor(color);
     }
 
     private static void configureScroll(VerticalScrollView<VerticalLayout> scroll) {
-        scroll.getLayout().setSpacing(7);
+        scroll.getLayout().setSpacing(5);
         scroll.getBar().setColor(Palette.GREY_DARK_62);
         scroll.getHandle().setColor(Palette.GREY_62);
     }
@@ -345,9 +479,9 @@ public final class GiftCraftMenu extends AbstractMenu {
     private static String instructionFor(GiftCraftStage stage) {
         switch (stage) {
             case PAPER:
-                return "Зажмите \uE3FE и перенесите бумагу на стол";
+                return "Зажмите \uE3FE ЛКМ и перенесите бумагу на стол";
             case TOY:
-                return "Зажмите \uE3FE и перенесите игрушку на стол";
+                return "Зажмите \uE3FE ЛКМ и перенесите игрушку на стол";
             case READY:
                 return "Упаковка завершена";
             default:
@@ -356,16 +490,34 @@ public final class GiftCraftMenu extends AbstractMenu {
     }
 
     private static CarvedRectangle createCard(Color outline) {
-        return new CarvedRectangle().setSize(new V3(SCROLL_WIDTH - 2, 64)).setCarveSize(2).setColor(Palette.GRAY_28.alpha(0.9)).setOutlineColor(outline);
+        return new CarvedRectangle()
+                .setSize(new V3(SCROLL_WIDTH - 2, CARD_HEIGHT))
+                .setCarveSize(2)
+                .setColor(Palette.GRAY_28.alpha(0.9))
+                .setOutlineColor(outline);
     }
 
-    private static VerticalLayout cardLabels(CarvedRectangle card, String name, String details, Color nameColor) {
-        double availableWidth = SCROLL_WIDTH - 58;
-        Text nameText = fit(new Text(name).setColor(nameColor).setLineHeight(16), CARD_SCALE, availableWidth);
-        Text detailsText = fit(new Text(details).setColor(MinecraftColor.MINECRAFT_7).setLineHeight(15), META_SCALE, availableWidth);
-        VerticalLayout labels = new VerticalLayout().setSpacing(4).setPos(new V3(49, 8)).addChild(nameText, detailsText);
-        card.setSizeY(Math.max(64, labels.getSizeY() + 16));
-        return labels;
+    private static VerticalLayout cardLabels(CarvedRectangle card, String title, String details, Color titleColor) {
+        Text titleText = fit(
+                new Text(title)
+                        .setColor(titleColor)
+                        .setLineHeight(12),
+                CARD_SCALE,
+                card.getSizeX() - 48
+        );
+
+        Text detailsText = fit(
+                new Text(details)
+                        .setColor(MinecraftColor.MINECRAFT_7)
+                        .setLineHeight(11),
+                META_SCALE,
+                card.getSizeX() - 48
+        );
+
+        return new VerticalLayout()
+                .setSpacing(2)
+                .setPos(new V3(40, 8))
+                .addChild(titleText, detailsText);
     }
 
     private static Text emptyText(String value) {
@@ -397,6 +549,16 @@ public final class GiftCraftMenu extends AbstractMenu {
                         1.0f
                 );
             }
+
+            boolean hasNewStep = previous.getCompletedWrappingSteps() < next.getCompletedWrappingSteps();
+
+            if (hasNewStep) {
+                boolean isFullyWrapped = next.getCompletedWrappingSteps() >= next.getWrappingStepCount();
+
+                String soundPath = isFullyWrapped ? "sounds/nye/gift_ribbon_tie.ogg" : "sounds/nye/paper.ogg";
+
+                SoundPlayer.play(ResourceLocation.of("minecraft", soundPath), 1.0f);
+            }
         }
 
         payload = next;
@@ -408,7 +570,56 @@ public final class GiftCraftMenu extends AbstractMenu {
         dragPreview.setEnabled(false);
         hideDragLine();
         loadBackground();
+
+        if (!newSession && previous != null) {
+            advanceGuideAfterPayload(previous, next);
+        }
+
         renderPayload();
+        syncGuideVisibility(next.getStage());
+    }
+
+    private void advanceGuideAfterPayload(GiftCraftMenuPayload previous, GiftCraftMenuPayload next) {
+        GiftCraftStage oldStage = previous.getStage();
+        GiftCraftStage newStage = next.getStage();
+
+        if (oldStage == GiftCraftStage.PAPER
+                && newStage == GiftCraftStage.PAPER
+                && previous.getSelectedPaper() == null
+                && next.getSelectedPaper() != null) {
+            advanceGuideFrom(tableHint);
+            return;
+        }
+
+        if (oldStage == GiftCraftStage.PAPER && newStage == GiftCraftStage.TOY) {
+            advanceGuideFrom(actionHint);
+            guideStage = GuideStage.TOY;
+            return;
+        }
+
+        if (oldStage == GiftCraftStage.TOY
+                && newStage == GiftCraftStage.TOY
+                && previous.getSelectedToy() == null
+                && next.getSelectedToy() != null) {
+            advanceGuideFrom(tableHint);
+            return;
+        }
+
+        if (oldStage == GiftCraftStage.TOY && newStage == GiftCraftStage.WRAPPING) {
+            advanceGuideFrom(actionHint);
+            guideStage = GuideStage.WRAPPING;
+            return;
+        }
+
+        boolean completedFirstWrappingStep =
+                oldStage == GiftCraftStage.WRAPPING
+                        && previous.getCompletedWrappingSteps() == 0
+                        && next.getCompletedWrappingSteps() > 0;
+
+        if (completedFirstWrappingStep && guideStage == GuideStage.WRAPPING) {
+            advanceGuideFrom(toHint);
+            guideStage = GuideStage.READY;
+        }
     }
 
     public void finish(GiftCraftFinishedPayload result) {
@@ -460,6 +671,31 @@ public final class GiftCraftMenu extends AbstractMenu {
         ui.setScale(new V3(uiScale, uiScale, 1)).setOriginAndAlign(Relative.CENTER).setPos(new V3(0, 0));
     }
 
+    private void updateTutorialText(GiftCraftStage stage) {
+        switch (stage) {
+            case PAPER:
+                selectionHint.setText("%color%Зажмите §r\uE3FE %color%ЛКМ на бумаге");
+                tableHint.setText("%color%Перенесите бумагу на стол и отпустите ЛКМ");
+                actionHint.setText("%color%Нажмите «Продолжить»");
+                break;
+
+            case TOY:
+                selectionHint.setText("%color%Зажмите §r\uE3FE %color%ЛКМ на игрушке");
+                tableHint.setText("%color%Перенесите игрушку на стол и отпустите ЛКМ");
+                actionHint.setText("%color%Нажмите «Продолжить»");
+                break;
+
+            case WRAPPING:
+                fromHint.setText("%color%Зажмите §r\uE3FE %color%ЛКМ на начальной точке");
+                toHint.setText("%color%Не отпуская ЛКМ, доведите линию до конечной точки");
+                break;
+
+            case READY:
+                actionHint.setText("%color%Нажмите «Создать подарок»");
+                break;
+        }
+    }
+
     private void renderPayload() {
         if (payload == null || finished) return;
 
@@ -468,6 +704,7 @@ public final class GiftCraftMenu extends AbstractMenu {
         Toy toy = payload.getSelectedToy();
 
         if (stage == null) return;
+        updateTutorialText(stage);
 
         switch (stage) {
             case PAPER:
@@ -527,8 +764,11 @@ public final class GiftCraftMenu extends AbstractMenu {
         toPoint.setEnabled(showPoints);
 
         if (showPoints) {
-            fromPoint.setPos(new V3(FROM[step][0], FROM[step][1]));
-            toPoint.setPos(new V3(TO[step][0], TO[step][1]));
+            fromPoint.setPos(new V3(0, 0));
+            toPoint.setPos(new V3(0, 0));
+
+            fromHint.setPos(new V3(FROM[step][0], FROM[step][1]));
+            toHint.setPos(new V3(TO[step][0], TO[step][1]));
         }
 
         actionButton.setText(stage == GiftCraftStage.READY ? "Создать подарок" : "Продолжить");
@@ -544,7 +784,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                 || stage == GiftCraftStage.WRAPPING
                 || stage == GiftCraftStage.READY;
 
-        backButton.setActiveInstant(!requestPending && canGoBack);
+        backButton.setActiveInstant(!requestPending && canGoBack && !isGuideActive());
     }
 
     private void updateSelected(WrappingPaper paper, Toy toy) {
@@ -613,11 +853,20 @@ public final class GiftCraftMenu extends AbstractMenu {
             int total = Math.max(1, payload.getWrappingStepCount());
             int completed = Math.min(Math.max(0, payload.getCompletedWrappingSteps()), total - 1);
 
-            progressLayout.addChild(fit(
-                    new Text("Шаг упаковки: " + (completed + 1) + " / " + total).setColor(MinecraftColor.MINECRAFT_7),
-                    META_SCALE,
+            Text stepText = fit(
+                    new Text("Шаг упаковки: " + (completed + 1) + " / " + total)
+                            .setColor(Palette.BLUE_LIGHT),
+                    0.72,
                     CONTENT_WIDTH
-            ));
+            ).setLineHeight(16);
+
+            Container stepBox = new Container()
+                    .setSize(new V3(CONTENT_WIDTH, 32));
+
+            stepText.setPos(new V3(0, 9));
+
+            stepBox.addChild(stepText);
+            progressLayout.addChild(stepBox);
         }
     }
 
@@ -655,8 +904,8 @@ public final class GiftCraftMenu extends AbstractMenu {
             CarvedRectangle card = createCard(rarityColor(paper.getRarity()));
 
             CompoundDisplay icon = new CompoundDisplay()
-                    .setSize(new V3(34, 34))
-                    .setPos(new V3(7, 9))
+                    .setSize(new V3(28, 28))
+                    .setPos(new V3(6, 10))
                     .apply(paper);
 
             VerticalLayout labels = cardLabels(card, paper.getDisplayName(), "Количество: " + amount, Palette.WHITE);
@@ -673,9 +922,16 @@ public final class GiftCraftMenu extends AbstractMenu {
                 dragPreview.reset();
                 dragPreview.apply(paper);
                 dragPreview.setEnabled(true);
+                advanceGuideFrom(selectionHint);
             });
 
             paperScroll.addChild(card);
+        }
+    }
+
+    private void advanceGuideFrom(TutorialHintElement expectedHint) {
+        if (getTutorialSequence().getCurrent() == expectedHint) {
+            getTutorialSequence().next();
         }
     }
 
@@ -690,8 +946,8 @@ public final class GiftCraftMenu extends AbstractMenu {
             CarvedRectangle card = createCard(rarityColor(toy.getRarity()));
 
             CompoundDisplay icon = new CompoundDisplay()
-                    .setSize(new V3(38, 38))
-                    .setPos(new V3(5, 9))
+                    .setSize(new V3(34, 34))
+                    .setPos(new V3(5, 8))
                     .apply(toy);
 
             VerticalLayout labels = cardLabels(card, toy.getDisplayName(), details, Palette.WHITE);
@@ -708,6 +964,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                 dragPreview.reset();
                 dragPreview.apply(toy);
                 dragPreview.setEnabled(true);
+                advanceGuideFrom(selectionHint);
             });
 
             toyScroll.addChild(card);
@@ -847,7 +1104,7 @@ public final class GiftCraftMenu extends AbstractMenu {
             int step = payload.getCompletedWrappingSteps();
 
             if (step >= 0 && step < FROM.length) {
-                V3 start = fromPoint.getPos();
+                V3 start = fromHint.getPos();
                 V3 size = fromPoint.getSize();
 
                 drawDragLine(start.getX() + size.getX() / 2, start.getY() + size.getY() / 2, x, y);
@@ -883,10 +1140,21 @@ public final class GiftCraftMenu extends AbstractMenu {
         GiftCraftStage stage = payload.getStage();
 
         if (stage == GiftCraftStage.READY) {
+            if (guideStage == GuideStage.READY) {
+                advanceGuideFrom(actionHint);
+                guideCompleted = true;
+            }
+
             send(GiftCraftAction.FINISH, null, null, -1);
-        } else if (stage == GiftCraftStage.PAPER && payload.getSelectedPaper() != null) {
+            return;
+        }
+
+        if (stage == GiftCraftStage.PAPER && payload.getSelectedPaper() != null) {
             send(GiftCraftAction.CONTINUE, null, null, -1);
-        } else if (stage == GiftCraftStage.TOY && payload.getSelectedToy() != null) {
+            return;
+        }
+
+        if (stage == GiftCraftStage.TOY && payload.getSelectedToy() != null) {
             send(GiftCraftAction.CONTINUE, null, null, -1);
         }
     }
@@ -967,5 +1235,12 @@ public final class GiftCraftMenu extends AbstractMenu {
         PAPER,
         TOY,
         WRAPPING
+    }
+
+    private enum GuideStage {
+        PAPER,
+        TOY,
+        WRAPPING,
+        READY
     }
 }

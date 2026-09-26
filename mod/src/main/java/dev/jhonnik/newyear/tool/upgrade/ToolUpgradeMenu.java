@@ -7,6 +7,7 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.matswuuu.simulator.util.Description;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
@@ -129,6 +130,15 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         Wrapper requirementsWrapper = new Wrapper(requirementsScroll);
 
+        TutorialHintElement upgradesHint = new TutorialHintElement(upgradesWrapper)
+                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на улучшение, чтобы выбрать его")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
+        TutorialHintElement requirementsHint = new TutorialHintElement(requirementsWrapper)
+                .setText("%color%Здесь показаны требования для выбранного улучшения. "
+                        + "Проверьте ресурсы и необходимые условия")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
         this.upgradeButton = new Button("Выберите улучшение")
                 .setSize(new V3(CONTENT_WIDTH, 38))
                 .setButtonColor(ButtonColor.BLUE);
@@ -141,6 +151,10 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 event -> purchaseSelectedUpgrade()
         );
 
+        TutorialHintElement purchaseHint = new TutorialHintElement(upgradeButton)
+                .setText("%color%Когда требования выполнены, нажмите §r\uE3FE %color%ЛКМ, чтобы купить улучшение")
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+
         VerticalLayout content = new VerticalLayout()
                 .setSpacing(8)
                 .setPos(new V3(INSET, INSET))
@@ -148,12 +162,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
                         toolPreview,
                         previewSeparator,
                         getTitleElement("Улучшения", CONTENT_WIDTH),
-                        upgradesWrapper,
+                        upgradesHint,
                         getTitleElement("Требования", CONTENT_WIDTH),
-                        requirementsWrapper
+                        requirementsHint
                 );
 
-        upgradeButton
+        purchaseHint
                 .setPos(new V3(0, -INSET))
                 .setOriginAndAlign(Relative.BOTTOM);
 
@@ -164,7 +178,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
                 .addChild(
                         content,
-                        upgradeButton
+                        purchaseHint
                 );
 
         getRootElement().addChild(panel);
@@ -176,11 +190,19 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.RIGHT);
 
         header.getBackgroundCarved().addChild(balanceLayout);
+
+        getTutorialSequence().addHint(upgradesHint, requirementsHint, purchaseHint);
+        init();
     }
 
     private static void configureScroll(VerticalScrollView<VerticalLayout> scroll) {
         scroll.getBar().setColor(Palette.GREY_DARK_62);
         scroll.getHandle().setColor(Palette.GREY_62);
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-tool-upgrade";
     }
 
     private static Rectangle createSeparator() {

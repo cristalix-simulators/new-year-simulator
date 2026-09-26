@@ -4,7 +4,10 @@ import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.matswuuu.config.ConfigSupplier;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class DayNightService {
 
@@ -13,6 +16,8 @@ public class DayNightService {
     private DayNightPhase currentPhase;
     private long phaseEndsAtMillis;
     private long phaseDurationMillis;
+    private long nightSequence;
+    private final List<Consumer<DayNightPhase>> phaseChangeListeners = new ArrayList<>();
 
     public DayNightService(ConfigSupplier<DayNightConfig> config) {
         this.config = config;
@@ -29,21 +34,54 @@ public class DayNightService {
                 currentPhase = DayNightPhase.DAY;
             }
 
+            if (currentPhase == DayNightPhase.NIGHT) {
+                nightSequence++;
+            }
+
             long nextPhaseStartedAt = phaseEndsAtMillis;
+
             phaseDurationMillis = getConfiguredDurationMillis(currentPhase);
+
             phaseEndsAtMillis = nextPhaseStartedAt + phaseDurationMillis;
+
+            notifyPhaseChanged();
+        }
+    }
+
+    public void addPhaseChangeListener(Consumer<DayNightPhase> listener) {
+        phaseChangeListeners.add(Objects.requireNonNull(listener));
+    }
+
+    private void notifyPhaseChanged() {
+        for (Consumer<DayNightPhase> listener : phaseChangeListeners) {
+            listener.accept(currentPhase);
         }
     }
 
     public void setPhase(DayNightPhase phase) {
+        DayNightPhase previousPhase = currentPhase;
+
         currentPhase = Objects.requireNonNull(phase);
         phaseDurationMillis = getConfiguredDurationMillis(phase);
         phaseEndsAtMillis = System.currentTimeMillis() + phaseDurationMillis;
+
+        if (previousPhase == DayNightPhase.DAY && phase == DayNightPhase.NIGHT) {
+            nightSequence++;
+        }
+
+        if (previousPhase != null && previousPhase != currentPhase) {
+            notifyPhaseChanged();
+        }
     }
 
     public DayNightPhase getCurrentPhase() {
         tick();
         return currentPhase;
+    }
+
+    public long getNightSequence() {
+        tick();
+        return nightSequence;
     }
 
     public boolean isNight() {

@@ -32,13 +32,4 @@ public class GiftPage extends SelectablePage<Gift> {
     protected SelectableItemElement<Gift> createElement(Gift gift) {
         return new SelectableItemElement<>(this, gift);
     }
-
-    @Override
-    protected List<Gift> sort(Collection<Gift> gifts) {
-        return gifts.stream()
-                .sorted(HasRarityElement.RARITY_ASC_COMPARATOR
-                        .thenComparing(item -> ((Gift) item).getFinalPrice())
-                )
-                .collect(Collectors.toList());
-    }
 }
