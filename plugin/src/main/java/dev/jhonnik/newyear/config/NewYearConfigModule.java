@@ -1,7 +1,7 @@
 package dev.jhonnik.newyear.config;
 
-import dev.jhonnik.newyear.chat.config.ChatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
+import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
@@ -16,8 +16,8 @@ import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.toy.config.ToyConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
-import dev.jhonnik.newyear.tree.wood.config.WoodConfig;
 import dev.jhonnik.newyear.tree.tool.config.TreeToolConfig;
+import dev.jhonnik.newyear.tree.wood.config.WoodConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
@@ -40,7 +40,6 @@ public final class NewYearConfigModule extends ConfigModule {
     private static final PathMatcher NEW_YEAR_CONFIG_MATCHER =
             FileSystems.getDefault().getPathMatcher("glob:**/new-year/**");
 
-    private ConfigSupplier<ChatConfig> chatConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
     private ConfigSupplier<GiftConfig> giftConfig;
     private ConfigSupplier<ToolConfig> toolConfig;
@@ -60,6 +59,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<DayNightConfig> dayNightConfig;
     private ConfigSupplier<GiftDeliveryConfig> giftDeliveryConfig;
     private ConfigSupplier<SnowflakesConfig> snowflakesConfig;
+    private ConfigSupplier<ElfConfig> elfConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -73,7 +73,6 @@ public final class NewYearConfigModule extends ConfigModule {
     @Override
     protected void registerConfigs(ConfigurationService service) {
         super.registerConfigs(service);
-        chatConfig = service.registerConfig(ChatConfig.class, "newYear.chat");
         flowerConfig = service.registerConfig(FlowerConfig.class, "newYear.flower");
         giftConfig = service.registerConfig(GiftConfig.class, "newYear.gift");
         toolConfig = service.registerConfig(ToolConfig.class, "newYear.tool");
@@ -93,5 +92,6 @@ public final class NewYearConfigModule extends ConfigModule {
         dayNightConfig = service.registerConfig(DayNightConfig.class, "newYear.dayNight");
         giftDeliveryConfig = service.registerConfig(GiftDeliveryConfig.class, "newYear.giftDelivery");
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
+        elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
     }
 }

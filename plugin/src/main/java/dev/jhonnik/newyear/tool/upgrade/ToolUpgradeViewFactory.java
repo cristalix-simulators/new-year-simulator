@@ -8,9 +8,9 @@ import dev.jhonnik.newyear.tool.config.ToolUpgradeDefinition;
 import dev.jhonnik.newyear.tool.config.ToolUpgradeLevelDefinition;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
-import dev.matswuuu.simulator.requriement.RequirementService;
-import dev.matswuuu.simulator.requriement.config.Requirement;
-import dev.matswuuu.simulator.requriement.context.PlayerRequirementContext;
+import dev.matswuuu.simulator.requirement.PlayerRequirementContext;
+import dev.matswuuu.simulator.requirement.RequirementService;
+import dev.matswuuu.simulator.requirement.config.Requirement;
 import dev.matswuuu.simulator.util.Description;
 
 import java.util.ArrayList;

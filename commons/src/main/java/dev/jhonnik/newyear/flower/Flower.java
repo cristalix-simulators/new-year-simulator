@@ -44,7 +44,7 @@ public class Flower implements NewYearResourceObject, HasRarity, LevelledGameObj
     public List<String> getExtraDescription() {
         List<String> description = new ArrayList<>();
         description.addAll(HasRarity.super.getExtraDescription());
-        description.add("Уровень: §a" + level);
+        description.add("Уровень §a" + level);
 
         return description;
     }

@@ -69,7 +69,6 @@ public class TreeService {
         }
     }
 
-
     private void applyTreeState(NewYearPlayer simulatorPlayer, Tree tree, boolean sendChanges) {
         TreePlacement placement = tree.getPlacement();
         UUID worldId = placement.position().worldId();

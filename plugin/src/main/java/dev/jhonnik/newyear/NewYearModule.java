@@ -5,6 +5,12 @@ import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightPhaseCommand;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.daynight.DayNightStateSender;
+import dev.jhonnik.newyear.donate.ResetDonateCommand;
+import dev.jhonnik.newyear.elf.*;
+import dev.jhonnik.newyear.elf.donate.ElfEnergyDonateProcessor;
+import dev.jhonnik.newyear.elf.donate.ElfOfflineWorkDonateProcessor;
+import dev.jhonnik.newyear.elf.donate.ExtraElfSlotDonateProcessor;
+import dev.jhonnik.newyear.elf.menu.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
@@ -26,7 +32,9 @@ import dev.jhonnik.newyear.gift.delivery.GiftDeliveryInteractionService;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.gift.inventory.DeleteGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
+import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.gift.storage.*;
+import dev.jhonnik.newyear.gift.storage.donate.GiftStorageDonateProcessor;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
@@ -42,6 +50,7 @@ import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
 import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.tool.donate.ToolDonateProcessor;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.jhonnik.newyear.tool.upgrade.PlayerFlexibleNpcInteractToolUpgradeListener;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenu;
@@ -51,8 +60,10 @@ import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.toy.ToyFactory;
 import dev.jhonnik.newyear.toy.inventory.DeleteToysListener;
 import dev.jhonnik.newyear.toy.inventory.RequestLoadToysListener;
+import dev.jhonnik.newyear.toy.inventory.ToyInventoryDonateProcessor;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.jhonnik.newyear.toy.machine.ToyMachineUsePayloadListener;
+import dev.jhonnik.newyear.toy.machine.donate.ToyMachineDonateProcessor;
 import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.*;
 import dev.jhonnik.newyear.tree.listener.TreeAttackPayloadListener;
@@ -77,7 +88,9 @@ import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.player.statistics.StatisticsKey;
 import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdateListener;
 import dev.matswuuu.simulator.util.TimeUtils;
+import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -87,6 +100,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Getter
 public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
@@ -120,6 +134,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private ChimneyMarkerService chimneyMarkerService;
     private SnowflakeService snowflakeService;
     private TreeSnowflakeContributionService treeSnowflakeContributionService;
+    private ElfWorkforceService elfWorkforceService;
+    private ElfStatsService elfStatsService;
+    private ElfSimulationService elfSimulationService;
+    private ElfManagementService elfManagementService;
+    private ElfMenuViewService elfMenuViewService;
+    private ElfMenuUpdateService elfMenuUpdateService;
+    private ElfVisualService elfVisualService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -158,6 +179,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 boosterService,
                 rebirthService,
                 vipService,
+                chatService,
+                leaderboardService,
                 flowerService,
                 flowerHarvestService,
                 toolService,
@@ -166,7 +189,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeAttackService,
                 wrappingPaperCraftService,
                 giftStorageService,
-                giftCraftService
+                giftCraftService,
+                elfSimulationService,
+                elfVisualService
         );
     }
 
@@ -175,6 +200,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+
+        this.elfStatsService = new ElfStatsService();
 
         this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig());
 
@@ -250,6 +277,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getGiftStorageConfig()
         );
         giftStorageStationService.register();
+        donateService.registerProcessor(new GiftStorageDonateProcessor(perkService, giftStorageStationService));
+        donateService.registerProcessor(new ToyInventoryDonateProcessor(perkService));
+        donateService.registerProcessor(new GiftInventoryDonateProcessor(perkService));
 
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
         GameObjectDocument.REGISTRY.registerSubtype(Wood.TYPE, WoodDocument.class);
@@ -315,6 +345,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 visualObjectService
         );
         toyMachineService.register();
+        donateService.registerProcessor(new ToyMachineDonateProcessor(
+                configModule.getToyMachineConfig(),
+                toyMachineService,
+                perkService
+        ));
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObjectDocument.REGISTRY.registerSubtype(Flower.TYPE, FlowerDocument.class);
@@ -369,6 +404,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
 
         zoneToolService.addToolChangeListener(flowerService::refreshFlowerVisuals);
+
+        donateService.registerProcessor(new ToolDonateProcessor(
+                gameObjectService,
+                toolService,
+                zoneToolService
+        ));
 
         this.flowerHarvestSpeedService = new FlowerHarvestSpeedService();
         flowerHarvestSpeedService.registerProvider(flowerToolStatsService);
@@ -447,6 +488,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 20
         );
 
+        ElfTargetService elfTargetService = new ElfTargetService(
+                configModule.getElfConfig(),
+                configModule.getTreeConfig(),
+                worldService,
+                flowerService,
+                treeService
+        );
+
+        elfTargetService.validatePoints();
+
         this.recyclerService = new RecyclerService(
                 configModule.getRecyclerConfig(),
                 gameObjectService,
@@ -454,11 +505,92 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 visualObjectService
         );
 
+        this.elfWorkforceService = new ElfWorkforceService(
+                configModule.getElfConfig(),
+                configModule.getTreeConfig(),
+                worldService,
+                elfStatsService,
+                gameObjectService,
+                flowerService
+        );
+
+        this.elfVisualService = new ElfVisualService(
+                configModule.getElfConfig(),
+                elfTargetService,
+                elfWorkforceService
+        );
+
+        this.elfSimulationService = new ElfSimulationService(
+                configModule.getElfConfig(),
+                configModule.getTreeConfig(),
+                elfWorkforceService,
+                elfStatsService,
+                gameObjectService,
+                recyclerService,
+                flowerService,
+                elfVisualService
+        );
+        donateService.registerProcessor(new ElfOfflineWorkDonateProcessor(
+                configModule.getElfConfig(),
+                perkService,
+                elfSimulationService
+        ));
+
+        this.elfManagementService = new ElfManagementService(
+                configModule.getElfConfig(),
+                elfWorkforceService,
+                elfSimulationService
+        );
+
+        this.elfMenuViewService = new ElfMenuViewService(
+                configModule.getElfConfig(),
+                worldService,
+                elfWorkforceService,
+                elfSimulationService,
+                elfStatsService
+        );
+
+        this.elfMenuUpdateService = new ElfMenuUpdateService(
+                elfMenuViewService,
+                messageService,
+                objectMapper
+        );
+        donateService.registerProcessor(new ExtraElfSlotDonateProcessor(perkService, elfMenuUpdateService));
+        donateService.registerProcessor(new ElfEnergyDonateProcessor(
+                configModule.getElfConfig(),
+                perkService,
+                elfSimulationService,
+                elfMenuUpdateService
+        ));
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                elfMenuUpdateService::tick,
+                20L,
+                20L
+        );
+
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
                 recyclerService::tick,
                 20,
                 20
+        );
+
+        long elfTickPeriod = Math.max(1, configModule.getElfConfig().get().getTickInterval().toMillis() / 50);
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                elfSimulationService::tick,
+                elfTickPeriod,
+                elfTickPeriod
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                elfVisualService::tick,
+                1L,
+                1L
         );
 
         new RecyclerStations(
@@ -559,6 +691,31 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new ClickGiftCraftButtonPayloadListener(giftCraftButtonManager));
 
         messageService.registerListener(
+                new ElfMenuActionPayloadListener(elfManagementService, elfMenuUpdateService)
+        );
+
+        messageService.registerListener(
+                OpenElfEntityMenuPayload.CHANNEL,
+                OpenElfEntityMenuPayload.class,
+                (bukkitPlayer, payload) -> {
+                    NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+                    if (player == null) {
+                        return;
+                    }
+
+                    elfVisualService.findClickedElf(player, payload.getEntityId())
+                            .ifPresent(worker -> elfMenuUpdateService.open(
+                                    player,
+                                    worker.worldId(),
+                                    worker.section(),
+                                    worker.slot().getIndex()
+                                    )
+                            );
+                }
+        );
+
+        messageService.registerListener(
                 GiftDeliveryArrowVisibilityPayload.CHANNEL,
                 GiftDeliveryArrowVisibilityPayload.class,
                 (player, payload) ->
@@ -579,10 +736,46 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     protected void registerCommands() {
         super.registerCommands();
 
+
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
+
+        commanderService.registerCommand(new ResetDonateCommand(
+                donateService,
+                perkService,
+                elfSimulationService,
+                elfWorkforceService,
+                elfMenuUpdateService,
+                giftStorageStationService,
+                toyMachineService,
+                toolService,
+                zoneToolService
+        ));
 
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
+    }
+
+    @Override
+    public void postInit() {
+        super.postInit();
+
+        playerInitializer.addKeyBindings(
+                KeyBinding.builder()
+                        .category(playerInitializer.getBindCategory())
+                        .defaultKey(0x23)
+                        .description("Управление эльфами")
+                        .onPlayerPressed((bukkitPlayer, _) -> {
+                            NewYearPlayer player =
+                                    bukkitPlayer.getBungeePlayer();
+
+                            if (player == null) {
+                                return;
+                            }
+
+                            elfMenuUpdateService.open(player);
+                        })
+                        .build()
+        );
     }
 }

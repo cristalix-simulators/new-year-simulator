@@ -17,8 +17,8 @@ public class ChimneyMarker extends Button implements VisualObject {
         this.objectId = objectId;
 
         setButtonColor(ButtonColor.BLUE);
-        setCarveSize(2);
-        setOutline(3);
+        setCarveSize(1);
+        setOutline(4);
         setText("Сдать подарок").setPos(0, 0, -0.02);
         getTextElement()
                 .setScale(0.15)

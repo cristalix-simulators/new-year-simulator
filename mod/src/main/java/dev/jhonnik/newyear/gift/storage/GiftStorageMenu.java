@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.confirmation.ConfirmEvent;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationElement;
@@ -41,7 +42,7 @@ public class GiftStorageMenu extends AbstractMenu {
     private static final double INSET = 14;
     private static final V3 PANEL_SIZE = new V3(838, 620);
     private static final double CONTENT_WIDTH = PANEL_SIZE.getX() - INSET * 2;
-    private static final V3 SLOT_SIZE = new V3(92, 94);
+    private static final V3 SLOT_SIZE = new V3(92, 92);
     private static final V3 SCROLL_SIZE = new V3(CONTENT_WIDTH - 14, 430);
 
     private final Text storageCountText = new Text();
@@ -217,27 +218,23 @@ public class GiftStorageMenu extends AbstractMenu {
 
     private Button createGiftSlot(Gift gift) {
         CompoundDisplay display = new CompoundDisplay()
-                .setSize(new V3(52, 52))
-                .setPos(new V3(0, 7))
+                .setSize(new V3(56, 56))
+                .setPos(new V3(0, 10))
                 .setOriginAndAlign(Relative.TOP);
 
         display.apply(gift);
 
-        Text name = new Text(gift.getDisplayName())
-                .setScale(0.68)
-                .setClientAutoSkip(82)
-                .setPos(new V3(0, -18))
-                .setOriginAndAlign(Relative.BOTTOM);
-
         Text price = new Text("§a" + gift.getFinalPrice().getFormatted())
-                .setScale(0.72)
+                .setScale(0.85)
                 .setPos(new V3(0, -6))
                 .setOriginAndAlign(Relative.BOTTOM);
 
         Button slot = new Button()
                 .setSize(SLOT_SIZE)
                 .setButtonColor(getGiftButtonColor(gift.getId()))
-                .addChild(display, name, price);
+                .setOutlineGradientHeight(0.6)
+                .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
+                .addChild(display, price);
 
         Tooltip.add(slot, () -> Tooltip.update(gift));
 

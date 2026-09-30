@@ -39,4 +39,8 @@ public final class TopHudVisibility {
                 new GiftDeliveryArrowVisibilityPayload(hidden)
         );
     }
+
+    public boolean isBlocked() {
+        return !blockers.isEmpty();
+    }
 }

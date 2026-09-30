@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.elf.ElfSimulationService;
+import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
@@ -12,6 +14,7 @@ import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.battlepass.BattlePassService;
 import dev.matswuuu.simulator.booster.BoosterService;
+import dev.matswuuu.simulator.chat.ChatService;
 import dev.matswuuu.simulator.event.EventService;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.aura.AuraService;
@@ -19,6 +22,8 @@ import dev.matswuuu.simulator.game.perk.PerkService;
 import dev.matswuuu.simulator.game.pet.PetService;
 import dev.matswuuu.simulator.game.resource.config.GameResourceConfig;
 import dev.matswuuu.simulator.guide.GuideService;
+import dev.matswuuu.simulator.leaderboard.LeaderboardService;
+import dev.matswuuu.simulator.notification.Notification;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
@@ -43,6 +48,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final WrappingPaperCraftService wrappingPaperCraftService;
     private final GiftStorageService giftStorageService;
     private final GiftCraftService giftCraftService;
+    private final ElfSimulationService elfSimulationService;
+    private final ElfVisualService elfVisualService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -63,6 +70,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             BoosterService boosterService,
             RebirthService rebirthService,
             VipService vipService,
+            ChatService chatService,
+            LeaderboardService leaderboardService,
             FlowerService flowerService,
             FlowerHarvestService flowerHarvestService,
             ToolService toolService,
@@ -71,7 +80,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             TreeAttackService treeAttackService,
             WrappingPaperCraftService wrappingPaperCraftService,
             GiftStorageService giftStorageService,
-            GiftCraftService giftCraftService
+            GiftCraftService giftCraftService,
+            ElfSimulationService elfSimulationService,
+            ElfVisualService elfVisualService
     ) {
         super(
                 BIND_CATEGORY,
@@ -92,7 +103,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 battlePassService,
                 boosterService,
                 rebirthService,
-                vipService
+                vipService,
+                chatService,
+                leaderboardService
         );
 
         this.flowerService = flowerService;
@@ -104,12 +117,15 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.wrappingPaperCraftService = wrappingPaperCraftService;
         this.giftStorageService = giftStorageService;
         this.giftCraftService = giftCraftService;
+        this.elfSimulationService = elfSimulationService;
+        this.elfVisualService = elfVisualService;
     }
 
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
 
+        elfSimulationService.initialize(simulatorPlayer);
         giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);
         treeService.initializePlayer(simulatorPlayer);
@@ -121,15 +137,36 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         super.initializePlayer(simulatorPlayer);
 
         flowerService.initializeFlowers(simulatorPlayer);
+        elfVisualService.enable(simulatorPlayer);
     }
 
     @Override
-    public void initializeMods(NewYearPlayer simulatorPlayer) {
-        super.initializeMods(simulatorPlayer);
+    public void initializeMods(NewYearPlayer player) {
+        super.initializeMods(player);
+
+        String report = player.getPendingElfOfflineReport();
+        if (report == null) {
+            return;
+        }
+
+        NotificationService.send(
+                player,
+                new Notification()
+                        .setMessage(report)
+                        .setDuration(12)
+                        .setMaxWidth(320)
+                        .setStoreInHistory(true)
+                        .setCombineSimilar(false)
+        );
+
+        player.setPendingElfOfflineReport(null);
     }
 
     @Override
     public void destroy(NewYearPlayer simulatorPlayer) {
+        elfVisualService.disable(simulatorPlayer);
+        elfSimulationService.destroy(simulatorPlayer);
+
         giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());
         zoneToolService.destroy(simulatorPlayer);

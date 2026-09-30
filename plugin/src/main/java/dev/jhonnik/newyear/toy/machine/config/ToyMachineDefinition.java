@@ -26,6 +26,8 @@ public class ToyMachineDefinition {
     @NotNull
     private ModelDisplay modelDisplay;
 
+    private String donateProductId;
+
     @Min(1)
     private int level = 1;
 }

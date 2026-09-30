@@ -1,8 +1,8 @@
 package dev.jhonnik.newyear.tool.config;
 
 import dev.matswuuu.simulator.number.BigNumber;
-import dev.matswuuu.simulator.requriement.HasRequirements;
-import dev.matswuuu.simulator.requriement.config.Requirement;
+import dev.matswuuu.simulator.requirement.HasRequirements;
+import dev.matswuuu.simulator.requirement.config.Requirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;

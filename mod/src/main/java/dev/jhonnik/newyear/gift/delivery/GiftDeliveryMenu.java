@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.gift.delivery;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.element.tooltip.Tooltip;
@@ -23,7 +24,7 @@ import java.util.UUID;
 public final class GiftDeliveryMenu extends AbstractMenu {
 
     private final VerticalScrollView<GridLayout> giftScroll = new VerticalScrollView<>(GridLayout.class)
-            .setSize(new V3(570, 320));
+            .setSize(new V3(530, 320));
 
     private final Text emptyText = new Text("В инвентаре нет подарков").setOriginAndAlign(Relative.CENTER);
 
@@ -36,7 +37,7 @@ public final class GiftDeliveryMenu extends AbstractMenu {
                 .setSpacing(8);
 
         CarvedRectangle panel = new CarvedRectangle()
-                .setSize(new V3(610, 370))
+                .setSize(new V3(570, 370))
                 .setCarveSize(2)
                 .setColor(BACKGROUND_COLOR)
                 .addChild(new Wrapper(giftScroll).setPos(new V3(20, 20)), emptyText);
@@ -76,26 +77,22 @@ public final class GiftDeliveryMenu extends AbstractMenu {
 
     private Button createGiftButton(Gift gift) {
         CompoundDisplay display = new CompoundDisplay()
-                .setSize(new V3(50, 50))
-                .setPos(new V3(0, 7))
+                .setSize(new V3(56, 56))
+                .setPos(new V3(0, 10))
                 .setOriginAndAlign(Relative.TOP);
         display.apply(gift);
 
-        Text name = new Text(gift.getDisplayName())
-                .setScale(0.7)
-                .setClientAutoSkip(98)
-                .setPos(new V3(0, -22))
-                .setOriginAndAlign(Relative.BOTTOM);
-
         Text price = new Text("§a" + gift.getFinalPrice().getFormatted())
-                .setScale(0.7)
+                .setScale(0.85)
                 .setPos(new V3(0, -7))
                 .setOriginAndAlign(Relative.BOTTOM);
 
         Button button = new Button()
-                .setSize(new V3(108, 100))
-                .setButtonColor(ButtonColor.BLUE)
-                .addChild(display, name, price);
+                .setSize(new V3(96, 96))
+                .setButtonColor(HasRarityElement.COLOR)
+                .setOutlineGradientHeight(0.6)
+                .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
+                .addChild(display, price);
 
         Tooltip.add(button, () -> Tooltip.update(gift));
 

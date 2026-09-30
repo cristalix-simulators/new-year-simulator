@@ -12,10 +12,12 @@ import org.bukkit.Location;
 public class ToyMachineVisualObject extends WorldVisualObject {
 
     private final ToyMachineVisualData data = new ToyMachineVisualData();
+    private final String donateProductId;
 
     public ToyMachineVisualObject(Location location, ToyMachineDefinition definition) {
         super(location);
 
+        this.donateProductId = definition.getDonateProductId();
         data.setId(getId());
         data.setPosition(MessageUtils.toArray(location));
         data.setRotation(new double[] {location.getPitch(), location.getYaw(), 0});
@@ -51,6 +53,13 @@ public class ToyMachineVisualObject extends WorldVisualObject {
         result.setSize(data.getSize().clone());
         result.setCooldownEndsAt(
                 player.getToyMachineCooldownEndsAt().getOrDefault(data.getMachineName(), 0L)
+        );
+
+        result.setDonateProductId(donateProductId);
+        result.setPurchaseRequired(
+                donateProductId != null
+                        && !donateProductId.isBlank()
+                        && !player.hasPerk(donateProductId)
         );
 
         return result;

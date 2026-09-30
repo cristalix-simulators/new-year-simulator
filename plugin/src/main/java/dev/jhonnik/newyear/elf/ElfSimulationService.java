@@ -1,0 +1,735 @@
+package dev.jhonnik.newyear.elf;
+
+import dev.jhonnik.newyear.elf.config.ElfConfig;
+import dev.jhonnik.newyear.elf.config.ElfLocationConfig;
+import dev.jhonnik.newyear.elf.config.ElfSectionConfig;
+import dev.jhonnik.newyear.flower.FlowerService;
+import dev.jhonnik.newyear.level.LevelledGameObject;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.recycler.RecyclerService;
+import dev.jhonnik.newyear.resource.NewYearResourceObject;
+import dev.jhonnik.newyear.tree.config.TreeConfig;
+import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.number.BigNumber;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+
+public final class ElfSimulationService {
+
+    private final ConfigSupplier<ElfConfig> config;
+    private final ElfWorkforceService workforceService;
+    private final ElfStatsService statsService;
+    private final GameObjectService objects;
+    private final RecyclerService recyclerService;
+    private final FlowerService flowerService;
+    private final ConfigSupplier<TreeConfig> treeConfig;
+    private final ElfVisualService visualService;
+
+    public ElfSimulationService(
+            ConfigSupplier<ElfConfig> config,
+            ConfigSupplier<TreeConfig> treeConfig,
+            ElfWorkforceService workforceService,
+            ElfStatsService statsService,
+            GameObjectService objects,
+            RecyclerService recyclerService,
+            FlowerService flowerService,
+            ElfVisualService visualService
+    ) {
+        this.config = config;
+        this.treeConfig = treeConfig;
+        this.workforceService = workforceService;
+        this.statsService = statsService;
+        this.objects = objects;
+        this.recyclerService = recyclerService;
+        this.flowerService = flowerService;
+        this.visualService = visualService;
+    }
+
+    public void initialize(NewYearPlayer player) {
+        player.setPendingElfOfflineReport(null);
+        workforceService.normalize(player);
+
+        ElfWorkforceState workforce = player.getElfWorkforce();
+        long now = System.currentTimeMillis();
+        long previous = workforce.getLastSimulationAt();
+
+        if (previous <= 0 || previous >= now) {
+            workforce.setLastSimulationAt(now);
+            return;
+        }
+
+        long offlineMillis = now - previous;
+
+        if (!workforceService.canWorkOffline(player)) {
+            regenerateEnergy(player, offlineMillis);
+            shiftActions(player, offlineMillis);
+            unlockEnergyIfReady(player);
+            workforce.setLastSimulationAt(now);
+            return;
+        }
+
+        List<ElfWorker> workers = collectWorkers(player);
+        Map<String, BigNumber> production = new LinkedHashMap<>();
+
+        for (ElfWorker worker : workers) {
+            ElfActionState action = worker.elf().getAction();
+            if (action == null || !action.isTimed()) {
+                continue;
+            }
+
+            long remaining = Math.max(0, action.getFinishesAt() - previous);
+            action.setFinishesAt(
+                    saturatedAdd(previous, saturatedAdd(remaining, remaining))
+            );
+        }
+
+        process(player, now, true, production);
+
+        for (ElfWorker worker : workers) {
+            ElfActionState action = worker.elf().getAction();
+            if (action == null || !action.isTimed()) {
+                continue;
+            }
+
+            long remaining = Math.max(0, action.getFinishesAt() - now);
+            long onlineRemaining = remaining / 2 + remaining % 2;
+
+            action.setStartedAt(now);
+            action.setFinishesAt(saturatedAdd(now, onlineRemaining));
+        }
+
+        StringBuilder report = new StringBuilder(
+                "§bОфлайн-работа эльфов\n"
+                        + "§7За время отсутствия добыто:"
+        );
+
+        if (production.isEmpty()) {
+            report.append("\n§7Новые ресурсы не добыты.");
+        } else {
+            production.forEach((name, amount) -> report
+                    .append("\n§f")
+                    .append(name)
+                    .append(" §a")
+                    .append(amount.toString()));
+        }
+
+        report.append("\n§7Скорость работы офлайн: 50%");
+        player.setPendingElfOfflineReport(report.toString());
+    }
+
+    public void destroy(NewYearPlayer player) {
+        process(player, System.currentTimeMillis());
+    }
+
+    public void tick() {
+        long now = System.currentTimeMillis();
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player != null) {
+                process(player, now);
+            }
+        }
+    }
+
+    public void process(NewYearPlayer player, long targetTime) {
+        process(player, targetTime, false, null);
+    }
+
+    private void process(
+            NewYearPlayer player,
+            long targetTime,
+            boolean virtualOffline,
+            Map<String, BigNumber> production
+    ) {
+        workforceService.normalize(player);
+
+        ElfWorkforceState workforce = player.getElfWorkforce();
+        long simulationTime = workforce.getLastSimulationAt();
+
+        if (simulationTime <= 0 || simulationTime > targetTime) {
+            workforce.setLastSimulationAt(targetTime);
+            return;
+        }
+
+        List<ElfWorker> workers = collectWorkers(player);
+
+        if (!virtualOffline) {
+            pauseHiddenActions(
+                    player,
+                    workers,
+                    targetTime - simulationTime
+            );
+        }
+
+        int maximumCompletions = virtualOffline ? Integer.MAX_VALUE : config.get().getMaximumCompletionsPerTick();
+
+        int completions = 0;
+
+        while (true) {
+            unlockEnergyIfReady(player);
+            if (!virtualOffline) {
+                cancelLostVisibleWork(player, workers);
+            }
+
+            startDeliveries(player, workers, virtualOffline);
+
+            startWork(player, workers, virtualOffline);
+
+            advanceTravels(player, workers, simulationTime, targetTime, virtualOffline);
+
+            int completed = completeDueActions(
+                    player,
+                    workers,
+                    simulationTime,
+                    maximumCompletions - completions,
+                    virtualOffline,
+                    production
+            );
+
+            if (!virtualOffline) {
+                completions += completed;
+
+                if (completions >= maximumCompletions) {
+                    workforce.setLastSimulationAt(simulationTime);
+                    return;
+                }
+            }
+
+            if (completed > 0) {
+                continue;
+            }
+
+            if (simulationTime >= targetTime) {
+                workforce.setLastSimulationAt(targetTime);
+                return;
+            }
+
+            long nextEvent = findNextEventTime(player, workers, simulationTime, targetTime);
+
+            if (nextEvent <= simulationTime) {
+                nextEvent = targetTime;
+            }
+
+            regenerateEnergy(player, nextEvent - simulationTime);
+
+            simulationTime = nextEvent;
+        }
+    }
+
+    private void cancelLostVisibleWork(NewYearPlayer player, List<ElfWorker> workers) {
+        for (ElfWorker worker : workers) {
+            ElfActionState action = worker.elf().getAction();
+
+            if (action == null || action.getType() != ElfActionType.WORK) {
+                continue;
+            }
+
+            if (!visualService.isVisibleWorld(player, worker.worldId())) {
+                continue;
+            }
+
+            if (visualService.hasLostWorkTarget(player, worker)) {
+                worker.elf().clearAction();
+            }
+        }
+    }
+
+    private void pauseHiddenActions(
+            NewYearPlayer player,
+            List<ElfWorker> workers,
+            long elapsedMillis
+    ) {
+        if (elapsedMillis <= 0) {
+            return;
+        }
+
+        for (ElfWorker worker : workers) {
+            if (visualService.isVisibleWorld(player, worker.worldId())) {
+                continue;
+            }
+
+            ElfActionState action = worker.elf().getAction();
+
+            if (action == null || !action.isTimed()) {
+                continue;
+            }
+
+            action.setStartedAt(saturatedAdd(action.getStartedAt(), elapsedMillis));
+
+            action.setFinishesAt(saturatedAdd(action.getFinishesAt(), elapsedMillis));
+        }
+    }
+
+    private void advanceTravels(
+            NewYearPlayer player,
+            List<ElfWorker> workers,
+            long simulationTime,
+            long targetTime,
+            boolean virtualOffline
+    ) {
+        ElfWorkforceState workforce = player.getElfWorkforce();
+
+        for (ElfWorker worker : workers) {
+            ElfState elf = worker.elf();
+            ElfActionState action = elf.getAction();
+
+            if (action == null || !action.isMoving()) {
+                continue;
+            }
+
+            boolean visible = !virtualOffline && visualService.isVisibleWorld(player, worker.worldId());
+
+            if (!visible && !virtualOffline) {
+                continue;
+            }
+
+            long startedAt = visible ? targetTime : simulationTime;
+            long durationMultiplier = virtualOffline ? 2L : 1L;
+
+            if (action.getType() == ElfActionType.TO_DELIVERY) {
+                if (visible && !visualService.canStartDelivery(player, worker)) {
+                    continue;
+                }
+
+                ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+
+                elf.setAction(
+                        ElfActionState.delivery(
+                                startedAt,
+                                saturatedAdd(
+                                        startedAt,
+                                        Math.multiplyExact(stats.deliveryDurationMillis(), durationMultiplier)
+                                )
+                        )
+                );
+                continue;
+            }
+
+            if (elf.isPaused()) {
+                elf.clearAction();
+                continue;
+            }
+
+            if (workforce.isEnergyLocked()) {
+                continue;
+            }
+
+            if (visible && visualService.hasNoWorkTarget(worker)) {
+                elf.clearAction();
+                continue;
+            }
+
+            if (visible && !visualService.canStartWork(player, worker)) {
+                continue;
+            }
+
+            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+
+            BigNumber remaining = new BigNumber(stats.capacity()).subtract(elf.getStoredAmount());
+
+            if (!remaining.greaterThan(BigNumber.ZERO)) {
+                elf.clearAction();
+                continue;
+            }
+
+            if (!consumeEnergy(player, stats.energyPerCycle())) {
+                workforce.setEnergyLocked(true);
+                continue;
+            }
+
+            BigNumber produced = new BigNumber(stats.efficiency());
+
+            if (produced.greaterThan(remaining)) {
+                produced = remaining;
+            }
+
+            elf.setAction(
+                    ElfActionState.work(
+                            startedAt,
+                            saturatedAdd(
+                                    startedAt,
+                                    Math.multiplyExact(stats.cycleDurationMillis(), durationMultiplier)
+                            ),
+                            action.getResourceName(),
+                            produced
+                    )
+            );
+        }
+    }
+
+    private List<ElfWorker> collectWorkers(NewYearPlayer player) {
+        List<ElfWorker> result = new ArrayList<>();
+        ElfConfig elfConfig = config.get();
+
+        for (ElfLocationConfig locationConfig : elfConfig.getLocations()) {
+            if (!workforceService.isLocationAvailable(player, locationConfig)) {
+                continue;
+            }
+
+            ElfLocationState location = player.getElfWorkforce().getLocation(locationConfig.getWorldId());
+
+            for (Map.Entry<ElfSection, ElfSectionConfig> entry : locationConfig.getSections().entrySet()) {
+                ElfSection section = entry.getKey();
+                ElfSectionConfig sectionConfig = entry.getValue();
+
+                if (section == null || sectionConfig == null || !sectionConfig.isEnabled()) {
+                    continue;
+                }
+
+                List<ElfSlotState> slots = new ArrayList<>(location.getSlots(section));
+                slots.sort(Comparator.comparingInt(ElfSlotState::getIndex));
+
+                for (ElfSlotState slot : slots) {
+                    if (!slot.isOccupied() || !workforceService.isSlotAvailable(player, slot, sectionConfig)) {
+                        continue;
+                    }
+
+                    result.add(new ElfWorker(locationConfig.getWorldId(), section, slot, slot.getElf(), sectionConfig));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private int completeDueActions(
+            NewYearPlayer player,
+            List<ElfWorker> workers,
+            long now,
+            int maximum,
+            boolean virtualOffline,
+            Map<String, BigNumber> production
+    ) {
+        int completed = 0;
+
+        for (ElfWorker worker : workers) {
+            if (completed >= maximum) {
+                break;
+            }
+
+            boolean visible = !virtualOffline && visualService.isVisibleWorld(player, worker.worldId());
+
+            if (!visible && !virtualOffline) {
+                continue;
+            }
+
+            ElfActionState action = worker.elf().getAction();
+
+            if (action == null || !action.isTimed() || action.getFinishesAt() > now) {
+                continue;
+            }
+
+            if (action.getType() == ElfActionType.WORK) {
+                if (visible && !visualService.canCompleteWork(player, worker)) {
+                    continue;
+                }
+
+                if (production != null) {
+                    GameObject resource = objects.create(action.getResourceName());
+
+                    String label = resource.getDisplayName()
+                            + " "
+                            + worker.sectionConfig().getResourceLevel()
+                            + " ур.";
+
+                    production.computeIfAbsent(label, ignored -> new BigNumber(0))
+                            .add(action.getProducedAmount().copy());
+                }
+
+                completeWork(worker);
+            } else if (action.getType() == ElfActionType.DELIVERY) {
+                if (visible && !visualService.canCompleteDelivery(player, worker)) {
+                    continue;
+                }
+
+                completeDelivery(player, worker, now);
+            }
+
+            completed++;
+        }
+
+        return completed;
+    }
+
+    private void completeWork(ElfWorker worker) {
+        ElfState elf = worker.elf();
+        ElfActionState action = elf.getAction();
+
+        elf.addStoredResource(action.getResourceName(), action.getProducedAmount());
+        elf.clearAction();
+    }
+
+    private void completeDelivery(
+            NewYearPlayer player,
+            ElfWorker worker,
+            long completedAt
+    ) {
+        ElfState elf = worker.elf();
+
+        List<NewYearResourceObject> resources = createResources(elf, worker.sectionConfig());
+
+        if (resources.isEmpty()) {
+            throw new IllegalStateException(
+                    "Elf delivery has no resources: "
+                            + "elfId=" + elf.getId()
+                            + ", worldId="
+                            + worker.worldId()
+                            + ", section="
+                            + worker.section()
+                            + ", slotIndex="
+                            + worker.slot().getIndex()
+            );
+        }
+
+        boolean accepted = recyclerService.acceptAll(player, resources, completedAt);
+
+        if (!accepted) {
+            throw new IllegalStateException(
+                    "Recycler rejected validated "
+                            + "elf resources: elfId="
+                            + elf.getId()
+                            + ", worldId="
+                            + worker.worldId()
+                            + ", section="
+                            + worker.section()
+                            + ", slotIndex="
+                            + worker.slot().getIndex()
+            );
+        }
+
+        elf.clearAction();
+        elf.clearStoredResources();
+    }
+
+    private List<NewYearResourceObject> createResources(ElfState elf, ElfSectionConfig sectionConfig) {
+        List<NewYearResourceObject> result = new ArrayList<>();
+
+        for (Map.Entry<String, BigNumber> entry : elf.getStoredResources().entrySet()) {
+            if (entry.getValue() == null || !entry.getValue().greaterThan(BigNumber.ZERO)) {
+                continue;
+            }
+
+            GameObject created = objects.create(entry.getKey());
+
+            if (!(created instanceof NewYearResourceObject resource) || !(created instanceof LevelledGameObject levelled)) {
+                throw new IllegalStateException("Elf resource is invalid: " + entry.getKey());
+            }
+
+            levelled.setLevel(sectionConfig.getResourceLevel());
+            resource.setQuantity(entry.getValue().copy());
+            result.add(resource);
+        }
+
+        return result;
+    }
+
+    private void startDeliveries(
+            NewYearPlayer player,
+            List<ElfWorker> workers,
+            boolean virtualOffline
+    ) {
+        for (ElfWorker worker : workers) {
+            if (!virtualOffline && !visualService.isVisibleWorld(player, worker.worldId())) {
+                continue;
+            }
+
+            ElfState elf = worker.elf();
+
+            if (elf.hasActiveAction() || !elf.getStoredAmount().greaterThan(BigNumber.ZERO)) {
+                continue;
+            }
+
+            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+
+            BigNumber capacity = new BigNumber(stats.capacity());
+
+            boolean full = !elf.getStoredAmount().lessThan(capacity);
+
+            if (!full && !elf.isPaused()) {
+                continue;
+            }
+
+            elf.setAction(ElfActionState.toDelivery());
+        }
+    }
+
+    private void startWork(NewYearPlayer player, List<ElfWorker> workers, boolean virtualOffline) {
+        ElfWorkforceState workforce = player.getElfWorkforce();
+
+        if (workers.isEmpty() || workforce.isEnergyLocked()) {
+            return;
+        }
+
+        int startIndex = findStartIndex(workers, workforce.getLastScheduledElfId());
+
+        for (int offset = 0; offset < workers.size(); offset++) {
+            int index = (startIndex + offset) % workers.size();
+            ElfWorker worker = workers.get(index);
+
+            if (!virtualOffline && !visualService.isVisibleWorld(player, worker.worldId())) {
+                continue;
+            }
+
+            ElfState elf = worker.elf();
+
+            if (elf.isPaused() || elf.hasActiveAction()) {
+                continue;
+            }
+
+            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+
+            BigNumber capacity = new BigNumber(stats.capacity());
+
+            if (!elf.getStoredAmount().lessThan(capacity)) {
+                continue;
+            }
+
+            boolean visible = !virtualOffline && visualService.isVisibleWorld(player, worker.worldId());
+
+            ElfWorkTarget target = null;
+            String resourceName;
+
+            if (visible) {
+                target = visualService.chooseTarget(player, worker).orElse(null);
+
+                if (target == null) {
+                    continue;
+                }
+
+                resourceName = target.resourceName();
+            } else {
+                resourceName = switch (worker.section()) {
+                    case WOOD -> treeConfig.get().getResourceName();
+                    case FLOWERS -> flowerService.pickRandomDefinition().getName();
+                };
+            }
+
+            ElfActionState travel = ElfActionState.toWork(resourceName);
+
+            elf.setAction(travel);
+
+            if (visible && !visualService.assignTarget(player, worker, target)) {
+                elf.clearAction();
+                continue;
+            }
+
+            workforce.setLastScheduledElfId(elf.getId());
+        }
+    }
+
+    private int findStartIndex(List<ElfWorker> workers, UUID lastScheduled) {
+        if (lastScheduled == null) {
+            return 0;
+        }
+
+        for (int index = 0; index < workers.size(); index++) {
+            if (lastScheduled.equals(workers.get(index).elf().getId())) {
+                return (index + 1) % workers.size();
+            }
+        }
+
+        return 0;
+    }
+
+    private long findNextEventTime(NewYearPlayer player, List<ElfWorker> workers, long simulationTime, long targetTime) {
+        long result = targetTime;
+
+        for (ElfWorker worker : workers) {
+            ElfActionState action = worker.elf().getAction();
+            if (action != null && action.isTimed() && action.getFinishesAt() > simulationTime) {
+                result = Math.min(result, action.getFinishesAt());
+            }
+        }
+
+        if (player.getElfWorkforce().isEnergyLocked()) {
+            long untilUnlock = millisUntilEnergyRestart(player);
+            if (untilUnlock != Long.MAX_VALUE) {
+                result = Math.min(result, saturatedAdd(simulationTime, untilUnlock));
+            }
+        }
+
+        return result;
+    }
+
+    private void regenerateEnergy(NewYearPlayer player, long elapsedMillis) {
+        if (elapsedMillis <= 0) {
+            return;
+        }
+
+        double regeneration = workforceService.getEnergyRegenerationPerMinute(player);
+        if (regeneration <= 0) {
+            return;
+        }
+
+        ElfWorkforceState workforce = player.getElfWorkforce();
+        double generated = regeneration * elapsedMillis / 60_000.0;
+
+        workforce.setEnergy(Math.min(workforceService.getMaximumEnergy(player), workforce.getEnergy() + generated));
+    }
+
+    private boolean consumeEnergy(NewYearPlayer player, double amount) {
+        ElfWorkforceState workforce = player.getElfWorkforce();
+
+        if (workforce.getEnergy() + 1.0E-9 < amount) {
+            return false;
+        }
+
+        workforce.setEnergy(Math.max(0, workforce.getEnergy() - amount));
+        return true;
+    }
+
+    private void unlockEnergyIfReady(NewYearPlayer player) {
+        ElfWorkforceState workforce = player.getElfWorkforce();
+
+        if (workforce.isEnergyLocked() && workforce.getEnergy() >= config.get().getEnergy().getRestartThreshold()) {
+            workforce.setEnergyLocked(false);
+        }
+    }
+
+    private long millisUntilEnergyRestart(NewYearPlayer player) {
+        ElfWorkforceState workforce = player.getElfWorkforce();
+        double threshold = config.get().getEnergy().getRestartThreshold();
+
+        if (workforce.getEnergy() >= threshold) {
+            return 0;
+        }
+
+        double regeneration = workforceService.getEnergyRegenerationPerMinute(player);
+        if (regeneration <= 0) {
+            return Long.MAX_VALUE;
+        }
+
+        double millis = (threshold - workforce.getEnergy()) / regeneration * 60_000.0;
+
+        if (!Double.isFinite(millis) || millis >= Long.MAX_VALUE) {
+            return Long.MAX_VALUE;
+        }
+
+        return Math.max(1, (long) Math.ceil(millis));
+    }
+
+    private void shiftActions(NewYearPlayer player, long elapsedMillis) {
+        for (ElfWorker worker : collectWorkers(player)) {
+            ElfActionState action = worker.elf().getAction();
+
+            if (action == null || !action.isTimed()) {
+                continue;
+            }
+
+            action.setStartedAt(saturatedAdd(action.getStartedAt(), elapsedMillis));
+            action.setFinishesAt(saturatedAdd(action.getFinishesAt(), elapsedMillis));
+        }
+    }
+
+    private long saturatedAdd(long first, long second) {
+        try {
+            return Math.addExact(first, second);
+        } catch (ArithmeticException exception) {
+            return Long.MAX_VALUE;
+        }
+    }
+}

@@ -69,6 +69,12 @@ public class GiftStorageStationService {
         giftStorageMenu.open(player);
     }
 
+    public void refreshViews(NewYearPlayer player) {
+        for (GiftStorageVisualObject storage : storages.values()) {
+            visualObjectService.updateViewers(player, storage);
+        }
+    }
+
     private boolean isNear(NewYearPlayer player, Location storageLocation) {
         Player bukkitPlayer = player.getPlayer();
 

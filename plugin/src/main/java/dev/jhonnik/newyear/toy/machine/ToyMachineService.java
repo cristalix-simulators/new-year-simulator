@@ -87,6 +87,16 @@ public class ToyMachineService {
         if (!isNearToyMachine(player, toyMachine)) return;
 
         ToyMachineDefinition machineDefinition = toyMachine.definition();
+        String productId = machineDefinition.getDonateProductId();
+
+        if (productId != null && !productId.isBlank() && !player.hasPerk(productId)) {
+            NotificationService.fail(
+                    player,
+                    "§cДоступ к автомату не куплен. Нажмите ПКМ для покупки"
+            );
+            return;
+        }
+
         long now = System.currentTimeMillis();
 
         long cooldownEndsAt = player.getToyMachineCooldownEndsAt()
@@ -123,7 +133,7 @@ public class ToyMachineService {
         bukkitPlayer.playSound(
                 bukkitPlayer.getLocation(),
                 "minecraft:nye.success",
-                1.0f,
+                0.35f,
                 1.0f
         );
 
@@ -135,6 +145,12 @@ public class ToyMachineService {
                 coloredName,
                 stats
         );
+    }
+
+    public void refreshViews(NewYearPlayer player) {
+        for (ToyMachine machine : machinesById.values()) {
+            visualObjectService.updateViewers(player, machine.visual());
+        }
     }
 
     private Toy createRandomToy() {

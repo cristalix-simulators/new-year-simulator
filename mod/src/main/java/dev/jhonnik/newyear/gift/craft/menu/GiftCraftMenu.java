@@ -942,7 +942,7 @@ public final class GiftCraftMenu extends AbstractMenu {
         }
 
         for (Toy toy : toys) {
-            String details = String.format(Locale.US, "Вес: %.2f кг · Ур. %d", toy.getWeight(), toy.getLevel());
+            String details = String.format(Locale.US, "Вес %.2f кг · Ур. %d", toy.getWeight(), toy.getLevel());
             CarvedRectangle card = createCard(rarityColor(toy.getRarity()));
 
             CompoundDisplay icon = new CompoundDisplay()

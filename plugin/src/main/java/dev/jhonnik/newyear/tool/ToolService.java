@@ -9,8 +9,8 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
-import dev.matswuuu.simulator.requriement.RequirementService;
-import dev.matswuuu.simulator.requriement.context.PlayerRequirementContext;
+import dev.matswuuu.simulator.requirement.PlayerRequirementContext;
+import dev.matswuuu.simulator.requirement.RequirementService;
 
 import java.util.List;
 import java.util.Map;

@@ -1,12 +1,20 @@
 package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.inventory.ToyInventoryDonateProcessor;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
 
 public class NewYearPlayerInventory extends SimulatorPlayerInventory {
+
+    private final NewYearPlayer player;
+
+    public NewYearPlayerInventory(NewYearPlayer player) {
+        this.player = player;
+    }
 
     @Override
     public String getSection(GameObject item) {
@@ -23,5 +31,22 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
         }
 
         return super.getSection(item);
+    }
+
+    @Override
+    public int getLimit(String itemType) {
+        int baseLimit = super.getLimit(itemType);
+
+        if (Toy.TYPE.equals(itemType)
+                && player.hasPerk(ToyInventoryDonateProcessor.ID)) {
+            return baseLimit + ToyInventoryDonateProcessor.BONUS_SLOTS;
+        }
+
+        if (Gift.TYPE.equals(itemType)
+                && player.hasPerk(GiftInventoryDonateProcessor.ID)) {
+            return baseLimit * GiftInventoryDonateProcessor.SLOT_MULTIPLIER;
+        }
+
+        return baseLimit;
     }
 }

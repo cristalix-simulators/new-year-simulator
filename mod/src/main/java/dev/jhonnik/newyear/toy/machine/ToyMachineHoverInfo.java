@@ -47,18 +47,29 @@ public class ToyMachineHoverInfo extends VerticalLayout {
     }
 
     public void update(ToyMachineVisualData data) {
-        long remainingMillis = Math.max(0L, data.getCooldownEndsAt() - System.currentTimeMillis());
-
         nameText.setValue("§f" + data.getDisplayName());
+
+        if (data.isPurchaseRequired()) {
+            stateText.setValue("§eДоступ не куплен");
+            actionText.setValue("\uE3FF §7Купить доступ");
+            return;
+        }
+
+        long remainingMillis = Math.max(
+                0L,
+                data.getCooldownEndsAt() - System.currentTimeMillis()
+        );
 
         stateText.setValue(
                 remainingMillis == 0
                         ? "§aДоступно"
-                        : "§7Будет доступно через: §f"
+                        : "§7Будет доступно через §f"
                         + TimeUtils.formatDuration(
                         TimeUnit.MILLISECONDS,
                         remainingMillis
                 )
         );
+
+        actionText.setValue(ACTION_TEXT);
     }
 }

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.persistence;
 
+import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -35,6 +36,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private int giftStorageCapacity = NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY;
 
+    private ElfWorkforceState elfWorkforce = new ElfWorkforceState();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -68,6 +71,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                 .toList()
         );
         setGiftStorageCapacity(player.getGiftStorageCapacity());
+
+        setElfWorkforce(player.getElfWorkforce());
     }
 
     @Override
@@ -113,6 +118,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                         ? giftStorageCapacity
                         : NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY
         );
+
+        player.setElfWorkforce(elfWorkforce == null ? new ElfWorkforceState() : elfWorkforce);
 
         return player;
     }

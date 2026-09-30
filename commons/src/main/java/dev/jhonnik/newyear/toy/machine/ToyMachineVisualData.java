@@ -18,6 +18,9 @@ public class ToyMachineVisualData implements VisualObjectData {
 
     private long cooldownEndsAt;
 
+    private boolean purchaseRequired;
+    private String donateProductId;
+
     private double[] position;
     private double[] rotation = {};
     private double[] size = {};

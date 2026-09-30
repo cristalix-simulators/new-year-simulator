@@ -86,10 +86,19 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
         }
 
         if (rightButtonDown && !rightButtonWasDown && machine != null) {
-            MessageService.get().sendJson(
-                    ToyMachineUsePayload.CHANNEL,
-                    new ToyMachineUsePayload(machine.getObjectId())
-            );
+            ToyMachineVisualData data = machine.getData();
+
+            if (data.isPurchaseRequired()) {
+                hideHoverInfo();
+
+                new ToyMachinePurchaseMenu().openPurchase(data.getDonateProductId()
+                );
+            } else {
+                MessageService.get().sendJson(
+                        ToyMachineUsePayload.CHANNEL,
+                        new ToyMachineUsePayload(machine.getObjectId())
+                );
+            }
         }
 
         rightButtonWasDown = rightButtonDown;

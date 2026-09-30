@@ -1,0 +1,1501 @@
+package dev.jhonnik.newyear.elf.menu;
+
+import dev.jhonnik.newyear.elf.ElfActionType;
+import dev.jhonnik.newyear.elf.ElfSection;
+import dev.jhonnik.newyear.elf.ElfSlotType;
+import dev.jhonnik.newyear.elf.ElfStatus;
+import dev.jhonnik.newyear.elf.ElfUpgradeType;
+import dev.matswuuu.message.MessageService;
+import dev.matswuuu.message.PayloadListener;
+import dev.matswuuu.simulator.SimulatorTexture;
+import dev.matswuuu.simulator.donate.payload.RequestDonateProductPayload;
+import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.block.TitleElement;
+import dev.matswuuu.simulator.element.donate.DonateModal;
+import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.util.NumberUtils;
+import dev.xdark.clientapi.render.font.Font;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.ButtonColor;
+import gg.cristalix.enginex.color.palette.MinecraftColor;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Image;
+import gg.cristalix.enginex.element.Rectangle;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.button.Button;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.tick.PreTickEvent;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
+
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeoutException;
+
+public final class ElfMenu extends AbstractMenu {
+
+    private static final double MAP_WIDTH = 820;
+    private static final double PANEL_HEIGHT = 540;
+    private static final double DETAILS_WIDTH = 360;
+    private static final double GAP = 14;
+    private static final double CONTENT_WIDTH = MAP_WIDTH + GAP + DETAILS_WIDTH;
+
+    private static final double DETAILS_INSET = 14;
+    private static final double DETAILS_CONTENT_WIDTH = DETAILS_WIDTH - DETAILS_INSET * 2;
+    private static final double INNER_TEXT_WIDTH = DETAILS_CONTENT_WIDTH - 24;
+
+    private static final V3 MAP_SIZE = new V3(MAP_WIDTH, PANEL_HEIGHT);
+    private static final V3 DETAILS_SIZE = new V3(DETAILS_WIDTH, PANEL_HEIGHT);
+    private static final V3 SLOT_SIZE = new V3(100, 100);
+    private static final V3 ELF_HEAD_SIZE = new V3(40, 40);
+    private static final V3 LOCATION_TAB_SIZE = new V3(270, 50);
+
+    private final DonateModal donateModal = new DonateModal();
+    private static final Timer DONATE_REQUEST_TIMER = new Timer("elf-donate-requests", true);
+    private int pendingDonateRequests;
+
+    private enum DetailsTab {
+        OVERVIEW,
+        UPGRADES
+    }
+
+    private final HorizontalLayout locationTabs = new HorizontalLayout().setSpacing(8);
+    private final Container mapLayer = new Container().setSize(MAP_SIZE);
+    private final Container slotLayer = new Container().setSize(MAP_SIZE);
+    private Image mapBackground = new Image().setSize(MAP_SIZE);
+
+    private final Rectangle mapShade = new Rectangle()
+            .setSize(MAP_SIZE)
+            .setColor(Palette.BLACK_86.alpha(0.25));
+
+    private final CarvedRectangle mapPanel = new CarvedRectangle()
+            .setSize(MAP_SIZE)
+            .setCarveSize(2)
+            .setColor(BACKGROUND_COLOR)
+            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+            .addChild(mapLayer);
+
+    private final Container detailsContent = new Container()
+            .setSize(new V3(DETAILS_CONTENT_WIDTH, PANEL_HEIGHT - DETAILS_INSET * 2))
+            .setPos(new V3(DETAILS_INSET, DETAILS_INSET));
+
+    private final CarvedRectangle detailsPanel = new CarvedRectangle()
+            .setSize(DETAILS_SIZE)
+            .setCarveSize(2)
+            .setColor(BACKGROUND_COLOR)
+            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+            .addChild(detailsContent);
+
+    private final Text balanceText = new Text("Снежинки: 0");
+
+    private final Text workingCountText = new Text("Работают: 0")
+            .setScale(0.85)
+            .setColor(Palette.GREEN);
+
+    private final Text energyDemandText = new Text("Расход: до 0 энергии/мин")
+            .setScale(0.85)
+            .setColor(MinecraftColor.MINECRAFT_7);
+
+    private final Text energyText = new Text("Общая энергия: 0 / 0")
+            .setFont(Font.MINECRAFT_FIVE)
+            .setColor(Palette.GREEN);
+
+    private final Text energyStateText = new Text().setColor(MinecraftColor.MINECRAFT_7);
+
+    private final Rectangle energyBarBackground = new Rectangle()
+            .setSize(new V3(CONTENT_WIDTH - 24, 12))
+            .setColor(Palette.GRAY_DARK_62);
+
+    private final Rectangle energyBarProgress = new Rectangle()
+            .setSize(new V3(0, 12))
+            .setColor(Palette.GREEN);
+
+    private final Text actionTimerText = new Text().setColor(Palette.GREEN);
+
+    private final Container donateButtons = new Container()
+            .setSize(new V3(CONTENT_WIDTH, 54));
+
+    private final VerticalLayout content = new VerticalLayout().setSpacing(10);
+
+    private List<String> renderedDonateProducts = Collections.emptyList();
+    private boolean donateRowAttached;
+    private int donateRenderVersion;
+
+    private final CarvedRectangle energyFooter = new CarvedRectangle()
+            .setSize(new V3(CONTENT_WIDTH, 58))
+            .setCarveSize(2)
+            .setColor(BACKGROUND_COLOR)
+            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+
+    private ElfMenuPayload payload;
+    private String selectedWorldId;
+    private ElfSection selectedSection;
+    private int selectedSlotIndex = -1;
+    private ElfUpgradeType selectedUpgradeType;
+    private DetailsTab detailsTab = DetailsTab.OVERVIEW;
+    private String loadedBackgroundPath;
+    private boolean requestPending;
+    private boolean closeSent;
+
+    public ElfMenu() {
+        actionTimerText.setTooltip("Текущее действие эльфа и оставшееся время до его завершения.");
+        mapLayer.addChild(mapBackground, mapShade, slotLayer);
+
+        HorizontalLayout body = new HorizontalLayout()
+                .setSpacing(GAP)
+                .addChild(mapPanel, detailsPanel);
+
+        Container tabsArea = new Container()
+                .setSize(new V3(MAP_WIDTH, 50))
+                .addChild(locationTabs);
+
+        CarvedRectangle workforceSummary = new CarvedRectangle()
+                .setSize(new V3(DETAILS_WIDTH, 50))
+                .setCarveSize(2)
+                .setColor(BACKGROUND_COLOR)
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .addChild(
+                        workingCountText.setPos(new V3(12, 6)),
+                        energyDemandText.setPos(new V3(12, 27))
+                );
+
+        HorizontalLayout topRow = new HorizontalLayout()
+                .setSpacing(GAP)
+                .addChild(tabsArea, workforceSummary);
+
+        Container footerHeader = new Container()
+                .setSize(new V3(CONTENT_WIDTH - 24, 24))
+                .setPos(new V3(12, 6))
+                .addChild(
+                        energyText.setOriginAndAlign(Relative.LEFT),
+                        energyStateText.setOriginAndAlign(Relative.RIGHT)
+                );
+
+        Container footerBar = new Container()
+                .setSize(new V3(CONTENT_WIDTH - 24, 12))
+                .setPos(new V3(12, 36))
+                .addChild(energyBarBackground, energyBarProgress);
+
+        energyFooter.addChild(footerHeader, footerBar);
+        content.addChild(topRow, body, energyFooter);
+
+        getRootElement().addChild(content);
+
+        setHeader("Управление эльфами");
+        balanceText.setPos(new V3(-14, 0)).setOriginAndAlign(Relative.RIGHT);
+        header.getBackgroundCarved().addChild(balanceText);
+
+        mapPanel.registerEvent(PreTickEvent.class, event -> updateActionTimer());
+
+        addModal(donateModal);
+        donateModal.setOnEscapeClose(donateModal::close);
+
+        renderEmptyDetails();
+        init();
+    }
+
+    @Override
+    public void close() {
+        if (!closeSent) {
+            closeSent = true;
+            MessageService.get().sendJson(
+                    ElfMenuActionPayload.CHANNEL,
+                    ElfMenuActionPayload.close()
+            );
+        }
+
+        donateRenderVersion++;
+        renderedDonateProducts = Collections.emptyList();
+        donateButtons.clearChildren();
+
+        if (donateRowAttached) {
+            content.removeChild(donateButtons);
+            donateRowAttached = false;
+        }
+
+        payload = null;
+        requestPending = false;
+        pendingDonateRequests = 0;
+
+        super.close();
+    }
+
+    public void setPayload(ElfMenuPayload payload) {
+        if (payload == null) {
+            return;
+        }
+
+        this.payload = payload;
+
+        if (payload.isOpenMenu()
+                && payload.getSelectedWorldId() != null
+                && payload.getSelectedSection() != null
+                && payload.getSelectedSlotIndex() >= 0) {
+            selectedWorldId = payload.getSelectedWorldId();
+            selectedSection = payload.getSelectedSection();
+            selectedSlotIndex = payload.getSelectedSlotIndex();
+            selectedUpgradeType = null;
+            detailsTab = DetailsTab.OVERVIEW;
+        }
+
+        closeSent = false;
+        requestPending = false;
+
+        loadBackground(payload.getBackgroundPath());
+        normalizeSelection();
+        render();
+    }
+
+    private void loadBackground(String path) {
+        if (path == null || path.trim().isEmpty() || path.equals(loadedBackgroundPath)) {
+            return;
+        }
+
+        ResourceLocation texture = SimulatorTexture.resolve(path);
+        if (texture == null) {
+            return;
+        }
+
+        Image loaded = SimulatorTexture.image(texture).setSize(MAP_SIZE);
+
+        mapLayer.removeChild(mapBackground);
+        mapLayer.removeChild(mapShade);
+        mapLayer.removeChild(slotLayer);
+
+        mapBackground = loaded;
+        loadedBackgroundPath = path;
+
+        mapLayer.addChild(mapBackground, mapShade, slotLayer);
+    }
+
+    private void normalizeSelection() {
+        ElfLocationView location = findLocation(selectedWorldId);
+
+        if (location == null || !location.isAvailable()) {
+            location = locations().stream()
+                    .filter(ElfLocationView::isAvailable)
+                    .findFirst()
+                    .orElse(locations().isEmpty() ? null : locations().get(0));
+
+            selectedWorldId = location == null ? null : location.getWorldId();
+            selectedSection = null;
+            selectedSlotIndex = -1;
+            selectedUpgradeType = null;
+            detailsTab = DetailsTab.OVERVIEW;
+        }
+
+        if (selectedSection != null && findSlot(selectedSection, selectedSlotIndex) == null) {
+            selectedSection = null;
+            selectedSlotIndex = -1;
+            selectedUpgradeType = null;
+            detailsTab = DetailsTab.OVERVIEW;
+        }
+    }
+
+    private CompletableFuture<RequestDonateProductPayload> requestDonateProduct(String productId) {
+        MessageService service = MessageService.get();
+        CompletableFuture<RequestDonateProductPayload> future = new CompletableFuture<>();
+
+        PayloadListener<RequestDonateProductPayload> listener = new PayloadListener<RequestDonateProductPayload>() {
+            @Override
+            public Class<RequestDonateProductPayload> getPayloadType() {
+                return RequestDonateProductPayload.class;
+            }
+
+            @Override
+            public String getChannel() {
+                return "sim:res-don-prod";
+            }
+
+            @Override
+            public void onReceived(RequestDonateProductPayload response) {
+                if (productId.equals(response.getProductId())
+                        && response.getCount() == 1) {
+                    future.complete(response);
+                }
+            }
+        };
+
+        TimerTask timeout = new TimerTask() {
+            @Override
+            public void run() {
+                future.completeExceptionally(new TimeoutException("Elf donate request timed out: " + productId));
+            }
+        };
+
+        service.registerListener(listener);
+
+        future.whenComplete((response, error) -> {
+            timeout.cancel();
+            service.unregisterListener(listener);
+        });
+
+        DONATE_REQUEST_TIMER.schedule(timeout, 10_000L);
+
+        try {
+            service.sendJson(
+                    "sim:req-don-prod",
+                    new RequestDonateProductPayload(productId, 1)
+            );
+        } catch (RuntimeException exception) {
+            future.completeExceptionally(exception);
+        }
+
+        return future;
+    }
+
+    private void openDonatePurchase(String productId) {
+        if (requestPending || pendingDonateRequests > 0) {
+            return;
+        }
+
+        donateModal.load(productId, 1);
+        donateModal.open();
+    }
+
+    private void renderDonateButtons() {
+        List<String> available = payload.getAvailableDonateProducts();
+        List<String> products = new ArrayList<>();
+
+        if (available != null) {
+            for (String id : available) {
+                if ("offline-elf-income".equals(id) || "extra-energy".equals(id) || "fast-energy-recovery".equals(id)) {
+                    products.add(id);
+                }
+            }
+        }
+
+        if (products.equals(renderedDonateProducts)) {
+            return;
+        }
+
+        renderedDonateProducts = new ArrayList<>(products);
+        int version = ++donateRenderVersion;
+
+        donateButtons.clearChildren();
+
+        if (products.isEmpty()) {
+            if (donateRowAttached) {
+                content.removeChild(donateButtons);
+                donateRowAttached = false;
+            }
+            return;
+        }
+
+        if (!donateRowAttached) {
+            content.addChild(donateButtons);
+            donateRowAttached = true;
+        }
+
+        double width = 140;
+        double gap = 8;
+
+        pendingDonateRequests = products.size();
+        for (int index = 0; index < products.size(); index++) {
+            String productId = products.get(index);
+
+            Button button = new Button()
+                    .setSize(new V3(width, 54))
+                    .setPos(new V3(index * (width + gap), 0))
+                    .setCarveSize(2)
+                    .setButtonColor(ButtonColor.BLUE)
+                    .setActive(false);
+
+            button.setTooltip(
+                    donateButtonName(productId)
+                            + "\n§7"
+                            + donateButtonDescription(productId)
+            );
+
+            CompoundDisplay icon = new CompoundDisplay()
+                    .setSize(new V3(40, 40))
+                    .setPos(new V3(8, 8));
+
+            Text price = new Text("Загрузка…")
+                    .setPos(new V3(54, 19));
+
+            button.addChild(icon, price);
+
+            button.registerEvent(
+                    ButtonLeftActionEvent.class,
+                    event -> openDonatePurchase(productId)
+            );
+
+            donateButtons.addChild(button);
+
+            requestDonateProduct(productId)
+                    .whenComplete((response, error) ->
+                            Enginex.getMinecraft().execute(() -> {
+                                if (payload == null || version != donateRenderVersion) {
+                                    return;
+                                }
+
+                                pendingDonateRequests--;
+
+                                if (error != null || response == null) {
+                                    price.setValue("Недоступно");
+                                } else {
+                                    if (response.getDisplay() != null) {
+                                        icon.apply(response.getDisplay());
+                                    }
+
+                                    price.setValue(NumberUtils.formatPrice(
+                                            response.getPrice(),
+                                            response.getDiscount()
+                                    ));
+
+                                    button.setActive(true);
+                                }
+                            })
+                    );
+        }
+    }
+
+    private String donateButtonName(String productId) {
+        switch (productId) {
+            case "offline-elf-income":
+                return "Офлайн-работа эльфов";
+            case "extra-energy":
+                return "Больше энергии";
+            case "fast-energy-recovery":
+                return "Быстрое восстановление энергии";
+            default:
+                throw new IllegalArgumentException(
+                        "Unknown elf donate product: " + productId
+                );
+        }
+    }
+
+    private String donateButtonDescription(String productId) {
+        switch (productId) {
+            case "offline-elf-income":
+                return "Эльфы работают без вас с половиной обычной скорости."
+                        + "\nПри входе вы получите отчёт о добыче.";
+            case "extra-energy":
+                return "Удваивает максимальную энергию эльфов"
+                        + "\nс учётом обычных улучшений.";
+            case "fast-energy-recovery":
+                return "Удваивает скорость восстановления энергии"
+                        + "\nс учётом обычных улучшений.";
+            default:
+                throw new IllegalArgumentException(
+                        "Unknown elf donate product: " + productId
+                );
+        }
+    }
+
+    private void render() {
+        renderHeader();
+        renderLocations();
+        renderMap();
+        renderDetails();
+        renderDonateButtons();
+    }
+
+    private void renderHeader() {
+        balanceText.setValue("\uE3C5 " + formatted(payload.getCurrencyBalance()));
+
+        double maximum = Math.max(1, payload.getMaximumEnergy());
+        double energy = Math.max(0, Math.min(payload.getEnergy(), maximum));
+
+        energyText.setValue("Общая энергия: §f" + formatNumber(energy) + "§7 / §f" + formatNumber(maximum));
+        energyBarProgress.setSize(new V3((CONTENT_WIDTH - 24) * energy / maximum, 12));
+
+        if (payload.isEnergyLocked()) {
+            energyBarProgress.setColor(Palette.RED);
+            energyStateText
+                    .setValue("Работа возобновится при " + formatNumber(payload.getRestartThreshold()) + " энергии")
+                    .setColor(Palette.RED);
+        } else {
+            energyBarProgress.setColor(Palette.GREEN);
+            energyStateText
+                    .setValue("+" + formatNumber(payload.getRegenerationPerMinute()) + " энергии в минуту")
+                    .setColor(MinecraftColor.MINECRAFT_7);
+        }
+
+        int workingCount = 0;
+        double energyDemandPerMinute = 0;
+
+        for (ElfLocationView location : locations()) {
+            if (!location.isAvailable()) {
+                continue;
+            }
+
+            for (ElfSectionView section : sections(location)) {
+                for (ElfSlotView slot : slots(section)) {
+                    if (!slot.isOccupied()
+                            || !slot.isAvailable()
+                            || slot.isPaused()
+                            || slot.getStatus() == ElfStatus.UNAVAILABLE
+                            || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
+                        continue;
+                    }
+
+                    workingCount++;
+
+                    if (slot.getCycleDurationMillis() > 0) {
+                        energyDemandPerMinute += slot.getEnergyPerCycle() * 60_000.0 / slot.getCycleDurationMillis();
+                    }
+                }
+            }
+        }
+
+        workingCountText.setValue("Работают: " + workingCount);
+        energyDemandText.setValue("Расход: до " + formatNumber(energyDemandPerMinute) + " энергии/мин");
+    }
+
+    private void renderLocations() {
+        locationTabs.clearChildren();
+
+        if (locations().isEmpty()) {
+            locationTabs.addChild(new Text("Нет настроенных локаций").setColor(Palette.RED));
+            return;
+        }
+
+        for (ElfLocationView location : locations()) {
+            boolean selected = Objects.equals(selectedWorldId, location.getWorldId());
+
+            Button button = new Button(location.getDisplayName())
+                    .setSize(LOCATION_TAB_SIZE)
+                    .setButtonColor(selected ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+
+            button.getTextElement().setFont(Font.MINECRAFT_FIVE);
+
+            if (!location.isAvailable()) {
+                button.setActiveInstant(false);
+                button.setTooltip("§cЛокация пока недоступна");
+            } else {
+                button.registerEvent(ButtonLeftActionEvent.class, event -> selectLocation(location));
+            }
+
+            locationTabs.addChild(button);
+        }
+    }
+
+    private void selectLocation(ElfLocationView location) {
+        if (requestPending
+                || location == null
+                || !location.isAvailable()
+                || Objects.equals(selectedWorldId, location.getWorldId())) {
+            return;
+        }
+
+        selectedWorldId = location.getWorldId();
+        selectedSection = null;
+        selectedSlotIndex = -1;
+        selectedUpgradeType = null;
+        detailsTab = DetailsTab.OVERVIEW;
+        render();
+    }
+
+    private void renderMap() {
+        slotLayer.clearChildren();
+
+        ElfLocationView location = findLocation(selectedWorldId);
+
+        if (location == null || !location.isAvailable()) {
+            slotLayer.addChild(
+                    new Text("Локация недоступна")
+                            .setScale(1.25)
+                            .setColor(Palette.RED)
+                            .setOriginAndAlign(Relative.CENTER)
+            );
+            return;
+        }
+
+        int zoneNumber = 1;
+
+        for (ElfSectionView section : sections(location)) {
+            double titleX = section.getSection() == ElfSection.WOOD ? 82 : 500;
+            slotLayer.addChild(zoneLabel(section, zoneNumber++, titleX));
+
+            List<ElfSlotView> ordered = new ArrayList<ElfSlotView>(slots(section));
+            ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
+
+            for (ElfSlotView slot : ordered) {
+                slotLayer.addChild(createMapSlot(section, slot));
+            }
+        }
+    }
+
+    private CarvedRectangle zoneLabel(ElfSectionView section, int number, double x) {
+        String heading = section.getDisplayName().toUpperCase();
+        String resource = section.getSection() == ElfSection.WOOD ? "Древесина" : "Цветы";
+
+        VerticalLayout text = new VerticalLayout()
+                .setSpacing(3)
+                .setPos(new V3(12, 7))
+                .addChild(
+                        fitText(heading, 1, 228, 17)
+                                .setFont(Font.MINECRAFT_FIVE)
+                                .setColor(Palette.BLUE_LIGHT),
+                        fitText(resource + " · " + section.getResourceLevel() + " ур.", 0.8, 228, 15)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                );
+
+        return new CarvedRectangle()
+                .setSize(new V3(252, 70))
+                .setPos(new V3(x, 20))
+                .setCarveSize(2)
+                .setColor(Palette.BLACK_86)
+                .setOutlineColor(Palette.getOutlineColor(Palette.BLACK_86))
+                .addChild(text);
+    }
+
+    private Button createMapSlot(ElfSectionView section, ElfSlotView slot) {
+        boolean selected = section.getSection() == selectedSection && slot.getIndex() == selectedSlotIndex;
+        boolean donate = slot.getType() == ElfSlotType.DONATE;
+
+        ButtonColor backgroundColor;
+        if (donate) {
+            backgroundColor = ButtonColor.PURPLE;
+        } else if (selected) {
+            backgroundColor = ButtonColor.BLUE;
+        } else {
+            backgroundColor = ButtonColor.GRAY_62;
+        }
+
+        Button button = new Button()
+                .setSize(SLOT_SIZE)
+                .setPos(new V3(slot.getMapX(), slot.getMapY()))
+                .setCarveSize(2)
+                .setButtonColor(backgroundColor);
+
+        if (slot.isOccupied()) {
+            ResourceLocation texture = SimulatorTexture.resolve(slot.getSlotTexturePath());
+            if (texture != null) {
+                button.addChild(
+                        SimulatorTexture.image(texture)
+                                .setSize(ELF_HEAD_SIZE)
+                                .setPos(new V3(30, 9))
+                );
+            }
+        } else {
+            button.addChild(
+                    new Rectangle().setSize(new V3(30, 8)).setPos(new V3(35, 25)).setColor(Palette.WHITE),
+                    new Rectangle().setSize(new V3(8, 30)).setPos(new V3(46, 14)).setColor(Palette.WHITE)
+            );
+        }
+
+        String title;
+        String subtitle;
+
+        if (slot.isOccupied()) {
+            title = "Эльф " + (slot.getIndex() + 1);
+            subtitle = formatNumber(slot.getEfficiency()) + " / цикл";
+        } else {
+            title = "Место " + (slot.getIndex() + 1);
+            subtitle = slot.isAvailable() ? "Свободно" : "Закрыто";
+        }
+
+        CarvedRectangle caption = new CarvedRectangle()
+                .setSize(new V3(SLOT_SIZE.getX(), 40))
+                .setPos(new V3(0, SLOT_SIZE.getY() - 40))
+                .setCarveSize(2)
+                .setColor(Palette.BLACK_86)
+                .addChild(
+                        new Text(title)
+                                .setFont(Font.MINECRAFT_FIVE)
+                                .setScale(0.9)
+                                .setPos(new V3(8, 3)),
+                        new Text(subtitle)
+                                .setScale(0.8)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setPos(new V3(8, 22))
+                );
+
+        button.addChild(caption);
+
+        if (selected) {
+            button.addChild(
+                    new CarvedRectangle()
+                            .setSize(SLOT_SIZE)
+                            .setCarveSize(2)
+                            .setColor(Palette.BLUE_LIGHT.alpha(0.01))
+                            .setOutlineColor(Palette.BLUE_LIGHT)
+            );
+        }
+
+        if (slot.isOccupied()) {
+            Color indicatorColor;
+
+            if (slot.isPaused()
+                    || slot.getStatus() == ElfStatus.PAUSED
+                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
+                indicatorColor = MinecraftColor.MINECRAFT_6;
+            } else if (slot.getStatus() == ElfStatus.DELIVERING) {
+                indicatorColor = Palette.BLUE_LIGHT;
+            } else if (slot.getStatus() == ElfStatus.WORKING) {
+                indicatorColor = Palette.GREEN;
+            } else {
+                indicatorColor = Palette.GRAY;
+            }
+
+            addStatusCircle(button, indicatorColor);
+        }
+
+        String tooltip = section.getDisplayName() + "\n§7Рабочее место " + (slot.getIndex() + 1);
+
+        if (donate) {
+            tooltip += "\n§dДополнительное место";
+        }
+
+        if (slot.isOccupied()) {
+            tooltip += "\n§7Статус: §f" + (slot.isPaused() ? "Работа приостановлена" : statusName(slot.getStatus()));
+        } else if (!slot.isAvailable()) {
+            tooltip += "\n§7Место закрыто";
+        } else {
+            tooltip += "\n§7Эльф не нанят";
+        }
+
+        button.setTooltip(tooltip);
+
+        button.registerEvent(ButtonLeftActionEvent.class, event -> {
+            if (requestPending) {
+                return;
+            }
+
+            selectedSection = section.getSection();
+            selectedSlotIndex = slot.getIndex();
+            selectedUpgradeType = null;
+            detailsTab = DetailsTab.OVERVIEW;
+            render();
+        });
+
+        return button;
+    }
+
+    private void addStatusCircle(Button button, Color color) {
+        button.addChild(
+                new Rectangle().setSize(new V3(4, 2)).setPos(new V3(87, 5)).setColor(color),
+                new Rectangle().setSize(new V3(8, 2)).setPos(new V3(85, 7)).setColor(color),
+                new Rectangle().setSize(new V3(12, 4)).setPos(new V3(83, 9)).setColor(color),
+                new Rectangle().setSize(new V3(8, 2)).setPos(new V3(85, 13)).setColor(color),
+                new Rectangle().setSize(new V3(4, 2)).setPos(new V3(87, 15)).setColor(color)
+        );
+    }
+
+    private void renderDetails() {
+        detailsContent.clearChildren();
+
+        ElfSectionView section = findSection(selectedSection);
+        ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
+
+        if (section == null || slot == null) {
+            renderEmptyDetails();
+            return;
+        }
+
+        detailsContent.addChild(
+                sectionTitle(section.getDisplayName() + " · место " + (slot.getIndex() + 1), 0)
+        );
+
+        if (!slot.isAvailable()) {
+            renderLockedSlot(section, slot);
+        } else if (!slot.isOccupied()) {
+            renderFreeSlot(section, slot);
+        } else {
+            renderElf(section, slot);
+        }
+    }
+
+    private void renderEmptyDetails() {
+        detailsContent.clearChildren();
+        detailsContent.addChild(
+                sectionTitle("Рабочее место", 0),
+                simplePreview("Выберите место", "Нажмите на рабочее место в левой панели.")
+        );
+    }
+
+    private void renderLockedSlot(ElfSectionView section, ElfSlotView slot) {
+        detailsContent.addChild(
+                simplePreview(
+                        slot.getType() == ElfSlotType.DONATE ? "Дополнительное место" : "Место закрыто",
+                        section.getElfDisplayName()
+                )
+        );
+
+        if (slot.getType() == ElfSlotType.DONATE) {
+            detailsContent.addChild(
+                    fitText(
+                            "Покупка открывает дополнительное место в каждой секции каждой локации. Эльфа нужно нанять отдельно.",
+                            1, DETAILS_CONTENT_WIDTH, 18
+                    )
+                            .setColor(MinecraftColor.MINECRAFT_7)
+                            .setPos(new V3(0, 170))
+            );
+
+            Button purchase = fullButton("Купить дополнительные места", ButtonColor.BLUE, 36);
+            purchase.setPos(new V3(0, PANEL_HEIGHT - DETAILS_INSET * 2 - 36));
+            purchase.registerEvent(
+                    ButtonLeftActionEvent.class,
+                    event -> openDonatePurchase("extra-elf-slot")
+            );
+
+            detailsContent.addChild(purchase);
+            return;
+        }
+
+        BigNumber cost = slot.getSlotPurchaseCost();
+
+        if (cost == null) {
+            detailsContent.addChild(
+                    fitText("Сначала откройте предыдущее рабочее место.", 1, DETAILS_CONTENT_WIDTH, 18)
+                            .setColor(MinecraftColor.MINECRAFT_7)
+                            .setPos(new V3(0, 170))
+            );
+            return;
+        }
+
+        VerticalLayout explanation = new VerticalLayout()
+                .setSpacing(18)
+                .setPos(new V3(0, 170))
+                .addChild(
+                        fitText("После открытия здесь можно будет нанять эльфа.", 1, DETAILS_CONTENT_WIDTH, 18)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                );
+
+        Button purchase = fullButton("Открыть за " + formatted(cost), ButtonColor.BLUE, 36);
+        purchase.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> confirmPurchase(ElfMenuAction.PURCHASE_SLOT, section, slot, cost, "Открыть рабочее место")
+        );
+
+        explanation.addChild(purchase);
+        detailsContent.addChild(explanation);
+    }
+
+    private void renderFreeSlot(ElfSectionView section, ElfSlotView slot) {
+        detailsContent.addChild(
+                simplePreview("Свободное место", section.getElfDisplayName())
+        );
+
+        VerticalLayout information = new VerticalLayout()
+                .setSpacing(12)
+                .setPos(new V3(0, 160))
+                .addChild(
+                        sectionTitle("Описание"),
+                        fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 18)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                );
+
+        BigNumber cost = slot.getElfPurchaseCost();
+
+        if (cost != null) {
+            Button hire = fullButton("Нанять за " + formatted(cost), ButtonColor.BLUE, 36);
+            hire.registerEvent(
+                    ButtonLeftActionEvent.class,
+                    event -> confirmPurchase(ElfMenuAction.PURCHASE_ELF, section, slot, cost, "Нанять эльфа")
+            );
+            information.addChild(hire);
+        }
+
+        detailsContent.addChild(information);
+    }
+
+    private void renderElf(ElfSectionView section, ElfSlotView slot) {
+        ElfStatus displayStatus = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
+
+        Text statusText = new Text("Статус: " + statusColor(displayStatus) + statusName(displayStatus))
+                .setScale(0.9)
+                .setLineHeight(18);
+
+        VerticalLayout heroText = new VerticalLayout()
+                .setSpacing(5)
+                .setPos(new V3(12, 10))
+                .addChild(
+                        fitText(section.getElfDisplayName(), 1.16, INNER_TEXT_WIDTH, 20)
+                                .setColor(Palette.BLUE_LIGHT)
+                                .setFont(Font.MINECRAFT_FIVE),
+                        statusText,
+                        fitText(
+                                section.getSection() == ElfSection.WOOD
+                                        ? "Добыча: §rДревесина " + section.getResourceLevel() + " ур."
+                                        : "Добыча: §rЦветы " + section.getResourceLevel() + " ур.",
+                                0.9, INNER_TEXT_WIDTH, 18
+                        )
+                );
+
+        CarvedRectangle hero = new CarvedRectangle()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 114))
+                .setPos(new V3(0, 28))
+                .setCarveSize(2)
+                .setColor(Palette.BLACK_62)
+                .addChild(heroText);
+
+        detailsContent.addChild(hero);
+        renderDetailsTabs(slot);
+
+        if (detailsTab == DetailsTab.OVERVIEW) {
+            renderOverview(section, slot);
+        } else {
+            renderUpgrades(section, slot);
+        }
+
+        renderPauseButton(section, slot);
+    }
+
+    private void renderDetailsTabs(ElfSlotView slot) {
+        double width = (DETAILS_CONTENT_WIDTH - 8) / 2;
+
+        Button overview = new Button("Обзор")
+                .setSize(new V3(width, 34))
+                .setPos(new V3(0, 150))
+                .setButtonColor(detailsTab == DetailsTab.OVERVIEW ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+
+        Button upgrades = new Button("Улучшения")
+                .setSize(new V3(width, 34))
+                .setPos(new V3(width + 8, 150))
+                .setButtonColor(detailsTab == DetailsTab.UPGRADES ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+
+        overview.registerEvent(ButtonLeftActionEvent.class, event -> {
+            detailsTab = DetailsTab.OVERVIEW;
+            renderDetails();
+        });
+
+        upgrades.registerEvent(ButtonLeftActionEvent.class, event -> {
+            detailsTab = DetailsTab.UPGRADES;
+            if (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null) {
+                selectedUpgradeType = firstUpgradeType(slot);
+            }
+            renderDetails();
+        });
+
+        detailsContent.addChild(overview, upgrades);
+    }
+
+    private void renderOverview(ElfSectionView section, ElfSlotView slot) {
+        VerticalLayout information = new VerticalLayout()
+                .setSpacing(6)
+                .setPos(new V3(0, 198))
+                .addChild(
+                        sectionTitle("Работа"),
+                        actionTimerText,
+                        workMetric(
+                                "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity()),
+                                "Накопленные ресурсы и максимальная вместимость груза эльфа."
+                        ),
+                        workMetric(
+                                "За цикл: §f" + formatNumber(slot.getEfficiency()),
+                                "Количество ресурсов за один рабочий цикл. Ограничено свободным местом в грузе."
+                        ),
+                        workMetric(
+                                "Энергия: §f" + formatNumber(slot.getEnergyPerCycle()),
+                                "Расход общей энергии на один рабочий цикл этого эльфа."
+                        ),
+                        workMetric(
+                                "Работа: §f" + formatDuration(slot.getCycleDurationMillis()),
+                                "Время выполнения одного рабочего цикла."
+                        ),
+                        workMetric(
+                                "Доставка: §f" + formatDuration(slot.getDeliveryDurationMillis()),
+                                "Длительность сдачи ресурсов. Время перемещения учитывается отдельно."
+                        ),
+                        sectionTitle("Описание"),
+                        fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                );
+
+        detailsContent.addChild(information);
+        updateActionTimer();
+    }
+
+    private void renderUpgrades(ElfSectionView section, ElfSlotView slot) {
+        if (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null) {
+            selectedUpgradeType = firstUpgradeType(slot);
+        }
+
+        VerticalLayout upgradeList = new VerticalLayout()
+                .setSpacing(5)
+                .setPos(new V3(0, 198));
+
+        for (ElfUpgradeType type : ElfUpgradeType.values()) {
+            ElfUpgradeView upgrade = findUpgrade(slot, type);
+            if (upgrade != null) {
+                upgradeList.addChild(createUpgradeRow(upgrade));
+            }
+        }
+
+        detailsContent.addChild(upgradeList);
+
+        ElfUpgradeView selected = findUpgrade(slot, selectedUpgradeType);
+        if (selected == null) {
+            return;
+        }
+
+        CarvedRectangle description = new CarvedRectangle()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 50))
+                .setPos(new V3(0, 382))
+                .setCarveSize(2)
+                .setColor(Palette.BLACK_62)
+                .addChild(
+                        fitText(selected.getDescription(), 1, INNER_TEXT_WIDTH, 17)
+                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setPos(new V3(12, 8))
+                );
+
+        detailsContent.addChild(description);
+
+        if (selected.getNextCost() == null) {
+            Button maximum = fullButton("Достигнут максимум", ButtonColor.GRAY_62, 32)
+                    .setPos(new V3(0, 438));
+            maximum.setActiveInstant(false);
+            detailsContent.addChild(maximum);
+            return;
+        }
+
+        Button purchase = fullButton("Улучшить за " + formatted(selected.getNextCost()), ButtonColor.BLUE, 32)
+                .setPos(new V3(0, 438));
+
+        purchase.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> confirmUpgrade(section, slot, selected)
+        );
+
+        detailsContent.addChild(purchase);
+    }
+
+    private Button createUpgradeRow(ElfUpgradeView upgrade) {
+        boolean selected = selectedUpgradeType == upgrade.getType();
+
+        String current = formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue());
+
+        String value = upgrade.getNextValue() == null
+                ? current + " · MAX"
+                : current + "  →  §a" + formatUpgradeValue(upgrade.getType(), upgrade.getNextValue());
+
+        Text nameText = new Text(shortUpgradeName(upgrade.getType()))
+                .setPos(new V3(12, 0))
+                .setOriginAndAlign(Relative.LEFT);
+
+        Text valueText = new Text(value)
+                .setColor(upgrade.getNextValue() == null ? Palette.GREEN : MinecraftColor.MINECRAFT_7)
+                .setPos(new V3(-12, 0))
+                .setOriginAndAlign(Relative.RIGHT);
+
+        Container rowContent = new Container()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
+                .addChild(nameText, valueText);
+
+        Button row = new Button()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
+                .setButtonColor(selected ? ButtonColor.BLUE : SELECTABLE_BUTTON)
+                .addChild(rowContent);
+
+        row.setTooltip(upgrade.getDescription() == null ? "" : upgrade.getDescription());
+
+        row.registerEvent(ButtonLeftActionEvent.class, event -> {
+            selectedUpgradeType = upgrade.getType();
+            renderDetails();
+        });
+
+        return row;
+    }
+
+    private void renderPauseButton(ElfSectionView section, ElfSlotView slot) {
+        Button pause = fullButton(
+                slot.isPaused() ? "Продолжить работу" : "Приостановить работу",
+                slot.isPaused() ? ButtonColor.BLUE : ButtonColor.RED,
+                30
+        ).setPos(new V3(0, 478));
+
+        pause.registerEvent(ButtonLeftActionEvent.class, event -> {
+            ElfMenuActionPayload action = createSlotAction(ElfMenuAction.SET_PAUSED, section, slot);
+            action.setPaused(!slot.isPaused());
+            send(action);
+        });
+
+        detailsContent.addChild(pause);
+    }
+
+    private void confirmPurchase(
+            ElfMenuAction actionType,
+            ElfSectionView section,
+            ElfSlotView slot,
+            BigNumber shownCost,
+            String heading
+    ) {
+        if (requestPending || shownCost == null) {
+            return;
+        }
+
+        String worldId = selectedWorldId;
+        ElfSection sectionType = section.getSection();
+        int slotIndex = slot.getIndex();
+        String costText = formatted(shownCost);
+
+        confirm("Запрос?\nЦена: \uE3C5 " + costText, confirmed -> {
+            if (!confirmed
+                    || requestPending
+                    || payload == null
+                    || !Objects.equals(selectedWorldId, worldId)
+                    || selectedSection != sectionType
+                    || selectedSlotIndex != slotIndex) {
+                return;
+            }
+
+            ElfSlotView current = findSlot(sectionType, slotIndex);
+            if (current == null) {
+                return;
+            }
+
+            BigNumber currentCost = actionType == ElfMenuAction.PURCHASE_SLOT
+                    ? current.getSlotPurchaseCost()
+                    : current.getElfPurchaseCost();
+
+            if (currentCost == null || !costText.equals(formatted(currentCost))) {
+                return;
+            }
+
+            sendSlotAction(actionType, section, current);
+        });
+    }
+
+    private void confirmUpgrade(ElfSectionView section, ElfSlotView slot, ElfUpgradeView shownUpgrade) {
+        if (requestPending || shownUpgrade.getNextCost() == null || shownUpgrade.getNextValue() == null) {
+            return;
+        }
+
+        String worldId = selectedWorldId;
+        ElfSection sectionType = section.getSection();
+        int slotIndex = slot.getIndex();
+        ElfUpgradeType type = shownUpgrade.getType();
+
+        String message = "Улучшить «" + shownUpgrade.getDisplayName() + "»?\n"
+                + formatUpgradeValue(type, shownUpgrade.getCurrentValue())
+                + " → "
+                + formatUpgradeValue(type, shownUpgrade.getNextValue())
+                + "\nЦена: \uE3C5 "
+                + formatted(shownUpgrade.getNextCost());
+
+        confirm(message, confirmed -> {
+            if (!confirmed
+                    || requestPending
+                    || payload == null
+                    || !Objects.equals(selectedWorldId, worldId)
+                    || selectedSection != sectionType
+                    || selectedSlotIndex != slotIndex) {
+                return;
+            }
+
+            ElfSlotView currentSlot = findSlot(sectionType, slotIndex);
+            ElfUpgradeView currentUpgrade = currentSlot == null ? null : findUpgrade(currentSlot, type);
+
+            if (currentUpgrade == null
+                    || currentUpgrade.getNextCost() == null
+                    || currentUpgrade.getCurrentLevel() != shownUpgrade.getCurrentLevel()) {
+                return;
+            }
+
+            ElfMenuActionPayload action = new ElfMenuActionPayload();
+            action.setAction(ElfMenuAction.UPGRADE);
+            action.setWorldId(worldId);
+            action.setSection(sectionType);
+            action.setSlotIndex(slotIndex);
+            action.setUpgradeType(type);
+            send(action);
+        });
+    }
+
+    private CarvedRectangle simplePreview(String heading, String description) {
+        VerticalLayout text = new VerticalLayout()
+                .setSpacing(10)
+                .setPos(new V3(12, 14))
+                .addChild(
+                        fitText(heading, 1.15, INNER_TEXT_WIDTH, 21).setColor(Palette.BLUE_LIGHT),
+                        fitText(description, 1, INNER_TEXT_WIDTH, 18).setColor(MinecraftColor.MINECRAFT_7)
+                );
+
+        return new CarvedRectangle()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 112))
+                .setPos(new V3(0, 28))
+                .setCarveSize(2)
+                .setColor(Palette.BLACK_62)
+                .addChild(text);
+    }
+
+    private Text fitText(String value, double scale, double availableWidth, double lineHeight) {
+        double wrapWidth = Math.max(1, Math.floor((availableWidth - 4) / (2 * scale)));
+
+        return new Text(value == null ? "" : value)
+                .setScale(scale)
+                .setLineHeight(lineHeight)
+                .setClientAutoSkip(wrapWidth);
+    }
+
+    private Text workMetric(String value, String description) {
+        Text text = fitText(value, 1, DETAILS_CONTENT_WIDTH, 17);
+        text.setTooltip(description);
+        return text;
+    }
+
+    private Button fullButton(String value, ButtonColor color, double height) {
+        return new Button(value)
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, height))
+                .setButtonColor(color);
+    }
+
+    private TitleElement sectionTitle(String value) {
+        return getTitleElement(value, DETAILS_CONTENT_WIDTH);
+    }
+
+    private TitleElement sectionTitle(String value, double y) {
+        TitleElement title = sectionTitle(value);
+        title.setPos(new V3(0, y));
+        return title;
+    }
+
+    private void updateActionTimer() {
+        ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
+
+        if (slot == null || !slot.isOccupied() || slot.getActionType() == null) {
+            actionTimerText.setValue("Процесс: §7ожидание");
+            return;
+        }
+
+        if (slot.getActionType() == ElfActionType.TO_WORK) {
+            actionTimerText.setValue("Процесс: §fидёт к ресурсу");
+            return;
+        }
+
+        if (slot.getActionType() == ElfActionType.TO_DELIVERY) {
+            actionTimerText.setValue("Процесс: §fидёт сдавать ресурсы");
+            return;
+        }
+
+        long remaining = Math.max(0, slot.getActionFinishesAt() - System.currentTimeMillis());
+        String action = slot.getActionType() == ElfActionType.DELIVERY ? "Доставка" : "Работа";
+
+        actionTimerText.setValue(action + ": §f" + formatClock(remaining));
+    }
+
+    private void sendSlotAction(ElfMenuAction actionType, ElfSectionView section, ElfSlotView slot) {
+        send(createSlotAction(actionType, section, slot));
+    }
+
+    private ElfMenuActionPayload createSlotAction(
+            ElfMenuAction actionType,
+            ElfSectionView section,
+            ElfSlotView slot
+    ) {
+        ElfMenuActionPayload action = new ElfMenuActionPayload();
+        action.setAction(actionType);
+        action.setWorldId(selectedWorldId);
+        action.setSection(section.getSection());
+        action.setSlotIndex(slot.getIndex());
+
+        return action;
+    }
+
+    private void send(ElfMenuActionPayload action) {
+        if (requestPending || action == null) {
+            return;
+        }
+
+        requestPending = true;
+        MessageService.get().sendJson(ElfMenuActionPayload.CHANNEL, action);
+    }
+
+    private List<ElfLocationView> locations() {
+        if (payload == null || payload.getLocations() == null) {
+            return Collections.emptyList();
+        }
+
+        return payload.getLocations();
+    }
+
+    private List<ElfSectionView> sections(ElfLocationView location) {
+        if (location == null || location.getSections() == null) {
+            return Collections.emptyList();
+        }
+
+        return location.getSections();
+    }
+
+    private List<ElfSlotView> slots(ElfSectionView section) {
+        if (section == null || section.getSlots() == null) {
+            return Collections.emptyList();
+        }
+
+        return section.getSlots();
+    }
+
+    private ElfLocationView findLocation(String worldId) {
+        if (worldId == null) {
+            return null;
+        }
+
+        for (ElfLocationView location : locations()) {
+            if (worldId.equals(location.getWorldId())) {
+                return location;
+            }
+        }
+
+        return null;
+    }
+
+    private ElfSectionView findSection(ElfSection target) {
+        if (target == null) {
+            return null;
+        }
+
+        ElfLocationView location = findLocation(selectedWorldId);
+
+        for (ElfSectionView section : sections(location)) {
+            if (section.getSection() == target) {
+                return section;
+            }
+        }
+
+        return null;
+    }
+
+    private ElfSlotView findSlot(ElfSection section, int slotIndex) {
+        if (section == null || slotIndex < 0) {
+            return null;
+        }
+
+        for (ElfSlotView slot : slots(findSection(section))) {
+            if (slot.getIndex() == slotIndex) {
+                return slot;
+            }
+        }
+
+        return null;
+    }
+
+    private ElfUpgradeView findUpgrade(ElfSlotView slot, ElfUpgradeType type) {
+        if (slot == null || type == null || slot.getUpgrades() == null) {
+            return null;
+        }
+
+        for (ElfUpgradeView upgrade : slot.getUpgrades()) {
+            if (upgrade.getType() == type) {
+                return upgrade;
+            }
+        }
+
+        return null;
+    }
+
+    private ElfUpgradeType firstUpgradeType(ElfSlotView slot) {
+        for (ElfUpgradeType type : ElfUpgradeType.values()) {
+            if (findUpgrade(slot, type) != null) {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    private String shortUpgradeName(ElfUpgradeType type) {
+        if (type == null) {
+            return "Улучшение";
+        }
+
+        switch (type) {
+            case EFFICIENCY:
+                return "Эффективность";
+            case SPEED:
+                return "Скорость работы";
+            case CAPACITY:
+                return "Вместимость";
+            case DELIVERY_SPEED:
+                return "Доставка";
+            default:
+                return type.name();
+        }
+    }
+
+    private String statusName(ElfStatus status) {
+        if (status == null) {
+            return "неизвестно";
+        }
+
+        switch (status) {
+            case IDLE:
+                return "Готов к работе";
+            case WORKING:
+                return "Работает";
+            case DELIVERING:
+                return "Доставляет ресурсы";
+            case WAITING_FOR_ENERGY:
+                return "Ожидает энергию";
+            case PAUSED:
+                return "Работа приостановлена";
+            case MOVING_TO_WORK:
+                return "Идёт к ресурсу";
+            case MOVING_TO_DELIVERY:
+                return "Идёт сдавать ресурсы";
+            case UNAVAILABLE:
+                return "Недоступен";
+            default:
+                return "Неизвестно";
+        }
+    }
+
+    private String statusColor(ElfStatus status) {
+        if (status == null) {
+            return "§7";
+        }
+
+        switch (status) {
+            case WORKING:
+                return "§a";
+            case DELIVERING:
+                return "§b";
+            case WAITING_FOR_ENERGY:
+                return "§e";
+            case PAUSED:
+                return "§6";
+            case UNAVAILABLE:
+                return "§8";
+            default:
+                return "§f";
+        }
+    }
+
+    private String formatUpgradeValue(ElfUpgradeType type, double value) {
+        if (type == ElfUpgradeType.SPEED || type == ElfUpgradeType.DELIVERY_SPEED) {
+            return formatNumber(value) + " с";
+        }
+
+        return formatNumber(value);
+    }
+
+    private String formatted(BigNumber value) {
+        return value == null ? "0" : value.getFormatted();
+    }
+
+    private String formatNumber(double value) {
+        long rounded = Math.round(value);
+
+        if (Math.abs(value - rounded) < 0.000001) {
+            return String.valueOf(rounded);
+        }
+
+        return String.format(Locale.US, "%.1f", value);
+    }
+
+    private String formatDuration(long milliseconds) {
+        return formatNumber(milliseconds / 1_000.0) + " с";
+    }
+
+    private String formatClock(long milliseconds) {
+        long totalSeconds = Math.max(0, (milliseconds + 999) / 1_000);
+
+        return String.format(
+                Locale.US,
+                "%02d:%02d",
+                totalSeconds / 60,
+                totalSeconds % 60
+        );
+    }
+}

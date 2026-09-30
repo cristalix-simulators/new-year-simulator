@@ -35,6 +35,6 @@ public class Paper implements NewYearResourceObject, LevelledGameObject {
 
     @Override
     public List<String> getExtraDescription() {
-        return Collections.singletonList("Уровень: §a" + level);
+        return Collections.singletonList("Уровень §a" + level);
     }
 }

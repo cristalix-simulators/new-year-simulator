@@ -50,50 +50,34 @@ public final class RecyclerService {
         this.visuals = visuals;
     }
 
-    public void deposit(NewYearPlayer player, Station station) {
-        List<? extends NewYearResourceObject> items = station == Station.FLOWERS
-                ? new ArrayList<>(player.getInventory().getItems(Flower.class))
-                : new ArrayList<>(player.getInventory().getItems(Wood.class));
+    public void deposit(
+            NewYearPlayer player,
+            Station station
+    ) {
+        List<? extends NewYearResourceObject> items =
+                station == Station.FLOWERS
+                        ? new ArrayList<>(
+                        player.getInventory().getItems(Flower.class)
+                )
+                        : new ArrayList<>(
+                        player.getInventory().getItems(Wood.class)
+                );
 
-        RecyclerState state = state(player, station);
-        int acceptedTypes = 0;
+        boolean acceptedAnything = false;
 
         for (NewYearResourceObject item : items) {
-            BigNumber quantity = item.getQuantity();
-            if (quantity == null || !quantity.greaterThan(BigNumber.ZERO)) {
+            if (!accept(player, item)) {
                 continue;
-            }
-
-            RecyclerStock recipe = recipeFor(item, station);
-            if (recipe == null) {
-                continue;
-            }
-
-            RecyclerStock existing = state.getStocks().stream()
-                    .filter(stock -> stock.getInputName().equals(recipe.getInputName()))
-                    .filter(stock -> stock.getInputLevel() == recipe.getInputLevel())
-                    .findFirst()
-                    .orElse(null);
-
-            if (existing == null) {
-                recipe.setRemainingCount(quantity.copy());
-                state.getStocks().add(recipe);
-            } else {
-                existing.getRemainingCount().add(quantity);
             }
 
             players.takeItem(player, (GameObject) item);
-            acceptedTypes++;
+            acceptedAnything = true;
         }
 
-        if (acceptedTypes == 0) {
+        RecyclerState state = state(player, station);
+
+        if (!acceptedAnything) {
             flushReadyOutputs(player, state);
-            refresh(player, station);
-            return;
-        }
-
-        if (state.getActiveStock() == null) {
-            selectNext(state, System.currentTimeMillis());
         }
 
         refresh(player, station);
@@ -321,6 +305,95 @@ public final class RecyclerService {
         }
 
         return changed;
+    }
+
+    public boolean accept(NewYearPlayer player, NewYearResourceObject resource) {
+        return acceptAll(player, List.of(resource), System.currentTimeMillis());
+    }
+
+    public boolean acceptAll(NewYearPlayer player, List<? extends NewYearResourceObject> resources, long acceptedAt) {
+        if (resources == null || resources.isEmpty()) {
+            return true;
+        }
+
+        long startsAt = Math.max(1, acceptedAt);
+
+        record Accepted(
+                Station station,
+                RecyclerStock stock,
+                BigNumber quantity
+        ) {
+        }
+
+        List<Accepted> accepted = new ArrayList<>();
+
+        for (NewYearResourceObject resource : resources) {
+            if (resource == null || resource.getQuantity() == null || !resource.getQuantity().greaterThan(BigNumber.ZERO)) {
+                return false;
+            }
+
+            Station station;
+
+            if (resource instanceof Flower) {
+                station = Station.FLOWERS;
+            } else if (resource instanceof Wood) {
+                station = Station.WOOD;
+            } else {
+                return false;
+            }
+
+            RecyclerStock recipe = recipeFor(resource, station);
+
+            if (recipe == null) {
+                return false;
+            }
+
+            accepted.add(new Accepted(station, recipe, resource.getQuantity().copy()));
+        }
+
+        for (Accepted entry : accepted) {
+            enqueue(
+                    player,
+                    entry.station(),
+                    entry.stock(),
+                    entry.quantity(),
+                    startsAt
+            );
+        }
+
+        accepted.stream()
+                .map(Accepted::station)
+                .distinct()
+                .forEach(station -> refresh(player, station));
+
+        return true;
+    }
+
+    private void enqueue(
+            NewYearPlayer player,
+            Station station,
+            RecyclerStock recipe,
+            BigNumber quantity,
+            long startsAt
+    ) {
+        RecyclerState state = state(player, station);
+
+        RecyclerStock existing = state.getStocks().stream()
+                .filter(stock -> stock.getInputName().equals(recipe.getInputName()))
+                .filter(stock -> stock.getInputLevel() == recipe.getInputLevel())
+                .findFirst()
+                .orElse(null);
+
+        if (existing == null) {
+            recipe.setRemainingCount(quantity.copy());
+            state.getStocks().add(recipe);
+        } else {
+            existing.getRemainingCount().add(quantity);
+        }
+
+        if (state.getActiveStock() == null) {
+            selectNext(state, startsAt);
+        }
     }
 
     public void registerBar(Station station, RecyclerBar bar) {

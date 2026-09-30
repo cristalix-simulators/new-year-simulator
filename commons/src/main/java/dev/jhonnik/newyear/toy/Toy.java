@@ -39,9 +39,9 @@ public class Toy implements IdentifiableGameObject, HasRarity, LevelledGameObjec
     public List<String> getExtraDescription() {
         List<String> extraDescription = new ArrayList<>();
         extraDescription.addAll(HasRarity.super.getExtraDescription());
-        extraDescription.add("Состояние: " + condition.getColor() + condition.getDisplayName());
-        extraDescription.add(String.format(Locale.US, "Вес: §a%.2f кг", weight));
-        extraDescription.add("Уровень: §a" + level);
+        extraDescription.add("Состояние " + condition.getColor() + condition.getDisplayName());
+        extraDescription.add(String.format(Locale.US, "Вес §a%.2f кг", weight));
+        extraDescription.add("Уровень §a" + level);
 
         return extraDescription;
     }

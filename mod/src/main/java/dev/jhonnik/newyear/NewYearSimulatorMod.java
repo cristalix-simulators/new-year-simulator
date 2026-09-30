@@ -2,6 +2,7 @@ package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.admin.ModelPreviewer;
 import dev.jhonnik.newyear.daynight.DayNightHud;
+import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
@@ -59,6 +60,8 @@ import gg.cristalix.enginex.element.scrollview.AbstractScrollView;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
+    private DayNightHud dayNightHud;
+
     @Override
     public String getBindCategory() {
         return "New Year Simulator";
@@ -73,6 +76,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         VisualObjectService visualObjectService = getBean(VisualObjectService.class);
 
         TopHudVisibility visibility = new TopHudVisibility(getBean(HudService.class).getTopHud());
+
+        dayNightHud = registerBean(new DayNightHud());
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
@@ -95,12 +100,12 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         visualObjectService.registerManager(giftStorageVisualManager);
 
-        registerBean(new DayNightHud());
         registerBean(new ToolUpgradeMenuManager());
         registerBean(new WrappingPaperCraftMenuManager());
         registerBean(new GiftStorageMenuManager());
         registerBean(new GiftCraftMenuManager());
         registerBean(new GiftDeliveryMenuManager());
+        registerBean(new ElfMenuManager());
 
         ChimneyMarkerManager chimneyMarkerManager = registerBean(new ChimneyMarkerManager());
 
@@ -156,8 +161,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
-        inventoryMenu.setBodySize(716, 536);
-
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
@@ -171,7 +174,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(
                         new ValueElement<>("playtime", "\uE0C3", "Время, проведенное в игре", true),
-                        new ValueElement<>("top", "\uE120", "Ваше место в топе", true)
+                        new ValueElement<>("top", "\uE120", "Ваше место в топе", true),
+                        dayNightHud.getElement()
                 );
 
         hudService.registerHudUpdater(

@@ -48,7 +48,7 @@ public class GiftStorageVisualObject extends WorldVisualObject {
         result.setRotation(data.getRotation().clone());
         result.setSize(data.getSize().clone());
         result.setGiftCount(player.getGiftStorage().size());
-        result.setGiftCapacity(player.getGiftStorageCapacity());
+        result.setGiftCapacity(player.getEffectiveGiftStorageCapacity());
 
         return result;
     }

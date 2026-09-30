@@ -25,13 +25,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 public class FlowerService {
@@ -67,20 +61,41 @@ public class FlowerService {
 
         this.points = new HashMap<>();
 
+        flowerConfig.onReload(ignored -> rebuildPicker());
+
         initialize();
     }
 
     private void initialize() {
         FlowerConfig config = flowerConfig.get();
 
-        flowerPicker = new WeightedRandomPicker<>(
-                config.getFlowers(),
-                FlowerDefinition::getSpawnWeight
-        );
+        rebuildPicker();
 
         for (FlowerSpawnPointDefinition definition : config.getSpawnPoints()) {
             registerPoints(definition.getName(), definition.getLevel());
         }
+    }
+
+    private void rebuildPicker() {
+        flowerPicker = new WeightedRandomPicker<>(
+                flowerConfig.get().getFlowers(),
+                FlowerDefinition::getSpawnWeight
+        );
+    }
+
+    public FlowerDefinition pickRandomDefinition() {
+        return flowerPicker.pick();
+    }
+
+    public boolean isConfiguredFlower(String name) {
+        return name != null && flowerConfig.get().getFlowers().stream()
+                .anyMatch(definition -> name.equals(definition.getName()));
+    }
+
+    public List<String> getConfiguredFlowerNames() {
+        return flowerConfig.get().getFlowers().stream()
+                .map(FlowerDefinition::getName)
+                .toList();
     }
 
     private void registerPoints(String pointName, int level) {

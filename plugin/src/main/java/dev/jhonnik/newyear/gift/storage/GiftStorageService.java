@@ -24,7 +24,7 @@ public class GiftStorageService {
     }
 
     public int getCapacity(NewYearPlayer player) {
-        return player.getGiftStorageCapacity();
+        return player.getEffectiveGiftStorageCapacity();
     }
 
     public boolean reserveSlot(NewYearPlayer player, UUID sessionId) {
