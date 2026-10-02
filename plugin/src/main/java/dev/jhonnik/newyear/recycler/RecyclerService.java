@@ -444,4 +444,12 @@ public final class RecyclerService {
             return Long.MAX_VALUE;
         }
     }
+
+    public void resetForRebirth(NewYearPlayer player) {
+        player.setFlowerRecycler(new RecyclerState());
+        player.setWoodRecycler(new RecyclerState());
+
+        refresh(player, Station.FLOWERS);
+        refresh(player, Station.WOOD);
+    }
 }

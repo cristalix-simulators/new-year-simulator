@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.requirement.PlayerRequirementContext;
 import dev.matswuuu.simulator.requirement.RequirementService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -147,5 +148,41 @@ public class ToolService {
         return definition.getValue(
                 tool.getUpgradeLevel(upgradeId)
         );
+    }
+
+    public Optional<ToolDefinition> getDonateDefinition(String productId) {
+        if (productId == null) {
+            return Optional.empty();
+        }
+
+        return config.get().getTools().stream()
+                .filter(definition -> productId.equals(definition.getDonateProductId()))
+                .findFirst();
+    }
+
+    public void resetForRebirth(NewYearPlayer player) {
+        Map<String, Tool> preservedTools = new LinkedHashMap<>();
+
+        for (ToolDefinition definition : config.get().getTools()) {
+            String productId = definition.getDonateProductId();
+
+            if (productId == null || productId.trim().isEmpty()) {
+                continue;
+            }
+
+            if (player.hasTool(definition.getName())) {
+                Tool tool = gameObjectService.create(definition);
+                preservedTools.put(tool.getName(), tool);
+            }
+        }
+
+        player.setTools(new LinkedHashMap<>(preservedTools));
+        player.getSelectedToolNames().clear();
+
+        initialize(player);
+
+        for (Tool tool : preservedTools.values()) {
+            player.selectTool(tool.getCategory(), tool.getName());
+        }
     }
 }

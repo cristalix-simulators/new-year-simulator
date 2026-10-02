@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.tree.tool;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
@@ -16,10 +18,12 @@ public class TreeToolStatsService {
 
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
+    private final NewYearStatService newYearStatService;
 
-    public TreeToolStatsService(ZoneToolService zoneToolService, ToolService toolService) {
+    public TreeToolStatsService(ZoneToolService zoneToolService, ToolService toolService, NewYearStatService newYearStatService) {
         this.zoneToolService = zoneToolService;
         this.toolService = toolService;
+        this.newYearStatService = newYearStatService;
     }
 
     public boolean canHit(NewYearPlayer player) {
@@ -41,24 +45,32 @@ public class TreeToolStatsService {
 
     public long getCooldownMillis(NewYearPlayer player) {
         Tool axe = getActiveAxe(player);
-        if (axe == null) return 0;
+        if (axe == null) {
+            return 0;
+        }
 
         Duration base = toolService.getDefinition(axe.getName())
                 .orElseThrow()
                 .getUseCooldown();
 
-        if (base == null) return 0;
+        if (base == null) {
+            return 0;
+        }
 
         double efficiency = toolService
                 .getUpgradeDefinition(axe, EFFICIENCY_UPGRADE)
                 .map(upgrade -> upgrade.getValue(axe.getUpgradeLevel(EFFICIENCY_UPGRADE)))
                 .orElse(1.0);
 
-        if (efficiency <= 0) {
-            throw new IllegalStateException("Axe efficiency must be positive: " + axe.getName());
+        if (!Double.isFinite(efficiency) || efficiency <= 0.0) {
+            throw new IllegalStateException("Axe efficiency must be finite and positive: " + axe.getName());
         }
 
-        return Math.max(50L, Math.round(base.toMillis() / efficiency));
+        double equipmentMultiplier = newYearStatService.getMultiplierAsDouble(player, NewYearStat.HARVEST_SPEED);
+
+        double cooldownMillis = base.toMillis() / efficiency / equipmentMultiplier;
+
+        return Math.max(50L, Math.round(cooldownMillis));
     }
 
     public double getSnowflakeMultiplier(NewYearPlayer player) {

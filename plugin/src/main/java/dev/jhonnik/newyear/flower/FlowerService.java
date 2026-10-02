@@ -349,4 +349,18 @@ public class FlowerService {
         visualObjectService.removeVisualObjects(visualObjects);
         flowers.clear();
     }
+
+    public void resetForRebirth(NewYearPlayer player) {
+        for (SpawnedFlower flower : player.getFlowers().values()) {
+            if (flower.isSpawned()) {
+                flower.resetHarvestProgress();
+                flower.setRespawnAt(0);
+                flower.getVisualObject().setHarvestProgress(0);
+            } else {
+                respawnFlower(player, flower);
+            }
+        }
+
+        refreshFlowerVisuals(player);
+    }
 }

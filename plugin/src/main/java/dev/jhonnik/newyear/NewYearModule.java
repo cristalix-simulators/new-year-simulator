@@ -14,6 +14,7 @@ import dev.jhonnik.newyear.elf.menu.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
+import dev.jhonnik.newyear.flower.harvest.EquipmentFlowerHarvestSpeedProvider;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
@@ -43,10 +44,13 @@ import dev.jhonnik.newyear.paper.PaperFactory;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
+import dev.jhonnik.newyear.rebirth.NewYearRebornHandler;
+import dev.jhonnik.newyear.rebirth.SetRebirthCommand;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.recycler.RecyclerStations;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -141,6 +145,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private ElfMenuViewService elfMenuViewService;
     private ElfMenuUpdateService elfMenuUpdateService;
     private ElfVisualService elfVisualService;
+    private NewYearStatService newYearStatService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -200,10 +205,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
+        this.newYearStatService = new NewYearStatService();
 
         this.elfStatsService = new ElfStatsService();
 
-        this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig());
+        this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig(), newYearStatService);
 
         this.dayNightService = new DayNightService(configModule.getDayNightConfig());
         dayNightService.addPhaseChangeListener(phase -> {
@@ -223,7 +229,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 dayNightService,
                 worldService,
                 newYearPlayerService,
-                configModule.getGiftDeliveryConfig()
+                configModule.getGiftDeliveryConfig(),
+                newYearStatService
         );
 
         this.chimneyMarkerService = new ChimneyMarkerService(
@@ -413,6 +420,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.flowerHarvestSpeedService = new FlowerHarvestSpeedService();
         flowerHarvestSpeedService.registerProvider(flowerToolStatsService);
+        flowerHarvestSpeedService.registerProvider(new EquipmentFlowerHarvestSpeedProvider(newYearStatService));
 
         this.flowerHarvestService = new FlowerHarvestService(
                 flowerHarvestSpeedService,
@@ -436,7 +444,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.treeToolStatsService = new TreeToolStatsService(
                 zoneToolService,
-                toolService
+                toolService,
+                newYearStatService
         );
 
         this.treeSnowflakeContributionService = new TreeSnowflakeContributionService(
@@ -657,6 +666,23 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 "top",
                 player -> "???"
         );
+
+        rebirthService.setRebornHandler(
+                new NewYearRebornHandler(
+                        newYearPlayerService,
+                        toolService,
+                        zoneToolService,
+                        treeAttackService,
+                        flowerHarvestService,
+                        flowerService,
+                        giftCraftService,
+                        giftDeliveryService,
+                        giftStorageService,
+                        elfSimulationService,
+                        elfVisualService,
+                        recyclerService
+                )
+        );
     }
 
     @Override
@@ -754,6 +780,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
+
+        commanderService.registerCommand(new SetRebirthCommand());
     }
 
     @Override

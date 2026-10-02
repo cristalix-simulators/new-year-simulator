@@ -29,11 +29,16 @@ import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.rebirth.RebirthService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
+import dev.matswuuu.simulator.reward.config.StatReward;
 import dev.matswuuu.simulator.settings.PlayerSettingsService;
+import dev.matswuuu.simulator.stat.Stat;
 import dev.matswuuu.simulator.stat.StatService;
 import dev.matswuuu.simulator.vip.VipService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYearPlayer> {
 
@@ -121,9 +126,32 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.elfVisualService = elfVisualService;
     }
 
+    private void registerRebirthStats(NewYearPlayer player) {
+        player.registerStatProvider(() -> {
+            List<Stat> stats = new ArrayList<>();
+
+            for (int level = 1; level <= player.getRebirth(); level++) {
+                rebirthService.getRebirthLevel(level).ifPresent(properties -> {
+                    properties.getRewards().stream()
+                            .filter(StatReward.class::isInstance)
+                            .map(StatReward.class::cast)
+                            .map(StatReward::getStat)
+                            .map(Stat::copy)
+                            .forEach(stats::add);
+                });
+            }
+
+            return stats;
+        });
+
+        player.invalidateStatCache();
+    }
+
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
+
+        registerRebirthStats(simulatorPlayer);
 
         elfSimulationService.initialize(simulatorPlayer);
         giftStorageService.initialize(simulatorPlayer);

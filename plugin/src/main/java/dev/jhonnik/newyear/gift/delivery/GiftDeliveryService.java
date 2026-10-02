@@ -1,11 +1,13 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.ChimneyDefinition;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.world.SimulatorWorld;
@@ -24,6 +26,7 @@ public class GiftDeliveryService {
     private final DayNightService dayNightService;
     private final SimulatorWorldService worldService;
     private final NewYearPlayerService playerService;
+    private final NewYearStatService newYearStatService;
 
     private Map<String, List<Chimney>> chimneysByWorld = Map.of();
 
@@ -34,11 +37,13 @@ public class GiftDeliveryService {
             DayNightService dayNightService,
             SimulatorWorldService worldService,
             NewYearPlayerService playerService,
-            ConfigSupplier<GiftDeliveryConfig> config
+            ConfigSupplier<GiftDeliveryConfig> config,
+            NewYearStatService newYearStatService
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
         this.playerService = playerService;
+        this.newYearStatService = Objects.requireNonNull(newYearStatService);
 
         Objects.requireNonNull(config);
         load(config.get());
@@ -148,7 +153,7 @@ public class GiftDeliveryService {
             return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
         }
 
-        BigNumber reward = gift.getFinalPrice();
+        BigNumber reward = newYearStatService.applyBonus(player, gift.getFinalPrice(), NewYearStat.INCOME_BONUS);
 
         playerService.takeItem(player, gift);
         player.addResource("money", reward);
@@ -280,5 +285,9 @@ public class GiftDeliveryService {
         }
 
         chimneysByWorld = Map.copyOf(checked);
+    }
+
+    public void resetPlayer(NewYearPlayer player) {
+        statesByPlayer.remove(player.getId());
     }
 }

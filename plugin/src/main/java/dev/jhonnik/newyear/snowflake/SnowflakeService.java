@@ -1,10 +1,12 @@
 package dev.jhonnik.newyear.snowflake;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.snowflake.config.SnowflakeRange;
 import dev.jhonnik.newyear.snowflake.config.SnowflakesConfig;
 import dev.jhonnik.newyear.snowflake.config.TreeSnowflakeRate;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -14,12 +16,14 @@ import java.util.concurrent.ThreadLocalRandom;
 public class SnowflakeService {
 
     private final ConfigSupplier<SnowflakesConfig> snowflakesConfig;
+    private final NewYearStatService newYearStatService;
 
-    public SnowflakeService(ConfigSupplier<SnowflakesConfig> snowflakesConfig) {
+    public SnowflakeService(ConfigSupplier<SnowflakesConfig> snowflakesConfig, NewYearStatService newYearStatService) {
         this.snowflakesConfig = snowflakesConfig;
+        this.newYearStatService = newYearStatService;
     }
 
-    public BigNumber giveForFlower(NewYearPlayer player, Flower flower, double multiplier) {
+    public BigNumber giveForFlower(NewYearPlayer player, Flower flower, double toolMultiplier) {
         SnowflakeRange range = snowflakesConfig.get().requireFlowerRange(flower.getLevel(), flower.getRarity());
 
         long min = range.getMin().toLong();
@@ -32,22 +36,29 @@ public class SnowflakeService {
             baseAmount = ThreadLocalRandom.current().nextLong(min, max + 1);
         }
 
-        BigNumber amount = applyMultiplier(new BigNumber(baseAmount), multiplier);
+        BigNumber amount = applyMultipliers(player, new BigNumber(baseAmount), toolMultiplier);
 
         return give(player, amount, false);
     }
 
-    public BigNumber giveForTree(NewYearPlayer player, int treeLevel, BigNumber collectedWood, double multiplier) {
+    public BigNumber giveForTree(
+            NewYearPlayer player,
+            int treeLevel,
+            BigNumber collectedWood,
+            double toolMultiplier
+    ) {
         TreeSnowflakeRate rate = snowflakesConfig.get().requireTreeRate(treeLevel);
 
         BigNumber baseAmount = collectedWood.copy().divide(rate.getWoodRequired()).floor();
-        BigNumber amount = applyMultiplier(baseAmount, multiplier);
+        BigNumber amount = applyMultipliers(player, baseAmount, toolMultiplier);
 
         return give(player, amount, true);
     }
 
-    private BigNumber applyMultiplier(BigNumber amount, double multiplier) {
-        return amount.multiply(Math.max(0.0, multiplier));
+    private BigNumber applyMultipliers(NewYearPlayer player, BigNumber baseAmount, double toolMultiplier) {
+        BigNumber amount = baseAmount.copy().multiply(Math.max(0.0, toolMultiplier));
+
+        return newYearStatService.applyBonus(player, amount, NewYearStat.SNOWFLAKE_BONUS);
     }
 
     private BigNumber give(NewYearPlayer player, BigNumber amount, boolean notify) {

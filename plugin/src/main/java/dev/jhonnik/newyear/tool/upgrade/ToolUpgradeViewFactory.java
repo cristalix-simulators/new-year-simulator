@@ -9,9 +9,9 @@ import dev.jhonnik.newyear.tool.config.ToolUpgradeLevelDefinition;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.requirement.PlayerRequirementContext;
+import dev.matswuuu.simulator.requirement.RequirementDescription;
 import dev.matswuuu.simulator.requirement.RequirementService;
 import dev.matswuuu.simulator.requirement.config.Requirement;
-import dev.matswuuu.simulator.util.Description;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,6 +25,21 @@ public class ToolUpgradeViewFactory {
     public ToolUpgradeViewFactory(ToolService toolService, RequirementService requirementService) {
         this.toolService = toolService;
         this.requirementService = requirementService;
+    }
+
+    private static double calculateProgress(BigNumber current, BigNumber required) {
+        if (required == null || required.lessThanOrEqual(BigNumber.ZERO)) {
+            return 1.0;
+        }
+        if (current == null || current.lessThanOrEqual(BigNumber.ZERO)) {
+            return 0.0;
+        }
+        if (current.greaterThanOrEqual(required)) {
+            return 1.0;
+        }
+
+        double progress = current.copy().divide(required).toDouble();
+        return Math.max(0.0, Math.min(1.0, progress));
     }
 
     public List<ToolUpgradeView> createAll(NewYearPlayer player, Tool tool) {
@@ -90,10 +105,10 @@ public class ToolUpgradeViewFactory {
             boolean completed = current.greaterThanOrEqual(required);
             double progress = calculateProgress(current, required);
 
-            Description description = Description.builder()
-                    .displayName(cost.getDisplayName())
-                    .info("Необходимо накопить " + cost.getFormattedValue() + " " + cost.getDisplayName())
-                    .build();
+            RequirementDescription description =
+                    RequirementDescription.builder()
+                            .displayName(cost.getFormattedValue() + " " + cost.getDisplayName())
+                            .build();
 
             String progressText = balance.getFormattedValue() + " / " + cost.getFormattedValue();
 
@@ -106,34 +121,32 @@ public class ToolUpgradeViewFactory {
         }
     }
 
-    private void addRequirementConditions(NewYearPlayer player, ToolUpgradeLevelDefinition level, List<ToolUpgradeConditionView> conditions) {
+    private void addRequirementConditions(
+            NewYearPlayer player,
+            ToolUpgradeLevelDefinition level,
+            List<ToolUpgradeConditionView> conditions
+    ) {
         PlayerRequirementContext context = new PlayerRequirementContext(player);
 
         for (Requirement requirement : level.getRequirements()) {
-            Description description = requirementService.getDescription(context, requirement);
+            RequirementDescription description = requirementService.getDescription(context, requirement);
+
+            BigNumber current = requirementService.getCompleted(context, requirement);
+
+            BigNumber required = requirementService.getRequired(context, requirement);
+
             boolean completed = requirementService.isRequirementCompleted(context, requirement);
+
+            double progress = requirementService.getRequirementProgress(context, requirement);
+
+            String progressText = current.getFormatted() + " / " + required.getFormatted();
 
             conditions.add(new ToolUpgradeConditionView(
                     description,
                     completed,
-                    completed ? 1.0 : 0.0,
-                    completed ? "Выполнено" : "Не выполнено"
+                    progress,
+                    progressText
             ));
         }
-    }
-
-    private static double calculateProgress(BigNumber current, BigNumber required) {
-        if (required == null || required.lessThanOrEqual(BigNumber.ZERO)) {
-            return 1.0;
-        }
-        if (current == null || current.lessThanOrEqual(BigNumber.ZERO)) {
-            return 0.0;
-        }
-        if (current.greaterThanOrEqual(required)) {
-            return 1.0;
-        }
-
-        double progress = current.copy().divide(required).toDouble();
-        return Math.max(0.0, Math.min(1.0, progress));
     }
 }

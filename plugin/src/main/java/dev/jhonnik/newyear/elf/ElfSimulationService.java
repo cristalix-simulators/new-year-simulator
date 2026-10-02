@@ -104,7 +104,6 @@ public final class ElfSimulationService {
 
         StringBuilder report = new StringBuilder(
                 "§bОфлайн-работа эльфов\n"
-                        + "§7За время отсутствия добыто:"
         );
 
         if (production.isEmpty()) {
@@ -114,10 +113,9 @@ public final class ElfSimulationService {
                     .append("\n§f")
                     .append(name)
                     .append(" §a")
-                    .append(amount.toString()));
+                    .append(amount.getFormatted()));
         }
 
-        report.append("\n§7Скорость работы офлайн: 50%");
         player.setPendingElfOfflineReport(report.toString());
     }
 
@@ -432,9 +430,9 @@ public final class ElfSimulationService {
                     GameObject resource = objects.create(action.getResourceName());
 
                     String label = resource.getDisplayName()
-                            + " "
+                            + " §7("
                             + worker.sectionConfig().getResourceLevel()
-                            + " ур.";
+                            + " ур.)";
 
                     production.computeIfAbsent(label, ignored -> new BigNumber(0))
                             .add(action.getProducedAmount().copy());

@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.tool.donate;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.tool.config.ToolDefinition;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
@@ -23,21 +24,26 @@ public class ToolDonateProcessor implements DonateProcessor<NewYearPlayer, Void>
 
     @Override
     public boolean supports(NewYearPlayer player, PurchaseData<Void> purchase) {
-        return "legendary-shears".equals(purchase.id()) || "legendary-axe".equals(purchase.id());
+        return toolService.getDonateDefinition(purchase.id()).isPresent();
     }
-
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
             return PurchaseStatus.denied("Можно купить только один инструмент");
         }
 
-        if (player.hasTool(purchase.id())) {
-            return PurchaseStatus.denied("У вас уже есть этот инструмент");
+        ToolDefinition definition = toolService
+                .getDonateDefinition(purchase.id())
+                .orElse(null);
+
+        if (definition == null) {
+            return PurchaseStatus.denied("Инструмент временно недоступен");
         }
 
-        if (toolService.getDefinition(purchase.id()).isEmpty()) {
-            return PurchaseStatus.denied("Инструмент временно недоступен");
+        if (player.hasTool(definition.getName())) {
+            return PurchaseStatus.denied(
+                    "У вас уже есть этот инструмент"
+            );
         }
 
         return PurchaseStatus.allowed();
@@ -45,7 +51,11 @@ public class ToolDonateProcessor implements DonateProcessor<NewYearPlayer, Void>
 
     @Override
     public void process(NewYearPlayer player, PurchaseData<Void> purchase) {
-        Tool tool = player.getTool(purchase.id()).orElse(null);
+        ToolDefinition definition = toolService
+                .getDonateDefinition(purchase.id())
+                .orElseThrow(() -> new IllegalStateException("No tool configured for donation product: " + purchase.id()));
+
+        Tool tool = player.getTool(definition.getName()).orElse(null);
 
         if (tool == null) {
             tool = gameObjectService.create(purchase.id());

@@ -57,6 +57,13 @@ public final class ElfMenu extends AbstractMenu {
     private static final V3 ELF_HEAD_SIZE = new V3(40, 40);
     private static final V3 LOCATION_TAB_SIZE = new V3(270, 50);
 
+    private static final double FOOTER_INSET = 12;
+    private static final double FOOTER_HEIGHT = 58;
+    private static final double DONATE_BUTTON_WIDTH = 128;
+    private static final double DONATE_BUTTON_HEIGHT = 42;
+    private static final double DONATE_BUTTON_GAP = 8;
+    private static final double FOOTER_SECTION_GAP = 14;
+
     private final DonateModal donateModal = new DonateModal();
     private static final Timer DONATE_REQUEST_TIMER = new Timer("elf-donate-requests", true);
     private int pendingDonateRequests;
@@ -120,16 +127,25 @@ public final class ElfMenu extends AbstractMenu {
     private final Text actionTimerText = new Text().setColor(Palette.GREEN);
 
     private final Container donateButtons = new Container()
-            .setSize(new V3(CONTENT_WIDTH, 54));
+            .setSize(new V3(0, DONATE_BUTTON_HEIGHT));
+
+    private final Container footerHeader = new Container()
+            .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 24))
+            .setPos(new V3(FOOTER_INSET, 6));
+
+    private final Container footerBar = new Container()
+            .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 12))
+            .setPos(new V3(FOOTER_INSET, 36));
+
+    private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
 
     private final VerticalLayout content = new VerticalLayout().setSpacing(10);
 
     private List<String> renderedDonateProducts = Collections.emptyList();
-    private boolean donateRowAttached;
     private int donateRenderVersion;
 
     private final CarvedRectangle energyFooter = new CarvedRectangle()
-            .setSize(new V3(CONTENT_WIDTH, 58))
+            .setSize(new V3(CONTENT_WIDTH, FOOTER_HEIGHT))
             .setCarveSize(2)
             .setColor(BACKGROUND_COLOR)
             .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
@@ -170,20 +186,18 @@ public final class ElfMenu extends AbstractMenu {
                 .setSpacing(GAP)
                 .addChild(tabsArea, workforceSummary);
 
-        Container footerHeader = new Container()
-                .setSize(new V3(CONTENT_WIDTH - 24, 24))
-                .setPos(new V3(12, 6))
-                .addChild(
-                        energyText.setOriginAndAlign(Relative.LEFT),
-                        energyStateText.setOriginAndAlign(Relative.RIGHT)
-                );
+        footerHeader.addChild(
+                energyText.setOriginAndAlign(Relative.LEFT),
+                energyStateText
+                        .setOriginAndAlign(Relative.RIGHT)
+                        .setPos(new V3(-8, 0))
+        );
 
-        Container footerBar = new Container()
-                .setSize(new V3(CONTENT_WIDTH - 24, 12))
-                .setPos(new V3(12, 36))
-                .addChild(energyBarBackground, energyBarProgress);
+        footerBar.addChild(energyBarBackground, energyBarProgress);
 
-        energyFooter.addChild(footerHeader, footerBar);
+        energyFooter.addChild(footerHeader, footerBar, donateButtons);
+        updateFooterLayout(0);
+
         content.addChild(topRow, body, energyFooter);
 
         getRootElement().addChild(content);
@@ -215,12 +229,8 @@ public final class ElfMenu extends AbstractMenu {
         renderedDonateProducts = Collections.emptyList();
         donateButtons.clearChildren();
 
-        if (donateRowAttached) {
-            content.removeChild(donateButtons);
-            donateRowAttached = false;
-        }
-
         payload = null;
+        updateFooterLayout(0);
         requestPending = false;
         pendingDonateRequests = 0;
 
@@ -297,6 +307,44 @@ public final class ElfMenu extends AbstractMenu {
             selectedUpgradeType = null;
             detailsTab = DetailsTab.OVERVIEW;
         }
+    }
+
+    private void updateFooterLayout(int donateButtonCount) {
+        double innerWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
+
+        double donateWidth = donateButtonCount == 0
+                ? 0
+                : donateButtonCount * DONATE_BUTTON_WIDTH + (donateButtonCount - 1) * DONATE_BUTTON_GAP;
+
+        double sectionGap = donateButtonCount == 0 ? 0 : FOOTER_SECTION_GAP;
+
+        energyBarWidth = innerWidth - donateWidth - sectionGap;
+
+        footerHeader.setSize(new V3(energyBarWidth, 24));
+        footerBar.setSize(new V3(energyBarWidth, 12));
+        energyBarBackground.setSize(new V3(energyBarWidth, 12));
+
+        donateButtons
+                .setSize(new V3(donateWidth, DONATE_BUTTON_HEIGHT))
+                .setPos(new V3(
+                        CONTENT_WIDTH - FOOTER_INSET - donateWidth,
+                        (FOOTER_HEIGHT - DONATE_BUTTON_HEIGHT) / 2.0
+                ));
+
+        updateEnergyBarProgress();
+    }
+
+    private void updateEnergyBarProgress() {
+        double ratio = 0.0;
+
+        if (payload != null) {
+            double maximum = Math.max(1.0, payload.getMaximumEnergy());
+            double energy = Math.max(0.0, Math.min(payload.getEnergy(), maximum));
+
+            ratio = energy / maximum;
+        }
+
+        energyBarProgress.setSize(new V3(energyBarWidth * ratio, 12));
     }
 
     private CompletableFuture<RequestDonateProductPayload> requestDonateProduct(String productId) {
@@ -381,29 +429,20 @@ public final class ElfMenu extends AbstractMenu {
 
         donateButtons.clearChildren();
 
+        pendingDonateRequests = products.size();
+        updateFooterLayout(products.size());
+
         if (products.isEmpty()) {
-            if (donateRowAttached) {
-                content.removeChild(donateButtons);
-                donateRowAttached = false;
-            }
             return;
         }
-
-        if (!donateRowAttached) {
-            content.addChild(donateButtons);
-            donateRowAttached = true;
-        }
-
-        double width = 140;
-        double gap = 8;
 
         pendingDonateRequests = products.size();
         for (int index = 0; index < products.size(); index++) {
             String productId = products.get(index);
 
             Button button = new Button()
-                    .setSize(new V3(width, 54))
-                    .setPos(new V3(index * (width + gap), 0))
+                    .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
+                    .setPos(new V3(index * (DONATE_BUTTON_WIDTH + DONATE_BUTTON_GAP), 0))
                     .setCarveSize(2)
                     .setButtonColor(ButtonColor.BLUE)
                     .setActive(false);
@@ -415,11 +454,16 @@ public final class ElfMenu extends AbstractMenu {
             );
 
             CompoundDisplay icon = new CompoundDisplay()
-                    .setSize(new V3(40, 40))
-                    .setPos(new V3(8, 8));
+                    .setSize(new V3(32, 32))
+                    .setPos(new V3(
+                            8,
+                            (DONATE_BUTTON_HEIGHT - 28) / 2.0
+                    ));
 
             Text price = new Text("Загрузка…")
-                    .setPos(new V3(54, 19));
+                    .setScale(0.9)
+                    .setOriginAndAlign(Relative.LEFT)
+                    .setPos(new V3(44, 0));
 
             button.addChild(icon, price);
 
@@ -506,7 +550,7 @@ public final class ElfMenu extends AbstractMenu {
         double energy = Math.max(0, Math.min(payload.getEnergy(), maximum));
 
         energyText.setValue("Общая энергия: §f" + formatNumber(energy) + "§7 / §f" + formatNumber(maximum));
-        energyBarProgress.setSize(new V3((CONTENT_WIDTH - 24) * energy / maximum, 12));
+        updateEnergyBarProgress();
 
         if (payload.isEnergyLocked()) {
             energyBarProgress.setColor(Palette.RED);

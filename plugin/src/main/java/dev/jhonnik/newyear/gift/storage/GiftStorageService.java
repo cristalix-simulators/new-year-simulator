@@ -158,4 +158,9 @@ public class GiftStorageService {
     public int getFreeSlots(NewYearPlayer player) {
         return Math.max(0, getCapacity(player) - player.getGiftStorage().size());
     }
+
+    public void resetPlayer(NewYearPlayer player) {
+        reservedSlots.remove(player.getId());
+        player.getGiftStorage().clear();
+    }
 }

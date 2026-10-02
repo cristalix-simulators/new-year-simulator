@@ -22,6 +22,8 @@ public class ToolDefinition implements GameObjectDefinition<Tool> {
     @NotBlank
     private String name;
 
+    private String donateProductId;
+
     @DurationMin(millis = 1)
     private Duration useCooldown;
 

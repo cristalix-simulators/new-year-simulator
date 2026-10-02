@@ -7,8 +7,8 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.requirement.RequirementDescription;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
-import dev.matswuuu.simulator.util.Description;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
 import dev.xdark.clientapi.item.ItemStack;
@@ -200,15 +200,65 @@ public class ToolUpgradeMenu extends AbstractMenu {
         scroll.getHandle().setColor(Palette.GREY_62);
     }
 
-    @Override
-    public String getTutorialId() {
-        return "new-year-tool-upgrade";
-    }
-
     private static Rectangle createSeparator() {
         return new Rectangle()
                 .setSize(new V3(CONTENT_WIDTH, 2))
                 .setColor(Palette.GRAY_28);
+    }
+
+    private static void removeEnchantmentGlint(ItemStack item) {
+        NBTTagCompound tag = item.getTagCompound();
+        if (tag != null) {
+            tag.remove("ench");
+        }
+    }
+
+    private static String getUpgradeValueText(ToolUpgradeView upgrade) {
+        if (upgrade.isMaximumLevel()) {
+            return upgrade.getCurrentValue() + " · MAX";
+        }
+        return upgrade.getCurrentValue() + "  →  §a" + upgrade.getNextValue();
+    }
+
+    private static String getLevelTransition(ToolUpgradeView upgrade) {
+        if (upgrade.isMaximumLevel()) {
+            return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " · MAX";
+        }
+        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b→§r " + formatLevel(upgrade.getNextLevel());
+    }
+
+    private static String formatLevel(int level) {
+        return level <= 0 ? "0" : NumberUtils.toRoman(level);
+    }
+
+    private static String getProgressText(ToolUpgradeConditionView condition) {
+        String value = condition.getProgressText();
+        if (value == null || value.isEmpty()) {
+            return "Нет данных";
+        }
+        return value;
+    }
+
+    private static String getProgressPercent(double progress) {
+        int percent = (int) Math.round(clamp(progress) * 100);
+        return percent + "%";
+    }
+
+    private static Color getProgressColor(boolean completed) {
+        return completed ? Palette.GREEN : Palette.BLUE;
+    }
+
+    private static String getConditionIcon(boolean completed) {
+        return completed ? "§a" + COMPLETED_ICON : "§c" + UNCOMPLETED_ICON;
+    }
+
+    private static double clamp(double progress) {
+        return Math.max(0.0, Math.min(1.0, progress));
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-tool-upgrade";
     }
 
     public void setPayload(ToolUpgradeMenuPayload payload) {
@@ -308,13 +358,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
         toolDisplay.setItem(item);
     }
 
-    private static void removeEnchantmentGlint(ItemStack item) {
-        NBTTagCompound tag = item.getTagCompound();
-        if (tag != null) {
-            tag.remove("ench");
-        }
-    }
-
     private Button createUpgradeElement(ToolUpgradeView upgrade) {
         Text nameText = new Text(upgrade.getDisplayName())
                 .setScale(1)
@@ -400,7 +443,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
     }
 
     private Container createConditionElement(ToolUpgradeConditionView condition) {
-        Description description = condition.getDescription();
+        RequirementDescription description = condition.getDescription();
         boolean completed = condition.isCompleted();
 
         Text nameText = new Text(getConditionIcon(completed) + " §r" + description.getDisplayName())
@@ -443,9 +486,15 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setSize(CONDITION_SIZE)
                 .addChild(layout);
 
-        if (description.getInfo() != null && !description.getInfo().isEmpty()) {
-            element.setTooltip(description.getInfo());
-        }
+        String tooltip =
+                description.getDisplayName()
+                        + "\n§7Прогресс: §f" + condition.getProgressText()
+                        + "\n"
+                        + (completed
+                        ? "§aТребование выполнено"
+                        : "§cТребование не выполнено");
+
+        element.setTooltip(tooltip);
 
         return element;
     }
@@ -502,49 +551,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                         selectedUpgrade.getId()
                 )
         );
-    }
-
-    private static String getUpgradeValueText(ToolUpgradeView upgrade) {
-        if (upgrade.isMaximumLevel()) {
-            return upgrade.getCurrentValue() + " · MAX";
-        }
-        return upgrade.getCurrentValue() + "  →  §a" + upgrade.getNextValue();
-    }
-
-    private static String getLevelTransition(ToolUpgradeView upgrade) {
-        if (upgrade.isMaximumLevel()) {
-            return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " · MAX";
-        }
-        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b→§r " + formatLevel(upgrade.getNextLevel());
-    }
-
-    private static String formatLevel(int level) {
-        return level <= 0 ? "0" : NumberUtils.toRoman(level);
-    }
-
-    private static String getProgressText(ToolUpgradeConditionView condition) {
-        String value = condition.getProgressText();
-        if (value == null || value.isEmpty()) {
-            return "Нет данных";
-        }
-        return value;
-    }
-
-    private static String getProgressPercent(double progress) {
-        int percent = (int) Math.round(clamp(progress) * 100);
-        return percent + "%";
-    }
-
-    private static Color getProgressColor(boolean completed) {
-        return completed ? Palette.GREEN : Palette.BLUE;
-    }
-
-    private static String getConditionIcon(boolean completed) {
-        return completed ? "§a" + COMPLETED_ICON : "§c" + UNCOMPLETED_ICON;
-    }
-
-    private static double clamp(double progress) {
-        return Math.max(0.0, Math.min(1.0, progress));
     }
 
     public String getSelectedUpgradeId() {

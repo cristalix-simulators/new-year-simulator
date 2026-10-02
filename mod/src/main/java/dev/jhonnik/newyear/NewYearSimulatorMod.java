@@ -38,10 +38,12 @@ import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
 import dev.jhonnik.newyear.wrappingpaper.menu.WrappingPaperCraftMenuManager;
 import dev.matswuuu.simulator.SimulatorMod;
+import dev.matswuuu.simulator.aura.Aura;
 import dev.matswuuu.simulator.aura.AuraPage;
 import dev.matswuuu.simulator.element.HudService;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
@@ -78,6 +80,9 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         TopHudVisibility visibility = new TopHudVisibility(getBean(HudService.class).getTopHud());
 
         dayNightHud = registerBean(new DayNightHud());
+
+        GameObject.REGISTRY.registerSubtype(Pet.TYPE, Pet.class);
+        GameObject.REGISTRY.registerSubtype(Aura.TYPE, Aura.class);
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);

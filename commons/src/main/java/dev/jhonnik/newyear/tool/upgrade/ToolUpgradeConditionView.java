@@ -1,6 +1,6 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
-import dev.matswuuu.simulator.util.Description;
+import dev.matswuuu.simulator.requirement.RequirementDescription;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ToolUpgradeConditionView {
 
-    private Description description;
+    private RequirementDescription description;
     private boolean completed;
     private double progress;
     private String progressText;
