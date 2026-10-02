@@ -25,8 +25,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private List<ToolDocument> tools = new ArrayList<>();
     private Map<String, String> selectedToolNames = new HashMap<>();
 
-    private RecyclerState flowerRecycler = new RecyclerState();
-    private RecyclerState woodRecycler = new RecyclerState();
+    private Map<Integer, RecyclerState> flowerRecyclers = new LinkedHashMap<>();
+    private Map<Integer, RecyclerState> woodRecyclers = new LinkedHashMap<>();
 
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
 
@@ -59,8 +59,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
         setSelectedToolNames(new HashMap<>(player.getSelectedToolNames()));
 
-        setFlowerRecycler(player.getFlowerRecycler());
-        setWoodRecycler(player.getWoodRecycler());
+        setFlowerRecyclers(new LinkedHashMap<>(player.getFlowerRecyclers()));
+        setWoodRecyclers(new LinkedHashMap<>(player.getWoodRecyclers()));
 
         setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
 
@@ -90,8 +90,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                         : new HashMap<>(selectedToolNames)
         );
 
-        player.setFlowerRecycler(flowerRecycler == null ? new RecyclerState() : flowerRecycler);
-        player.setWoodRecycler(woodRecycler == null ? new RecyclerState() : woodRecycler);
+        player.setFlowerRecyclers(flowerRecyclers == null ? new LinkedHashMap<>() : new LinkedHashMap<>(flowerRecyclers));
+        player.setWoodRecyclers(woodRecyclers == null ? new LinkedHashMap<>() : new LinkedHashMap<>(woodRecyclers));
 
         player.setToyMachineCooldownEndsAt(
                 toyMachineCooldownEndsAt == null

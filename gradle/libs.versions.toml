@@ -2,8 +2,8 @@
 lombok = "1.18.46"
 simulator = "1.0.0-SNAPSHOT"
 
-diamondpaper = "1.4.16"
-bukkit-api = "1.15.19"
+diamondpaper = "1.5.4"
+bukkit-api = "1.17.0"
 jakarta-validation = "3.1.1"
 
 shadow = "9.2.2"

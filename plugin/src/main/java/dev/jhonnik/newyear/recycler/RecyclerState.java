@@ -18,8 +18,8 @@ public class RecyclerState {
 
     private long activeStartedAt;
     private long activeFinishesAt;
+    private long lastProcessedAt;
 
-    // готовые предметы, которым пока не хватило места в инвентаре
     private Map<String, BigNumber> readyOutputs = new LinkedHashMap<>();
 
     @JsonIgnore

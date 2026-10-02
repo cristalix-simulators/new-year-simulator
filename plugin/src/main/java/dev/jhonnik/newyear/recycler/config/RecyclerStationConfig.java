@@ -1,9 +1,6 @@
 package dev.jhonnik.newyear.recycler.config;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 
 @Data
@@ -17,6 +14,9 @@ public class RecyclerStationConfig {
 
     @NotBlank
     private String plateLabel;
+
+    @Min(1)
+    private int resourceLevel;
 
     @NotNull
     @Size(min = 3, max = 3)

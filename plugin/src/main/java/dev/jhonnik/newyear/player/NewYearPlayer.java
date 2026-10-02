@@ -36,11 +36,11 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     @Setter
-    private RecyclerState flowerRecycler = new RecyclerState();
+    private Map<Integer, RecyclerState> flowerRecyclers = new LinkedHashMap<>();
 
     @Getter
     @Setter
-    private RecyclerState woodRecycler = new RecyclerState();
+    private Map<Integer, RecyclerState> woodRecyclers = new LinkedHashMap<>();
 
     @Getter
     @Setter
@@ -65,6 +65,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private String pendingElfOfflineReport;
+
+    @Getter
+    @Setter
+    private String pendingRecyclerOfflineReport;
 
     public NewYearPlayer(UUID id) {
         super(id);

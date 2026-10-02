@@ -48,6 +48,8 @@ import dev.jhonnik.newyear.rebirth.NewYearRebornHandler;
 import dev.jhonnik.newyear.rebirth.SetRebirthCommand;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.recycler.RecyclerStations;
+import dev.jhonnik.newyear.recycler.donate.RecyclerOfflineDonateProcessor;
+import dev.jhonnik.newyear.recycler.donate.RecyclerSpeedDonateProcessor;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -195,7 +197,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 wrappingPaperCraftService,
                 giftStorageService,
                 giftCraftService,
-                elfSimulationService,
+                new NewYearOfflineSimulationService(elfSimulationService, recyclerService),
                 elfVisualService
         );
     }
@@ -513,6 +515,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearPlayerService,
                 visualObjectService
         );
+        donateService.registerProcessor(new RecyclerSpeedDonateProcessor(perkService, recyclerService));
+        donateService.registerProcessor(new RecyclerOfflineDonateProcessor(perkService));
 
         this.elfWorkforceService = new ElfWorkforceService(
                 configModule.getElfConfig(),
