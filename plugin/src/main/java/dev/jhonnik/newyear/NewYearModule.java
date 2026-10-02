@@ -640,13 +640,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         hudService.<NewYearPlayer>registerDataProvider(
                 "money",
-                player -> player.requireResource("money").getValue()
+                player -> player.requireResource("money").getValue().copy()
         );
 
         String snowflakeResource = configModule.getSnowflakesConfig().get().getResourceName();
         hudService.<NewYearPlayer>registerDataProvider(
                 snowflakeResource,
-                player -> player.requireResource(snowflakeResource).getValue()
+                player -> player.requireResource(snowflakeResource).getValue().copy()
         );
 
         hudService.<NewYearPlayer>registerDataProvider(
