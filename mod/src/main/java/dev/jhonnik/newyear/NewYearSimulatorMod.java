@@ -27,6 +27,7 @@ import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
@@ -45,20 +46,20 @@ import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.pet.PetPage;
-import dev.matswuuu.simulator.player.InventoryMenu;
-import dev.matswuuu.simulator.player.InventoryMenuManager;
-import dev.matswuuu.simulator.player.InventoryPage;
-import dev.matswuuu.simulator.player.OtherItemsPage;
+import dev.matswuuu.simulator.pet.PetService;
+import dev.matswuuu.simulator.player.*;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
+import dev.matswuuu.simulator.settings.KeyBind;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.AbstractScrollView;
+import org.lwjgl.input.Keyboard;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -73,6 +74,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     protected void registerBeans() {
         super.registerBeans();
 
+        registerBean(new PetService());
         registerBean(new ModelPreviewer());
 
         VisualObjectService visualObjectService = getBean(VisualObjectService.class);
@@ -155,6 +157,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     public void init() {
         super.init();
 
+        NewYearTooltips.init();
+
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu));
@@ -165,21 +169,57 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
+        inventoryMenu.addPage(ExternalPage.BATTLE_PASS.apply(inventoryMenu));
+
+        NewYearTooltips.apply(
+                inventoryMenu.getRootElement(),
+                NewYearTooltips.Style.CHRISTMAS_2
+        );
 
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
-                .addValueElement(0, new ValueElement<>("rebirth", "\uE0CE", "Перерождения"))
-                .addValueElement(0, new ValueElement<>("snowflakes", "\uE3C5", "Снежинки"))
-                .addValueElement(1, new ValueElement<>("money", "\uE108", "Деньги"));
+                .addValueElement(0, NewYearTooltips.text(
+                        new ValueElement<>("rebirth", "\uE0CE", "Перерождения"),
+                        "Перерождения",
+                        true
+                ))
+                .addValueElement(0, NewYearTooltips.text(
+                        new ValueElement<>("snowflakes", "\uE3C5", "Снежинки"),
+                        "Снежинки",
+                        true
+                ))
+                .addValueElement(1, NewYearTooltips.text(
+                        new ValueElement<>("money", "\uE108", "Деньги"),
+                        "Деньги",
+                        true
+                ));
 
 
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(
-                        new ValueElement<>("playtime", "\uE0C3", "Время, проведенное в игре", true),
-                        new ValueElement<>("top", "\uE120", "Ваше место в топе", true),
+                        NewYearTooltips.text(
+                                new ValueElement<>(
+                                        "playtime",
+                                        "\uE0C3",
+                                        "Время, проведенное в игре",
+                                        true
+                                ),
+                                "Время, проведенное в игре",
+                                true
+                        ),
+                        NewYearTooltips.text(
+                                new ValueElement<>(
+                                        "top",
+                                        "\uE120",
+                                        "Ваше место в топе",
+                                        true
+                                ),
+                                "Ваше место в топе",
+                                true
+                        ),
                         dayNightHud.getElement()
                 );
 
@@ -225,6 +265,21 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 String.class,
                 value -> topHud.updateText("top", value)
         );
+
+        NewYearTooltips.apply(
+                mainHud,
+                NewYearTooltips.Style.CHRISTMAS_4
+        );
+
+        NewYearTooltips.apply(
+                topHud,
+                NewYearTooltips.Style.CHRISTMAS_4
+        );
+    }
+
+    @Override
+    protected void registerBinds() {
+        super.registerBinds();
     }
 
     private void increaseInventoryHeight(

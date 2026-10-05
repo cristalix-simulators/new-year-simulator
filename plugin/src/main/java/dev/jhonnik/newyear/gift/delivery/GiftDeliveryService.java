@@ -12,12 +12,16 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import ru.cristalix.core.CoreApi;
+import ru.cristalix.core.statistic.IPlayerStatisticService;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
+@Slf4j
 public class GiftDeliveryService {
 
     private static final double MAX_DISTANCE = 4.0;
@@ -157,6 +161,17 @@ public class GiftDeliveryService {
 
         playerService.takeItem(player, gift);
         player.addResource("money", reward);
+        CoreApi.get().getService(IPlayerStatisticService.class)
+                .addStatistic(player.getId(), Map.of("gift", 1))
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        log.error(
+                                "Failed to record delivered gift statistic. playerId={}",
+                                player.getId(),
+                                error
+                        );
+                    }
+                });
 
         Player bukkitPlayer = player.getPlayer();
 

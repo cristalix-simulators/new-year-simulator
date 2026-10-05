@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.craft.menu;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.craft.*;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
@@ -12,7 +13,6 @@ import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.element.menu.MenuManager;
-import dev.matswuuu.simulator.element.tooltip.Tooltip;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.xdark.clientapi.gui.Screen;
@@ -168,23 +168,20 @@ public final class GiftCraftMenu extends AbstractMenu {
 
     private final CompoundDisplay dragPreview = new CompoundDisplay().setSize(new V3(46, 46));
 
-    private final Button fromPoint = pointButton("\uE403", ButtonColor.BLUE_86);;
+    private final Button fromPoint = pointButton("\uE403", ButtonColor.BLUE_86);
+    ;
     private final Button toPoint = pointButton("\uE0D9", ButtonColor.GREEN_86);
 
     private final Rectangle[] dragLine = new Rectangle[24];
-
+    private final Map<Rarity, Image> wrappingFrames = new EnumMap<>(Rarity.class);
+    private final Map<Rarity, String> wrappingFramePaths = new EnumMap<>(Rarity.class);
     private TutorialHintElement selectionHint;
     private TutorialHintElement tableHint;
     private TutorialHintElement actionHint;
     private TutorialHintElement fromHint;
     private TutorialHintElement toHint;
-
     private GuideStage guideStage = GuideStage.PAPER;
     private boolean guideCompleted;
-
-    private final Map<Rarity, Image> wrappingFrames = new EnumMap<>(Rarity.class);
-    private final Map<Rarity, String> wrappingFramePaths = new EnumMap<>(Rarity.class);
-
     private Image background = new Image().setOriginAndAlign(Relative.CENTER);
 
     private GiftCraftMenuPayload payload;
@@ -327,6 +324,38 @@ public final class GiftCraftMenu extends AbstractMenu {
                 event -> submitMainAction()
         );
 
+        NewYearTooltips.text(
+                backButton,
+                "Вернуться назад\n§7Вернуться к предыдущему этапу создания подарка"
+        );
+
+        NewYearTooltips.text(actionButton, this::getActionTooltip);
+        NewYearTooltips.text(tableDropZone, () -> {
+            if (payload == null || finished || requestPending) return null;
+            if (payload.getStage() == GiftCraftStage.PAPER) {
+                return "Перетащите сюда бумагу\n§7Зажмите ЛКМ на бумаге и отпустите над столом";
+            }
+            if (payload.getStage() == GiftCraftStage.TOY) {
+                return "Перетащите сюда игрушку\n§7Зажмите ЛКМ на игрушке и отпустите над столом";
+            }
+            return null;
+        });
+
+        NewYearTooltips.text(
+                storageText,
+                "Место на складе\n§7Готовые подарки поступают на склад."
+        );
+
+        NewYearTooltips.text(
+                fromPoint,
+                "Начните упаковку\n§7Зажмите ЛКМ и проведите линию к конечной точке"
+        );
+
+        NewYearTooltips.text(
+                toPoint,
+                "Завершите упаковку\n§7Доведите сюда линию и отпустите ЛКМ"
+        );
+
         fromPoint.registerEvent(
                 MouseClickEvent.class,
                 event -> {
@@ -369,81 +398,11 @@ public final class GiftCraftMenu extends AbstractMenu {
                 actionHint
         );
         init();
-    }
 
-    @Override
-    public String getTutorialId() {
-        return "new-year-gift-craft";
-    }
-
-    @Override
-    public void onMouseClick() {
-    }
-
-    private void syncGuideVisibility(GiftCraftStage craftStage) {
-        TutorialHintElement current =
-                getTutorialSequence().getCurrent();
-
-        if (current == null || guideCompleted) {
-            return;
-        }
-
-        boolean shouldShow = matchesGuideStage(craftStage);
-
-        if (current.isActive() == shouldShow) {
-            return;
-        }
-
-        current.setActive(shouldShow);
-
-        if (shouldShow) {
-            current.playAppearAnimation();
-        }
-    }
-
-    private boolean matchesGuideStage(GiftCraftStage craftStage) {
-        if (craftStage == null) {
-            return false;
-        }
-
-        switch (guideStage) {
-            case PAPER:
-                return craftStage == GiftCraftStage.PAPER;
-
-            case TOY:
-                return craftStage == GiftCraftStage.TOY;
-
-            case WRAPPING:
-                return craftStage == GiftCraftStage.WRAPPING
-                        && payload != null
-                        && payload.getCompletedWrappingSteps() == 0;
-
-            case READY:
-                return craftStage == GiftCraftStage.READY;
-
-            default:
-                return false;
-        }
-    }
-
-    private boolean isGuideActive() {
-        TutorialHintElement current = getTutorialSequence().getCurrent();
-        return current != null && current.isActive();
-    }
-
-    private void updateBackButtonState() {
-        if (payload == null) {
-            backButton.setActiveInstant(false);
-            return;
-        }
-
-        GiftCraftStage stage = payload.getStage();
-        boolean canGoBack = (stage == GiftCraftStage.PAPER && payload.getSelectedPaper() != null)
-                || stage == GiftCraftStage.TOY
-                || stage == GiftCraftStage.WRAPPING
-                || stage == GiftCraftStage.READY;
-
-        backButton.setActiveInstant(!requestPending && canGoBack && !isGuideActive());
+        NewYearTooltips.apply(
+                getRootElement(),
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
     }
 
     private static Text fit(Text text, double scale, double availableWidth) {
@@ -522,6 +481,81 @@ public final class GiftCraftMenu extends AbstractMenu {
 
     private static Text emptyText(String value) {
         return fit(new Text(value).setColor(MinecraftColor.MINECRAFT_7).setLineHeight(16), BODY_SCALE, SCROLL_WIDTH - 6);
+    }
+
+    @Override
+    public String getTutorialId() {
+        return "new-year-gift-craft";
+    }
+
+    @Override
+    public void onMouseClick() {
+    }
+
+    private void syncGuideVisibility(GiftCraftStage craftStage) {
+        TutorialHintElement current =
+                getTutorialSequence().getCurrent();
+
+        if (current == null || guideCompleted) {
+            return;
+        }
+
+        boolean shouldShow = matchesGuideStage(craftStage);
+
+        if (current.isActive() == shouldShow) {
+            return;
+        }
+
+        current.setActive(shouldShow);
+
+        if (shouldShow) {
+            current.playAppearAnimation();
+        }
+    }
+
+    private boolean matchesGuideStage(GiftCraftStage craftStage) {
+        if (craftStage == null) {
+            return false;
+        }
+
+        switch (guideStage) {
+            case PAPER:
+                return craftStage == GiftCraftStage.PAPER;
+
+            case TOY:
+                return craftStage == GiftCraftStage.TOY;
+
+            case WRAPPING:
+                return craftStage == GiftCraftStage.WRAPPING
+                        && payload != null
+                        && payload.getCompletedWrappingSteps() == 0;
+
+            case READY:
+                return craftStage == GiftCraftStage.READY;
+
+            default:
+                return false;
+        }
+    }
+
+    private boolean isGuideActive() {
+        TutorialHintElement current = getTutorialSequence().getCurrent();
+        return current != null && current.isActive();
+    }
+
+    private void updateBackButtonState() {
+        if (payload == null) {
+            backButton.setActiveInstant(false);
+            return;
+        }
+
+        GiftCraftStage stage = payload.getStage();
+        boolean canGoBack = (stage == GiftCraftStage.PAPER && payload.getSelectedPaper() != null)
+                || stage == GiftCraftStage.TOY
+                || stage == GiftCraftStage.WRAPPING
+                || stage == GiftCraftStage.READY;
+
+        backButton.setActiveInstant(!requestPending && canGoBack && !isGuideActive());
     }
 
     public void setPayload(GiftCraftMenuPayload next) {
@@ -704,6 +738,7 @@ public final class GiftCraftMenu extends AbstractMenu {
         Toy toy = payload.getSelectedToy();
 
         if (stage == null) return;
+
         updateTutorialText(stage);
 
         switch (stage) {
@@ -801,7 +836,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                     BODY_SCALE,
                     SCROLL_WIDTH - 6
             );
-            Tooltip.add(text, () -> Tooltip.update(paper));
+            NewYearTooltips.item(text, paper);
             selectedScroll.addChild(text);
         }
 
@@ -811,7 +846,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                     BODY_SCALE,
                     SCROLL_WIDTH - 6
             );
-            Tooltip.add(text, () -> Tooltip.update(toy));
+            NewYearTooltips.item(text, toy);
             selectedScroll.addChild(text);
         }
     }
@@ -819,8 +854,8 @@ public final class GiftCraftMenu extends AbstractMenu {
     private void updateProgress(GiftCraftStage stage, boolean hasPaper, boolean hasToy) {
         progressLayout.clearChildren();
 
-        String[] labels = { "Бумага добавлена", "Игрушка добавлена", "Упаковка подарка", "Подарок готов" };
-        boolean[] done = { hasPaper, hasToy, stage == GiftCraftStage.READY, false };
+        String[] labels = {"Бумага добавлена", "Игрушка добавлена", "Упаковка подарка", "Подарок готов"};
+        boolean[] done = {hasPaper, hasToy, stage == GiftCraftStage.READY, false};
 
         int current;
         switch (stage) {
@@ -911,10 +946,11 @@ public final class GiftCraftMenu extends AbstractMenu {
             VerticalLayout labels = cardLabels(card, paper.getDisplayName(), "Количество: " + amount, Palette.WHITE);
 
             card.addChild(icon, labels);
-            Tooltip.add(card, () -> Tooltip.update(paper));
+            NewYearTooltips.item(card, paper);
 
             card.registerEvent(MouseClickEvent.class, event -> {
-                if (event.getMouse() != 0 || requestPending || payload == null || payload.getSelectedPaper() != null) return;
+                if (event.getMouse() != 0 || requestPending || payload == null || payload.getSelectedPaper() != null)
+                    return;
 
                 dragKind = DragKind.PAPER;
                 draggedPaperName = paper.getName();
@@ -953,10 +989,11 @@ public final class GiftCraftMenu extends AbstractMenu {
             VerticalLayout labels = cardLabels(card, toy.getDisplayName(), details, Palette.WHITE);
 
             card.addChild(icon, labels);
-            Tooltip.add(card, () -> Tooltip.update(toy));
+            NewYearTooltips.item(card, toy);
 
             card.registerEvent(MouseClickEvent.class, event -> {
-                if (event.getMouse() != 0 || requestPending || payload == null || payload.getSelectedToy() != null) return;
+                if (event.getMouse() != 0 || requestPending || payload == null || payload.getSelectedToy() != null)
+                    return;
 
                 dragKind = DragKind.TOY;
                 draggedToyId = toy.getId();
@@ -1129,6 +1166,27 @@ public final class GiftCraftMenu extends AbstractMenu {
     private void hideDragLine() {
         for (Rectangle dot : dragLine) {
             dot.setEnabled(false);
+        }
+    }
+
+    private String getActionTooltip() {
+        if (payload == null || payload.getStage() == null || finished) return null;
+        if (requestPending) return "Создание подарка\n§7Ожидаем ответ сервера";
+        switch (payload.getStage()) {
+            case PAPER:
+                return payload.getSelectedPaper() == null
+                        ? "Выберите бумагу\n§7Перенесите обёрточную бумагу на стол"
+                        : "Продолжить создание\n§7Перейти к выбору игрушки";
+            case TOY:
+                return payload.getSelectedToy() == null
+                        ? "Выберите игрушку\n§7Перенесите игрушку на стол"
+                        : "Продолжить создание\n§7Перейти к упаковке подарка";
+            case WRAPPING:
+                return "Упакуйте подарок\n§7Проведите линии между отмеченными точками";
+            case READY:
+                return "Создайте подарок\n§7Нажмите, чтобы отправить готовый подарок на склад";
+            default:
+                return null;
         }
     }
 

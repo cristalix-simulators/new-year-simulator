@@ -6,6 +6,7 @@ import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.simulator.element.HasRarityElement;

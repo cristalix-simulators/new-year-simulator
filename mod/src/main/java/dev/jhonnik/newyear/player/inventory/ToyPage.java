@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.player.inventory;
 
 import dev.jhonnik.newyear.NewYearTexture;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.player.InventoryMenu;

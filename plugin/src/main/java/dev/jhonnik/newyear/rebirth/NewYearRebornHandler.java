@@ -19,10 +19,12 @@ import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.tree.TreeAttackService;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
+import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rebirth.RebornHandler;
+import dev.matswuuu.simulator.rebirth.config.RebirthConfig;
 import dev.matswuuu.simulator.rebirth.config.RebirthLevelProperties;
 
 import java.util.ArrayList;
@@ -45,6 +47,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private final RecyclerService recyclerService;
 
     public NewYearRebornHandler(
+            ConfigSupplier<RebirthConfig> rebirthConfig,
             NewYearPlayerService playerService,
             ToolService toolService,
             ZoneToolService zoneToolService,
@@ -58,6 +61,8 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
             ElfVisualService elfVisualService,
             RecyclerService recyclerService
     ) {
+        super(rebirthConfig);
+
         this.playerService = playerService;
         this.toolService = toolService;
         this.zoneToolService = zoneToolService;

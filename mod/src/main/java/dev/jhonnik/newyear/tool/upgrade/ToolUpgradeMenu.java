@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.tool.upgrade;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tool.Tool;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
@@ -192,7 +193,15 @@ public class ToolUpgradeMenu extends AbstractMenu {
         header.getBackgroundCarved().addChild(balanceLayout);
 
         getTutorialSequence().addHint(upgradesHint, requirementsHint, purchaseHint);
+        NewYearTooltips.item(toolNameText, () -> payload == null ? null : payload.getTool());
+        NewYearTooltips.item(toolDisplay, () -> payload == null ? null : payload.getTool());
+        NewYearTooltips.text(upgradeButton, this::getUpgradeTooltip);
         init();
+
+        NewYearTooltips.apply(
+                getRootElement(),
+                NewYearTooltips.Style.CHRISTMAS_1
+        );
     }
 
     private static void configureScroll(VerticalScrollView<VerticalLayout> scroll) {
@@ -382,9 +391,11 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setButtonColor(AbstractMenu.SELECTABLE_BUTTON)
                 .addChild(content);
 
-        if (upgrade.getDescription() != null && !upgrade.getDescription().isEmpty()) {
-            element.setTooltip(upgrade.getDescription());
-        }
+        NewYearTooltips.text(
+                element,
+                upgrade.getDisplayName() + "\n§7"
+                        + (upgrade.getDescription() == null ? "" : upgrade.getDescription())
+        );
 
         element.registerEvent(
                 ButtonLeftActionEvent.class,
@@ -494,7 +505,10 @@ public class ToolUpgradeMenu extends AbstractMenu {
                         ? "§aТребование выполнено"
                         : "§cТребование не выполнено");
 
-        element.setTooltip(tooltip);
+        NewYearTooltips.text(
+                element,
+                tooltip
+        );
 
         return element;
     }
@@ -551,6 +565,18 @@ public class ToolUpgradeMenu extends AbstractMenu {
                         selectedUpgrade.getId()
                 )
         );
+    }
+
+    private String getUpgradeTooltip() {
+        if (payload == null || payload.getTool() == null) return "Инструмент не найден";
+        if (selectedUpgrade == null) return "Нет доступных улучшений";
+        if (selectedUpgrade.isMaximumLevel()) {
+            return "Максимальный уровень\n§7Это улучшение больше нельзя повысить.";
+        }
+        if (!selectedUpgrade.isPurchasable()) {
+            return "Улучшение недоступно\n§7Выполните требования, перечисленные выше.";
+        }
+        return "Улучшить инструмент\n§7Повысить выбранную характеристику.";
     }
 
     public String getSelectedUpgradeId() {

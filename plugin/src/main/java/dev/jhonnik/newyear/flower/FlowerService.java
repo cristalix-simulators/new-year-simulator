@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
 import dev.jhonnik.newyear.flower.config.FlowerSpawnPointDefinition;
@@ -8,6 +9,7 @@ import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.notification.NotificationService;
@@ -31,6 +33,7 @@ import java.util.*;
 public class FlowerService {
 
     private final Map<FlowerPosition, FlowerPoint> points;
+    private final Map<UUID, Double> visualHarvestMultipliers = new HashMap<>();
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<FlowerConfig> flowerConfig;
@@ -39,6 +42,7 @@ public class FlowerService {
     private final VisualObjectService visualObjectService;
     private final FlowerToolStatsService flowerToolStatsService;
     private final SnowflakeService snowflakeService;
+    private final NewYearStatService newYearStatService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
 
@@ -49,7 +53,8 @@ public class FlowerService {
             NewYearPlayerService playerService,
             VisualObjectService visualObjectService,
             FlowerToolStatsService flowerToolStatsService,
-            SnowflakeService snowflakeService
+            SnowflakeService snowflakeService,
+            NewYearStatService newYearStatService
     ) {
         this.worldService = worldService;
         this.flowerConfig = flowerConfig;
@@ -58,6 +63,7 @@ public class FlowerService {
         this.visualObjectService = visualObjectService;
         this.flowerToolStatsService = flowerToolStatsService;
         this.snowflakeService = snowflakeService;
+        this.newYearStatService = newYearStatService;
 
         this.points = new HashMap<>();
 
@@ -177,6 +183,36 @@ public class FlowerService {
         return flower;
     }
 
+    public void tickHarvestSpeedVisuals() {
+        Set<UUID> onlinePlayerIds = new HashSet<>();
+
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+            if (player == null) {
+                continue;
+            }
+
+            UUID playerId = player.getId();
+            onlinePlayerIds.add(playerId);
+
+            if (player.getFlowers().isEmpty()) {
+                visualHarvestMultipliers.remove(playerId);
+                continue;
+            }
+
+            double multiplier = newYearStatService.getMultiplierAsDouble(player, NewYearStat.HARVEST_SPEED);
+
+            Double previous = visualHarvestMultipliers.put(playerId, multiplier);
+
+            if (previous == null || Double.compare(previous, multiplier) != 0) {
+                refreshFlowerVisuals(player);
+            }
+        }
+
+        visualHarvestMultipliers.keySet().retainAll(onlinePlayerIds);
+    }
+
     public void showFlowers(NewYearPlayer simulatorPlayer) {
         Collection<FlowerVisualObject> visualObjects = getFlowers(simulatorPlayer).stream()
                 .filter(SpawnedFlower::isSpawned)
@@ -241,7 +277,12 @@ public class FlowerService {
         Flower flower = gameObjectService.create(spawnedFlower.getDefinition());
         flower.setLevel(spawnedFlower.getPoint().level());
 
-        int amount = flowerToolStatsService.shouldDoubleDrop(simulatorPlayer) ? 2 : 1;
+        int baseAmount = newYearStatService.applyDiscreteBonus(
+                simulatorPlayer,
+                1,
+                NewYearStat.PRODUCTION_BONUS
+        );
+        int amount = flowerToolStatsService.shouldDoubleDrop(simulatorPlayer) ? baseAmount * 2 : baseAmount;
         flower.getQuantity().add(amount);
 
         boolean added = playerService.addItem(simulatorPlayer, flower);

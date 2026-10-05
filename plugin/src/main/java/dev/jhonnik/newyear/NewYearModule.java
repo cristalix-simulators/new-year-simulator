@@ -10,7 +10,10 @@ import dev.jhonnik.newyear.elf.*;
 import dev.jhonnik.newyear.elf.donate.ElfEnergyDonateProcessor;
 import dev.jhonnik.newyear.elf.donate.ElfOfflineWorkDonateProcessor;
 import dev.jhonnik.newyear.elf.donate.ExtraElfSlotDonateProcessor;
-import dev.jhonnik.newyear.elf.menu.*;
+import dev.jhonnik.newyear.elf.menu.ElfMenuActionPayloadListener;
+import dev.jhonnik.newyear.elf.menu.ElfMenuUpdateService;
+import dev.jhonnik.newyear.elf.menu.ElfMenuViewService;
+import dev.jhonnik.newyear.elf.menu.OpenElfEntityMenuPayload;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
@@ -36,6 +39,7 @@ import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.gift.storage.*;
 import dev.jhonnik.newyear.gift.storage.donate.GiftStorageDonateProcessor;
+import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
@@ -43,6 +47,7 @@ import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.paper.PaperFactory;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.player.*;
+import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.rebirth.NewYearRebornHandler;
 import dev.jhonnik.newyear.rebirth.SetRebirthCommand;
@@ -64,9 +69,9 @@ import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.toy.ToyFactory;
+import dev.jhonnik.newyear.toy.config.ToyDefinition;
 import dev.jhonnik.newyear.toy.inventory.DeleteToysListener;
 import dev.jhonnik.newyear.toy.inventory.RequestLoadToysListener;
-import dev.jhonnik.newyear.toy.inventory.ToyInventoryDonateProcessor;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.jhonnik.newyear.toy.machine.ToyMachineUsePayloadListener;
 import dev.jhonnik.newyear.toy.machine.donate.ToyMachineDonateProcessor;
@@ -88,6 +93,7 @@ import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorModule;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
+import dev.matswuuu.simulator.glossary.GlossaryCategory;
 import dev.matswuuu.simulator.player.SimulatorPlayerFactory;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
@@ -183,6 +189,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getGameResourceConfig(),
                 guideService,
                 battlePassService,
+                questService,
                 boosterService,
                 rebirthService,
                 vipService,
@@ -207,7 +214,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerBeans();
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
-        this.newYearStatService = new NewYearStatService();
+        this.newYearStatService = new NewYearStatService(boosterService);
 
         this.elfStatsService = new ElfStatsService();
 
@@ -287,7 +294,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
         giftStorageStationService.register();
         donateService.registerProcessor(new GiftStorageDonateProcessor(perkService, giftStorageStationService));
-        donateService.registerProcessor(new ToyInventoryDonateProcessor(perkService));
+        donateService.registerProcessor(new InventoryExpansionDonateProcessor(perkService));
         donateService.registerProcessor(new GiftInventoryDonateProcessor(perkService));
 
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
@@ -393,7 +400,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 10
         );
 
-        FlowerToolStatsService flowerToolStatsService = new FlowerToolStatsService(zoneToolService, toolService);
+        FlowerToolStatsService flowerToolStatsService = new FlowerToolStatsService(
+                zoneToolService,
+                toolService,
+                newYearStatService
+        );
 
         this.flowerService = new FlowerService(
                 worldService,
@@ -402,7 +413,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearPlayerService,
                 visualObjectService,
                 flowerToolStatsService,
-                snowflakeService
+                snowflakeService,
+                newYearStatService
         );
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(
@@ -439,7 +451,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                flowerService::tickRespawns,
+                () -> {
+                    flowerService.tickRespawns();
+                    flowerService.tickHarvestSpeedVisuals();
+                },
                 0,
                 20
         );
@@ -473,7 +488,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 gameObjectService,
                 newYearPlayerService,
                 configModule.getTreeConfig(),
-                treeSnowflakeContributionService
+                treeSnowflakeContributionService,
+                newYearStatService
         );
 
         TreeTargetService treeTargetService = new TreeTargetService(treeService);
@@ -673,6 +689,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         rebirthService.setRebornHandler(
                 new NewYearRebornHandler(
+                        configModule.getRebirthConfig(),
                         newYearPlayerService,
                         toolService,
                         zoneToolService,
@@ -687,6 +704,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         recyclerService
                 )
         );
+
+        glossaryService.registerDetailsProvider(
+                new ToyGlossaryDetailsProvider(gameObjectService, worldService)
+        );
+
+        glossaryService.addCategory(GlossaryCategory.PET);
+        glossaryService.addCategory(GlossaryCategory.AURA);
+        glossaryService.addCategory(new GlossaryCategory(Toy.TYPE, "Игрушки", ToyDefinition.class));
     }
 
     @Override
@@ -736,10 +761,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
                     elfVisualService.findClickedElf(player, payload.getEntityId())
                             .ifPresent(worker -> elfMenuUpdateService.open(
-                                    player,
-                                    worker.worldId(),
-                                    worker.section(),
-                                    worker.slot().getIndex()
+                                            player,
+                                            worker.worldId(),
+                                            worker.section(),
+                                            worker.slot().getIndex()
                                     )
                             );
                 }

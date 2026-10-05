@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.storage;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
@@ -10,7 +11,6 @@ import dev.matswuuu.simulator.element.confirmation.ConfirmEvent;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationElement;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.matswuuu.simulator.element.tooltip.Tooltip;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
@@ -26,16 +26,9 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.element.ButtonRightActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import org.checkerframework.checker.nullness.qual.NonNull;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 public class GiftStorageMenu extends AbstractMenu {
 
@@ -154,7 +147,35 @@ public class GiftStorageMenu extends AbstractMenu {
         setHeader("Склад подарков");
 
         getTutorialSequence().addHint(giftsHint, actionHint);
+        NewYearTooltips.text(takeButton,
+                () -> getActionTooltip(deletionGiftIds.size(), getFreeInventorySlots(), selectedGiftIds.size()));
+
+        NewYearTooltips.text(
+                storageCountText,
+                "Склад подарков\n§7Количество подарков на складе и его вместимость."
+        );
+
+        NewYearTooltips.text(
+                inventoryCountText,
+                "Инвентарь подарков\n§7Занятые места и максимальное количество подарков."
+        );
+
+        NewYearTooltips.text(
+                selectedText,
+                "Выбор подарков\n§7ЛКМ — выбрать подарок для переноса в инвентарь."
+        );
+
+        NewYearTooltips.text(
+                deletionText,
+                "Удаление подарков\n§7ПКМ — отметить подарок для удаления."
+        );
+
         init();
+
+        NewYearTooltips.apply(
+                getRootElement(),
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
     }
 
     @Override
@@ -236,7 +257,10 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
                 .addChild(display, price);
 
-        Tooltip.add(slot, () -> Tooltip.update(gift));
+        NewYearTooltips.item(
+                slot,
+                gift
+        );
 
         slot.registerEvent(
                 ButtonLeftActionEvent.class,
@@ -331,7 +355,6 @@ public class GiftStorageMenu extends AbstractMenu {
         int selectedCount = selectedGiftIds.size();
         int deletionCount = deletionGiftIds.size();
         int freeInventorySlots = getFreeInventorySlots();
-
         selectedText.setValue(
                 "\uE3FE §7Выбрать"
                         + (selectedCount == 0
@@ -377,6 +400,25 @@ public class GiftStorageMenu extends AbstractMenu {
         takeButton.setText("Взять выбранные: " + selectedCount + " §7(мест: " + freeInventorySlots + ")");
         takeButton.setButtonColorInstant(ButtonColor.BLUE);
         takeButton.setActiveInstant(true);
+    }
+
+    private @NonNull String getActionTooltip(int deletionCount, int freeInventorySlots, int selectedCount) {
+        String actionTooltip;
+
+        if (payload == null) {
+            actionTooltip = "Склад подарков\n§7Данные загружаются.";
+        } else if (deletionCount > 0) {
+            actionTooltip = "Удалить подарки\n§7Выбрано: §f" + deletionCount
+                    + "\n§cУдаление безвозвратное; потребуется подтверждение.";
+        } else if (freeInventorySlots == 0) {
+            actionTooltip = "Инвентарь заполнен\n§7Освободите место для подарков.";
+        } else if (selectedCount == 0) {
+            actionTooltip = "Забрать подарки\n§7Сначала выберите подарки левой кнопкой мыши.";
+        } else {
+            actionTooltip = "Забрать подарки\n§7Выбрано: §f" + selectedCount
+                    + "\n§7Свободных мест: §f" + freeInventorySlots;
+        }
+        return actionTooltip;
     }
 
     private void submitAction() {

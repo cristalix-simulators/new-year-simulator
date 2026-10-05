@@ -1,9 +1,7 @@
-apply plugin: "org.hidetake.ssh"
-
-
 import groovy.io.FileType
-
 import java.text.DecimalFormat
+
+apply plugin: "org.hidetake.ssh"
 
 String getValue(String key) {
     def keys = providers.gradleProperty(key)
@@ -83,26 +81,36 @@ ssh {
     }
 }
 
-sshHosts.each { name, cfg ->
-    tasks.register("uploadTo${name.capitalize()}") {
-        group = "deployment"
-        dependsOn("build")
-        doLast {
-            def from = project.layout.buildDirectory.file("libs/${project.ext.sourcePath}").get().asFile
-            def into = "${cfg.dest}/${project.ext.outputPath}"
-            logger.lifecycle("Uploading from '${from}' to '${into}'. Size: ${getFileSize(from)}")
+if (project.name in ["mod", "plugin"]) {
+    def deploymentClean = tasks.named("clean")
 
-            ssh.run {
-                session(ssh.remotes[name]) {
-                    put from: from, into: into
-                }
-            }
-        }
+    tasks.named("build") {
+        dependsOn(deploymentClean)
     }
 
+    tasks.configureEach { task ->
+        if (task.name != "clean") {
+            task.mustRunAfter(deploymentClean)
+        }
+    }
+}
+
+sshHosts.each { name, cfg ->
+    def environmentName = name.capitalize()
+
     if (project == rootProject) {
-        tasks.register("uploadDockerFilesTo${name.capitalize()}") {
+        tasks.register("uploadTo${environmentName}") {
             group = "deployment"
+
+            dependsOn(
+                    ":mod:uploadTo${environmentName}",
+                    ":plugin:uploadTo${environmentName}"
+            )
+        }
+
+        tasks.register("uploadDockerFilesTo${environmentName}") {
+            group = "deployment"
+
             doLast {
                 def dockerAssets = [
                         rootProject.file("docker-compose.yml"),
@@ -112,8 +120,11 @@ sshHosts.each { name, cfg ->
                 ]
 
                 logger.lifecycle("Uploading Docker assets to '${cfg.dest}'")
+
                 dockerAssets.each { asset ->
-                    logger.lifecycle("Uploading '${asset}'. Size: ${getPathSize(asset)}")
+                    logger.lifecycle(
+                            "Uploading '${asset}'. Size: ${getPathSize(asset)}"
+                    )
                 }
 
                 ssh.run {
@@ -121,6 +132,29 @@ sshHosts.each { name, cfg ->
                         dockerAssets.each { asset ->
                             put from: asset, into: cfg.dest
                         }
+                    }
+                }
+            }
+        }
+    } else if (project.name in ["mod", "plugin"]) {
+        tasks.register("uploadTo${environmentName}") {
+            group = "deployment"
+            dependsOn("build")
+
+            doLast {
+                def from = project.layout.buildDirectory
+                        .file("libs/${project.ext.sourcePath}")
+                        .get().asFile
+
+                def into = "${cfg.dest}/${project.ext.outputPath}"
+
+                logger.lifecycle(
+                        "Uploading from '${from}' to '${into}'. Size: ${getFileSize(from)}"
+                )
+
+                ssh.run {
+                    session(ssh.remotes[name]) {
+                        put from: from, into: into
                     }
                 }
             }

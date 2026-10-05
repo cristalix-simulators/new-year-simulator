@@ -2,10 +2,12 @@ package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
+import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.toy.Toy;
-import dev.jhonnik.newyear.toy.inventory.ToyInventoryDonateProcessor;
+import dev.matswuuu.simulator.aura.Aura;
 import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
 
 public class NewYearPlayerInventory extends SimulatorPlayerInventory {
@@ -37,9 +39,11 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
     public int getLimit(String itemType) {
         int baseLimit = super.getLimit(itemType);
 
-        if (Toy.TYPE.equals(itemType)
-                && player.hasPerk(ToyInventoryDonateProcessor.ID)) {
-            return baseLimit + ToyInventoryDonateProcessor.BONUS_SLOTS;
+        if ((Toy.TYPE.equals(itemType)
+                || Pet.TYPE.equals(itemType)
+                || Aura.TYPE.equals(itemType))
+                && player.hasPerk(InventoryExpansionDonateProcessor.ID)) {
+            return baseLimit + InventoryExpansionDonateProcessor.BONUS_SLOTS;
         }
 
         if (Gift.TYPE.equals(itemType)

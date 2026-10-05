@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
+ext {
+    set("sourcePath", "${project.name}-${project.version}.jar")
+    set("outputPath", "game-server/plugins/NewYear.jar")
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
@@ -44,7 +49,7 @@ tasks {
     }
 
     named<ShadowJar>("shadowJar") {
-        archiveFileName.set("NewYear.jar")
+        archiveFileName.set("${project.name}-${project.version}.jar")
         archiveClassifier.set("")
 
         mergeServiceFiles()

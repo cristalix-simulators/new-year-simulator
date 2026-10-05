@@ -1,8 +1,10 @@
 package dev.jhonnik.newyear.tree;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
@@ -17,19 +19,22 @@ public class TreeHitService {
     private final NewYearPlayerService playerService;
     private final ConfigSupplier<TreeConfig> treeConfig;
     private final TreeSnowflakeContributionService snowflakeContributionService;
+    private final NewYearStatService newYearStatService;
 
     public TreeHitService(
             TreeService treeService,
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
             ConfigSupplier<TreeConfig> treeConfig,
-            TreeSnowflakeContributionService snowflakeContributionService
+            TreeSnowflakeContributionService snowflakeContributionService,
+            NewYearStatService newYearStatService
     ) {
         this.treeService = treeService;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
         this.treeConfig = treeConfig;
         this.snowflakeContributionService = snowflakeContributionService;
+        this.newYearStatService = newYearStatService;
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
@@ -68,6 +73,12 @@ public class TreeHitService {
 
     private boolean giveWood(NewYearPlayer player, int amount, int level) {
         String resourceName = treeConfig.get().getResourceName();
+
+        amount = newYearStatService.applyDiscreteBonus(
+                player,
+                amount,
+                NewYearStat.PRODUCTION_BONUS
+        );
 
         Wood wood = gameObjectService.create(resourceName);
         wood.setLevel(level);

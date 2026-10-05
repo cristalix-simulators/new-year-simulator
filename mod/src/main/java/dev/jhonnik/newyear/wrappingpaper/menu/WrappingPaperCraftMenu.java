@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.wrappingpaper.menu;
 
 import dev.jhonnik.newyear.NewYearChannel;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
@@ -85,7 +86,13 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private long payloadReceivedAt;
     private long nextClockUpdateAt;
 
+
     public WrappingPaperCraftMenu() {
+        NewYearTooltips.item(selectedNameText, () -> selectedRecipe == null ? null : selectedRecipe.getResult());
+        NewYearTooltips.item(selectedPaperDisplay, () -> selectedRecipe == null ? null : selectedRecipe.getResult());
+        NewYearTooltips.item(paintRequirementText, () -> selectedRecipe == null ? null : selectedRecipe.getPaint());
+        NewYearTooltips.item(paperRequirementText, () -> selectedRecipe == null ? null : selectedRecipe.getPaper());
+        NewYearTooltips.text(enqueueButton, this::getEnqueueTooltip);
         recipeButtons.setSizeX(LEFT_WIDTH - INSET * 2);
 
         queueScroll.getLayout().setSpacing(8);
@@ -124,6 +131,32 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         Button maxButton = createAmountButton("Максимум", this::setMaxAmount)
                 .setSize(new V3(amountButtonWidth, 34));
+
+        NewYearTooltips.text(
+                decreaseButton,
+                "Уменьшить количество\n§7Создать на одну бумагу меньше."
+        );
+        NewYearTooltips.text(
+                increaseButton,
+                "Увеличить количество\n§7Создать на одну бумагу больше."
+        );
+        NewYearTooltips.text(
+                maxButton,
+                "Максимальное количество\n§7Рассчитать количество по доступным ингредиентам."
+        );
+
+        NewYearTooltips.text(
+                unitDurationText,
+                "Время одной бумаги\n§7Длительность создания одной единицы."
+        );
+        NewYearTooltips.text(
+                batchDurationText,
+                "Время партии\n§7Длительность создания выбранного количества."
+        );
+        NewYearTooltips.text(
+                queueTimeText,
+                "Время очереди\n§7Оставшееся время выполнения всей очереди."
+        );
 
         HorizontalLayout amountControls = new HorizontalLayout().setSpacing(4)
                 .addChild(decreaseButton, increaseButton, maxButton);
@@ -244,6 +277,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 queueHint
         );
         init();
+
+        NewYearTooltips.apply(getRootElement(), NewYearTooltips.Style.CHRISTMAS_3);
     }
 
     @Override
@@ -321,7 +356,10 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         Text name = new Text(paper.getRarity().getColoredDisplayName()).setScale(0.66).setPos(new V3(0, -7)).setOriginAndAlign(Relative.BOTTOM);
 
         Button button = new Button().setSize(RECIPE_BUTTON_SIZE).setButtonColor(SELECTABLE_BUTTON).addChild(display, name);
-        button.setTooltip(paper.getDisplayName() + "\nУровень " + paper.getLevel());
+        NewYearTooltips.item(
+                button,
+                paper
+        );
         button.registerEvent(ButtonLeftActionEvent.class, event -> selectRecipe(button, recipe));
 
         return button;
@@ -337,7 +375,6 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         selectedRecipeButton.setActiveInstant(false);
 
         WrappingPaper paper = recipe.getResult();
-
         selectedPaperDisplay.reset();
         selectedPaperDisplay.apply(paper);
 
@@ -395,14 +432,16 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         paintRequirementText.setValue(
                 selectedRecipe.getPaint().getDisplayName()
-                        + (enoughPaint ? " §a" : " §c") + selectedRecipe.getPaintInInventory().getFormatted()
+                        + (enoughPaint ? " §a" : " §c")
+                        + selectedRecipe.getPaintInInventory().getFormatted()
                         + "§7 / "
                         + requiredPaint.getFormatted()
         );
 
         paperRequirementText.setValue(
                 selectedRecipe.getPaper().getDisplayName()
-                        + (enoughPaper ? " §a" : " §c") + selectedRecipe.getPaperInInventory().getFormatted()
+                        + (enoughPaper ? " §a" : " §c")
+                        + selectedRecipe.getPaperInInventory().getFormatted()
                         + "§7 / "
                         + requiredPaper.getFormatted()
         );
@@ -434,6 +473,17 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 NewYearChannel.CREATE_WRAPPING_PAPER_CRAFT,
                 new CreateWrappingPaperCraftPayload(selectedRecipe.getResult().getName(), selectedAmount.copy())
         );
+    }
+
+    private String getEnqueueTooltip() {
+        if (selectedRecipe == null) return "Нет доступной бумаги";
+        boolean enoughPaint = selectedRecipe.getPaintInInventory()
+                .greaterThanOrEqual(selectedAmount.copy().multiply(selectedRecipe.getPaintPerUnit()));
+        boolean enoughPaper = selectedRecipe.getPaperInInventory()
+                .greaterThanOrEqual(selectedAmount.copy().multiply(selectedRecipe.getPaperPerUnit()));
+        return enoughPaint && enoughPaper
+                ? "Добавить в очередь\n§7Создать " + selectedAmount.getFormatted() + " шт. обёрточной бумаги."
+                : "Не хватает ингредиентов\n§7Уменьшите количество или соберите ресурсы.";
     }
 
     private void rebuildQueue() {
@@ -474,11 +524,18 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         VerticalLayout text = new VerticalLayout().setSpacing(3).setPos(new V3(54, 0)).setOriginAndAlign(Relative.LEFT).addChild(name, level);
 
-        return new CarvedRectangle()
+        CarvedRectangle row = new CarvedRectangle()
                 .setSize(QUEUE_ROW_SIZE)
                 .setCarveSize(2)
                 .setColor(order.isActive() ? Palette.GREEN_62 : Palette.GREY_DARK_62)
                 .addChild(display, text);
+
+        NewYearTooltips.item(
+                row,
+                paper
+        );
+
+        return row;
     }
 
     private void createActiveCraft() {
@@ -492,6 +549,12 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
     private void renderActiveOrder(WrappingPaperCraftOrderView order) {
         WrappingPaper paper = order.getResult();
+
+        NewYearTooltips.item(
+                activeNameText,
+                paper
+        );
+        NewYearTooltips.item(activeDisplay, paper);
 
         activeDisplay.reset();
         activeDisplay.apply(paper);
@@ -534,6 +597,11 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 event -> setAmount(new BigNumber(amount))
         );
 
+        NewYearTooltips.text(
+                button,
+                "Количество " + amount + "\n§7Установить размер партии."
+        );
+
         return button;
     }
 
@@ -558,6 +626,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private void renderEmptyState() {
+        selectedRecipe = null;
+        selectedPaperDisplay.reset();
         selectedRarityText.setValue("");
         selectedNameText.setValue("Нет доступной бумаги");
         selectedDescriptionText.setValue("");

@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.player;
 
-import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
@@ -27,6 +26,7 @@ import dev.matswuuu.simulator.notification.Notification;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
+import dev.matswuuu.simulator.quest.QuestService;
 import dev.matswuuu.simulator.rebirth.RebirthService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
 import dev.matswuuu.simulator.reward.config.StatReward;
@@ -36,10 +36,12 @@ import dev.matswuuu.simulator.stat.StatService;
 import dev.matswuuu.simulator.vip.VipService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYearPlayer> {
 
     public static final String BIND_CATEGORY = "New Year Simulator";
@@ -72,6 +74,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             ConfigSupplier<GameResourceConfig> resourceConfig,
             GuideService guideService,
             BattlePassService battlePassService,
+            QuestService questService,
             BoosterService boosterService,
             RebirthService rebirthService,
             VipService vipService,
@@ -106,6 +109,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 resourceConfig,
                 guideService,
                 battlePassService,
+                questService,
                 boosterService,
                 rebirthService,
                 vipService,
@@ -157,6 +161,17 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);
         treeService.initializePlayer(simulatorPlayer);
+        long blockCount = simulatorPlayer.getWorldDataMap().values().stream()
+                .flatMap(world -> world.getChunks().values().stream())
+                .mapToLong(chunk -> chunk.getBlocks().size())
+                .sum();
+
+        log.info(
+                "Initialized tree blocks. playerId={}, treeCount={}, customBlockCount={}",
+                simulatorPlayer.getId(),
+                treeService.getTrees().size(),
+                blockCount
+        );
         wrappingPaperCraftService.process(simulatorPlayer, System.currentTimeMillis());
     }
 
@@ -171,7 +186,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     @Override
     public void initializeMods(NewYearPlayer player) {
         super.initializeMods(player);
-
         sendOfflineReport(player, player.getPendingElfOfflineReport());
         player.setPendingElfOfflineReport(null);
 

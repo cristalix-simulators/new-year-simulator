@@ -1,10 +1,7 @@
 package dev.jhonnik.newyear.elf.menu;
 
-import dev.jhonnik.newyear.elf.ElfActionType;
-import dev.jhonnik.newyear.elf.ElfSection;
-import dev.jhonnik.newyear.elf.ElfSlotType;
-import dev.jhonnik.newyear.elf.ElfStatus;
-import dev.jhonnik.newyear.elf.ElfUpgradeType;
+import dev.jhonnik.newyear.elf.*;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -63,93 +60,66 @@ public final class ElfMenu extends AbstractMenu {
     private static final double DONATE_BUTTON_HEIGHT = 42;
     private static final double DONATE_BUTTON_GAP = 8;
     private static final double FOOTER_SECTION_GAP = 14;
-
-    private final DonateModal donateModal = new DonateModal();
     private static final Timer DONATE_REQUEST_TIMER = new Timer("elf-donate-requests", true);
-    private int pendingDonateRequests;
-
-    private enum DetailsTab {
-        OVERVIEW,
-        UPGRADES
-    }
-
+    private final DonateModal donateModal = new DonateModal();
     private final HorizontalLayout locationTabs = new HorizontalLayout().setSpacing(8);
     private final Container mapLayer = new Container().setSize(MAP_SIZE);
     private final Container slotLayer = new Container().setSize(MAP_SIZE);
-    private Image mapBackground = new Image().setSize(MAP_SIZE);
-
     private final Rectangle mapShade = new Rectangle()
             .setSize(MAP_SIZE)
             .setColor(Palette.BLACK_86.alpha(0.25));
-
     private final CarvedRectangle mapPanel = new CarvedRectangle()
             .setSize(MAP_SIZE)
             .setCarveSize(2)
             .setColor(BACKGROUND_COLOR)
             .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
             .addChild(mapLayer);
-
     private final Container detailsContent = new Container()
             .setSize(new V3(DETAILS_CONTENT_WIDTH, PANEL_HEIGHT - DETAILS_INSET * 2))
             .setPos(new V3(DETAILS_INSET, DETAILS_INSET));
-
     private final CarvedRectangle detailsPanel = new CarvedRectangle()
             .setSize(DETAILS_SIZE)
             .setCarveSize(2)
             .setColor(BACKGROUND_COLOR)
             .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
             .addChild(detailsContent);
-
     private final Text balanceText = new Text("Снежинки: 0");
-
     private final Text workingCountText = new Text("Работают: 0")
             .setScale(0.85)
             .setColor(Palette.GREEN);
-
     private final Text energyDemandText = new Text("Расход: до 0 энергии/мин")
             .setScale(0.85)
             .setColor(MinecraftColor.MINECRAFT_7);
-
     private final Text energyText = new Text("Общая энергия: 0 / 0")
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(Palette.GREEN);
-
     private final Text energyStateText = new Text().setColor(MinecraftColor.MINECRAFT_7);
-
     private final Rectangle energyBarBackground = new Rectangle()
             .setSize(new V3(CONTENT_WIDTH - 24, 12))
             .setColor(Palette.GRAY_DARK_62);
-
     private final Rectangle energyBarProgress = new Rectangle()
             .setSize(new V3(0, 12))
             .setColor(Palette.GREEN);
-
     private final Text actionTimerText = new Text().setColor(Palette.GREEN);
-
     private final Container donateButtons = new Container()
             .setSize(new V3(0, DONATE_BUTTON_HEIGHT));
-
     private final Container footerHeader = new Container()
             .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 24))
             .setPos(new V3(FOOTER_INSET, 6));
-
     private final Container footerBar = new Container()
             .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 12))
             .setPos(new V3(FOOTER_INSET, 36));
-
-    private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
-
     private final VerticalLayout content = new VerticalLayout().setSpacing(10);
-
-    private List<String> renderedDonateProducts = Collections.emptyList();
-    private int donateRenderVersion;
-
     private final CarvedRectangle energyFooter = new CarvedRectangle()
             .setSize(new V3(CONTENT_WIDTH, FOOTER_HEIGHT))
             .setCarveSize(2)
             .setColor(BACKGROUND_COLOR)
             .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
-
+    private int pendingDonateRequests;
+    private Image mapBackground = new Image().setSize(MAP_SIZE);
+    private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
+    private List<String> renderedDonateProducts = Collections.emptyList();
+    private int donateRenderVersion;
     private ElfMenuPayload payload;
     private String selectedWorldId;
     private ElfSection selectedSection;
@@ -159,9 +129,33 @@ public final class ElfMenu extends AbstractMenu {
     private String loadedBackgroundPath;
     private boolean requestPending;
     private boolean closeSent;
-
     public ElfMenu() {
-        actionTimerText.setTooltip("Текущее действие эльфа и оставшееся время до его завершения.");
+        NewYearTooltips.text(
+                actionTimerText,
+                "Текущее действие эльфа и оставшееся время до его завершения."
+        );
+
+        NewYearTooltips.text(
+                balanceText,
+                "Снежинки\n§7Используются для открытия мест, найма и улучшения эльфов."
+        );
+        NewYearTooltips.text(
+                workingCountText,
+                "Работающие эльфы\n§7Количество эльфов, участвующих в работе."
+        );
+        NewYearTooltips.text(
+                energyDemandText,
+                "Расход энергии\n§7Расчётный расход при непрерывной работе эльфов."
+        );
+        NewYearTooltips.text(
+                energyText,
+                "Общая энергия\n§7Запас энергии, который расходуют работающие эльфы."
+        );
+        NewYearTooltips.text(
+                energyStateText,
+                "Восстановление энергии\n§7Показывает восстановление или условие возобновления работы."
+        );
+
         mapLayer.addChild(mapBackground, mapShade, slotLayer);
 
         HorizontalLayout body = new HorizontalLayout()
@@ -213,6 +207,7 @@ public final class ElfMenu extends AbstractMenu {
 
         renderEmptyDetails();
         init();
+
     }
 
     @Override
@@ -447,7 +442,8 @@ public final class ElfMenu extends AbstractMenu {
                     .setButtonColor(ButtonColor.BLUE)
                     .setActive(false);
 
-            button.setTooltip(
+            NewYearTooltips.text(
+                    button,
                     donateButtonName(productId)
                             + "\n§7"
                             + donateButtonDescription(productId)
@@ -612,9 +608,16 @@ public final class ElfMenu extends AbstractMenu {
 
             button.getTextElement().setFont(Font.MINECRAFT_FIVE);
 
+            NewYearTooltips.text(
+                    button,
+                    location.getDisplayName()
+                            + (location.isAvailable()
+                            ? "\n§7Открыть рабочие места этой локации."
+                            : "\n§cЛокация пока недоступна.")
+            );
+
             if (!location.isAvailable()) {
                 button.setActiveInstant(false);
-                button.setTooltip("§cЛокация пока недоступна");
             } else {
                 button.registerEvent(ButtonLeftActionEvent.class, event -> selectLocation(location));
             }
@@ -799,7 +802,7 @@ public final class ElfMenu extends AbstractMenu {
             tooltip += "\n§7Эльф не нанят";
         }
 
-        button.setTooltip(tooltip);
+        NewYearTooltips.text(button, tooltip);
 
         button.registerEvent(ButtonLeftActionEvent.class, event -> {
             if (requestPending) {
@@ -877,6 +880,13 @@ public final class ElfMenu extends AbstractMenu {
             );
 
             Button purchase = fullButton("Купить дополнительные места", ButtonColor.BLUE, 36);
+
+            NewYearTooltips.text(
+                    purchase,
+                    "Дополнительные места\n§7Открывает место в каждой секции каждой локации."
+                            + "\n§7Эльфа нужно нанять отдельно."
+            );
+
             purchase.setPos(new V3(0, PANEL_HEIGHT - DETAILS_INSET * 2 - 36));
             purchase.registerEvent(
                     ButtonLeftActionEvent.class,
@@ -907,9 +917,21 @@ public final class ElfMenu extends AbstractMenu {
                 );
 
         Button purchase = fullButton("Открыть за " + formatted(cost), ButtonColor.BLUE, 36);
+
+        NewYearTooltips.text(
+                purchase,
+                "Открыть рабочее место\n§7Стоимость: §f" + formatted(cost)
+        );
+
         purchase.registerEvent(
                 ButtonLeftActionEvent.class,
-                event -> confirmPurchase(ElfMenuAction.PURCHASE_SLOT, section, slot, cost, "Открыть рабочее место")
+                event -> confirmPurchase(
+                        ElfMenuAction.PURCHASE_SLOT,
+                        section,
+                        slot,
+                        cost,
+                        "Открыть рабочее место"
+                )
         );
 
         explanation.addChild(purchase);
@@ -1090,6 +1112,12 @@ public final class ElfMenu extends AbstractMenu {
         if (selected.getNextCost() == null) {
             Button maximum = fullButton("Достигнут максимум", ButtonColor.GRAY_62, 32)
                     .setPos(new V3(0, 438));
+
+            NewYearTooltips.text(
+                    maximum,
+                    "Максимальный уровень\n§7Все уровни этого улучшения уже приобретены."
+            );
+
             maximum.setActiveInstant(false);
             detailsContent.addChild(maximum);
             return;
@@ -1133,7 +1161,10 @@ public final class ElfMenu extends AbstractMenu {
                 .setButtonColor(selected ? ButtonColor.BLUE : SELECTABLE_BUTTON)
                 .addChild(rowContent);
 
-        row.setTooltip(upgrade.getDescription() == null ? "" : upgrade.getDescription());
+        NewYearTooltips.text(
+                row,
+                upgrade.getDescription() == null ? "" : upgrade.getDescription()
+        );
 
         row.registerEvent(ButtonLeftActionEvent.class, event -> {
             selectedUpgradeType = upgrade.getType();
@@ -1284,7 +1315,7 @@ public final class ElfMenu extends AbstractMenu {
 
     private Text workMetric(String value, String description) {
         Text text = fitText(value, 1, DETAILS_CONTENT_WIDTH, 17);
-        text.setTooltip(description);
+        NewYearTooltips.text(text, description);
         return text;
     }
 
@@ -1549,5 +1580,10 @@ public final class ElfMenu extends AbstractMenu {
                 totalSeconds / 60,
                 totalSeconds % 60
         );
+    }
+
+    private enum DetailsTab {
+        OVERVIEW,
+        UPGRADES
     }
 }

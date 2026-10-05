@@ -1,8 +1,10 @@
 package dev.jhonnik.newyear.flower.tool;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedProvider;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
@@ -18,10 +20,12 @@ public class FlowerToolStatsService implements FlowerHarvestSpeedProvider {
 
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
+    private final NewYearStatService newYearStatService;
 
-    public FlowerToolStatsService(ZoneToolService zoneToolService, ToolService toolService) {
+    public FlowerToolStatsService(ZoneToolService zoneToolService, ToolService toolService, NewYearStatService newYearStatService) {
         this.zoneToolService = zoneToolService;
         this.toolService = toolService;
+        this.newYearStatService = newYearStatService;
     }
 
     @Override
@@ -42,13 +46,16 @@ public class FlowerToolStatsService implements FlowerHarvestSpeedProvider {
             return baseHarvestDurationMillis;
         }
 
-        double multiplier = Math.max(0.0, getUpgradeValue(shears, EFFICIENCY_UPGRADE, 1.0));
+        double toolMultiplier = Math.max(0.0, getUpgradeValue(shears, EFFICIENCY_UPGRADE, 1.0));
+        double statMultiplier = newYearStatService.getMultiplierAsDouble(player, NewYearStat.HARVEST_SPEED);
 
-        if (multiplier <= 0.0) {
+        double multiplier = toolMultiplier * Math.max(0.0, statMultiplier);
+
+        if (!Double.isFinite(multiplier) || multiplier <= 0.0) {
             return baseHarvestDurationMillis;
         }
 
-        return Math.max(1L, Math.round(baseHarvestDurationMillis / multiplier));
+        return Math.max(1L, (long) Math.ceil(baseHarvestDurationMillis / multiplier));
     }
 
     public double getDoubleDropChance(NewYearPlayer player) {

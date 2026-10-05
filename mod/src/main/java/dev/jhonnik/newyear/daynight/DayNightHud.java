@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.daynight;
 
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.ValueElement;
@@ -22,6 +23,7 @@ public class DayNightHud implements Bean {
 
     public DayNightHud() {
         element.updateValue("—");
+        NewYearTooltips.text(element, this::getTooltipText, true);
     }
 
     public ValueElement<String> getElement() {
@@ -47,7 +49,6 @@ public class DayNightHud implements Bean {
             phase = null;
             endsAtMillis = 0;
             setText("—");
-            element.setTooltip("Время дня и ночи пока неизвестно", true);
             return;
         }
 
@@ -69,12 +70,17 @@ public class DayNightHud implements Bean {
         long seconds = remainingSeconds % 60;
 
         String phaseName = phase == DayNightPhase.DAY ? "День" : "Ночь";
-        String nextPhase = phase == DayNightPhase.DAY ? "ночи" : "дня";
         String time = String.format("%02d:%02d", minutes, seconds);
 
         String emoji = phase == DayNightPhase.DAY ? "\uE3A2" : "\uE0AF";
         setText(emoji + " " + phaseName + " " + time);
-        element.setTooltip("До наступления " + nextPhase + ": " + time, true);
+    }
+
+    private String getTooltipText() {
+        if (phase == null) return "Время дня и ночи пока неизвестно";
+        long seconds = Math.max(0L, (endsAtMillis - System.currentTimeMillis() + 999) / 1000);
+        return "До наступления " + (phase == DayNightPhase.DAY ? "ночи" : "дня")
+                + " " + String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
 
     private void setText(String text) {

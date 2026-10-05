@@ -12,7 +12,6 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.util.TimeUtils;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
-import gg.cristalix.wada.component.soundplayer.SoundPlayer;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -117,7 +116,19 @@ public class ToyMachineService {
             return;
         }
 
-        Toy toy = createRandomToy();
+        String worldId = worldService.requireWorld(toyMachine.visual().getLocation().getWorld()).getId();
+
+        Optional<Toy> randomToy = createRandomToy(worldId);
+
+        if (randomToy.isEmpty()) {
+            NotificationService.fail(
+                    player,
+                    "§cВ этой локации нет доступных игрушек"
+            );
+            return;
+        }
+
+        Toy toy = randomToy.get();
         toy.setLevel(machineDefinition.getLevel());
 
         if (!playerService.addItem(player, toy)) {
@@ -153,18 +164,19 @@ public class ToyMachineService {
         }
     }
 
-    private Toy createRandomToy() {
-        List<ToyDefinition> definitions = new ArrayList<>(
-                gameObjectService.getAllDefinitions(ToyDefinition.class)
-        );
+    private Optional<Toy> createRandomToy(String worldId) {
+        List<ToyDefinition> definitions = gameObjectService.getAllDefinitions(ToyDefinition.class).stream()
+                .filter(definition -> worldId.equals(definition.getWorldId()))
+                .toList();
 
         if (definitions.isEmpty()) {
-            throw new IllegalStateException("Cannot create toy: no toy definitions are registered");
+            return Optional.empty();
         }
+
 
         ToyDefinition definition = definitions.get(ThreadLocalRandom.current().nextInt(definitions.size()));
 
-        return gameObjectService.create(definition);
+        return Optional.of(gameObjectService.create(definition));
     }
 
     private boolean isNearToyMachine(NewYearPlayer simulatorPlayer, ToyMachine machine) {

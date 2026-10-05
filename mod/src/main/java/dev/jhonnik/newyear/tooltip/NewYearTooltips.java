@@ -1,0 +1,491 @@
+package dev.jhonnik.newyear.tooltip;
+
+import dev.matswuuu.simulator.SimulatorTexture;
+import dev.matswuuu.simulator.element.HasRarityElement;
+import dev.matswuuu.simulator.element.tooltip.Tooltip;
+import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.player.PageIconElement;
+import dev.matswuuu.simulator.player.SelectableItemElement;
+import dev.xdark.clientapi.event.render.RenderTickPre;
+import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.element.AbstractElement;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.event.tick.PostRenderEvent;
+import gg.cristalix.enginex.event.tick.PreRenderEvent;
+import gg.cristalix.enginex.render.context.type.Overlay;
+import gg.cristalix.enginex.render.tooltip.custom.data.TooltipData;
+import gg.cristalix.enginex.render.tooltip.textured.TexturedTooltip;
+import gg.cristalix.enginex.render.tooltip.textured.data.TexturedTooltipData;
+import gg.cristalix.enginex.render.tooltip.textured.data.TooltipStyle;
+
+import java.lang.ref.WeakReference;
+import java.util.*;
+import java.util.function.Supplier;
+
+public final class NewYearTooltips {
+
+    private static final String TEXTURE_PATH = "simulator:textures/tooltip/";
+
+    public enum Style {
+        CHRISTMAS_1(
+                "christmas_1_background.png",
+                "christmas_1_frame.png",
+                42, false, 28, 24, 1, 0
+        ),
+        CHRISTMAS_2(
+                "christmas_2_background.png",
+                "christmas_2_frame.png",
+                35, true, 24, 24, 1, 0
+        ),
+        CHRISTMAS_3(
+                "christmas_3_frame.png",
+                null,
+                35, true, 24, 24, 1, 0
+        ),
+        CHRISTMAS_4(
+                "christmas_4_background.png",
+                "christmas_4_frame.png",
+                30, true, 24, 24, 15, 150
+        ),
+        CHRISTMAS_5(
+                "christmas_5_background.png",
+                "christmas_5_frame.png",
+                32, true, 24, 24, 15, 150
+        );
+
+        private final TooltipStyle value;
+
+        Style(
+                String background,
+                String frame,
+                int border,
+                boolean stretchInner,
+                double paddingX,
+                double paddingY,
+                int frameCount,
+                long frameTimeMs
+        ) {
+            value = TooltipStyle.builder()
+                    .background(TEXTURE_PATH + background)
+                    .frame(frame == null ? null : TEXTURE_PATH + frame)
+                    .textureSize(100)
+                    .border(border)
+                    .stretchInner(stretchInner)
+                    .frameTextureSize(100)
+                    .frameBorder(border)
+                    .frameStretchInner(stretchInner)
+                    .frameAnimation(frameCount, frameTimeMs)
+                    .padding(paddingX, paddingY)
+                    .textureScale(2)
+                    .build();
+        }
+    }
+
+    private static final Style DEFAULT_STYLE = Style.CHRISTMAS_1;
+
+    private static final Map<AbstractElement<?>, WeakReference<Binding>> BINDINGS = new WeakHashMap<>();
+
+    private static TexturedTooltip renderer;
+    private static boolean initialized;
+
+    private static final class Binding {
+        private Supplier<TexturedTooltipData> content;
+        private boolean chatScreenOnly;
+        private boolean replacesCoreItem;
+        private boolean legacyCandidate;
+        private boolean nativeTooltip;
+        private TooltipData nativeContent;
+        private Style style;
+        private Style subtreeStyle;
+        private boolean explicit;
+        private boolean watchingChildren;
+        private boolean automaticItem;
+    }
+
+    private NewYearTooltips() {
+    }
+
+    public static void init() {
+        if (initialized) return;
+        initialized = true;
+        for (Style style : Style.values()) {
+            SimulatorTexture.register(style.value.getBackground());
+
+            if (style.value.hasFrame()) {
+                SimulatorTexture.register(style.value.getFrame());
+            }
+        }
+        Enginex.getMinecraft().execute(() -> apply(Overlay.get(), Style.CHRISTMAS_4));
+        Enginex.registerEvent(RenderTickPre.class, event -> {
+            AbstractElement<?> screen = Enginex.getCurrentScreen();
+            if (screen != null && !binding(screen).watchingChildren) {
+                apply(screen, Style.CHRISTMAS_2);
+            }
+        });
+    }
+
+    public static <T extends AbstractElement<?>> T item(T element, GameObject gameObject) {
+        return item(element, () -> gameObject);
+    }
+
+    public static <T extends AbstractElement<?>> T item(T element, GameObject gameObject, Style style) {
+        return item(element, () -> gameObject, style);
+    }
+
+    public static <T extends AbstractElement<?>> T item(T element, Supplier<? extends GameObject> supplier) {
+        Objects.requireNonNull(supplier, "supplier");
+        return bind(element, () -> createData(supplier.get(), styleFor(element)), false);
+    }
+
+    public static <T extends AbstractElement<?>> T item(T element, Supplier<? extends GameObject> supplier, Style style) {
+        Objects.requireNonNull(supplier, "supplier");
+        Objects.requireNonNull(style, "style");
+        return bind(element, () -> {
+            GameObject gameObject = supplier.get();
+            return gameObject == null ? null : createData(gameObject, style);
+        }, false);
+    }
+
+    public static <T extends AbstractElement<?>> T content(
+            T element,
+            String title,
+            List<String> lines
+    ) {
+        return bind(element, () -> TexturedTooltipData.builder()
+                .title(cleanText(title))
+                .lines(cleanLines(lines))
+                .autoSkip(220)
+                .style(styleFor(element).value)
+                .build(), false);
+    }
+
+    public static <T extends AbstractElement<?>> T content(
+            T element,
+            String title,
+            List<String> lines,
+            Style style
+    ) {
+        Objects.requireNonNull(style, "style");
+        TexturedTooltipData data = TexturedTooltipData.builder()
+                .title(cleanText(title))
+                .lines(cleanLines(lines))
+                .autoSkip(220)
+                .style(style.value)
+                .build();
+
+        return bind(element, () -> data, false);
+    }
+
+    public static <T extends AbstractElement<?>> T content(T element, Supplier<TooltipData> supplier) {
+        Objects.requireNonNull(supplier, "supplier");
+        return bind(element, () -> {
+            TooltipData data = supplier.get();
+            if (data != null && data.isTooltipChatScreenOnly()
+                    && !Enginex.getGameSettings().isChatScreenOpened()) return null;
+            return nativeData(data, styleFor(element));
+        }, false);
+    }
+
+    public static <T extends AbstractElement<?>> T content(T element, Supplier<TooltipData> supplier, Style style) {
+        return content(element, supplier, style, false);
+    }
+
+    public static <T extends AbstractElement<?>> T content(T element, Supplier<TooltipData> supplier, Style style, boolean chatScreenOnly) {
+        Objects.requireNonNull(supplier, "supplier");
+        Objects.requireNonNull(style, "style");
+        return bind(element, () -> {
+            TooltipData data = supplier.get();
+            if (data != null && data.isTooltipChatScreenOnly()
+                    && !Enginex.getGameSettings().isChatScreenOpened()) return null;
+            return nativeData(data, style);
+        }, chatScreenOnly);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, String text) {
+        return text(element, text, false);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, String text, boolean chatScreenOnly) {
+        return text(element, () -> text, chatScreenOnly);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, String text, Style style) {
+        return text(element, text, style, false);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, String text, Style style, boolean chatScreenOnly) {
+        TexturedTooltipData data = textData(text, style);
+        return bind(element, () -> data, chatScreenOnly);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, Supplier<String> text) {
+        return text(element, text, false);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, Supplier<String> text, Style style) {
+        return text(element, text, style, false);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, Supplier<String> text, boolean chatScreenOnly) {
+        Objects.requireNonNull(text, "text");
+        return bind(element, () -> textData(text.get(), styleFor(element)), chatScreenOnly);
+    }
+
+    public static <T extends AbstractElement<?>> T text(T element, Supplier<String> text, Style style, boolean chatScreenOnly) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(style, "style");
+        return bind(element, () -> textData(text.get(), style), chatScreenOnly);
+    }
+
+    public static <T extends GameObject> SelectableItemElement<T> item(
+            SelectableItemElement<T> element,
+            Style style
+    ) {
+        return item(element, element::getItem, style);
+    }
+
+    public static <T extends GameObject> SelectableItemElement<T> item(SelectableItemElement<T> element) {
+        return item(element, element::getItem);
+    }
+
+    private static Style styleFor(AbstractElement<?> element) {
+        if (element instanceof PageIconElement) return Style.CHRISTMAS_4;
+        Style style = binding(element).style;
+        return style == null ? DEFAULT_STYLE : style;
+    }
+
+    public static <T extends AbstractElement<?>> T apply(T root, Style style) {
+        Objects.requireNonNull(style, "style");
+        Binding binding = binding(root);
+        binding.subtreeStyle = style;
+        adapt(root, style);
+        if (!binding.watchingChildren) {
+            binding.watchingChildren = true;
+            root.registerEvent(PreRenderEvent.class, event -> {
+                for (AbstractElement<?> child : event.getElement().getChildren()) {
+                    adapt(child, binding.subtreeStyle);
+                }
+            });
+        }
+        return root;
+    }
+
+    public static void clear(AbstractElement<?> element) {
+        bind(element, () -> null, false);
+    }
+
+    private static void adapt(AbstractElement<?> element, Style inheritedStyle) {
+        Binding binding = binding(element);
+        Style style = binding.subtreeStyle == null ? inheritedStyle : binding.subtreeStyle;
+        binding.style = style;
+        if (!binding.explicit) {
+            if (element instanceof PageIconElement) {
+                text(element, ((PageIconElement) element).getDisplayName(), Style.CHRISTMAS_4);
+            } else if (element instanceof SelectableItemElement) {
+                adaptItem(element, ((SelectableItemElement<?>) element)::getItem, style);
+            } else if (element instanceof HasRarityElement) {
+                HasRarityElement rarityElement = (HasRarityElement) element;
+                adaptItem(element, () -> rarityElement.getHasRarity() instanceof GameObject
+                        ? (GameObject) rarityElement.getHasRarity() : null, style);
+            } else {
+                binding.style = style;
+                binding.nativeTooltip = true;
+            }
+        }
+        for (AbstractElement<?> child : element.getChildren()) {
+            adapt(child, style);
+        }
+    }
+
+    private static void adaptItem(AbstractElement<?> element, Supplier<? extends GameObject> supplier, Style style) {
+        Binding binding = binding(element);
+        binding.style = style;
+        if (binding.automaticItem) return;
+        bind(element, () -> createData(supplier.get(), binding.style), false);
+        binding.explicit = false;
+        binding.automaticItem = true;
+    }
+
+    private static <T extends AbstractElement<?>> T bind(
+            T element,
+            Supplier<TexturedTooltipData> content,
+            boolean chatScreenOnly
+    ) {
+        Binding binding = binding(element);
+        binding.explicit = true;
+        binding.automaticItem = false;
+        binding.replacesCoreItem = element instanceof SelectableItemElement || element instanceof HasRarityElement;
+        binding.nativeTooltip = false;
+        binding.nativeContent = null;
+        binding.content = content;
+        binding.chatScreenOnly = chatScreenOnly;
+        element.setTooltip((TooltipData) null);
+        element.setInteractive(true);
+        return element;
+    }
+
+    private static Binding binding(AbstractElement<?> element) {
+        Objects.requireNonNull(element, "element");
+        WeakReference<Binding> reference = BINDINGS.get(element);
+        Binding binding = reference == null ? null : reference.get();
+        if (binding != null) return binding;
+
+        Binding created = new Binding();
+        created.legacyCandidate = element.hasEvents(PreRenderEvent.class);
+        BINDINGS.put(element, new WeakReference<>(created));
+        element.registerEvent(PreRenderEvent.class, event -> {
+            AbstractElement<?> source = event.getElement();
+            if (created.nativeTooltip) {
+                created.nativeContent = source.getTooltip();
+            }
+            source.setTooltip((TooltipData) null);
+        });
+        element.registerEvent(PostRenderEvent.class, event -> {
+            AbstractElement<?> source = event.getElement();
+            try {
+                if (!source.isHover()) return;
+                TexturedTooltipData legacy = created.legacyCandidate
+                        ? coreData(created.style == null ? DEFAULT_STYLE : created.style)
+                        : null;
+                if (created.replacesCoreItem) {
+                    Tooltip.INSTANCE.getElement().setEnabled(false);
+                }
+                boolean chatOnly = created.nativeTooltip
+                        ? created.nativeContent != null && created.nativeContent.isTooltipChatScreenOnly()
+                        : created.chatScreenOnly;
+                if (chatOnly && !Enginex.getGameSettings().isChatScreenOpened()) return;
+
+                TexturedTooltipData data = created.nativeTooltip
+                        ? nativeData(created.nativeContent, created.style)
+                        : created.content.get();
+                if (created.nativeTooltip && data == null) data = legacy;
+                if (data != null && !data.isEmpty()) render(data);
+            } finally {
+                if (created.nativeTooltip) {
+                    if (source.getTooltip() == null) source.setTooltip(created.nativeContent);
+                    created.nativeContent = null;
+                }
+            }
+        });
+        return created;
+    }
+
+    private static TexturedTooltipData coreData(Style style) {
+        AbstractElement<?> root = Tooltip.INSTANCE.getElement();
+        if (!root.isEnabled() || root.getChildCount() != 2) return null;
+        AbstractElement<?> header = root.getChild(0);
+        AbstractElement<?> body = root.getChild(1);
+        if (header.getChildCount() != 1 || body.getChildCount() != 2) return null;
+        if (!(header.getChild(0) instanceof Text) || !(body.getChild(1) instanceof Text)) return null;
+
+        String title = ((Text) header.getChild(0)).getOriginalText();
+        List<String> lines = new ArrayList<>();
+        AbstractElement<?> characteristics = body.getChild(0);
+        for (AbstractElement<?> child : characteristics.getChildren()) {
+            if (child instanceof Text) lines.add(((Text) child).getOriginalText());
+        }
+        Text description = (Text) body.getChild(1);
+        if (description.isEnabled()) {
+            if (!lines.isEmpty()) lines.add("");
+            lines.add("§7" + description.getOriginalText());
+        }
+        root.setEnabled(false);
+        return TexturedTooltipData.builder()
+                .title(cleanText(title))
+                .lines(cleanLines(lines))
+                .autoSkip(220)
+                .style(style.value)
+                .build();
+    }
+
+    static TexturedTooltipData textData(String text, Style style) {
+        Objects.requireNonNull(style, "style");
+        if (text == null || text.isEmpty()) return null;
+        String[] parts = cleanText(text).split("\\r?\\n", -1);
+        return TexturedTooltipData.builder()
+                .title(parts[0])
+                .lines(Arrays.asList(Arrays.copyOfRange(parts, 1, parts.length)))
+                .autoSkip(220)
+                .style(style.value)
+                .build();
+    }
+
+    static TexturedTooltipData nativeData(TooltipData source, Style style) {
+        if (source == null || source.isEmpty()) return null;
+        return TexturedTooltipData.builder()
+                .title(cleanText(source.getTitle()))
+                .titleColor(source.getTitleColor())
+                .lines(cleanLines(source.getLines()))
+                .autoSkip(source.getAutoSkip())
+                .useTextShadow(source.isUseTextShadow())
+                .style(style.value)
+                .build();
+    }
+
+    static TexturedTooltipData createData(GameObject gameObject, Style style) {
+        if (gameObject == null) return null;
+        List<String> lines = new ArrayList<>();
+
+        List<String> extraDescription = gameObject.getExtraDescription();
+
+        if (extraDescription != null) {
+            for (String line : extraDescription) {
+                if (line != null) {
+                    lines.add(line);
+                }
+            }
+        }
+
+        String description = gameObject.getDescription();
+
+        if (description != null && !description.isEmpty()) {
+            if (!lines.isEmpty()) {
+                lines.add("");
+            }
+
+            lines.add("§7" + description);
+        }
+
+        String title = gameObject.getDisplayName();
+        if (title == null || title.trim().isEmpty()) {
+            title = "Неизвестный предмет";
+        }
+
+        return TexturedTooltipData.builder()
+                .title(cleanText(title))
+                .lines(cleanLines(lines))
+                .autoSkip(220)
+                .style(style.value)
+                .build();
+    }
+
+    private static String cleanText(String text) {
+        if (text == null) {
+            return null;
+        }
+
+        return text.replaceAll("(?im)[.…]+(?=(?:§[0-9a-fk-or])*[ \\t]*$)", "");
+    }
+
+    private static List<String> cleanLines(Collection<String> lines) {
+        if (lines == null) {
+            return Collections.emptyList();
+        }
+
+        List<String> result = new ArrayList<>(lines.size());
+        for (String line : lines) {
+            if (line != null) {
+                result.add(cleanText(line));
+            }
+        }
+        return result;
+    }
+
+    private static void render(TexturedTooltipData data) {
+        if (renderer == null) {
+            renderer = new TexturedTooltip();
+        }
+
+        renderer.render(data);
+    }
+}

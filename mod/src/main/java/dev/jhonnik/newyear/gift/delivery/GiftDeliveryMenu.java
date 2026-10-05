@@ -1,13 +1,12 @@
 package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.matswuuu.simulator.element.tooltip.Tooltip;
-import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
@@ -94,7 +93,10 @@ public final class GiftDeliveryMenu extends AbstractMenu {
                 .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
                 .addChild(display, price);
 
-        Tooltip.add(button, () -> Tooltip.update(gift));
+        NewYearTooltips.item(
+                button,
+                gift
+        );
 
         UUID giftId = gift.getId();
         button.registerEvent(ButtonLeftActionEvent.class, event -> {
@@ -113,6 +115,11 @@ public final class GiftDeliveryMenu extends AbstractMenu {
                     }
             );
         });
+
+        NewYearTooltips.apply(
+                getRootElement(),
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
 
         return button;
     }

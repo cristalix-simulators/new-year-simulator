@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.toy.inventory;
+package dev.jhonnik.newyear.player.donate;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
@@ -6,14 +6,14 @@ import dev.matswuuu.simulator.donate.PurchaseData;
 import dev.matswuuu.simulator.donate.PurchaseStatus;
 import dev.matswuuu.simulator.game.perk.PerkService;
 
-public class ToyInventoryDonateProcessor implements DonateProcessor<NewYearPlayer, Void> {
+public class InventoryExpansionDonateProcessor implements DonateProcessor<NewYearPlayer, Void> {
 
-    public static final String ID = "toy-inventory-donate-slots";
+    public static final String ID = "inventory-donate-slots";
     public static final int BONUS_SLOTS = 100;
 
     private final PerkService perkService;
 
-    public ToyInventoryDonateProcessor(PerkService perkService) {
+    public InventoryExpansionDonateProcessor(PerkService perkService) {
         this.perkService = perkService;
     }
 
@@ -29,7 +29,7 @@ public class ToyInventoryDonateProcessor implements DonateProcessor<NewYearPlaye
         }
 
         if (player.getPurchasedDonate().getOrDefault(ID, 0) > 0) {
-            return PurchaseStatus.denied("Расширение инвентаря игрушек уже куплено");
+            return PurchaseStatus.denied("Расширение инвентаря уже куплено");
         }
 
         return PurchaseStatus.allowed();

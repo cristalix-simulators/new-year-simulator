@@ -174,4 +174,10 @@ public class TreeService {
     public List<Tree> getTrees() {
         return List.copyOf(trees);
     }
+
+    public void refreshPlayer(NewYearPlayer player) {
+        for (Tree tree : trees) {
+            applyTreeState(player, tree, true);
+        }
+    }
 }
