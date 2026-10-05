@@ -1175,7 +1175,15 @@ public final class ElfMenu extends AbstractMenu {
         int slotIndex = slot.getIndex();
         String costText = formatted(shownCost);
 
-        confirm("Запрос?\nЦена: \uE3C5 " + costText, confirmed -> {
+        String message;
+        if (actionType == ElfMenuAction.PURCHASE_ELF) {
+            message = "Нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
+        } else {
+            message = heading + "?\n"
+                    + "Здесь можно будет нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
+        }
+
+        confirm(message, confirmed -> {
             if (!confirmed
                     || requestPending
                     || payload == null

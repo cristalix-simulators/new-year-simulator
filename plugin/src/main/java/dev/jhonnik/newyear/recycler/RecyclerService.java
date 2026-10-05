@@ -13,9 +13,8 @@ import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.wood.config.WoodDefinition;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
-import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.number.BigNumber;
-import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
+import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -33,6 +32,9 @@ public final class RecyclerService {
         WOOD
     }
 
+    public static final String SPEED_DONATE_ID = "recycler-speed-x2";
+    public static final String OFFLINE_DONATE_ID = "offline-processing";
+
     private static final int MAX_COMPLETIONS_PER_TICK = 500;
 
     private final ConfigSupplier<RecyclerConfig> config;
@@ -42,7 +44,6 @@ public final class RecyclerService {
 
     private final Map<Station, List<RecyclerBar>> bars = new EnumMap<>(Station.class);
 
-
     public RecyclerService(ConfigSupplier<RecyclerConfig> config, GameObjectService objects, NewYearPlayerService players, VisualObjectService visuals) {
         this.config = config;
         this.objects = objects;
@@ -50,47 +51,61 @@ public final class RecyclerService {
         this.visuals = visuals;
     }
 
-    public void deposit(
-            NewYearPlayer player,
-            Station station
-    ) {
-        List<? extends NewYearResourceObject> items =
-                station == Station.FLOWERS
-                        ? new ArrayList<>(
-                        player.getInventory().getItems(Flower.class)
-                )
-                        : new ArrayList<>(
-                        player.getInventory().getItems(Wood.class)
-                );
+    private Map<Integer, RecyclerState> states(NewYearPlayer player, Station station) {
+        return station == Station.FLOWERS ? player.getFlowerRecyclers() : player.getWoodRecyclers();
+    }
 
-        boolean acceptedAnything = false;
+    public RecyclerState findState(NewYearPlayer player, Station station, int level) {
+        return states(player, station).get(level);
+    }
+
+    private RecyclerState requireState(NewYearPlayer player, Station station, int level, long startsAt) {
+        if (level < 1) {
+            throw new IllegalArgumentException("Invalid recycler resource level: " + level);
+        }
+        return states(player, station).computeIfAbsent(level, ignored -> {
+            RecyclerState state = new RecyclerState();
+            state.setLastProcessedAt(startsAt);
+            return state;
+        });
+    }
+
+    public void deposit(NewYearPlayer player, Station station, int level) {
+        if (level < 1) {
+            throw new IllegalArgumentException("Invalid recycler resource level: " + level);
+        }
+
+        List<? extends NewYearResourceObject> items = station == Station.FLOWERS
+                ? new ArrayList<>(player.getInventory().getItems(Flower.class))
+                : new ArrayList<>(player.getInventory().getItems(Wood.class));
 
         for (NewYearResourceObject item : items) {
-            if (!accept(player, item)) {
+            if (!(item instanceof LevelledGameObject levelled) || levelled.getLevel() != level) {
                 continue;
             }
-
-            players.takeItem(player, (GameObject) item);
-            acceptedAnything = true;
+            if (accept(player, item)) {
+                players.takeItem(player, (GameObject) item);
+            }
         }
 
-        RecyclerState state = state(player, station);
-
-        if (!acceptedAnything) {
+        RecyclerState state = findState(player, station, level);
+        if (state != null) {
             flushReadyOutputs(player, state);
         }
-
         refresh(player, station);
     }
 
     private RecyclerStock recipeFor(NewYearResourceObject item, Station station) {
+        if (!(item instanceof LevelledGameObject levelled) || levelled.getLevel() < 1) {
+            return null;
+        }
+
         String outputName;
         long duration;
 
         if (station == Station.FLOWERS && item instanceof Flower flower) {
             FlowerDefinition definition = objects.requireDefinition(flower.getName());
             outputName = config.get().getPaintByRarity().get(definition.getRarity());
-
             if (outputName == null) {
                 return null;
             }
@@ -101,7 +116,6 @@ public final class RecyclerService {
             }
 
             duration = definition.getRecycleDuration().toMillis();
-
         } else if (station == Station.WOOD && item instanceof Wood wood) {
             WoodDefinition definition = objects.requireDefinition(wood.getName());
             outputName = config.get().getPaperName();
@@ -111,7 +125,6 @@ public final class RecyclerService {
             }
 
             duration = definition.getRecycleDuration().toMillis();
-
         } else {
             return null;
         }
@@ -120,16 +133,95 @@ public final class RecyclerService {
             throw new IllegalStateException("Invalid recycle duration for " + item.getName());
         }
 
-        int level = ((LevelledGameObject) item).getLevel();
-
         RecyclerStock stock = new RecyclerStock();
         stock.setInputName(item.getName());
-        stock.setInputLevel(level);
+        stock.setInputLevel(levelled.getLevel());
         stock.setOutputName(outputName);
-        stock.setOutputLevel(level);
+        stock.setOutputLevel(levelled.getLevel());
         stock.setUnitDurationMillis(duration);
-
         return stock;
+    }
+
+    public boolean accept(NewYearPlayer player, NewYearResourceObject resource) {
+        return acceptAll(player, List.of(resource), System.currentTimeMillis());
+    }
+
+    public boolean acceptAll(NewYearPlayer player, List<? extends NewYearResourceObject> resources, long acceptedAt) {
+        return acceptAll(player, resources, acceptedAt, null);
+    }
+
+    public boolean acceptAll(NewYearPlayer player, List<? extends NewYearResourceObject> resources, long acceptedAt, RecyclerSimulationContext context) {
+        if (resources == null || resources.isEmpty()) {
+            return true;
+        }
+
+        record Accepted(Station station, RecyclerStock stock, BigNumber quantity) {}
+
+        List<Accepted> accepted = new ArrayList<>();
+
+        for (NewYearResourceObject resource : resources) {
+            if (resource == null || resource.getQuantity() == null || !resource.getQuantity().greaterThan(BigNumber.ZERO)) {
+                return false;
+            }
+
+            Station station;
+            if (resource instanceof Flower) {
+                station = Station.FLOWERS;
+            } else if (resource instanceof Wood) {
+                station = Station.WOOD;
+            } else {
+                return false;
+            }
+
+            RecyclerStock recipe = recipeFor(resource, station);
+            if (recipe == null) {
+                return false;
+            }
+
+            accepted.add(new Accepted(station, recipe, resource.getQuantity().copy()));
+        }
+
+        long startsAt = Math.max(1L, acceptedAt);
+        if (context != null && !context.isProcessingEnabled()) {
+            startsAt = Math.max(startsAt, context.getResumeAt());
+        }
+
+        for (Accepted entry : accepted) {
+            RecyclerState state = requireState(player, entry.station(), entry.stock().getInputLevel(), startsAt);
+
+            if (context == null || context.isProcessingEnabled()) {
+                advance(player, state, startsAt, context, Integer.MAX_VALUE);
+            }
+
+            enqueue(player, state, entry.stock(), entry.quantity(), startsAt, context);
+        }
+
+        if (context == null) {
+            accepted.stream().map(Accepted::station).distinct().forEach(station -> refresh(player, station));
+        }
+
+        return true;
+    }
+
+    private void enqueue(NewYearPlayer player, RecyclerState state, RecyclerStock recipe, BigNumber quantity, long startsAt, RecyclerSimulationContext context) {
+        startsAt = Math.max(startsAt, state.getLastProcessedAt());
+
+        RecyclerStock existing = state.getStocks().stream()
+                .filter(stock -> stock.getInputName().equals(recipe.getInputName()))
+                .filter(stock -> stock.getInputLevel() == recipe.getInputLevel())
+                .findFirst()
+                .orElse(null);
+
+        if (existing == null) {
+            recipe.setRemainingCount(quantity.copy());
+            state.getStocks().add(recipe);
+        } else {
+            existing.getRemainingCount().add(quantity);
+        }
+
+        if (state.getActiveStock() == null) {
+            selectNext(player, state, startsAt, context);
+        }
     }
 
     public void tick() {
@@ -137,38 +229,65 @@ public final class RecyclerService {
 
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-            if (player == null) {
+            if (player == null || !player.isModsLoaded()) {
                 continue;
             }
-
-            tick(player, Station.FLOWERS, now);
-            tick(player, Station.WOOD, now);
+            process(player, now, null, MAX_COMPLETIONS_PER_TICK);
         }
     }
 
-    private void tick(NewYearPlayer player, Station station, long now) {
-        RecyclerState state = state(player, station);
+    public void processUntil(NewYearPlayer player, long now) {
+        process(player, now, null, Integer.MAX_VALUE);
+    }
+
+    private void process(NewYearPlayer player, long now, RecyclerSimulationContext context, int completionLimit) {
+        for (Station station : Station.values()) {
+            boolean changed = false;
+
+            for (RecyclerState state : states(player, station).values()) {
+                changed |= advance(player, state, now, context, completionLimit);
+            }
+
+            if (changed && context == null) {
+                refresh(player, station);
+            }
+        }
+    }
+
+    private boolean advance(NewYearPlayer player, RecyclerState state, long now, RecyclerSimulationContext context, int completionLimit) {
+        if (context != null && !context.isProcessingEnabled()) {
+            return false;
+        }
+
+        now = Math.max(now, state.getLastProcessedAt());
         boolean changed = false;
 
         if (state.getActiveStock() == null && hasInput(state)) {
-            selectNext(state, now);
+            long startsAt = state.getLastProcessedAt() > 0 ? state.getLastProcessedAt() : now;
+            selectNext(player, state, startsAt, context);
             changed = true;
         }
 
         int completed = 0;
-        while (state.getActiveStock() != null && state.getActiveFinishesAt() <= now && completed < MAX_COMPLETIONS_PER_TICK) {
+
+        while (state.getActiveStock() != null && state.getActiveFinishesAt() <= now && completed < completionLimit) {
             RecyclerStock active = state.getActiveStock();
             long completedAt = state.getActiveFinishesAt();
 
+            String outputKey = active.getOutputName() + ":" + active.getOutputLevel();
+
             state.getReadyOutputs()
-                    .computeIfAbsent(active.getOutputName() + ":" + active.getOutputLevel(), ignored -> new BigNumber())
+                    .computeIfAbsent(outputKey, ignored -> new BigNumber())
                     .add(1);
+
+            if (context != null) {
+                context.recordOutput(active.getOutputName(), active.getOutputLevel());
+            }
 
             active.getRemainingCount().subtract(1);
 
             if (!active.getRemainingCount().greaterThan(BigNumber.ZERO)) {
-                int removedIndex = state.getActiveIndex();
-                state.getStocks().remove(removedIndex);
+                state.getStocks().remove(state.getActiveIndex());
             }
 
             state.setActiveIndex(-1);
@@ -176,25 +295,124 @@ public final class RecyclerService {
             state.setActiveFinishesAt(0);
 
             if (hasInput(state)) {
-                selectNext(state, completedAt);
+                selectNext(player, state, completedAt, context);
             }
 
             completed++;
             changed = true;
         }
 
-        if (changed) {
-            flushReadyOutputs(player, state);
-            refresh(player, station);
+        state.setLastProcessedAt(now);
+
+        if (context == null) {
+            changed |= flushReadyOutputs(player, state);
+        }
+
+        return changed;
+    }
+
+    public RecyclerSimulationContext beginOfflineSimulation(NewYearPlayer player, long now) {
+        RecyclerSimulationContext context = new RecyclerSimulationContext(now, player.hasPerk(OFFLINE_DONATE_ID));
+
+        for (Station station : Station.values()) {
+            for (RecyclerState state : states(player, station).values()) {
+                long previous = state.getLastProcessedAt();
+
+                if (previous <= 0 || previous > now) {
+                    previous = now;
+                }
+
+                if (state.getActiveStock() != null) {
+                    long remaining = Math.max(0L, state.getActiveFinishesAt() - previous);
+
+                    if (context.isProcessingEnabled()) {
+                        state.setActiveStartedAt(previous);
+                        state.setActiveFinishesAt(saturatedAdd(previous, saturatedAdd(remaining, remaining)));
+                    } else {
+                        long pause = now - previous;
+                        state.setActiveStartedAt(saturatedAdd(state.getActiveStartedAt(), pause));
+                        state.setActiveFinishesAt(saturatedAdd(state.getActiveFinishesAt(), pause));
+                    }
+                }
+
+                state.setLastProcessedAt(context.isProcessingEnabled() ? previous : now);
+            }
+        }
+
+        return context;
+    }
+
+    public void finishOfflineSimulation(NewYearPlayer player, RecyclerSimulationContext context) {
+        long now = context.getResumeAt();
+
+        if (context.isProcessingEnabled()) {
+            process(player, now, context, Integer.MAX_VALUE);
+
+            for (Station station : Station.values()) {
+                for (RecyclerState state : states(player, station).values()) {
+                    if (state.getActiveStock() == null) {
+                        continue;
+                    }
+
+                    long remaining = Math.max(0L, state.getActiveFinishesAt() - now);
+                    long onlineRemaining = remaining / 2 + remaining % 2;
+
+                    state.setActiveStartedAt(now);
+                    state.setActiveFinishesAt(saturatedAdd(now, onlineRemaining));
+                }
+            }
+
+            player.setPendingRecyclerOfflineReport(createOfflineReport(context));
+        }
+
+        for (Station station : Station.values()) {
+            for (RecyclerState state : states(player, station).values()) {
+                state.setLastProcessedAt(now);
+                flushReadyOutputs(player, state);
+            }
         }
     }
 
-    private boolean hasInput(RecyclerState state) {
-        return state.getStocks().stream()
-                .anyMatch(stock -> stock.getRemainingCount() != null && stock.getRemainingCount().greaterThan(BigNumber.ZERO));
+    private String createOfflineReport(RecyclerSimulationContext context) {
+        StringBuilder report = new StringBuilder("§bОфлайн-переработка\n");
+
+        if (context.getProduction().isEmpty()) {
+            return report.append("\n§7Новые ресурсы не произведены.").toString();
+        }
+
+        context.getProduction().forEach((key, amount) -> {
+            int separator = key.lastIndexOf(':');
+            String name = key.substring(0, separator);
+            int level = Integer.parseInt(key.substring(separator + 1));
+
+            report.append("\n§f")
+                    .append(objects.create(name).getDisplayName())
+                    .append(" §7(")
+                    .append(level)
+                    .append(" ур.) §a")
+                    .append(amount.getFormatted());
+        });
+
+        return report.toString();
     }
 
-    private void selectNext(RecyclerState state, long startsAt) {
+    private double getSpeedMultiplier(NewYearPlayer player) {
+        return player.hasPerk(SPEED_DONATE_ID) ? 2.0 : 1.0;
+    }
+
+    private long getUnitDurationMillis(NewYearPlayer player, RecyclerStock stock, RecyclerSimulationContext context) {
+        long onlineDuration = Math.max(1L, (long) Math.ceil(stock.getUnitDurationMillis() / getSpeedMultiplier(player)));
+
+        return context == null ? onlineDuration : saturatedAdd(onlineDuration, onlineDuration);
+    }
+
+    private boolean hasInput(RecyclerState state) {
+        return state.getStocks().stream().anyMatch(stock ->
+                stock.getRemainingCount() != null && stock.getRemainingCount().greaterThan(BigNumber.ZERO)
+        );
+    }
+
+    private void selectNext(NewYearPlayer player, RecyclerState state, long startsAt, RecyclerSimulationContext context) {
         List<RecyclerStock> stocks = state.getStocks();
         long maxExponent = Long.MIN_VALUE;
 
@@ -243,14 +461,13 @@ public final class RecyclerService {
         RecyclerStock active = stocks.get(selected);
         state.setActiveIndex(selected);
         state.setActiveStartedAt(startsAt);
-        state.setActiveFinishesAt(saturatedAdd(startsAt, active.getUnitDurationMillis()));
+        state.setActiveFinishesAt(saturatedAdd(startsAt, getUnitDurationMillis(player, active, context)));
     }
 
     private boolean flushReadyOutputs(NewYearPlayer player, RecyclerState state) {
         boolean changed = false;
-        SimulatorPlayerInventory inventory = player.getInventory();
-
         var iterator = state.getReadyOutputs().entrySet().iterator();
+
         while (iterator.hasNext()) {
             Map.Entry<String, BigNumber> entry = iterator.next();
             BigNumber quantity = entry.getValue();
@@ -263,19 +480,13 @@ public final class RecyclerService {
 
             String key = entry.getKey();
             int separator = key.lastIndexOf(':');
+            String outputName = key.substring(0, separator);
+            int outputLevel = Integer.parseInt(key.substring(separator + 1));
 
-            String outputName = separator < 0
-                    ? key
-                    : key.substring(0, separator);
-
-            int outputLevel = separator < 0
-                    ? 1
-                    : Integer.parseInt(key.substring(separator + 1));
-
-            NewYearResourceObject existing = inventory
+            NewYearResourceObject existing = player.getInventory()
                     .<NewYearResourceObject>getItems(NewYearResourceObject.SECTION)
                     .stream()
-                    .filter(item -> item.getStackKey().equals(outputName + ":" + outputLevel))
+                    .filter(item -> item.getStackKey().equals(key))
                     .findFirst()
                     .orElse(null);
 
@@ -288,11 +499,8 @@ public final class RecyclerService {
 
             GameObject created = objects.create(outputName);
 
-            if (!(created instanceof NewYearResourceObject output)
-                    || !(output instanceof LevelledGameObject levelled)) {
-                throw new IllegalStateException(
-                        "Recycler output is not a levelled resource: " + outputName
-                );
+            if (!(created instanceof NewYearResourceObject output) || !(output instanceof LevelledGameObject levelled)) {
+                throw new IllegalStateException("Recycler output is not a levelled resource: " + outputName);
             }
 
             levelled.setLevel(outputLevel);
@@ -307,126 +515,23 @@ public final class RecyclerService {
         return changed;
     }
 
-    public boolean accept(NewYearPlayer player, NewYearResourceObject resource) {
-        return acceptAll(player, List.of(resource), System.currentTimeMillis());
-    }
-
-    public boolean acceptAll(NewYearPlayer player, List<? extends NewYearResourceObject> resources, long acceptedAt) {
-        if (resources == null || resources.isEmpty()) {
-            return true;
+    public long remainingMillis(NewYearPlayer player, RecyclerState state, long now) {
+        if (state == null) {
+            return 0;
         }
 
-        long startsAt = Math.max(1, acceptedAt);
-
-        record Accepted(
-                Station station,
-                RecyclerStock stock,
-                BigNumber quantity
-        ) {
-        }
-
-        List<Accepted> accepted = new ArrayList<>();
-
-        for (NewYearResourceObject resource : resources) {
-            if (resource == null || resource.getQuantity() == null || !resource.getQuantity().greaterThan(BigNumber.ZERO)) {
-                return false;
-            }
-
-            Station station;
-
-            if (resource instanceof Flower) {
-                station = Station.FLOWERS;
-            } else if (resource instanceof Wood) {
-                station = Station.WOOD;
-            } else {
-                return false;
-            }
-
-            RecyclerStock recipe = recipeFor(resource, station);
-
-            if (recipe == null) {
-                return false;
-            }
-
-            accepted.add(new Accepted(station, recipe, resource.getQuantity().copy()));
-        }
-
-        for (Accepted entry : accepted) {
-            enqueue(
-                    player,
-                    entry.station(),
-                    entry.stock(),
-                    entry.quantity(),
-                    startsAt
-            );
-        }
-
-        accepted.stream()
-                .map(Accepted::station)
-                .distinct()
-                .forEach(station -> refresh(player, station));
-
-        return true;
-    }
-
-    private void enqueue(
-            NewYearPlayer player,
-            Station station,
-            RecyclerStock recipe,
-            BigNumber quantity,
-            long startsAt
-    ) {
-        RecyclerState state = state(player, station);
-
-        RecyclerStock existing = state.getStocks().stream()
-                .filter(stock -> stock.getInputName().equals(recipe.getInputName()))
-                .filter(stock -> stock.getInputLevel() == recipe.getInputLevel())
-                .findFirst()
-                .orElse(null);
-
-        if (existing == null) {
-            recipe.setRemainingCount(quantity.copy());
-            state.getStocks().add(recipe);
-        } else {
-            existing.getRemainingCount().add(quantity);
-        }
-
-        if (state.getActiveStock() == null) {
-            selectNext(state, startsAt);
-        }
-    }
-
-    public void registerBar(Station station, RecyclerBar bar) {
-        bars.computeIfAbsent(station, ignored -> new ArrayList<>())
-                .add(bar);
-    }
-
-    public void refresh(NewYearPlayer player, Station station) {
-        List<RecyclerBar> stationBars = bars.get(station);
-
-        if (stationBars != null && !stationBars.isEmpty()) {
-            visuals.updateViewers(player, stationBars);
-        }
-    }
-
-    public RecyclerState state(NewYearPlayer player, Station station) {
-        return station == Station.FLOWERS ? player.getFlowerRecycler() : player.getWoodRecycler();
-    }
-
-    public long remainingMillis(RecyclerState state, long now) {
         double result = 0;
+        RecyclerStock active = state.getActiveStock();
 
         for (RecyclerStock stock : state.getStocks()) {
             double count = stock.getRemainingCount().toDouble();
-
-            if (stock == state.getActiveStock()) {
+            if (stock == active) {
                 count = Math.max(0, count - 1);
             }
-
-            result += count * stock.getUnitDurationMillis();
+            result += count * getUnitDurationMillis(player, stock, null);
         }
 
-        if (state.getActiveStock() != null) {
+        if (active != null) {
             result += Math.max(0, state.getActiveFinishesAt() - now);
         }
 
@@ -434,7 +539,27 @@ public final class RecyclerService {
             return Long.MAX_VALUE;
         }
 
-        return Math.max(0, (long) result);
+        return Math.max(0L, (long) Math.ceil(result));
+    }
+
+    public void registerBar(Station station, RecyclerBar bar) {
+        bars.computeIfAbsent(station, ignored -> new ArrayList<>()).add(bar);
+    }
+
+    public void refresh(NewYearPlayer player, Station station) {
+        List<RecyclerBar> stationBars = bars.get(station);
+        if (stationBars != null && !stationBars.isEmpty()) {
+            visuals.updateViewers(player, stationBars);
+        }
+    }
+
+    public void resetForRebirth(NewYearPlayer player) {
+        player.getFlowerRecyclers().clear();
+        player.getWoodRecyclers().clear();
+        player.setPendingRecyclerOfflineReport(null);
+
+        refresh(player, Station.FLOWERS);
+        refresh(player, Station.WOOD);
     }
 
     private long saturatedAdd(long a, long b) {
@@ -443,13 +568,5 @@ public final class RecyclerService {
         } catch (ArithmeticException exception) {
             return Long.MAX_VALUE;
         }
-    }
-
-    public void resetForRebirth(NewYearPlayer player) {
-        player.setFlowerRecycler(new RecyclerState());
-        player.setWoodRecycler(new RecyclerState());
-
-        refresh(player, Station.FLOWERS);
-        refresh(player, Station.WOOD);
     }
 }

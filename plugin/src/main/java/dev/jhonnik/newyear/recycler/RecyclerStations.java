@@ -71,6 +71,7 @@ public final class RecyclerStations {
                 stationConfig.getBarSize(),
                 title,
                 station,
+                stationConfig.getResourceLevel(),
                 recycler,
                 objects
         );
@@ -95,7 +96,7 @@ public final class RecyclerStations {
 
                     NewYearPlayer player = bukkitPlayer.getBungeePlayer();
                     if (player != null) {
-                        recycler.deposit(player, station);
+                        recycler.deposit(player, station, stationConfig.getResourceLevel());
                     }
                 })
                 .build();

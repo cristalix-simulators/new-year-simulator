@@ -7,6 +7,7 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.recycler.RecyclerService;
+import dev.jhonnik.newyear.recycler.RecyclerSimulationContext;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.matswuuu.config.ConfigSupplier;
@@ -49,12 +50,12 @@ public final class ElfSimulationService {
         this.visualService = visualService;
     }
 
-    public void initialize(NewYearPlayer player) {
+
+    public void initializeOffline(NewYearPlayer player, long now, RecyclerSimulationContext recyclerContext) {
         player.setPendingElfOfflineReport(null);
         workforceService.normalize(player);
 
         ElfWorkforceState workforce = player.getElfWorkforce();
-        long now = System.currentTimeMillis();
         long previous = workforce.getLastSimulationAt();
 
         if (previous <= 0 || previous >= now) {
@@ -87,7 +88,7 @@ public final class ElfSimulationService {
             );
         }
 
-        process(player, now, true, production);
+        process(player, now, true, production, recyclerContext);
 
         for (ElfWorker worker : workers) {
             ElfActionState action = worker.elf().getAction();
@@ -119,10 +120,6 @@ public final class ElfSimulationService {
         player.setPendingElfOfflineReport(report.toString());
     }
 
-    public void destroy(NewYearPlayer player) {
-        process(player, System.currentTimeMillis());
-    }
-
     public void tick() {
         long now = System.currentTimeMillis();
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
@@ -134,14 +131,15 @@ public final class ElfSimulationService {
     }
 
     public void process(NewYearPlayer player, long targetTime) {
-        process(player, targetTime, false, null);
+        process(player, targetTime, false, null, null);
     }
 
     private void process(
             NewYearPlayer player,
             long targetTime,
             boolean virtualOffline,
-            Map<String, BigNumber> production
+            Map<String, BigNumber> production,
+            RecyclerSimulationContext recyclerContext
     ) {
         workforceService.normalize(player);
 
@@ -185,7 +183,8 @@ public final class ElfSimulationService {
                     simulationTime,
                     maximumCompletions - completions,
                     virtualOffline,
-                    production
+                    production,
+                    recyclerContext
             );
 
             if (!virtualOffline) {
@@ -400,7 +399,8 @@ public final class ElfSimulationService {
             long now,
             int maximum,
             boolean virtualOffline,
-            Map<String, BigNumber> production
+            Map<String, BigNumber> production,
+            RecyclerSimulationContext recyclerContext
     ) {
         int completed = 0;
 
@@ -444,7 +444,7 @@ public final class ElfSimulationService {
                     continue;
                 }
 
-                completeDelivery(player, worker, now);
+                completeDelivery(player, worker, now, recyclerContext);
             }
 
             completed++;
@@ -464,7 +464,8 @@ public final class ElfSimulationService {
     private void completeDelivery(
             NewYearPlayer player,
             ElfWorker worker,
-            long completedAt
+            long completedAt,
+            RecyclerSimulationContext recyclerContext
     ) {
         ElfState elf = worker.elf();
 
@@ -483,7 +484,12 @@ public final class ElfSimulationService {
             );
         }
 
-        boolean accepted = recyclerService.acceptAll(player, resources, completedAt);
+        boolean accepted = recyclerService.acceptAll(
+                player,
+                resources,
+                completedAt,
+                recyclerContext
+        );
 
         if (!accepted) {
             throw new IllegalStateException(
@@ -729,5 +735,11 @@ public final class ElfSimulationService {
         } catch (ArithmeticException exception) {
             return Long.MAX_VALUE;
         }
+    }
+
+    public void initializeFresh(NewYearPlayer player) {
+        workforceService.normalize(player);
+        player.getElfWorkforce().setLastSimulationAt(System.currentTimeMillis());
+        player.setPendingElfOfflineReport(null);
     }
 }

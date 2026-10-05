@@ -53,7 +53,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final WrappingPaperCraftService wrappingPaperCraftService;
     private final GiftStorageService giftStorageService;
     private final GiftCraftService giftCraftService;
-    private final ElfSimulationService elfSimulationService;
+    private final NewYearOfflineSimulationService offlineSimulationService;
     private final ElfVisualService elfVisualService;
 
     public NewYearPlayerInitializer(
@@ -86,7 +86,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             WrappingPaperCraftService wrappingPaperCraftService,
             GiftStorageService giftStorageService,
             GiftCraftService giftCraftService,
-            ElfSimulationService elfSimulationService,
+            NewYearOfflineSimulationService offlineSimulationService,
             ElfVisualService elfVisualService
     ) {
         super(
@@ -122,7 +122,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.wrappingPaperCraftService = wrappingPaperCraftService;
         this.giftStorageService = giftStorageService;
         this.giftCraftService = giftCraftService;
-        this.elfSimulationService = elfSimulationService;
+        this.offlineSimulationService = offlineSimulationService;
         this.elfVisualService = elfVisualService;
     }
 
@@ -153,7 +153,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         registerRebirthStats(simulatorPlayer);
 
-        elfSimulationService.initialize(simulatorPlayer);
+        offlineSimulationService.initialize(simulatorPlayer);
         giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);
         treeService.initializePlayer(simulatorPlayer);
@@ -172,7 +172,14 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     public void initializeMods(NewYearPlayer player) {
         super.initializeMods(player);
 
-        String report = player.getPendingElfOfflineReport();
+        sendOfflineReport(player, player.getPendingElfOfflineReport());
+        player.setPendingElfOfflineReport(null);
+
+        sendOfflineReport(player, player.getPendingRecyclerOfflineReport());
+        player.setPendingRecyclerOfflineReport(null);
+    }
+
+    private void sendOfflineReport(NewYearPlayer player, String report) {
         if (report == null) {
             return;
         }
@@ -186,14 +193,12 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                         .setStoreInHistory(true)
                         .setCombineSimilar(false)
         );
-
-        player.setPendingElfOfflineReport(null);
     }
 
     @Override
     public void destroy(NewYearPlayer simulatorPlayer) {
         elfVisualService.disable(simulatorPlayer);
-        elfSimulationService.destroy(simulatorPlayer);
+        offlineSimulationService.destroy(simulatorPlayer);
 
         giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());

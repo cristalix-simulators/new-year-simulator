@@ -119,7 +119,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     private void restoreInitialState(NewYearPlayer player) {
         toolService.resetForRebirth(player);
-        elfSimulationService.initialize(player);
+        elfSimulationService.initializeFresh(player);
 
         flowerService.resetForRebirth(player);
         elfVisualService.enable(player);
