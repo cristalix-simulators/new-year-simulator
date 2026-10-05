@@ -1,39 +1,56 @@
-import org.gradle.api.tasks.compile.JavaCompile
-
 plugins {
-    base
+    java
+    id("org.hidetake.ssh") version "2.12.0"
 }
 
 allprojects {
     group = "dev.jhonnik.newyear"
     version = "1.0.0-SNAPSHOT"
 
+    apply {
+        plugin("java")
+        from("${rootProject.projectDir}/deployment.gradle")
+    }
+
     repositories {
         mavenLocal()
         mavenCentral()
-
         maven {
-            url = uri("https://repo.c7x.dev/repository/maven-public/")
-
+            url = uri("https://repo.c7x.dev/repository/maven-public")
             credentials {
-                username = System.getenv("C7X_USERNAME")
-                password = System.getenv("C7X_PASSWORD")
+                username = getValue("REPO_USERNAME")
+                password = getValue("REPO_PASSWORD")
             }
+        }
+    }
+
+    dependencies {
+        compileOnly(rootProject.libs.lombok)
+        annotationProcessor(rootProject.libs.lombok)
+    }
+
+    tasks {
+        compileJava {
+            options.apply {
+                encoding = "UTF-8"
+                compilerArgs.add("-Xlint:-options")
+                compilerArgs.add("-Xlint:unchecked")
+                compilerArgs.add("-Xlint:deprecation")
+            }
+        }
+
+        jar {
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            exclude("META-INF/*.SF", "META-INF/*.DSA","META-INF/*.RSA")
+            from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
         }
     }
 }
 
-subprojects {
-    apply(plugin = "java")
-
-    dependencies {
-        add("compileOnly", rootProject.libs.lombok)
-        add("annotationProcessor", rootProject.libs.lombok)
-    }
-
-    tasks.withType<JavaCompile>().configureEach {
-        options.encoding = "UTF-8"
-        options.compilerArgs.add("-Xlint:unchecked")
-        options.compilerArgs.add("-Xlint:deprecation")
-    }
+fun getValue(key: String): String {
+    return providers.gradleProperty(key)
+        .map { it.split(",") }.get()
+        .firstNotNullOfOrNull {
+                key -> System.getenv(key) ?: findProperty(key) as? String
+        } ?: throw IllegalArgumentException("Value not found for keys: keys")
 }

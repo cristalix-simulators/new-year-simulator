@@ -1,13 +1,20 @@
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
+    fun getValue(key: String): String {
+        return providers.gradleProperty(key)
+            .map { it.split(",") }.get()
+            .firstNotNullOfOrNull {
+                    key -> System.getenv(key) ?: settings.extra[key] as? String
+            } ?: throw IllegalArgumentException("Value not found for keys: keys")
+    }
 
+    repositories {
+        mavenLocal()
+        gradlePluginPortal()
         maven {
             url = uri("https://repo.c7x.dev/repository/maven-public/")
-
             credentials {
-                username = System.getenv("C7X_USERNAME")
-                password = System.getenv("C7X_PASSWORD")
+                username = getValue("REPO_USERNAME")
+                password = getValue("REPO_PASSWORD")
             }
         }
     }
@@ -18,7 +25,6 @@ plugins {
 }
 
 rootProject.name = "new-year-simulator"
-
-include("plugin")
-include("commons")
-include("mod")
+listOf("plugin", "mod", "commons", "event-plugin")
+    .filter { file(it).isDirectory }
+    .forEach { include(it) }

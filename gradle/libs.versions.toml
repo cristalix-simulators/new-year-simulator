@@ -7,11 +7,11 @@ bukkit-api = "1.15.19"
 jakarta-validation = "3.1.1"
 
 shadow = "9.2.2"
-cristalix-bundler = "6.1.4"
+advanced-bundler = "1.0.0-SNAPSHOT"
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
-cristalix-bundler = { id = "gg.cristalix.bundler", version.ref = "cristalix-bundler" }
+advanced-bundler = { id = "dev.matswuuu.bundler", version.ref = "advanced-bundler" }
 
 [libraries]
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
