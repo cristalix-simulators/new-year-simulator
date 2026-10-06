@@ -39,6 +39,7 @@ import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.gift.storage.*;
 import dev.jhonnik.newyear.gift.storage.donate.GiftStorageDonateProcessor;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
@@ -154,6 +155,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private ElfMenuUpdateService elfMenuUpdateService;
     private ElfVisualService elfVisualService;
     private NewYearStatService newYearStatService;
+    private GiftUpgradeService giftUpgradeService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -215,6 +217,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
         this.newYearStatService = new NewYearStatService(boosterService);
+
+        this.giftUpgradeService = new GiftUpgradeService(plugin, newYearPlayerService, messageService);
 
         this.elfStatsService = new ElfStatsService();
 
@@ -782,6 +786,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     protected void registerEventListeners() {
         super.registerEventListeners();
 
+        plugin.getServer().getPluginManager().registerEvents(giftUpgradeService, plugin);
+
         plugin.getServer().getPluginManager().registerEvents(
                 new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
         );
@@ -826,11 +832,21 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                             NewYearPlayer player =
                                     bukkitPlayer.getBungeePlayer();
 
-                            if (player == null) {
-                                return;
-                            }
+                            if (player == null) return;
 
                             elfMenuUpdateService.open(player);
+                        })
+                        .build(),
+                KeyBinding.builder()
+                        .category(playerInitializer.getBindCategory())
+                        .defaultKey(0x25)
+                        .description("Апгрейдер подарков")
+                        .onPlayerPressed((bukkitPlayer, _) -> {
+                            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+                            if (player == null) return;
+
+                            giftUpgradeService.open(player);
                         })
                         .build()
         );

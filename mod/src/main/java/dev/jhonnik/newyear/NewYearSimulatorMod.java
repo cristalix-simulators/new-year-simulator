@@ -16,6 +16,7 @@ import dev.jhonnik.newyear.gift.delivery.GiftDeliveryMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
@@ -113,6 +114,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new GiftCraftMenuManager());
         registerBean(new GiftDeliveryMenuManager());
         registerBean(new ElfMenuManager());
+        registerBean(new GiftUpgradeMenuManager());
 
         ChimneyMarkerManager chimneyMarkerManager = registerBean(new ChimneyMarkerManager());
 

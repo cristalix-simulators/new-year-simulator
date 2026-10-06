@@ -1,0 +1,355 @@
+package dev.jhonnik.newyear.gift.upgrade;
+
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Action;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.number.BigNumber;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.Plugin;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+
+public final class GiftUpgradeService implements Listener {
+
+    private static final long OFFER_LIFETIME_NANOS = 30_000_000_000L;
+    private static final int REMEMBERED_ATTEMPTS = 64;
+
+    private final Plugin plugin;
+    private final NewYearPlayerService playerService;
+    private final MessageService messageService;
+
+    private final Map<UUID, Session> sessions = new HashMap<>();
+
+    public GiftUpgradeService(Plugin plugin, NewYearPlayerService playerService, MessageService messageService) {
+        this.plugin = plugin;
+        this.playerService = playerService;
+        this.messageService = messageService;
+
+        messageService.registerListener(
+                GiftUpgradePayload.REQUEST,
+                Request.class,
+                this::handle
+        );
+    }
+
+    public void open(NewYearPlayer player) {
+        Session session = new Session();
+        sessions.put(player.getId(), session);
+
+        messageService.send(
+                player.getPlayer(),
+                GiftUpgradePayload.OPEN,
+                createView(player, session, null, Result.VIEW, "")
+        );
+    }
+
+    private void handle(Player bukkitPlayer, Request request) {
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(
+                    plugin,
+                    () -> handle(bukkitPlayer, request)
+            );
+            return;
+        }
+
+        NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+        if (player == null || request == null
+                || request.getRequestId() == null
+                || request.getAction() == null) {
+            return;
+        }
+
+        Session session = sessions.get(player.getId());
+
+        if (session == null || !Objects.equals(session.id, request.getSessionId())) {
+            View response = new View();
+            response.setRequestId(request.getRequestId());
+            response.setSessionId(request.getSessionId());
+            response.setGifts(snapshotInventory(player));
+            response.setResult(Result.ERROR);
+            response.setMessage("Меню устарело. Откройте его заново.");
+
+            messageService.send(
+                    bukkitPlayer,
+                    GiftUpgradePayload.UPDATE,
+                    response
+            );
+            return;
+        }
+
+        if (request.getAction() == Action.CLOSE) {
+            sessions.remove(player.getId());
+            return;
+        }
+
+        if (request.getAction() == Action.REFRESH) {
+            session.offer = null;
+            send(player, session, request, Result.VIEW, "");
+            return;
+        }
+
+        if (request.getAction() == Action.PREVIEW) {
+            preview(player, session, request);
+            return;
+        }
+
+        upgrade(player, session, request);
+    }
+
+    private void preview(NewYearPlayer player, Session session, Request request) {
+        session.offer = null;
+        session.selectedGiftId = request.getGiftId();
+
+        int percent = request.getPercent();
+        Gift gift = findGift(player, request.getGiftId());
+
+        if (gift == null) {
+            send(
+                    player, session, request, Result.ERROR,
+                    "Подарка больше нет в инвентаре."
+            );
+            return;
+        }
+
+        if (percent < 1 || percent > 99) {
+            send(
+                    player, session, request, Result.ERROR,
+                    "Шанс должен быть от 1 до 99%."
+            );
+            return;
+        }
+
+        if (gift.getPrice() == null
+                || !Double.isFinite(gift.getPriceBonus())
+                || gift.getFinalPrice().compareTo(BigNumber.ZERO) <= 0) {
+            send(
+                    player, session, request, Result.ERROR,
+                    "Этот подарок нельзя улучшить."
+            );
+            return;
+        }
+
+        Gift source = copy(gift);
+        Gift upgraded = copy(gift);
+        upgraded.setPrice(gift.getPrice().copy().multiply(100.0 / percent));
+
+        session.percent = percent;
+        session.offer = new Offer(
+                UUID.randomUUID(),
+                source,
+                upgraded,
+                percent,
+                System.nanoTime()
+        );
+
+        send(player, session, request, Result.VIEW, "");
+    }
+
+    private void upgrade(
+            NewYearPlayer player,
+            Session session,
+            Request request
+    ) {
+        Attempt previous = session.attempts.get(request.getRequestId());
+
+        if (previous != null) {
+            if (!Objects.equals(previous.giftId(), request.getGiftId())
+                    || !Objects.equals(previous.offerId(), request.getOfferId())) {
+                send(
+                        player, session, request, Result.ERROR,
+                        "Некорректный повтор запроса."
+                );
+                return;
+            }
+
+            send(
+                    player, session, request,
+                    previous.result(), previous.message()
+            );
+            return;
+        }
+
+        Offer offer = session.offer;
+        Gift gift = findGift(player, request.getGiftId());
+
+        if (offer == null
+                || !Objects.equals(offer.id(), request.getOfferId())
+                || !Objects.equals(offer.source().getId(), request.getGiftId())
+                || System.nanoTime() - offer.createdAt() > OFFER_LIFETIME_NANOS) {
+            session.offer = null;
+            send(
+                    player, session, request, Result.ERROR,
+                    "Предложение устарело. Выберите шанс заново."
+            );
+            return;
+        }
+
+        if (gift == null
+                || gift.getPrice().compareTo(offer.source().getPrice()) != 0
+                || Double.compare(
+                gift.getPriceBonus(),
+                offer.source().getPriceBonus()
+        ) != 0) {
+            session.offer = null;
+            send(
+                    player, session, request, Result.ERROR,
+                    "Подарок изменился. Обновите предложение."
+            );
+            return;
+        }
+
+        session.offer = null;
+
+        boolean success = ThreadLocalRandom.current().nextInt(100) < offer.percent();
+
+        Result result;
+        String message;
+
+        if (success) {
+            gift.setPrice(offer.preview().getPrice().copy());
+
+            result = Result.SUCCESS;
+            message = "Цена повышена до §a" + gift.getFinalPrice().getFormatted();
+        } else {
+            playerService.takeItem(player, gift);
+
+            result = Result.FAILURE;
+            message = "Апгрейд не удался. Подарок потерян.";
+        }
+
+        session.attempts.put(
+                request.getRequestId(),
+                new Attempt(
+                        request.getGiftId(),
+                        request.getOfferId(),
+                        result,
+                        message
+                )
+        );
+
+        if (session.attempts.size() > REMEMBERED_ATTEMPTS) {
+            UUID oldest = session.attempts.keySet().iterator().next();
+            session.attempts.remove(oldest);
+        }
+
+        send(player, session, request, result, message);
+    }
+
+    private void send(
+            NewYearPlayer player,
+            Session session,
+            Request request,
+            Result result,
+            String message
+    ) {
+        messageService.send(
+                player.getPlayer(),
+                GiftUpgradePayload.UPDATE,
+                createView(
+                        player, session,
+                        request.getRequestId(),
+                        result, message
+                )
+        );
+    }
+
+    private View createView(
+            NewYearPlayer player,
+            Session session,
+            UUID requestId,
+            Result result,
+            String message
+    ) {
+        View view = new View();
+        view.setRequestId(requestId);
+        view.setSessionId(session.id);
+        view.setGifts(snapshotInventory(player));
+        view.setSelectedGiftId(session.selectedGiftId);
+        view.setPercent(session.percent);
+        view.setResult(result);
+        view.setMessage(message);
+
+        if (session.offer != null) {
+            view.setOfferId(session.offer.id());
+            view.setPreview(copy(session.offer.preview()));
+        }
+
+        return view;
+    }
+
+    private Gift findGift(NewYearPlayer player, UUID giftId) {
+        if (giftId == null) {
+            return null;
+        }
+
+        return player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> giftId.equals(gift.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<Gift> snapshotInventory(NewYearPlayer player) {
+        return player.getInventory().getItems(Gift.class).stream()
+                .sorted((a, b) -> b.getFinalPrice().compareTo(a.getFinalPrice()))
+                .map(GiftUpgradeService::copy)
+                .collect(Collectors.toList());
+    }
+
+    private static Gift copy(Gift source) {
+        Gift gift = new Gift();
+        gift.setId(source.getId());
+        gift.setName(source.getName());
+        gift.setDisplayName(source.getDisplayName());
+        gift.setDescription(source.getDescription());
+        gift.setDisplay(source.getDisplay());
+        gift.setRarity(source.getRarity());
+        gift.setPrice(source.getPrice().copy());
+        gift.setPriceBonus(source.getPriceBonus());
+        gift.setLevel(source.getLevel());
+        gift.setToyCondition(source.getToyCondition());
+        gift.setToyWeight(source.getToyWeight());
+        return gift;
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        sessions.remove(event.getPlayer().getUniqueId());
+    }
+
+    private static final class Session {
+        private final UUID id = UUID.randomUUID();
+        private final Map<UUID, Attempt> attempts = new LinkedHashMap<>();
+        private UUID selectedGiftId;
+        private int percent = 50;
+        private Offer offer;
+    }
+
+    private record Offer(
+            UUID id,
+            Gift source,
+            Gift preview,
+            int percent,
+            long createdAt
+    ) {
+    }
+
+    private record Attempt(
+            UUID giftId,
+            UUID offerId,
+            Result result,
+            String message
+    ) {
+    }
+}
