@@ -7,20 +7,24 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
+import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.BufferBuilder;
 import dev.xdark.clientapi.render.DefaultVertexFormats;
 import dev.xdark.clientapi.render.Tessellator;
 import dev.xdark.clientapi.render.font.Font;
+import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
@@ -34,8 +38,10 @@ import gg.cristalix.enginex.event.element.InputTextUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import org.lwjgl.opengl.GL11;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 public final class GiftUpgradeMenu extends AbstractMenu {
@@ -51,6 +57,17 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final double MIN_SPIN_SECONDS = 0.7;
     private static final double STOP_SECONDS = 3.2;
+
+    private static final double SOUND_STEP_DEGREES = 9.0;
+
+    private static final ResourceLocation SPIN_TICK_SOUND =
+            ResourceLocation.of("minecraft", "sounds/nye/upgrader_tick.ogg");
+
+    private static final ResourceLocation SUCCESS_SOUND =
+            ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
+
+    private static final ResourceLocation FAILURE_SOUND =
+            ResourceLocation.of("minecraft", "sounds/nye/upgrader_failure.ogg");
 
     private final Random visualRandom = new Random();
 
@@ -102,9 +119,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private final Text emptyInventory = text("Нет подарков", 160, 402).setColor(MinecraftColor.MINECRAFT_7);
 
-    private final VerticalScrollView<GridLayout> inventory = new VerticalScrollView<>(GridLayout.class)
-            .setSize(new V3(280, 254))
-            .setPos(new V3(14, 284));
+    private final VerticalScrollView<GridLayout> inventory =
+            new VerticalScrollView<>(GridLayout.class).setSize(new V3(280, 254));
 
     private final Text targetEmpty = text("Выберите подарок", 160, 277).setColor(MinecraftColor.MINECRAFT_7);
     private final Text targetTitle = text("", 160, 26).setFont(Font.MINECRAFT_FIVE);
@@ -117,6 +133,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final Text targetPriceLabel = text("Цена после улучшения", 160, 338).setColor(MinecraftColor.MINECRAFT_7);
     private final Text targetPrice = text("", 160, 366).setColor(Palette.GREEN);
 
+    private final Text percentPlaceholder = new Text("Введите шанс от 0.01 до 99.99")
+            .setScale(0.8)
+            .setColor(MinecraftColor.MINECRAFT_7)
+            .setOriginAndAlign(Relative.LEFT)
+            .setPos(new V3(14, 0))
+            .setInteractive(false);
+
     private final CarvedRectangle multiplierPlate = new CarvedRectangle()
             .setSize(new V3(252, 52))
             .setPos(new V3(34, 402))
@@ -126,14 +149,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setInteractive(false);
 
     private final Text targetMultiplier = text("", 126, 26).setColor(Palette.GREEN);
-    private final Text targetHint = text("", 160, 494).setColor(MinecraftColor.MINECRAFT_7);
 
     private final Input percentInput = new Input()
             .setSize(new V3(296, 40))
             .setPos(new V3(20, 440))
-            .setPlaceholder("Введите шанс от 1 до 99")
-            .setMaxLength(2)
-            .setFilter(AbstractTextInput.NUMBERS_FILTER)
+            .setPlaceholder("")
+            .setMaxLength(5)
+            .setFilter(AbstractTextInput.NUMBERS_FILTER + ".,")
             .setTextColor(Palette.WHITE)
             .setFocusedTextColor(Palette.WHITE)
             .setColor(Palette.GREY_DARK_62);
@@ -141,9 +163,30 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final Text inputHint = text("Ваш шанс успеха", 168, 500).setColor(MinecraftColor.MINECRAFT_7);
     private final Text statusText = text("", 168, 534).setColor(MinecraftColor.MINECRAFT_7);
 
-    private final Button upgradeButton = button("Улучшить подарок", 296, 44)
+    private final Button upgradeButton = button("⏫ Улучшить подарок", 296, 44)
             .setPos(new V3(20, 326))
             .setButtonColor(ButtonColor.BLUE);
+
+    private static final Color CHANCE_RED = new Color("#FF4141");
+    private static final Color CHANCE_YELLOW = new Color("#FFD32A");
+    private static final Color CHANCE_GREEN = new Color("#65ED43");
+
+    private String percentInputValue = "50";
+
+    private final Image resultRays = new Image(SimulatorTexture.SPIN)
+            .setSize(new V3(260, 260))
+            .setOrigin(Relative.CENTER)
+            .setPos(new V3(160, 176))
+            .setColor(Palette.WHITE)
+            .setInteractive(false)
+            .setEnabled(false);
+
+    private final Container failureMark = new Container()
+            .setSize(new V3(112, 112))
+            .setOrigin(Relative.CENTER)
+            .setPos(new V3(160, 210))
+            .setInteractive(false)
+            .setEnabled(false);
 
     private View payload;
     private Request pending;
@@ -159,8 +202,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private Result displayedResult;
 
-    private int selectedPercent = 50;
-    private int spinPercent = 50;
+    private double selectedPercent = 50.0;
+    private double spinPercent = 50.0;
 
     private long previewDueAt;
     private long sentAt;
@@ -194,12 +237,27 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                         .setColor(Palette.GREY_62)
                         .setInteractive(false),
                 inventoryTitle,
-                inventory,
+                new Wrapper(inventory).setPos(new V3(14, 284)),
                 emptyInventory
         );
 
-        targetPanel.addChild(targetGlow);
+        failureMark.addChild(
+                new Rectangle()
+                        .setSize(new V3(18, 112))
+                        .setOriginAndAlign(Relative.CENTER)
+                        .setRotation(new V3(0, 0, 45))
+                        .setColor(Palette.RED)
+                        .setInteractive(false),
+                new Rectangle()
+                        .setSize(new V3(18, 112))
+                        .setOriginAndAlign(Relative.CENTER)
+                        .setRotation(new V3(0, 0, -45))
+                        .setColor(Palette.RED)
+                        .setInteractive(false)
+        );
+        targetPanel.addChild(targetGlow, resultRays);
         buildSparkles();
+        targetPanel.addChild(failureMark);
 
         multiplierPlate.addChild(targetMultiplier);
 
@@ -210,9 +268,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 targetName,
                 targetPriceLabel,
                 targetPrice,
-                multiplierPlate,
-                targetHint
+                multiplierPlate
         );
+
+        percentInput.addChild(percentPlaceholder);
 
         buildWheel();
 
@@ -248,7 +307,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         percentInput.registerEvent(
                 InputTextUpdateEvent.class,
-                event -> onPercentInput()
+                event -> onPercentInput(event.getText())
         );
 
         upgradeButton.registerEvent(
@@ -263,12 +322,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 percentInput,
-                "Введите целый шанс от 1 до 99%.\nПредпросмотр обновится автоматически."
+                "Введите шанс от 0.01 до 99.99%" + "\nНе более двух знаков после точки"
         );
 
         NewYearTooltips.text(
                 upgradeButton,
-                "Улучшить выбранный подарок.\nПри успехе цена увеличится.\nПри неудаче подарок исчезнет."
+                "Улучшить выбранный подарок\nПри успехе цена увеличится\nПри неудаче подарок исчезнет"
         );
 
         Container body = new Container()
@@ -415,14 +474,16 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         renderState();
     }
 
-    private void onPercentInput() {
+    private void onPercentInput(String value) {
         if (syncingInput || isLocked()) {
             return;
         }
 
+        percentInputValue = value == null ? "" : value;
+
         clearResult();
 
-        Integer percent = readPercent();
+        Double percent = readPercent();
 
         if (percent == null) {
             previewDueAt = 0;
@@ -434,7 +495,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         renderState();
     }
 
-    private void choosePercent(int percent) {
+    private void choosePercent(double percent) {
         if (payload == null || isLocked()) {
             return;
         }
@@ -457,7 +518,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         selectedGiftId = gift.getId();
 
-        Integer percent = readPercent();
+        Double percent = readPercent();
 
         if (percent != null) {
             selectedPercent = percent;
@@ -482,7 +543,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         previewDueAt = 0;
 
         Gift gift = selectedGift();
-        Integer percent = readPercent();
+        Double percent = readPercent();
 
         if (gift == null || percent == null) {
             renderState();
@@ -561,7 +622,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         if (!stopping) {
             double acceleration = Math.min(1, elapsed / 0.45);
 
-            setNeedleAngle(needleAngle + 540 * acceleration * delta);
+            advanceNeedle(needleAngle + 540 * acceleration * delta);
 
             if (spinResponse != null && elapsed >= MIN_SPIN_SECONDS) {
                 beginStopping(now);
@@ -573,7 +634,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         double progress = Math.min(1, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0));
         double eased = 1 - Math.pow(1 - progress, 3);
 
-        setNeedleAngle(stoppingFrom + stoppingDistance * eased);
+        advanceNeedle(stoppingFrom + stoppingDistance * eased);
 
         if (progress >= 1) {
             finishSpin();
@@ -581,6 +642,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private void updateTargetEffect(long now) {
+        updateResultDecoration(now);
+
         boolean visible = shownTarget != null;
         boolean success = displayedResult == Result.SUCCESS;
         boolean failure = displayedResult == Result.FAILURE;
@@ -594,6 +657,11 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 sparkle.setEnabled(false);
             }
 
+            return;
+        }
+
+        if (spinning) {
+            updateUpgradeEffect(now);
             return;
         }
 
@@ -674,6 +742,109 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
     }
 
+    private void updateUpgradeEffect(long now) {
+        double elapsed = Math.max(0, (now - spinStartedAt) / 1_000_000_000.0);
+
+        double stopProgress = stopping
+                ? Math.min(1, Math.max(0, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0))) : 0;
+
+        double fadeIn = Math.min(1, elapsed / 0.4);
+
+        double intensity = fadeIn * (0.4 + stopProgress * 0.6);
+
+        double pulse = 0.5 + 0.5 * Math.sin(
+                elapsed * (6 + stopProgress * 4)
+        );
+
+        double shakeX = (
+                Math.sin(elapsed * 37)
+                        + Math.sin(elapsed * 61) * 0.35
+        ) * 2.4 * intensity;
+
+        double shakeY = Math.sin(elapsed * 43) * 1.4 * intensity;
+
+        double scale = 1 + pulse * 0.035 * intensity;
+
+        targetPanel.setPos(new V3(688, 0));
+
+        targetDisplay.setEnabled(true);
+        targetDisplay.setAlpha(1);
+        targetDisplay.setScale(scale);
+
+        targetDisplay.setPos(new V3(
+                68 + 184 * (1 - scale) / 2 + shakeX,
+                84 + 184 * (1 - scale) / 2 + shakeY
+        ));
+
+        targetGlow.setEnabled(true);
+
+        targetGlow.setColor(Palette.GREEN.clone().setAlpha(0.035 + pulse * 0.065 * intensity));
+
+        targetGlow.setOutlineColor(
+                Palette.GREEN.clone().setAlpha(0.4 + pulse * 0.5 * intensity)
+        );
+
+        for (int i = 0; i < sparkles.size(); i++) {
+            Rectangle sparkle = sparkles.get(i);
+
+            double angle = elapsed * 1.8 + i * Math.PI * 2 / sparkles.size();
+
+            double radius = 92 + Math.sin(elapsed * 3 + i) * 7;
+
+            sparkle.setEnabled(true);
+
+            sparkle.setPos(new V3(
+                    160 + Math.cos(angle) * radius,
+                    176 + Math.sin(angle) * radius * 0.8
+            ));
+
+            sparkle.setAlpha((0.35 + 0.45 * pulse) * fadeIn);
+        }
+    }
+
+    private void updateResultDecoration(long now) {
+        boolean success = displayedResult == Result.SUCCESS;
+        boolean failure = displayedResult == Result.FAILURE;
+
+        if (!success && !failure) {
+            resultRays.setEnabled(false);
+            failureMark.setEnabled(false);
+            return;
+        }
+
+        double elapsed = Math.max(0, (now - resultShownAt) / 1_000_000_000.0);
+
+        resultRays.setEnabled(true);
+
+        if (success) {
+            double appear = Math.min(1, elapsed / 0.3);
+            double pulse = 0.5 + 0.5 * Math.sin(elapsed * 2);
+
+            resultRays.setColor(Palette.WHITE);
+            resultRays.setPos(new V3(160, 176));
+            resultRays.setRotation(new V3(0, 0, elapsed * 16));
+            resultRays.setScale(0.9 + appear * 0.1);
+            resultRays.setAlpha(appear * (0.3 + pulse * 0.12));
+
+            failureMark.setEnabled(false);
+            return;
+        }
+
+        double appear = Math.max(0, Math.min(1, (elapsed - 0.3) / 0.35));
+
+        double eased = 1 - Math.pow(1 - appear, 3);
+
+        resultRays.setColor(Palette.RED);
+        resultRays.setPos(new V3(160, 210));
+        resultRays.setRotation(new V3(0, 0, -elapsed * 8));
+        resultRays.setScale(1);
+        resultRays.setAlpha(eased * 0.16);
+
+        failureMark.setEnabled(appear > 0);
+        failureMark.setAlpha(eased);
+        failureMark.setScale(0.75 + eased * 0.25);
+    }
+
     private void beginStopping(long now) {
         stopping = true;
         stoppingStartedAt = now;
@@ -708,6 +879,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         payload = response;
         displayedResult = response.getResult();
         resultShownAt = System.nanoTime();
+
+        if (displayedResult == Result.SUCCESS) {
+            SoundPlayer.play(SUCCESS_SOUND, 1.0f, 1.0f);
+        } else if (displayedResult == Result.FAILURE) {
+            SoundPlayer.play(FAILURE_SOUND, 1.0f, 1.0f);
+        }
 
         selectedPercent = spinPercent;
         previewDueAt = 0;
@@ -762,7 +939,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private boolean hasCurrentOffer() {
-        Integer percent = readPercent();
+        Double percent = readPercent();
 
         return payload != null
                 && selectedGift() != null
@@ -776,29 +953,56 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 && displayedResult == null;
     }
 
-    private Integer readPercent() {
-        String value = percentInput.getText();
+    private Double readPercent() {
+        String value = percentInputValue;
 
-        if (value == null || value.isEmpty()) {
+        if (value == null || !value.matches("(?:\\d{1,2}(?:[.,]\\d{0,2})?|[.,]\\d{1,2})")) {
             return null;
         }
 
         try {
-            int percent = Integer.parseInt(value);
-            return percent >= 1 && percent <= 99 ? percent : null;
+            BigDecimal percent = new BigDecimal(value.replace(',', '.'));
+
+            if (percent.compareTo(new BigDecimal("0.01")) < 0 || percent.compareTo(new BigDecimal("99.99")) > 0) {
+                return null;
+            }
+
+            return percent.doubleValue();
         } catch (NumberFormatException ignored) {
             return null;
         }
     }
 
-    private void syncInput(int percent) {
+    private void syncInput(double percent) {
         syncingInput = true;
 
         try {
-            percentInput.setText(Integer.toString(percent));
+            percentInputValue = formatPercent(percent);
+            percentInput.setText(percentInputValue, false);
         } finally {
             syncingInput = false;
         }
+    }
+
+    private static double clampPercent(double percent) {
+        if (!Double.isFinite(percent)) {
+            return 50.0;
+        }
+
+        double limited = Math.max(0.01, Math.min(99.99, percent));
+
+        return Math.round(limited * 100.0) / 100.0;
+    }
+
+    private static String formatPercent(double percent) {
+        return BigDecimal.valueOf(percent)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString();
+    }
+
+    private static String formatMultiplier(double percent) {
+        return String.format(Locale.US, "%.2f", 100.0 / percent);
     }
 
     private void rebuildInventory() {
@@ -866,10 +1070,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private void renderState() {
+        percentPlaceholder.setEnabled(percentInputValue == null || percentInputValue.isEmpty());
+
         boolean locked = isLocked();
         boolean showResult = spinning || displayedResult != null;
 
-        Integer enteredPercent = readPercent();
+        Double enteredPercent = readPercent();
 
         shownSource = showResult ? spinSource : selectedGift();
 
@@ -893,13 +1099,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         int count = payload == null || payload.getGifts() == null ? 0 : payload.getGifts().size();
 
-        inventoryTitle.setValue("Ваши подарки: " + count);
+        inventoryTitle.setValue("Ваши подарки (" + count + ")");
         emptyInventory.setEnabled(count == 0);
 
         renderTarget();
         renderWheel(enteredPercent);
 
-        upgradeButton.setText(spinning ? "Улучшение..." : "Улучшить подарок");
+        upgradeButton.setText(spinning ? "Улучшение..." : "⏫ Улучшить подарок");
         upgradeButton.setActiveInstant(pending == null && !locked && hasCurrentOffer());
 
         percentInput.setInteractive(!locked);
@@ -908,7 +1114,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             slot.setActiveInstant(!locked);
         }
 
-        int displayedPercent = showResult ? spinPercent : selectedPercent;
+        double displayedPercent = showResult ? spinPercent : selectedPercent;
 
         for (Map.Entry<Integer, Button> entry : presetButtons.entrySet()) {
             entry.getValue().setActiveInstant(payload != null && !locked);
@@ -925,7 +1131,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         if (pending != null && timedOut) {
             status = "Ответ задержался. Повторяем запрос...";
         } else if (enteredPercent == null) {
-            status = "Укажите шанс от 1 до 99%";
+            status = "Укажите шанс от 0.01 до 99.99%";
             error = true;
         } else if (payload != null && payload.getResult() == Result.ERROR && pending == null && previewDueAt == 0) {
             status = payload.getMessage();
@@ -936,7 +1142,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         statusText.setColor(error ? Palette.RED : MinecraftColor.MINECRAFT_7);
     }
 
-    private static Gift createLocalPreview(Gift source, int percent) {
+    private static Gift createLocalPreview(Gift source, double percent) {
         if (source == null || source.getPrice() == null) {
             return null;
         }
@@ -954,8 +1160,33 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         preview.setToyWeight(source.getToyWeight());
         return preview;
     }
-
     private void renderTarget() {
+        if (displayedResult == Result.FAILURE) {
+            targetEmpty.setPos(new V3(160, 316));
+            targetEmpty.setEnabled(true);
+            targetEmpty.setColor(Palette.RED);
+
+            fitText(
+                    targetEmpty,
+                    "НЕУДАЧА",
+                    286,
+                    1.6
+            );
+
+            targetTitle.setEnabled(false);
+            targetName.setEnabled(false);
+            targetPriceLabel.setEnabled(false);
+            targetPrice.setEnabled(false);
+            multiplierPlate.setEnabled(false);
+
+            targetPanel.setOutlineColor(Palette.RED);
+
+            return;
+        }
+
+        targetEmpty.setPos(new V3(160, 277));
+        targetEmpty.setColor(MinecraftColor.MINECRAFT_7);
+
         boolean visible = shownTarget != null;
         targetEmpty.setEnabled(!visible);
         targetTitle.setEnabled(visible);
@@ -964,43 +1195,92 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         targetPriceLabel.setEnabled(visible);
         targetPrice.setEnabled(visible);
         multiplierPlate.setEnabled(visible);
-        targetHint.setEnabled(visible);
+
         if (!visible) {
-            fitText(targetEmpty, shownSource == null ? "Выберите подарок" : readPercent() == null ? "Укажите шанс улучшения" : "Подготавливаем улучшение...", 286, 1);
+            fitText(
+                    targetEmpty,
+                    shownSource == null
+                            ? "Выберите подарок" : readPercent() == null ? "Укажите шанс улучшения" : "Подготавливаем улучшение...",
+                    286,
+                    1
+            );
+
             targetGlow.setEnabled(false);
+
             for (Rectangle sparkle : sparkles) {
                 sparkle.setEnabled(false);
             }
+
             targetPanel.setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
             return;
         }
+
         boolean success = displayedResult == Result.SUCCESS;
         boolean failure = displayedResult == Result.FAILURE;
-        int percent = spinning || displayedResult != null ? spinPercent : selectedPercent;
-        fitText(targetTitle, success ? "УСПЕХ!" : failure ? "НЕУДАЧА" : "ПОСЛЕ УЛУЧШЕНИЯ", 286, 1.15);
+        double percent = spinning || displayedResult != null ? spinPercent : selectedPercent;
+
+        fitText(
+                targetTitle,
+                success
+                        ? "УСПЕХ!"
+                        : failure
+                        ? "НЕУДАЧА"
+                        : "ПОСЛЕ УЛУЧШЕНИЯ",
+                286,
+                1.15
+        );
+
         targetTitle.setColor(failure ? Palette.RED : success ? Palette.GREEN : Palette.WHITE);
-        fitText(targetName, shownTarget.getDisplayName(), 286, 1.05);
-        fitText(targetPrice, shownTarget.getFinalPrice().getFormatted(), 286, 1.4);
-        fitText(targetMultiplier, "Цена ×" + formatMultiplier(percent), 228, 1.2);
-        fitText(targetHint, failure ? "Неудача — подарок потерян" : success ? "Успех — цена подарка повышена" : "При успехе цена подарка увеличится", 286, 0.95);
-        targetHint.setColor(failure ? Palette.RED : success ? Palette.GREEN : MinecraftColor.MINECRAFT_7);
+
+        fitText(
+                targetName,
+                shownTarget.getDisplayName(),
+                286,
+                1.05
+        );
+
+        fitText(
+                targetPrice,
+                shownTarget.getFinalPrice().getFormatted(),
+                286,
+                1.4
+        );
+
+        fitText(
+                targetMultiplier,
+                "Цена ×" + formatMultiplier(percent),
+                228,
+                1.2
+        );
+
         targetPrice.setColor(failure ? MinecraftColor.MINECRAFT_7 : Palette.GREEN);
-        targetHint.setColor(failure ? Palette.RED : MinecraftColor.MINECRAFT_7);
+
         targetPanel.setOutlineColor(failure ? Palette.RED : Palette.GREEN);
+
         multiplierPlate.setColor((failure ? Palette.RED : Palette.GREEN).clone().setAlpha(0.08));
+
         multiplierPlate.setOutlineColor((failure ? Palette.RED : Palette.GREEN).clone().setAlpha(0.25));
+
         targetMultiplier.setColor(failure ? Palette.RED : Palette.GREEN);
+
         targetPriceLabel.setEnabled(!failure);
         targetPrice.setEnabled(!failure);
         multiplierPlate.setEnabled(!failure);
     }
 
-    private void renderWheel(Integer enteredPercent) {
+    private void renderWheel(Double enteredPercent) {
         boolean showResult = spinning || displayedResult != null;
-        int percent = showResult ? spinPercent : selectedPercent;
+        double percent = showResult ? spinPercent : selectedPercent;
         boolean valid = showResult || enteredPercent != null;
-        fitText(percentText, valid ? percent + "%" : "—", 190, 2.6);
-        percentText.setColor(displayedResult == Result.FAILURE ? Palette.RED : valid ? Palette.GREEN : Palette.GREY_62);
+        fitText(
+                percentText,
+                valid ? formatPercent(percent) + "%" : "—",
+                190,
+                2.6
+        );
+        percentText.setColor(
+                displayedResult == Result.FAILURE ? CHANCE_RED : valid ? chanceColor(percent / 100.0) : Palette.GREY_62
+        );
         String caption;
         if (spinning) {
             caption = "УЛУЧШЕНИЕ...";
@@ -1019,13 +1299,41 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         paintRing(valid ? percent : 0);
     }
 
-    private void paintRing(int percent) {
+    private void paintRing(double percent) {
         ring.setPercent(percent);
     }
 
     private void setNeedleAngle(double angle) {
         needleAngle = angle;
         needle.setRotation(new V3(0, 0, normalize(angle)));
+    }
+
+    private void advanceNeedle(double angle) {
+        double previousAngle = needleAngle;
+
+        setNeedleAngle(angle);
+
+        if (!spinning || angle <= previousAngle) {
+            return;
+        }
+
+        long previousDivision = (long) Math.floor(previousAngle / SOUND_STEP_DEGREES);
+
+        long currentDivision = (long) Math.floor(angle / SOUND_STEP_DEGREES);
+
+        if (currentDivision > previousDivision) {
+            SoundPlayer.play(SPIN_TICK_SOUND, 0.6f, 1.0f);
+        }
+    }
+
+    private static Color chanceColor(double progress) {
+        double value = Math.max(0, Math.min(1, progress));
+
+        if (value <= 0.5) {
+            return CHANCE_RED.lerpRGB(CHANCE_YELLOW, value * 2);
+        }
+
+        return CHANCE_YELLOW.lerpRGB(CHANCE_GREEN, (value - 0.5) * 2);
     }
 
     private void clearResult() {
@@ -1038,6 +1346,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         targetDisplay.setAlpha(1);
         targetDisplay.setScale(1);
         targetDisplay.setPos(new V3(68, 84));
+        resultRays.setEnabled(false);
+        failureMark.setEnabled(false);
+        targetEmpty.setPos(new V3(160, 277));
     }
 
     private void resetAnimation() {
@@ -1075,16 +1386,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         text.setScale(scale);
     }
 
-    private static int clampPercent(int percent) {
-        return Math.max(1, Math.min(99, percent));
-    }
-
     private static double normalize(double angle) {
         return (angle % 360 + 360) % 360;
-    }
-
-    private static String formatMultiplier(int percent) {
-        return String.format(Locale.US, "%.2f", 100.0 / percent);
     }
 
     private static Text text(String value, double x, double y) {
@@ -1118,14 +1421,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final class SolidRing extends Rectangle {
         private static final double HALF_THICKNESS = 9;
-        private int percent;
+        private double percent;
 
         private SolidRing() {
             setSize(new V3(WHEEL_SIZE, WHEEL_SIZE));
             setInteractive(false);
         }
 
-        private void setPercent(int percent) {
+        private void setPercent(double percent) {
             this.percent = Math.max(0, Math.min(100, percent));
         }
 
@@ -1137,20 +1440,25 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             }
             double winningSize = percent * 3.6;
             double winningStart = 180 - winningSize / 2;
+            int previousShadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);
+
             GlStateManager.enableBlend();
             GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlStateManager.disableTexture2D();
+            GlStateManager.shadeModel(GL11.GL_SMOOTH);
+
             try {
                 Tessellator tessellator = Enginex.getClientApi().tessellator();
                 BufferBuilder buffer = tessellator.getBufferBuilder();
                 buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
                 appendArc(buffer, winningStart + winningSize, 360 - winningSize, Palette.GREY_DARK_62, alpha);
-                appendArc(buffer, winningStart, winningSize, Palette.GREEN, alpha);
+                appendChanceArc(buffer, winningStart, winningSize, alpha);
                 tessellator.draw();
             } finally {
                 GlStateManager.enableTexture2D();
                 GlStateManager.disableBlend();
                 GlStateManager.color(1, 1, 1, 1);
+                GlStateManager.shadeModel(previousShadeModel);
             }
         }
 
@@ -1173,6 +1481,60 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 vertex(buffer, to, outerRadius, red, green, blue, opacity);
                 vertex(buffer, from, outerRadius, red, green, blue, opacity);
             }
+        }
+
+        private static void appendChanceArc(
+                BufferBuilder buffer,
+                double startDegrees,
+                double sweepDegrees,
+                double alpha
+        ) {
+            if (sweepDegrees <= 0) {
+                return;
+            }
+
+            int steps = Math.max(1, (int) Math.ceil(sweepDegrees));
+
+            double innerRadius = RING_RADIUS - HALF_THICKNESS;
+            double outerRadius = RING_RADIUS + HALF_THICKNESS;
+
+            for (int i = 0; i < steps; i++) {
+                double fromDegrees = startDegrees + sweepDegrees * i / steps;
+
+                double toDegrees = startDegrees + sweepDegrees * (i + 1) / steps;
+
+                Color fromColor = chanceColor(Math.abs(fromDegrees - 180) / 180.0);
+
+                Color toColor = chanceColor(Math.abs(toDegrees - 180) / 180.0);
+
+                double from = Math.toRadians(fromDegrees);
+                double to = Math.toRadians(toDegrees);
+
+                gradientVertex(buffer, from, innerRadius, fromColor, alpha);
+                gradientVertex(buffer, to, innerRadius, toColor, alpha);
+                gradientVertex(buffer, to, outerRadius, toColor, alpha);
+                gradientVertex(buffer, from, outerRadius, fromColor, alpha);
+            }
+        }
+
+        private static void gradientVertex(
+                BufferBuilder buffer,
+                double angle,
+                double radius,
+                Color color,
+                double alpha
+        ) {
+            int opacity = (int) Math.round(color.getIntAlpha() * Math.max(0, Math.min(1, alpha)));
+
+            vertex(
+                    buffer,
+                    angle,
+                    radius,
+                    color.getIntR(),
+                    color.getIntG(),
+                    color.getIntB(),
+                    opacity
+            );
         }
 
         private static void vertex(BufferBuilder buffer, double angle, double radius, int red, int green, int blue, int alpha) {

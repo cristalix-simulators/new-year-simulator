@@ -39,7 +39,7 @@ public class GiftUpgradePayload {
         private Action action;
         private UUID giftId;
         private UUID offerId;
-        private int percent;
+        private double percent;
     }
 
     @Data
@@ -52,7 +52,7 @@ public class GiftUpgradePayload {
 
         private List<Gift> gifts = new ArrayList<>();
         private Gift preview;
-        private int percent = 50;
+        private double percent = 50.0;
 
         private Result result = Result.VIEW;
         private String message = "";

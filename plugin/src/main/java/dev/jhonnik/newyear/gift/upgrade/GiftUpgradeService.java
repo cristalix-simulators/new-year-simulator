@@ -16,6 +16,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -112,7 +113,7 @@ public final class GiftUpgradeService implements Listener {
         session.offer = null;
         session.selectedGiftId = request.getGiftId();
 
-        int percent = request.getPercent();
+        double percent = request.getPercent();
         Gift gift = findGift(player, request.getGiftId());
 
         if (gift == null) {
@@ -123,10 +124,19 @@ public final class GiftUpgradeService implements Listener {
             return;
         }
 
-        if (percent < 1 || percent > 99) {
+        if (!Double.isFinite(percent)
+                || percent < 0.01
+                || percent > 99.99
+                || BigDecimal.valueOf(percent)
+                .stripTrailingZeros()
+                .scale() > 2) {
             send(
-                    player, session, request, Result.ERROR,
-                    "Шанс должен быть от 1 до 99%."
+                    player,
+                    session,
+                    request,
+                    Result.ERROR,
+                    "Укажите шанс от 0.01 до 99.99% "
+                            + "с точностью до двух знаков."
             );
             return;
         }
@@ -212,7 +222,9 @@ public final class GiftUpgradeService implements Listener {
 
         session.offer = null;
 
-        boolean success = ThreadLocalRandom.current().nextInt(100) < offer.percent();
+        int winningOutcomes = (int) Math.round(offer.percent() * 100.0);
+
+        boolean success = ThreadLocalRandom.current().nextInt(10_000) < winningOutcomes;
 
         Result result;
         String message;
@@ -332,7 +344,7 @@ public final class GiftUpgradeService implements Listener {
         private final UUID id = UUID.randomUUID();
         private final Map<UUID, Attempt> attempts = new LinkedHashMap<>();
         private UUID selectedGiftId;
-        private int percent = 50;
+        private double percent = 50.0;
         private Offer offer;
     }
 
@@ -340,7 +352,7 @@ public final class GiftUpgradeService implements Listener {
             UUID id,
             Gift source,
             Gift preview,
-            int percent,
+            double percent,
             long createdAt
     ) {
     }
