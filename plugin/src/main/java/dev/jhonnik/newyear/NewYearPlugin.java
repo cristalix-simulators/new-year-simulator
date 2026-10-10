@@ -15,6 +15,7 @@ import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
+import dev.jhonnik.newyear.santa.visual.SantaVisualData;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
 import dev.jhonnik.newyear.toy.Toy;
@@ -77,7 +78,9 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
                                 new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE),
 
-                                new NamedType(ChimneyMarkerData.class, ChimneyMarkerData.TYPE)
+                                new NamedType(ChimneyMarkerData.class, ChimneyMarkerData.TYPE),
+
+                                new NamedType(SantaVisualData.class, SantaVisualData.TYPE)
                         ))
         );
 

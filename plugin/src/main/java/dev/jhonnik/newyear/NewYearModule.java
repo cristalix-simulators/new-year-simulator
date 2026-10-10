@@ -56,6 +56,11 @@ import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.recycler.RecyclerStations;
 import dev.jhonnik.newyear.recycler.donate.RecyclerOfflineDonateProcessor;
 import dev.jhonnik.newyear.recycler.donate.RecyclerSpeedDonateProcessor;
+import dev.jhonnik.newyear.santa.SantaService;
+import dev.jhonnik.newyear.santa.menu.SantaBagMenuService;
+import dev.jhonnik.newyear.santa.menu.listener.ContributeSantaBagRequestListener;
+import dev.jhonnik.newyear.santa.menu.listener.OpenSantaBagRequestListener;
+import dev.jhonnik.newyear.santa.visual.SantaVisualService;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -156,6 +161,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private ElfVisualService elfVisualService;
     private NewYearStatService newYearStatService;
     private GiftUpgradeService giftUpgradeService;
+    private SantaService santaService;
+    private SantaVisualService santaVisualService;
+    private SantaBagMenuService santaBagMenuService;
 
     public NewYearModule(Plugin plugin,
                          ObjectMapper objectMapper,
@@ -194,6 +202,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 questService,
                 boosterService,
                 rebirthService,
+                talentService,
                 vipService,
                 chatService,
                 leaderboardService,
@@ -662,6 +671,39 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getGiftCraftConfig()
         );
 
+        this.santaService = new SantaService(
+                worldService,
+                newYearPlayerService,
+                configModule.getSantaEventConfig()
+        );
+
+        this.santaVisualService = new SantaVisualService(
+                santaService,
+                visualObjectService
+        );
+
+        this.santaBagMenuService = new SantaBagMenuService(
+                santaService,
+                santaVisualService,
+                messageService
+        );
+
+        santaVisualService.tick();
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                santaService::tick,
+                1L,
+                1L
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                santaVisualService::tick,
+                5L,
+                5L
+        );
+
         hudService.<NewYearPlayer>registerDataProvider(
                 "money",
                 player -> player.requireResource("money").getValue().copy()
@@ -728,6 +770,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         NewYearPlayerSettings.class
                 )
         );
+
+        messageService.registerListener(new OpenSantaBagRequestListener(santaBagMenuService));
+
+        messageService.registerListener(new ContributeSantaBagRequestListener(santaBagMenuService));
 
         messageService.registerListener(new FlowerHarvestPayloadListener(flowerService, flowerHarvestService));
 

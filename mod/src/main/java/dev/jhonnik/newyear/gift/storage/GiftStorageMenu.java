@@ -145,6 +145,10 @@ public class GiftStorageMenu extends AbstractMenu {
 
         getRootElement().addChild(panel);
         setHeader("Склад подарков");
+        getHeader().getBackgroundCarved()
+                .setCarveSize(2)
+                .setOutline(2)
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
 
         getTutorialSequence().addHint(giftsHint, actionHint);
         NewYearTooltips.text(takeButton,

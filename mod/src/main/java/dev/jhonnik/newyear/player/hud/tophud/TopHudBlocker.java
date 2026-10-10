@@ -4,5 +4,6 @@ public enum TopHudBlocker {
     FLOWER_HOVER,
     TOY_MACHINE_HOVER,
     GIFT_STORAGE_HOVER,
-    TREE_FOCUSED
+    TREE_FOCUSED,
+    SANTA_BAG_HOVER
 }

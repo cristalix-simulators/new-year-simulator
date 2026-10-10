@@ -153,7 +153,7 @@ public final class GiftUpgradeService implements Listener {
 
         Gift source = copy(gift);
         Gift upgraded = copy(gift);
-        upgraded.setPrice(gift.getPrice().copy().multiply(100.0 / percent));
+        upgraded.setPrice(gift.getPrice().copy().multiply(GiftUpgradeMath.priceMultiplier(percent)));
 
         session.percent = percent;
         session.offer = new Offer(

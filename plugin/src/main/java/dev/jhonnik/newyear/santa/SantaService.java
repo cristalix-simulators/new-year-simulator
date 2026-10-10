@@ -1,0 +1,432 @@
+package dev.jhonnik.newyear.santa;
+
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.santa.config.SantaEventConfig;
+import dev.jhonnik.newyear.santa.config.SantaLocationDefinition;
+import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.simulator.menu.exception.MenuException;
+import dev.matswuuu.simulator.world.SimulatorWorldService;
+import lombok.extern.slf4j.Slf4j;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicReference;
+
+@Slf4j
+public final class SantaService {
+
+    private final SimulatorWorldService worldService;
+    private final NewYearPlayerService playerService;
+
+    private final Map<String, SantaBag> bags = new LinkedHashMap<>();
+    private final Map<String, SantaFlight> flights = new LinkedHashMap<>();
+    private final Map<UUID, SantaDrop> drops = new LinkedHashMap<>();
+    private final AtomicReference<SantaEventConfig> pendingConfig = new AtomicReference<>();
+
+    private SantaEventConfig config;
+
+    public SantaService(
+            SimulatorWorldService worldService,
+            NewYearPlayerService playerService,
+            ConfigSupplier<SantaEventConfig> configSupplier
+    ) {
+        this.worldService = worldService;
+        this.playerService = playerService;
+
+        requireMainThread();
+        load(configSupplier.get());
+
+        configSupplier.onReload(pendingConfig::set);
+    }
+
+    public Collection<SantaBag> getBags() {
+        requireMainThread();
+        return List.copyOf(bags.values());
+    }
+
+    public SantaBag getBag(String worldId) {
+        requireMainThread();
+        return bags.get(worldId);
+    }
+
+    public SantaBag requireUsableBag(NewYearPlayer player, String worldId) {
+        requireMainThread();
+        applyPendingConfig();
+
+        if (!config.isEnabled()) {
+            throw new MenuException("Событие сейчас недоступно");
+        }
+
+        if (player == null) {
+            throw new MenuException("Игрок недоступен");
+        }
+
+        SantaBag bag = bags.get(worldId);
+
+        if (bag == null) {
+            throw new MenuException("На этой локации нет мешка Санты");
+        }
+
+        if (bag.getPhase() != SantaEventPhase.COLLECTING) {
+            throw new MenuException("Мешок уже наполнен. Дождитесь следующего цикла");
+        }
+
+        Player bukkitPlayer = player.getPlayer();
+
+        if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+            throw new MenuException("Игрок недоступен");
+        }
+
+        Location location = bag.getLocation();
+
+        if (!bukkitPlayer.getWorld().equals(location.getWorld())) {
+            throw new MenuException("Вы находитесь на другой локации");
+        }
+
+        double distance = bag.getConfig().getBag().getInteractionDistance();
+
+        if (bukkitPlayer.getLocation().distanceSquared(location) > distance * distance) {
+            throw new MenuException("Подойдите ближе к мешку");
+        }
+
+        return bag;
+    }
+
+    public SantaBag contribute(NewYearPlayer player, String worldId, UUID giftId) {
+        contributeGifts(player, worldId, giftId == null ? List.of() : List.of(giftId));
+
+        return bags.get(worldId);
+    }
+
+    public List<UUID> contributeGifts(NewYearPlayer player, String worldId, Collection<UUID> requestedIds) {
+        SantaBag bag = requireUsableBag(player, worldId);
+
+        if (requestedIds == null || requestedIds.isEmpty()) {
+            throw new MenuException("Выберите подарки");
+        }
+
+        Collection<Gift> inventoryGifts = player.getInventory().getItems(Gift.class);
+
+        if (requestedIds.size() > inventoryGifts.size()) {
+            throw new MenuException("Состав инвентаря изменился. Выберите подарки повторно");
+        }
+
+        Set<UUID> ids = new LinkedHashSet<>(requestedIds);
+
+        if (ids.contains(null)) {
+            throw new MenuException("Некорректный список подарков");
+        }
+
+        Map<UUID, Gift> available = new HashMap<>();
+
+        for (Gift gift : inventoryGifts) {
+            available.put(gift.getId(), gift);
+        }
+
+        for (UUID id : ids) {
+            if (!available.containsKey(id)) {
+                throw new MenuException("Один из подарков больше не находится в инвентаре");
+            }
+        }
+
+        int remaining = bag.getTarget() - bag.getProgress();
+        List<UUID> accepted = new ArrayList<>();
+        long now = System.currentTimeMillis();
+
+        for (UUID id : ids) {
+            if (accepted.size() >= remaining) {
+                break;
+            }
+
+            playerService.takeItem(player, available.get(id));
+            bag.addGift(now);
+            accepted.add(id);
+        }
+
+        log.info(
+                "Gifts added to Santa bag. playerId={}, worldId={}, acceptedCount={}, progress={}, target={}",
+                player.getId(),
+                worldId,
+                accepted.size(),
+                bag.getProgress(),
+                bag.getTarget()
+        );
+
+        return accepted;
+    }
+
+    public void tick() {
+        requireMainThread();
+        applyPendingConfig();
+
+        long now = System.currentTimeMillis();
+
+        drops.values().removeIf(drop -> drop.isExpired(now));
+
+        for (SantaBag bag : List.copyOf(bags.values())) {
+            if (bag.getPhase() == SantaEventPhase.COLLECTING) {
+                continue;
+            }
+
+            if (bag.getPhase() == SantaEventPhase.COOLDOWN) {
+                if (now >= bag.getPhaseEndsAt()) {
+                    resetBag(bag);
+                }
+
+                continue;
+            }
+
+            if (bag.getPhase() == SantaEventPhase.LAUNCHING) {
+                if (now >= bag.getPhaseEndsAt()) {
+                    bag.startFlight(now);
+
+                    flights.put(bag.getWorldId(), new SantaFlight(bag, collectParticipants(bag), now));
+
+                    log.info("Santa flight started. worldId={}", bag.getWorldId());
+                }
+
+                continue;
+            }
+
+            if (now >= bag.getPhaseEndsAt()) {
+                flights.remove(bag.getWorldId());
+                bag.startCooldown(now);
+                continue;
+            }
+
+            SantaFlight flight = flights.get(bag.getWorldId());
+
+            if (flight == null) {
+                throw new IllegalStateException("Missing Santa flight for world: " + bag.getWorldId());
+            }
+
+            flight.tick(now);
+
+            if (flight.isDropDue(now)) {
+                flight.scheduleNextDrop(now);
+                dropGifts(flight, now);
+            }
+        }
+    }
+
+    private void resetBag(SantaBag previous) {
+        SantaLocationDefinition definition = config.getLocations().stream()
+                .filter(location -> previous.getWorldId().equals(location.getWorldId()))
+                .findFirst()
+                .orElse(null);
+
+        if (definition == null) {
+            bags.remove(previous.getWorldId());
+            return;
+        }
+
+        bags.put(previous.getWorldId(), createBag(config, definition));
+    }
+
+    private void applyPendingConfig() {
+        SantaEventConfig updated = pendingConfig.getAndSet(null);
+
+        if (updated == null) {
+            return;
+        }
+
+        try {
+            load(updated);
+        } catch (RuntimeException error) {
+            log.error("Failed to reload Santa configuration.", error);
+        }
+    }
+
+    private void load(SantaEventConfig updated) {
+        Map<String, SantaBag> loaded = new LinkedHashMap<>();
+
+        for (SantaLocationDefinition definition : updated.getLocations()) {
+            String worldId = definition.getWorldId();
+
+            if (loaded.containsKey(worldId)) {
+                throw new IllegalStateException("Duplicate Santa worldId: " + worldId);
+            }
+
+            if (!updated.getRewardPools().containsKey(definition.getRewardPool())) {
+                throw new IllegalStateException("Unknown Santa reward pool: " + definition.getRewardPool());
+            }
+
+            loaded.put(worldId, createBag(updated, definition));
+        }
+
+        long now = System.currentTimeMillis();
+
+        for (Map.Entry<String, SantaBag> entry : loaded.entrySet()) {
+            SantaBag previous = bags.get(entry.getKey());
+
+            if (previous == null) {
+                continue;
+            }
+
+            if (previous.getPhase() == SantaEventPhase.COLLECTING) {
+                entry.getValue().restoreProgress(previous.getProgress(), now);
+            } else {
+                entry.setValue(previous);
+            }
+        }
+
+        config = updated;
+        bags.clear();
+        bags.putAll(loaded);
+
+        flights.keySet().removeIf(worldId -> !bags.containsKey(worldId));
+        drops.values().removeIf(drop -> !bags.containsKey(drop.getWorldId()));
+
+        log.info(
+                "Santa configuration loaded. enabled={}, bagCount={}",
+                config.isEnabled(),
+                bags.size()
+        );
+    }
+
+    private SantaBag createBag(SantaEventConfig config, SantaLocationDefinition definition) {
+        var map = worldService.requireWorld(definition.getWorldId()).getMap();
+
+        Location location = map.requirePoint(definition.getBagPoint()).getAdjustedLocation();
+
+        var area = definition.getFlightArea();
+
+        Location first = map.requirePoint(area.getFirstCornerPoint()).getAdjustedLocation();
+
+        Location second = map.requirePoint(area.getSecondCornerPoint()).getAdjustedLocation();
+
+        World world = location.getWorld();
+
+        if (world == null || !world.equals(first.getWorld()) || !world.equals(second.getWorld())) {
+            throw new IllegalStateException(
+                    "Santa points must belong to the same world: "
+                            + definition.getWorldId()
+            );
+        }
+
+        double width = Math.abs(first.getX() - second.getX());
+        double depth = Math.abs(first.getZ() - second.getZ());
+
+        if (!Double.isFinite(width) || !Double.isFinite(depth) || width < 1 || depth < 1) {
+            throw new IllegalStateException(
+                    "Invalid Santa flight area: " + definition.getWorldId()
+            );
+        }
+
+        if (Math.hypot(width, depth) <= config.getFlight().getMinTargetDistance()) {
+            throw new IllegalStateException(
+                    "Santa flight area is too small: " + definition.getWorldId()
+            );
+        }
+
+        if (area.getMinGroundY() < 0
+                || area.getMaxGroundY() < area.getMinGroundY()
+                || area.getMaxGroundY() >= world.getMaxHeight()) {
+            throw new IllegalStateException("Invalid Santa ground height range: " + definition.getWorldId());
+        }
+
+        return new SantaBag(config, definition, location, first, second);
+    }
+
+    private Set<UUID> collectParticipants(SantaBag bag) {
+        Set<UUID> participants = new HashSet<>();
+        World world = bag.getLocation().getWorld();
+
+        for (Player bukkitPlayer : world.getPlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+            if (player != null && player.isModsLoaded()) {
+                participants.add(player.getId());
+            }
+        }
+
+        return participants;
+    }
+
+    private void dropGifts(SantaFlight flight, long now) {
+        SantaBag bag = flight.getBag();
+        Location start = flight.getPosition();
+        var settings = bag.getConfig().getDrops();
+
+        Location landing = null;
+
+        for (int i = 0; i < settings.getLandingSelectionAttempts(); i++) {
+            double radius = settings.getHorizontalScatter() * Math.sqrt(ThreadLocalRandom.current().nextDouble());
+
+            double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
+
+            Location candidate = flight.getArea().findLanding(
+                    start.getX() + Math.cos(angle) * radius,
+                    start.getZ() + Math.sin(angle) * radius
+            );
+
+            if (candidate == null
+                    || candidate.getY() >= start.getY()
+                    || !flight.getArea().isFallClear(start, candidate)) {
+                continue;
+            }
+
+            landing = candidate;
+            break;
+        }
+
+        if (landing == null) {
+            return;
+        }
+
+        for (UUID playerId : flight.getParticipants()) {
+            Player bukkitPlayer = Bukkit.getPlayer(playerId);
+
+            if (bukkitPlayer == null
+                    || !bukkitPlayer.isOnline()
+                    || !bukkitPlayer.getWorld().equals(start.getWorld())
+                    || !flight.canReceiveDrop(playerId)) {
+                continue;
+            }
+
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+            if (player == null || !player.isModsLoaded()) {
+                continue;
+            }
+
+            SantaDrop drop = new SantaDrop(
+                    playerId,
+                    bag,
+                    start,
+                    landing,
+                    now
+            );
+
+            drops.put(drop.getId(), drop);
+            flight.recordDrop(playerId);
+        }
+    }
+
+    public Collection<SantaFlight> getFlights() {
+        requireMainThread();
+        return List.copyOf(flights.values());
+    }
+
+    public Collection<SantaDrop> getDrops() {
+        requireMainThread();
+        return List.copyOf(drops.values());
+    }
+
+    public SantaDrop getDrop(UUID dropId) {
+        requireMainThread();
+        return drops.get(dropId);
+    }
+
+    private static void requireMainThread() {
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("Santa operations must run on the Bukkit main thread");
+        }
+    }
+}

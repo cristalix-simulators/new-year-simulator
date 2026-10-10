@@ -69,6 +69,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private static final ResourceLocation FAILURE_SOUND =
             ResourceLocation.of("minecraft", "sounds/nye/upgrader_failure.ogg");
 
+    private static final ResourceLocation SELECT_SOUND =
+            ResourceLocation.of("minecraft", "sounds/nye/ui_click.ogg");
+
     private final Random visualRandom = new Random();
 
     private final SolidRing ring = new SolidRing();
@@ -83,14 +86,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final CarvedRectangle sourcePanel = panel(320, 554);
 
     private final CarvedRectangle targetPanel = panel(320, 554).setPos(new V3(688, 0));
-
-    private final CarvedRectangle targetGlow = new CarvedRectangle()
-            .setSize(new V3(296, 530))
-            .setPos(new V3(12, 12))
-            .setCarveSize(3)
-            .setColor(Palette.GREEN.clone().setAlpha(0.035))
-            .setOutlineColor(Palette.GREEN.clone().setAlpha(0.4))
-            .setInteractive(false);
 
     private final Container wheel = new Container()
             .setSize(new V3(WHEEL_SIZE, WHEEL_SIZE))
@@ -140,14 +135,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(14, 0))
             .setInteractive(false);
 
-    private final CarvedRectangle multiplierPlate = new CarvedRectangle()
-            .setSize(new V3(252, 52))
-            .setPos(new V3(34, 402))
-            .setCarveSize(2)
-            .setColor(Palette.GREEN.clone().setAlpha(0.08))
-            .setOutlineColor(Palette.GREEN.clone().setAlpha(0.25))
-            .setInteractive(false);
-
     private final Text targetMultiplier = text("", 126, 26).setColor(Palette.GREEN);
 
     private final Input percentInput = new Input()
@@ -167,26 +154,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(20, 326))
             .setButtonColor(ButtonColor.BLUE);
 
+    private final GiftUpgradeResultModal resultModal = new GiftUpgradeResultModal(this::resumeAfterResult);
+
     private static final Color CHANCE_RED = new Color("#FF4141");
     private static final Color CHANCE_YELLOW = new Color("#FFD32A");
     private static final Color CHANCE_GREEN = new Color("#65ED43");
 
     private String percentInputValue = "50";
-
-    private final Image resultRays = new Image(SimulatorTexture.SPIN)
-            .setSize(new V3(260, 260))
-            .setOrigin(Relative.CENTER)
-            .setPos(new V3(160, 176))
-            .setColor(Palette.WHITE)
-            .setInteractive(false)
-            .setEnabled(false);
-
-    private final Container failureMark = new Container()
-            .setSize(new V3(112, 112))
-            .setOrigin(Relative.CENTER)
-            .setPos(new V3(160, 210))
-            .setInteractive(false)
-            .setEnabled(false);
 
     private View payload;
     private Request pending;
@@ -210,7 +184,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private long spinStartedAt;
     private long lastFrameAt;
     private long stoppingStartedAt;
-    private long resultShownAt;
 
     private boolean syncingInput;
     private boolean timedOut;
@@ -241,25 +214,20 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 emptyInventory
         );
 
-        failureMark.addChild(
-                new Rectangle()
-                        .setSize(new V3(18, 112))
-                        .setOriginAndAlign(Relative.CENTER)
-                        .setRotation(new V3(0, 0, 45))
-                        .setColor(Palette.RED)
-                        .setInteractive(false),
-                new Rectangle()
-                        .setSize(new V3(18, 112))
-                        .setOriginAndAlign(Relative.CENTER)
-                        .setRotation(new V3(0, 0, -45))
-                        .setColor(Palette.RED)
-                        .setInteractive(false)
-        );
-        targetPanel.addChild(targetGlow, resultRays);
-        buildSparkles();
-        targetPanel.addChild(failureMark);
+        targetMultiplier.setPos(new V3(160, 428));
 
-        multiplierPlate.addChild(targetMultiplier);
+        for (int i = 0; i < 6; i++) {
+            Rectangle sparkle = new Rectangle()
+                    .setSize(new V3(i % 2 == 0 ? 4 : 3, 4))
+                    .setRotation(new V3(0, 0, 45))
+                    .setOrigin(Relative.CENTER)
+                    .setColor(Palette.GREEN)
+                    .setInteractive(false)
+                    .setEnabled(false);
+
+            sparkles.add(sparkle);
+            targetPanel.addChild(sparkle);
+        }
 
         targetPanel.addChild(
                 targetEmpty,
@@ -268,7 +236,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 targetName,
                 targetPriceLabel,
                 targetPrice,
-                multiplierPlate
+                targetMultiplier
         );
 
         percentInput.addChild(percentPlaceholder);
@@ -298,7 +266,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     preset,
-                    "Шанс успеха: " + percent + "%\nЦена при успехе: ×" + formatMultiplier(percent)
+                    "Шанс успеха " + percent + "%\nЦена при успехе ×" + formatMultiplier(percent)
             );
 
             presetButtons.put(percent, preset);
@@ -312,7 +280,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         upgradeButton.registerEvent(
                 ButtonLeftActionEvent.class,
-                event -> startUpgrade()
+                event -> confirmUpgrade()
         );
 
         NewYearTooltips.item(sourceDisplay, () -> shownSource);
@@ -336,7 +304,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         getRootElement().addChild(body);
         setHeader("Улучшение подарков");
-        setFooter(Collections.singletonList("§7При неудаче подарок исчезает"));
 
         NewYearTooltips.apply(
                 getRootElement(),
@@ -349,6 +316,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         );
 
         syncInput(50);
+
+        addModal(resultModal);
+
         init();
         renderState();
     }
@@ -364,13 +334,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         for (int i = 0; i < 40; i++) {
             double angle = i * 9.0;
             double radians = Math.toRadians(angle);
+            double radius = SolidRing.polygonRadius(radians, 144);
 
             wheel.addChild(new Rectangle()
                     .setSize(new V3(1, i % 5 == 0 ? 8 : 4))
                     .setOrigin(Relative.CENTER)
                     .setPos(new V3(
-                            WHEEL_CENTER + Math.sin(radians) * 144,
-                            WHEEL_CENTER - Math.cos(radians) * 144
+                            WHEEL_CENTER + Math.sin(radians) * radius,
+                            WHEEL_CENTER - Math.cos(radians) * radius
                     ))
                     .setRotation(new V3(0, 0, angle))
                     .setColor(Palette.GREY_62)
@@ -401,21 +372,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         );
 
         setNeedleAngle(180);
-    }
-
-    private void buildSparkles() {
-        for (int i = 0; i < 6; i++) {
-            Rectangle sparkle = new Rectangle()
-                    .setSize(new V3(i % 2 == 0 ? 4 : 3, 4))
-                    .setRotation(new V3(0, 0, 45))
-                    .setOrigin(Relative.CENTER)
-                    .setColor(Palette.GREEN)
-                    .setInteractive(false)
-                    .setEnabled(false);
-
-            sparkles.add(sparkle);
-            targetPanel.addChild(sparkle);
-        }
     }
 
     public void openWith(View view) {
@@ -514,6 +470,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             return;
         }
 
+        SoundPlayer.play(SELECT_SOUND, 1f, 1.0f);
+
         clearResult();
 
         selectedGiftId = gift.getId();
@@ -557,6 +515,45 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         request.setPercent(percent);
 
         submit(request);
+    }
+
+    private void confirmUpgrade() {
+        if (pending != null || isLocked() || !hasCurrentOffer()) {
+            return;
+        }
+
+        UUID sessionId = payload.getSessionId();
+        UUID giftId = selectedGiftId;
+        UUID offerId = payload.getOfferId();
+        double percent = selectedPercent;
+
+        percentInput.setFocused(false, null);
+
+        confirm(
+                "Улучшить выбранный подарок?"
+                        + "\nШанс успеха " + formatPercent(percent) + "%"
+                        + "\n§cПри неудаче подарок исчезает.",
+                confirmed -> {
+                    if (!confirmed
+                            || Enginex.getCurrentScreen() != this
+                            || payload == null
+                            || pending != null
+                            || isLocked()) {
+                        return;
+                    }
+
+                    if (!Objects.equals(sessionId, payload.getSessionId())
+                            || !Objects.equals(giftId, selectedGiftId)
+                            || !Objects.equals(offerId, payload.getOfferId())
+                            || Double.compare(percent, selectedPercent) != 0
+                            || !hasCurrentOffer()) {
+                        raiseError("Условия улучшения изменились. Подтвердите еще раз.");
+                        return;
+                    }
+
+                    startUpgrade();
+                }
+        );
     }
 
     private void startUpgrade() {
@@ -608,7 +605,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
 
         sendScheduledPreview(now);
-        updateTargetEffect(now);
+        updateTargetAnimation(now);
 
         if (!spinning) {
             return;
@@ -639,210 +636,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         if (progress >= 1) {
             finishSpin();
         }
-    }
-
-    private void updateTargetEffect(long now) {
-        updateResultDecoration(now);
-
-        boolean visible = shownTarget != null;
-        boolean success = displayedResult == Result.SUCCESS;
-        boolean failure = displayedResult == Result.FAILURE;
-
-        targetGlow.setEnabled(visible);
-
-        if (!visible) {
-            targetPanel.setPos(new V3(688, 0));
-
-            for (Rectangle sparkle : sparkles) {
-                sparkle.setEnabled(false);
-            }
-
-            return;
-        }
-
-        if (spinning) {
-            updateUpgradeEffect(now);
-            return;
-        }
-
-        double time = now / 1_000_000_000.0;
-        double elapsed = resultShownAt == 0 ? 0 : Math.max(0, (now - resultShownAt) / 1_000_000_000.0);
-
-        if (failure) {
-            double shakeProgress = Math.min(1, elapsed / 0.45);
-            double shake = Math.sin(elapsed * 80) * 5 * (1 - shakeProgress);
-
-            targetPanel.setPos(new V3(688 + shake, 0));
-
-            double flash = Math.max(0, 1 - elapsed / 0.8);
-
-            targetGlow.setColor(Palette.RED.clone().setAlpha(0.035 + flash * 0.12));
-            targetGlow.setOutlineColor(Palette.RED.clone().setAlpha(0.5 + flash * 0.5));
-
-            double disappear = Math.min(1, elapsed / 0.65);
-            double scale = 1 - disappear * 0.3;
-
-            targetDisplay.setScale(scale);
-            targetDisplay.setAlpha(1 - disappear);
-
-            targetDisplay.setPos(new V3(
-                    68 + 184 * (1 - scale) / 2,
-                    84 + 184 * (1 - scale) / 2
-            ));
-
-            targetDisplay.setEnabled(disappear < 1);
-
-            for (Rectangle sparkle : sparkles) {
-                sparkle.setEnabled(false);
-            }
-
-            return;
-        }
-
-        targetPanel.setPos(new V3(688, 0));
-
-        targetDisplay.setEnabled(true);
-        targetDisplay.setAlpha(1);
-        targetDisplay.setScale(1);
-
-        double pulse = 0.5 + 0.5 * Math.sin(time * 2.2);
-        double flash = success ? Math.max(0, 1 - elapsed / 1.1) : 0;
-
-        targetGlow.setColor(Palette.GREEN.clone().setAlpha(0.035 + flash * 0.12));
-        targetGlow.setOutlineColor(Palette.GREEN.clone().setAlpha(Math.min(1, 0.3 + pulse * 0.35 + flash * 0.35)));
-
-        targetDisplay.setPos(new V3(68, 84 + Math.sin(time * 1.8) * 2.5));
-
-        for (int i = 0; i < sparkles.size(); i++) {
-            Rectangle sparkle = sparkles.get(i);
-            sparkle.setEnabled(true);
-
-            if (success && elapsed < 1.2) {
-                double progress = Math.min(1, elapsed / 1.2);
-                double angle = Math.toRadians(i * 60);
-                double radius = 55 + progress * 85;
-
-                sparkle.setPos(new V3(
-                        160 + Math.cos(angle) * radius,
-                        177 + Math.sin(angle) * radius
-                ));
-
-                sparkle.setAlpha(1 - progress);
-            } else {
-                double phase = (time * 0.22 + i / 6.0) % 1;
-                double angle = Math.toRadians(i * 60 + time * 12);
-
-                sparkle.setPos(new V3(
-                        160 + Math.cos(angle) * (90 + phase * 12),
-                        177 + Math.sin(angle) * 75 - phase * 24
-                ));
-
-                sparkle.setAlpha(Math.sin(phase * Math.PI) * 0.7);
-            }
-        }
-    }
-
-    private void updateUpgradeEffect(long now) {
-        double elapsed = Math.max(0, (now - spinStartedAt) / 1_000_000_000.0);
-
-        double stopProgress = stopping
-                ? Math.min(1, Math.max(0, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0))) : 0;
-
-        double fadeIn = Math.min(1, elapsed / 0.4);
-
-        double intensity = fadeIn * (0.4 + stopProgress * 0.6);
-
-        double pulse = 0.5 + 0.5 * Math.sin(
-                elapsed * (6 + stopProgress * 4)
-        );
-
-        double shakeX = (
-                Math.sin(elapsed * 37)
-                        + Math.sin(elapsed * 61) * 0.35
-        ) * 2.4 * intensity;
-
-        double shakeY = Math.sin(elapsed * 43) * 1.4 * intensity;
-
-        double scale = 1 + pulse * 0.035 * intensity;
-
-        targetPanel.setPos(new V3(688, 0));
-
-        targetDisplay.setEnabled(true);
-        targetDisplay.setAlpha(1);
-        targetDisplay.setScale(scale);
-
-        targetDisplay.setPos(new V3(
-                68 + 184 * (1 - scale) / 2 + shakeX,
-                84 + 184 * (1 - scale) / 2 + shakeY
-        ));
-
-        targetGlow.setEnabled(true);
-
-        targetGlow.setColor(Palette.GREEN.clone().setAlpha(0.035 + pulse * 0.065 * intensity));
-
-        targetGlow.setOutlineColor(
-                Palette.GREEN.clone().setAlpha(0.4 + pulse * 0.5 * intensity)
-        );
-
-        for (int i = 0; i < sparkles.size(); i++) {
-            Rectangle sparkle = sparkles.get(i);
-
-            double angle = elapsed * 1.8 + i * Math.PI * 2 / sparkles.size();
-
-            double radius = 92 + Math.sin(elapsed * 3 + i) * 7;
-
-            sparkle.setEnabled(true);
-
-            sparkle.setPos(new V3(
-                    160 + Math.cos(angle) * radius,
-                    176 + Math.sin(angle) * radius * 0.8
-            ));
-
-            sparkle.setAlpha((0.35 + 0.45 * pulse) * fadeIn);
-        }
-    }
-
-    private void updateResultDecoration(long now) {
-        boolean success = displayedResult == Result.SUCCESS;
-        boolean failure = displayedResult == Result.FAILURE;
-
-        if (!success && !failure) {
-            resultRays.setEnabled(false);
-            failureMark.setEnabled(false);
-            return;
-        }
-
-        double elapsed = Math.max(0, (now - resultShownAt) / 1_000_000_000.0);
-
-        resultRays.setEnabled(true);
-
-        if (success) {
-            double appear = Math.min(1, elapsed / 0.3);
-            double pulse = 0.5 + 0.5 * Math.sin(elapsed * 2);
-
-            resultRays.setColor(Palette.WHITE);
-            resultRays.setPos(new V3(160, 176));
-            resultRays.setRotation(new V3(0, 0, elapsed * 16));
-            resultRays.setScale(0.9 + appear * 0.1);
-            resultRays.setAlpha(appear * (0.3 + pulse * 0.12));
-
-            failureMark.setEnabled(false);
-            return;
-        }
-
-        double appear = Math.max(0, Math.min(1, (elapsed - 0.3) / 0.35));
-
-        double eased = 1 - Math.pow(1 - appear, 3);
-
-        resultRays.setColor(Palette.RED);
-        resultRays.setPos(new V3(160, 210));
-        resultRays.setRotation(new V3(0, 0, -elapsed * 8));
-        resultRays.setScale(1);
-        resultRays.setAlpha(eased * 0.16);
-
-        failureMark.setEnabled(appear > 0);
-        failureMark.setAlpha(eased);
-        failureMark.setScale(0.75 + eased * 0.25);
     }
 
     private void beginStopping(long now) {
@@ -878,22 +671,48 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         payload = response;
         displayedResult = response.getResult();
-        resultShownAt = System.nanoTime();
 
-        if (displayedResult == Result.SUCCESS) {
-            SoundPlayer.play(SUCCESS_SOUND, 1.0f, 1.0f);
-        } else if (displayedResult == Result.FAILURE) {
-            SoundPlayer.play(FAILURE_SOUND, 1.0f, 1.0f);
-        }
+        boolean success = displayedResult == Result.SUCCESS;
+
+        SoundPlayer.play(
+                success ? SUCCESS_SOUND : FAILURE_SOUND,
+                1.0f,
+                1.0f
+        );
 
         selectedPercent = spinPercent;
         previewDueAt = 0;
 
         syncInput(selectedPercent);
 
+        Gift resultGift = success ? selectedGift() : spinSource;
+
+        if (success && resultGift == null) {
+            resultGift = spinTarget;
+        }
+
         if (selectedGift() == null) {
             selectedGiftId = null;
         }
+
+        rebuildInventory();
+        renderState();
+
+        resultModal.show(resultGift, success);
+    }
+
+    private void resumeAfterResult() {
+        clearResult();
+
+        if (payload == null || Enginex.getCurrentScreen() != this) {
+            return;
+        }
+
+        if (selectedGift() == null) {
+            selectedGiftId = null;
+        }
+
+        schedulePreview(0);
 
         rebuildInventory();
         renderState();
@@ -935,7 +754,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private boolean isLocked() {
-        return spinning || (pending != null && pending.getAction() == Action.UPGRADE);
+        return spinning
+                || displayedResult != null
+                || (pending != null && pending.getAction() == Action.UPGRADE);
     }
 
     private boolean hasCurrentOffer() {
@@ -1002,7 +823,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private static String formatMultiplier(double percent) {
-        return String.format(Locale.US, "%.2f", 100.0 / percent);
+        return formatPercent(GiftUpgradeMath.priceMultiplier(percent));
     }
 
     private void rebuildInventory() {
@@ -1050,6 +871,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             boolean selected = Objects.equals(gift.getId(), selectedGiftId);
 
             Button slot = new Button()
+                    .setPlaySound(false)
                     .setSize(new V3(88, 96))
                     .setButtonColor(selected ? ButtonColor.BLUE : ButtonColor.GRAY_62)
                     .addChild(display, price);
@@ -1153,84 +975,59 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         preview.setDescription(source.getDescription());
         preview.setDisplay(source.getDisplay());
         preview.setRarity(source.getRarity());
-        preview.setPrice(source.getPrice().copy().multiply(100.0 / percent));
+        preview.setPrice(source.getPrice().copy().multiply(GiftUpgradeMath.priceMultiplier(percent)));
         preview.setPriceBonus(source.getPriceBonus());
         preview.setLevel(source.getLevel());
         preview.setToyCondition(source.getToyCondition());
         preview.setToyWeight(source.getToyWeight());
         return preview;
     }
+
     private void renderTarget() {
-        if (displayedResult == Result.FAILURE) {
-            targetEmpty.setPos(new V3(160, 316));
-            targetEmpty.setEnabled(true);
-            targetEmpty.setColor(Palette.RED);
+        boolean visible = shownTarget != null;
 
-            fitText(
-                    targetEmpty,
-                    "НЕУДАЧА",
-                    286,
-                    1.6
-            );
-
-            targetTitle.setEnabled(false);
-            targetName.setEnabled(false);
-            targetPriceLabel.setEnabled(false);
-            targetPrice.setEnabled(false);
-            multiplierPlate.setEnabled(false);
-
-            targetPanel.setOutlineColor(Palette.RED);
-
-            return;
-        }
+        targetPanel.setOutlineColor(
+                Palette.getOutlineColor(BACKGROUND_COLOR)
+        );
 
         targetEmpty.setPos(new V3(160, 277));
         targetEmpty.setColor(MinecraftColor.MINECRAFT_7);
-
-        boolean visible = shownTarget != null;
         targetEmpty.setEnabled(!visible);
+
         targetTitle.setEnabled(visible);
         targetDisplay.setEnabled(visible);
         targetName.setEnabled(visible);
         targetPriceLabel.setEnabled(visible);
         targetPrice.setEnabled(visible);
-        multiplierPlate.setEnabled(visible);
+        targetMultiplier.setEnabled(visible);
 
         if (!visible) {
             fitText(
                     targetEmpty,
                     shownSource == null
-                            ? "Выберите подарок" : readPercent() == null ? "Укажите шанс улучшения" : "Подготавливаем улучшение...",
+                            ? "Выберите подарок"
+                            : readPercent() == null
+                            ? "Укажите шанс улучшения"
+                            : "Подготавливаем улучшение...",
                     286,
                     1
             );
-
-            targetGlow.setEnabled(false);
-
-            for (Rectangle sparkle : sparkles) {
-                sparkle.setEnabled(false);
-            }
-
-            targetPanel.setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
             return;
         }
 
-        boolean success = displayedResult == Result.SUCCESS;
-        boolean failure = displayedResult == Result.FAILURE;
         double percent = spinning || displayedResult != null ? spinPercent : selectedPercent;
+
+        targetDisplay.setAlpha(1);
+        targetDisplay.setScale(1);
+        targetDisplay.setPos(new V3(68, 84));
 
         fitText(
                 targetTitle,
-                success
-                        ? "УСПЕХ!"
-                        : failure
-                        ? "НЕУДАЧА"
-                        : "ПОСЛЕ УЛУЧШЕНИЯ",
+                spinning ? "УЛУЧШЕНИЕ..." : "ПОСЛЕ УЛУЧШЕНИЯ",
                 286,
                 1.15
         );
-
-        targetTitle.setColor(failure ? Palette.RED : success ? Palette.GREEN : Palette.WHITE);
+        targetTitle.setColor(Palette.WHITE);
 
         fitText(
                 targetName,
@@ -1249,23 +1046,76 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         fitText(
                 targetMultiplier,
                 "Цена ×" + formatMultiplier(percent),
-                228,
+                286,
                 1.2
         );
 
-        targetPrice.setColor(failure ? MinecraftColor.MINECRAFT_7 : Palette.GREEN);
+        targetPrice.setColor(Palette.GREEN);
+        targetMultiplier.setColor(Palette.GREEN);
 
-        targetPanel.setOutlineColor(failure ? Palette.RED : Palette.GREEN);
+        updateTargetAnimation(System.nanoTime());
+    }
 
-        multiplierPlate.setColor((failure ? Palette.RED : Palette.GREEN).clone().setAlpha(0.08));
+    private void updateTargetAnimation(long now) {
+        if (!spinning || shownTarget == null) {
+            targetDisplay.setAlpha(1);
+            targetDisplay.setScale(1);
+            targetDisplay.setPos(new V3(68, 84));
+            targetPanel.setColor(BACKGROUND_COLOR);
+            targetPanel.setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
 
-        multiplierPlate.setOutlineColor((failure ? Palette.RED : Palette.GREEN).clone().setAlpha(0.25));
+            for (Rectangle sparkle : sparkles) {
+                sparkle.setEnabled(false);
+            }
+            return;
+        }
 
-        targetMultiplier.setColor(failure ? Palette.RED : Palette.GREEN);
+        double elapsed = Math.max(0, (now - spinStartedAt) / 1_000_000_000.0);
 
-        targetPriceLabel.setEnabled(!failure);
-        targetPrice.setEnabled(!failure);
-        multiplierPlate.setEnabled(!failure);
+        double stopProgress = stopping
+                ? Math.min(1, Math.max(0, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0))) : 0;
+
+        double fadeIn = Math.min(1, elapsed / 0.4);
+        double intensity = fadeIn * (0.4 + stopProgress * 0.6);
+
+        double pulse = 0.5 + 0.5 * Math.sin(elapsed * (6 + stopProgress * 4));
+
+        targetPanel.setColor(
+                BACKGROUND_COLOR.lerpRGB(Palette.GREEN, (0.035 + pulse * 0.065) * intensity)
+        );
+
+        targetPanel.setOutlineColor(
+                Palette.getOutlineColor(BACKGROUND_COLOR).lerpRGB(Palette.GREEN, (0.4 + pulse * 0.5) * intensity)
+        );
+
+        double shakeX = (Math.sin(elapsed * 37) + Math.sin(elapsed * 61) * 0.35) * 2.4 * intensity;
+
+        double shakeY = Math.sin(elapsed * 43) * 1.4 * intensity;
+        double scale = 1 + pulse * 0.035 * intensity;
+
+        targetDisplay.setEnabled(true);
+        targetDisplay.setAlpha(1);
+        targetDisplay.setScale(scale);
+        targetDisplay.setPos(new V3(
+                68 + 184 * (1 - scale) / 2 + shakeX,
+                84 + 184 * (1 - scale) / 2 + shakeY
+        ));
+
+        for (int i = 0; i < sparkles.size(); i++) {
+            Rectangle sparkle = sparkles.get(i);
+
+            double angle = elapsed * 1.8
+                    + i * Math.PI * 2 / sparkles.size();
+
+            double radius = 92 + Math.sin(elapsed * 3 + i) * 7;
+
+            sparkle.setEnabled(true);
+            sparkle.setPos(new V3(
+                    160 + Math.cos(angle) * radius,
+                    176 + Math.sin(angle) * radius * 0.8
+            ));
+            sparkle.setAlpha((0.35 + 0.45 * pulse) * fadeIn);
+        }
     }
 
     private void renderWheel(Double enteredPercent) {
@@ -1337,18 +1187,20 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private void clearResult() {
+        resultModal.hide();
+
         displayedResult = null;
         spinSource = null;
         spinTarget = null;
+
         setNeedleAngle(180);
-        resultShownAt = 0;
-        targetPanel.setPos(new V3(688, 0));
+
         targetDisplay.setAlpha(1);
         targetDisplay.setScale(1);
         targetDisplay.setPos(new V3(68, 84));
-        resultRays.setEnabled(false);
-        failureMark.setEnabled(false);
+
         targetEmpty.setPos(new V3(160, 277));
+        updateTargetAnimation(System.nanoTime());
     }
 
     private void resetAnimation() {
@@ -1399,7 +1251,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private static CarvedRectangle panel(double width, double height) {
-        return new CarvedRectangle().setSize(new V3(width, height)).setColor(BACKGROUND_COLOR).setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR)).setCarveSize(2);
+        return new CarvedRectangle().setSize(new V3(width, height))
+                .setColor(BACKGROUND_COLOR)
+                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setCarveSize(2);
     }
 
     @Override
@@ -1462,24 +1317,40 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             }
         }
 
-        private static void appendArc(BufferBuilder buffer, double startDegrees, double sweepDegrees, Color color, double alpha) {
+        private static double polygonRadius(double angle, double radius) {
+            double sector = Math.PI * 2 / 12;
+            double normalized = (angle % sector + sector) % sector;
+            double local = normalized - sector / 2;
+
+            return radius * Math.cos(sector / 2) / Math.cos(local);
+        }
+
+        private static void appendArc(
+                BufferBuilder buffer,
+                double startDegrees,
+                double sweepDegrees,
+                Color color,
+                double alpha
+        ) {
             if (sweepDegrees <= 0) {
                 return;
             }
-            int steps = Math.max(1, (int) Math.ceil(sweepDegrees));
+
+            List<Double> points = arcPoints(startDegrees, sweepDegrees);
+
             double innerRadius = RING_RADIUS - HALF_THICKNESS;
             double outerRadius = RING_RADIUS + HALF_THICKNESS;
-            int red = color.getIntR();
-            int green = color.getIntG();
-            int blue = color.getIntB();
+
             int opacity = (int) Math.round(color.getIntAlpha() * Math.max(0, Math.min(1, alpha)));
-            for (int i = 0; i < steps; i++) {
-                double from = Math.toRadians(startDegrees + sweepDegrees * i / steps);
-                double to = Math.toRadians(startDegrees + sweepDegrees * (i + 1) / steps);
-                vertex(buffer, from, innerRadius, red, green, blue, opacity);
-                vertex(buffer, to, innerRadius, red, green, blue, opacity);
-                vertex(buffer, to, outerRadius, red, green, blue, opacity);
-                vertex(buffer, from, outerRadius, red, green, blue, opacity);
+
+            for (int i = 0; i < points.size() - 1; i++) {
+                double from = Math.toRadians(points.get(i));
+                double to = Math.toRadians(points.get(i + 1));
+
+                vertex(buffer, from, innerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
+                vertex(buffer, to, innerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
+                vertex(buffer, to, outerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
+                vertex(buffer, from, outerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
             }
         }
 
@@ -1493,18 +1364,16 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 return;
             }
 
-            int steps = Math.max(1, (int) Math.ceil(sweepDegrees));
+            List<Double> points = arcPoints(startDegrees, sweepDegrees);
 
             double innerRadius = RING_RADIUS - HALF_THICKNESS;
             double outerRadius = RING_RADIUS + HALF_THICKNESS;
 
-            for (int i = 0; i < steps; i++) {
-                double fromDegrees = startDegrees + sweepDegrees * i / steps;
-
-                double toDegrees = startDegrees + sweepDegrees * (i + 1) / steps;
+            for (int i = 0; i < points.size() - 1; i++) {
+                double fromDegrees = points.get(i);
+                double toDegrees = points.get(i + 1);
 
                 Color fromColor = chanceColor(Math.abs(fromDegrees - 180) / 180.0);
-
                 Color toColor = chanceColor(Math.abs(toDegrees - 180) / 180.0);
 
                 double from = Math.toRadians(fromDegrees);
@@ -1537,8 +1406,44 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             );
         }
 
-        private static void vertex(BufferBuilder buffer, double angle, double radius, int red, int green, int blue, int alpha) {
-            buffer.pos(WHEEL_CENTER + Math.sin(angle) * radius, WHEEL_CENTER - Math.cos(angle) * radius, 0).color(red, green, blue, alpha).endVertex();
+        private static List<Double> arcPoints(double start, double sweep) {
+            double end = start + sweep;
+
+            SortedSet<Double> points = new TreeSet<>();
+            points.add(start);
+            points.add(end);
+
+            int steps = Math.max(1, (int) Math.ceil(sweep));
+
+            for (int i = 1; i < steps; i++) {
+                points.add(start + sweep * i / steps);
+            }
+
+            for (double corner = (Math.floor(start / 30) + 1) * 30;
+                 corner < end;
+                 corner += 30) {
+                points.add(corner);
+            }
+
+            return new ArrayList<>(points);
+        }
+
+        private static void vertex(
+                BufferBuilder buffer,
+                double angle,
+                double radius,
+                int red,
+                int green,
+                int blue,
+                int alpha
+        ) {
+            double projectedRadius = polygonRadius(angle, radius);
+
+            buffer.pos(
+                    WHEEL_CENTER + Math.sin(angle) * projectedRadius,
+                    WHEEL_CENTER - Math.cos(angle) * projectedRadius,
+                    0
+            ).color(red, green, blue, alpha).endVertex();
         }
     }
 }

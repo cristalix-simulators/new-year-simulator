@@ -26,6 +26,9 @@ import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
+import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
+import dev.jhonnik.newyear.santa.visual.SantaVisualData;
+import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
@@ -148,6 +151,11 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         ToyMachineVisualManager toyMachineVisualManager = registerBean(new ToyMachineVisualManager(visibility));
         visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
         visualObjectService.registerManager(toyMachineVisualManager);
+
+        SantaBagMenuManager santaBagMenuManager = registerBean(new SantaBagMenuManager());
+        SantaVisualManager santaVisualManager = registerBean(new SantaVisualManager(santaBagMenuManager, visibility));
+        visualObjectService.registerVisualType(SantaVisualData.TYPE, SantaVisualData.class);
+        visualObjectService.registerManager(santaVisualManager);
     }
 
     @Override
@@ -171,7 +179,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
-        inventoryMenu.addPage(ExternalPage.BATTLE_PASS.apply(inventoryMenu));
 
         NewYearTooltips.apply(
                 inventoryMenu.getRootElement(),

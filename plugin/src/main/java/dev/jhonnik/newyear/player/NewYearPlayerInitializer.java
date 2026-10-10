@@ -28,6 +28,7 @@ import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.quest.QuestService;
 import dev.matswuuu.simulator.rebirth.RebirthService;
+import dev.matswuuu.simulator.rebirth.talent.TalentService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
 import dev.matswuuu.simulator.reward.config.StatReward;
 import dev.matswuuu.simulator.settings.PlayerSettingsService;
@@ -77,6 +78,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             QuestService questService,
             BoosterService boosterService,
             RebirthService rebirthService,
+            TalentService talentService,
             VipService vipService,
             ChatService chatService,
             LeaderboardService leaderboardService,
@@ -112,6 +114,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 questService,
                 boosterService,
                 rebirthService,
+                talentService,
                 vipService,
                 chatService,
                 leaderboardService

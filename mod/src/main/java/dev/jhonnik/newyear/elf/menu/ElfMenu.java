@@ -1255,7 +1255,7 @@ public final class ElfMenu extends AbstractMenu {
                 + formatUpgradeValue(type, shownUpgrade.getCurrentValue())
                 + " → "
                 + formatUpgradeValue(type, shownUpgrade.getNextValue())
-                + "\nЦена: \uE3C5 "
+                + "\nЦена \uE3C5 "
                 + formatted(shownUpgrade.getNextCost());
 
         confirm(message, confirmed -> {
