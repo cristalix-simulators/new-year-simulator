@@ -7,6 +7,7 @@ import dev.matswuuu.simulator.rare.HasRarityDefinition;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -27,8 +28,9 @@ public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefi
     @NotBlank
     private String description;
 
+    @Valid
     @NotNull
-    private ItemDisplay itemDisplay;
+    private ModelDisplay modelDisplay;
 
     @NotNull
     private Rarity rarity;
@@ -39,7 +41,7 @@ public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefi
 
     @Override
     public Display getDisplay() {
-        return itemDisplay;
+        return modelDisplay;
     }
 
     public GiftLevelDefinition requireLevel(int level) {

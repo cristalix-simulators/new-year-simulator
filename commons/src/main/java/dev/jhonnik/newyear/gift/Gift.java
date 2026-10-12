@@ -5,8 +5,7 @@ import dev.matswuuu.simulator.game.IdentifiableGameObject;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.HasRarity;
 import dev.matswuuu.simulator.rare.Rarity;
-import dev.matswuuu.simulator.visual.display.Display;
-import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     private String name;
     private String displayName;
     private String description;
-    private ItemDisplay display;
+    private ModelDisplay display;
     private Rarity rarity;
 
     private BigNumber price;

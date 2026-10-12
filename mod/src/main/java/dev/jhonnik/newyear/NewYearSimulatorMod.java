@@ -10,9 +10,8 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
-import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerData;
-import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerManager;
-import dev.jhonnik.newyear.gift.delivery.GiftDeliveryMenuManager;
+import dev.jhonnik.newyear.gift.delivery.*;
+import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
@@ -115,7 +114,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new WrappingPaperCraftMenuManager());
         registerBean(new GiftStorageMenuManager());
         registerBean(new GiftCraftMenuManager());
-        registerBean(new GiftDeliveryMenuManager());
         registerBean(new ElfMenuManager());
         registerBean(new GiftUpgradeMenuManager());
 
@@ -156,6 +154,13 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         SantaVisualManager santaVisualManager = registerBean(new SantaVisualManager(santaBagMenuManager, visibility));
         visualObjectService.registerVisualType(SantaVisualData.TYPE, SantaVisualData.class);
         visualObjectService.registerManager(santaVisualManager);
+
+        GiftSelectionManager giftSelectionManager = registerBean(new GiftSelectionManager());
+        GiftHeldRenderer giftHeldRenderer = registerBean(new GiftHeldRenderer(giftSelectionManager));
+        GiftThrowManager giftThrowManager = registerBean(new GiftThrowManager(giftSelectionManager, giftHeldRenderer));
+        registerBean(new GiftThrowTrajectory(giftThrowManager));
+        registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager));
+        registerBean(new OrdersMenuManager());
     }
 
     @Override
@@ -171,7 +176,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
-        inventoryMenu.addPage(new GiftPage(inventoryMenu));
+        inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftSelectionManager.class)));
         inventoryMenu.addPage(new ResourcePage(inventoryMenu));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));

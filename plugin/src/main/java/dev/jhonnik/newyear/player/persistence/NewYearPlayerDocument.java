@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.player.persistence;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
 import dev.jhonnik.newyear.recycler.RecyclerState;
@@ -37,6 +38,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private int giftStorageCapacity = NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY;
 
     private ElfWorkforceState elfWorkforce = new ElfWorkforceState();
+
+    private List<DeliveryOrderView> pendingDeliveryHistory = new ArrayList<>();
 
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
@@ -73,6 +76,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setGiftStorageCapacity(player.getGiftStorageCapacity());
 
         setElfWorkforce(player.getElfWorkforce());
+
+        setPendingDeliveryHistory(new ArrayList<>(player.getPendingDeliveryHistory()));
     }
 
     @Override
@@ -120,6 +125,10 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         );
 
         player.setElfWorkforce(elfWorkforce == null ? new ElfWorkforceState() : elfWorkforce);
+
+        player.setPendingDeliveryHistory(
+                pendingDeliveryHistory == null ? new ArrayList<>() : new ArrayList<>(pendingDeliveryHistory)
+        );
 
         return player;
     }

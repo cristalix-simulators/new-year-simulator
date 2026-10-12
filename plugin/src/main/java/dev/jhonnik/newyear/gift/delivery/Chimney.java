@@ -6,7 +6,6 @@ public record Chimney(
         String id,
         String worldId,
         Location location,
-        double markerOffsetY,
-        double interactionSize
+        double markerOffsetY
 ) {
 }

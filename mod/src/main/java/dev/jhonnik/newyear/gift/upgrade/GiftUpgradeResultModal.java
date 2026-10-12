@@ -3,8 +3,10 @@ package dev.jhonnik.newyear.gift.upgrade;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.menu.AbstractModal;
 import dev.xdark.clientapi.render.font.Font;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
@@ -21,6 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class GiftUpgradeResultModal extends AbstractModal {
+
+    private Color wrappingColor = Palette.RED;
 
     private final Runnable onDismiss;
 
@@ -54,6 +58,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
     private boolean showing;
     private boolean success;
+    private boolean giftTorn;
     private long shownAt;
 
     public GiftUpgradeResultModal(Runnable onDismiss) {
@@ -65,7 +70,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
         content.addChild(rays);
 
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 36; i++) {
             Rectangle particle = new Rectangle()
                     .setSize(new V3(5, 5))
                     .setOrigin(Relative.CENTER)
@@ -101,8 +106,17 @@ public final class GiftUpgradeResultModal extends AbstractModal {
         this.success = success;
         this.showing = true;
         this.shownAt = System.nanoTime();
+        giftTorn = false;
 
         giftDisplay.reset();
+
+        Color rarityColor = gift == null ? null : HasRarityElement.fromRarity(gift.getRarity());
+        wrappingColor = rarityColor == null ? new Color("#C8D5E5") : rarityColor.clone();
+
+        giftDisplay.setRotation(new V3(0, 0, 0));
+        giftDisplay.setPos(new V3(300, 210));
+        giftDisplay.setScale(1);
+        giftDisplay.setAlpha(1);
 
         if (gift != null) {
             giftDisplay.apply(gift);
@@ -161,49 +175,181 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             return;
         }
 
-        double elapsed = (System.nanoTime() - shownAt) / 1_000_000_000.0;
-        double appearance = clamp(elapsed / 0.4);
-        double eased = 1 - Math.pow(1 - appearance, 3);
+        double elapsed = Math.max(0, (System.nanoTime() - shownAt) / 1_000_000_000.0);
 
-        continueButton.setActiveInstant(elapsed >= 0.8);
+        continueButton.setActiveInstant(elapsed >= (success ? 0.9 : 1.9));
 
-        rays.setColor(success ? Palette.WHITE : Palette.RED);
-        rays.setRotation(new V3(0, 0, elapsed * 18));
-        rays.setScale(0.8 + eased * 0.2);
-        rays.setAlpha(eased);
-
-        if (success) {
-            giftDisplay.setAlpha(eased);
-            giftDisplay.setScale(0.6 + eased * 0.4);
-            giftDisplay.setPos(new V3(
-                    300,
-                    210 + Math.sin(elapsed * 2) * 3
-            ));
-        } else {
-            double disappearance = clamp((elapsed - 0.2) / 0.7);
-
-            giftDisplay.setAlpha(1 - disappearance);
-            giftDisplay.setScale(1 - disappearance * 0.35);
-            giftDisplay.setPos(new V3(
-                    300 + Math.sin(elapsed * 45) * 4 * (1 - disappearance),
-                    210 + disappearance * 24
-            ));
+        if (!success) {
+            updateFailureEffect(elapsed);
+            return;
         }
 
-        double progress = clamp(elapsed / 1.2);
-        double radius = 70 + progress * 120;
-        double alpha = Math.sin(progress * Math.PI) * 0.85;
+        double appear = clamp(elapsed / 0.35);
+        double eased = 1 - Math.pow(1 - appear, 3);
+
+        double bounce = Math.sin(elapsed * 13) * Math.exp(-elapsed * 5);
+
+        giftDisplay.setAlpha(eased);
+        giftDisplay.setScale(0.72 + eased * 0.28 + bounce * 0.12);
+        giftDisplay.setRotation(new V3(0, 0, bounce * 4));
+        giftDisplay.setPos(new V3(
+                300,
+                210 - Math.sin(Math.min(1, elapsed / 0.55) * Math.PI) * 9 + Math.sin(elapsed * 2) * 2
+        ));
+
+        double flash = Math.pow(1 - clamp(elapsed / 0.45), 2);
+
+        rays.setColor(wrappingColor.lerpRGB(Palette.WHITE, 0.7));
+        rays.setRotation(new V3(0, 0, elapsed * 18));
+        rays.setScale(0.8 + eased * 0.2 + flash * 0.12);
+        rays.setAlpha(eased * (0.65 + flash * 0.35));
 
         for (int i = 0; i < particles.size(); i++) {
-            double angle = Math.toRadians(i * 360.0 / particles.size());
-
             Rectangle particle = particles.get(i);
-            particle.setColor(success ? Palette.GREEN : Palette.RED);
-            particle.setAlpha(alpha);
-            particle.setPos(new V3(
-                    300 + Math.sin(angle) * radius,
-                    210 - Math.cos(angle) * radius
+
+            int wave = i / 18;
+            int index = i % 18;
+
+            double age = elapsed - 0.08 - wave * 0.22;
+            double lifetime = 0.7 + index % 3 * 0.08;
+
+            if (age < 0 || age >= lifetime) {
+                particle.setEnabled(false);
+                continue;
+            }
+
+            particle.setEnabled(true);
+
+            double progress = clamp(age / lifetime);
+            double travel = 1 - Math.pow(1 - progress, 3);
+            double angle = index * Math.PI * 2 / 18 + wave * 0.17;
+            double radius = 48 + travel * (85 + index % 4 * 9);
+
+            boolean streak = index % 4 == 0;
+
+            particle.setSize(streak ? new V3(2, 11) : new V3(3 + index % 2, 3 + index % 2));
+
+            particle.setColor(index % 3 == 0
+                    ? Palette.WHITE
+                    : index % 3 == 1
+                    ? new Color("#FFD76B")
+                    : wrappingColor.lerpRGB(Palette.WHITE, 0.45));
+
+            particle.setPos(new V3(300 + Math.sin(angle) * radius, 210 - Math.cos(angle) * radius + age * age * 30));
+
+            particle.setRotation(new V3(0, 0, streak ? Math.toDegrees(angle) : 45 + age * 80));
+
+            particle.setScale(1 - progress * 0.4);
+            particle.setAlpha(clamp(age / 0.035) * Math.pow(1 - progress, 1.3));
+        }
+    }
+
+    private void updateFailureEffect(double elapsed) {
+        final double holdUntil = 0.35;
+        final double tearAt = 0.72;
+
+        double preparation = clamp((elapsed - holdUntil) / (tearAt - holdUntil));
+
+        double tearTime = elapsed - tearAt;
+        boolean tearing = tearTime >= 0;
+
+        if (!tearing) {
+            double tension = preparation * preparation;
+
+            double shake = Math.sin(elapsed * 75) * tension;
+
+            double snap = clamp((preparation - 0.82) / 0.18);
+
+            double scaleX = 1 - tension * 0.08 + snap * 0.17;
+            double scaleY = 1 - tension * 0.12 + snap * 0.05;
+
+            giftDisplay.setScale(new V3(scaleX, scaleY, 1));
+            giftDisplay.setRotation(new V3(0, 0, shake * 2.5));
+            giftDisplay.setPos(new V3(
+                    300 + shake * 2,
+                    210
             ));
+        } else if (!giftTorn) {
+            giftTorn = true;
+
+            if (giftDisplay.getModel() != null) {
+                giftDisplay.getModel().setEnabled(false);
+            }
+
+            giftDisplay.setEnabled(false);
+            giftDisplay.reset();
+        }
+
+        double flash = tearing ? Math.pow(1 - clamp(tearTime / 0.18), 2) : 0;
+
+        rays.setColor(Palette.RED.lerpRGB(Palette.WHITE, flash * 0.8));
+        rays.setRotation(new V3(0, 0, elapsed * 12));
+        rays.setScale(tearing ? 0.65 + clamp(tearTime / 0.25) * 0.5 : 0.75);
+        rays.setAlpha(tearing ? 0.1 + flash * 0.65 : preparation * 0.12);
+
+        for (int i = 0; i < particles.size(); i++) {
+            Rectangle piece = particles.get(i);
+
+            double age = tearTime - (i % 3) * 0.008;
+            double lifetime = 0.75 + (i % 5) * 0.08;
+
+            if (!tearing || age < 0 || age >= lifetime) {
+                piece.setEnabled(false);
+                continue;
+            }
+
+            piece.setEnabled(true);
+
+            double progress = clamp(age / lifetime);
+
+            double startX = (i % 6 - 2.5) * 14;
+            double startY = (i / 6 - 2.5) * 14;
+
+            double angle = i * 2.399963229728653;
+            double speed = 240 + (i * 47 % 190);
+
+            double travel = (1 - Math.exp(-age * 2.8)) / 2.8;
+
+            double velocityX = Math.cos(angle) * speed;
+            double velocityY = Math.sin(angle) * speed * 0.75 - 75;
+
+            double flutter = Math.sin(age * 17 + i) - Math.sin(i);
+
+            piece.setPos(new V3(
+                    300 + startX + velocityX * travel + flutter * progress * 4,
+                    210 + startY + velocityY * travel + 160 * age * age
+            ));
+
+            boolean ribbon = i % 9 == 0;
+            boolean crumb = i % 4 == 0;
+
+            piece.setSize(ribbon
+                    ? new V3(3, 23 + i % 3 * 4)
+                    : crumb
+                    ? new V3(3, 4)
+                    : new V3(5 + i % 3 * 2, 6 + i % 4 * 2));
+
+            piece.setColor(ribbon ? Palette.WHITE : wrappingColor.lerpRGB(Palette.WHITE, i % 4 * 0.1));
+
+            double direction = i % 2 == 0 ? -1 : 1;
+
+            piece.setRotation(new V3(
+                    0,
+                    0,
+                    i * 31 + direction * age * (220 + i % 7 * 35)
+            ));
+
+            double flip = 0.25 + 0.75 * Math.abs(Math.cos(age * 12 + i * 0.6));
+            double shrink = 1 - progress * 0.35;
+
+            piece.setScale(new V3(
+                    shrink * flip,
+                    shrink,
+                    1
+            ));
+
+            double fade = 1 - clamp((progress - 0.4) / 0.6);
+            piece.setAlpha(fade);
         }
     }
 

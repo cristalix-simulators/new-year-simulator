@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
+import dev.jhonnik.newyear.friend.FriendBoostModule;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
@@ -88,9 +89,23 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
         NewYearConfigModule configModule = registerModule(new NewYearConfigModule(objectMapper));
 
-        registerModule(new MongoModule(this, objectMapper, configModule.getMongoConfig()));
+        MongoModule mongoModule = registerModule(
+                new MongoModule(this, objectMapper, configModule.getMongoConfig())
+        );
+
         registerModule(new WadaModule(this, true));
-        registerModule(new NewYearModule(this, objectMapper, configModule));
+
+        FriendBoostModule friendBoostModule = registerModule(
+                new FriendBoostModule(this, configModule.getFriendBoostConfig())
+        );
+
+        registerModule(new NewYearModule(
+                this,
+                objectMapper,
+                configModule,
+                mongoModule.getC7xDatabase(),
+                friendBoostModule.getService()
+        ));
 
         getLogger().info("New Year Simulator initialized");
     }

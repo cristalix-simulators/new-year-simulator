@@ -2,11 +2,14 @@ package dev.jhonnik.newyear.player.inventory;
 
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.delivery.GiftSelectionManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.SelectableItemElement;
 import dev.matswuuu.simulator.player.SelectablePage;
+import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.math.V3;
 
 import java.util.Collection;
@@ -15,8 +18,14 @@ import java.util.stream.Collectors;
 
 public class GiftPage extends SelectablePage<Gift> {
 
-    public GiftPage(InventoryMenu menu) {
+    private final InventoryMenu inventoryMenu;
+    private final GiftSelectionManager selectionManager;
+
+    public GiftPage(InventoryMenu menu, GiftSelectionManager selectionManager) {
         super(menu, Gift.SECTION, "Подарки");
+
+        this.inventoryMenu = menu;
+        this.selectionManager = selectionManager;
 
         iconElement.getDisplay()
                 .setTexture(NewYearTexture.INVENTORY_GIFT)
@@ -31,6 +40,25 @@ public class GiftPage extends SelectablePage<Gift> {
 
     @Override
     protected SelectableItemElement<Gift> createElement(Gift gift) {
-        return new SelectableItemElement<>(this, gift);
+        SelectableItemElement<Gift> element = new SelectableItemElement<>(this, gift);
+
+        element.registerEvent(ButtonLeftActionEvent.class, event -> {
+            if (Enginex.getPlayer() == null || !Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())) {
+                return;
+            }
+
+            if (selectionManager.isPending()) {
+                return;
+            }
+
+            if (element.isMarkedForDeletion()) {
+                inventoryMenu.raiseError("Сначала снимите отметку удаления с подарка.");
+                return;
+            }
+
+            selectionManager.select(element.getItem(), inventoryMenu);
+        });
+
+        return element;
     }
 }

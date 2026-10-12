@@ -73,7 +73,7 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
 
         gift.setDisplayName(definition.getDisplayName());
         gift.setDescription(definition.getDescription());
-        gift.setDisplay(definition.getItemDisplay());
+        gift.setDisplay(definition.getModelDisplay().copy());
         gift.setRarity(definition.getRarity());
     }
 

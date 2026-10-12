@@ -4,13 +4,15 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.UUID;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class UseChimneyPayload {
+public class GiftThrowTarget {
 
-    public static final String CHANNEL = "sim:use-chimney";
-    private UUID markerId;
+    private double x;
+    private double y;
+    private double z;
+
+    private double hitRadius;
+    private double perfectRadius;
 }

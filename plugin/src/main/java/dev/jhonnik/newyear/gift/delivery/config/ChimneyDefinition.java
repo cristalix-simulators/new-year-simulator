@@ -17,7 +17,4 @@ public class ChimneyDefinition {
     private String point;
 
     private double markerOffsetY = 1.2;
-
-    @DecimalMin(value = "0.0", inclusive = false)
-    private double interactionSize = 0.8;
 }

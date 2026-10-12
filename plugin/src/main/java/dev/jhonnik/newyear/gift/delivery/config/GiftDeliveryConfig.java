@@ -13,4 +13,12 @@ public class GiftDeliveryConfig {
     @Valid
     @NotEmpty
     private List<@NotNull ChimneyDefinition> chimneys;
+
+    @Valid
+    @NotNull
+    private GiftThrowDefinition throwing = new GiftThrowDefinition();
+
+    @Valid
+    @NotNull
+    private GiftOrderDefinition orders = new GiftOrderDefinition();
 }

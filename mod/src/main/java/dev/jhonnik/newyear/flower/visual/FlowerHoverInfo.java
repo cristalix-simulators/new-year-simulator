@@ -55,12 +55,12 @@ public class FlowerHoverInfo extends VerticalLayout {
                         + ")"
         );
 
-        rarityText.setValue("§7Редкость: " + data.getRarity().getColoredDisplayName());
+        rarityText.setValue("§7Редкость " + data.getRarity().getColoredDisplayName());
 
         long effectiveMillis = data.getEffectiveHarvestDurationMillis();
 
         durationText.setValue(
-                "§7Время добычи: §f"
+                "§7Время добычи §f"
                         + formatSeconds(totalMillis)
                         + " сек. §8→ §a"
                         + formatSeconds(effectiveMillis)

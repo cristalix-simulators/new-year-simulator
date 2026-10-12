@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
 import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Action;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
@@ -9,39 +8,42 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.number.BigNumber;
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.plugin.Plugin;
 
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
-public final class GiftUpgradeService implements Listener {
+public final class GiftUpgradeService {
 
     private static final long OFFER_LIFETIME_NANOS = 30_000_000_000L;
     private static final int REMEMBERED_ATTEMPTS = 64;
 
-    private final Plugin plugin;
     private final NewYearPlayerService playerService;
     private final MessageService messageService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
 
-    public GiftUpgradeService(Plugin plugin, NewYearPlayerService playerService, MessageService messageService) {
-        this.plugin = plugin;
+    public GiftUpgradeService(NewYearPlayerService playerService, MessageService messageService) {
         this.playerService = playerService;
         this.messageService = messageService;
+    }
 
-        messageService.registerListener(
-                GiftUpgradePayload.REQUEST,
-                Request.class,
-                this::handle
-        );
+    private static Gift copy(Gift source) {
+        Gift gift = new Gift();
+        gift.setId(source.getId());
+        gift.setName(source.getName());
+        gift.setDisplayName(source.getDisplayName());
+        gift.setDescription(source.getDescription());
+        gift.setDisplay(source.getDisplay());
+        gift.setRarity(source.getRarity());
+        gift.setPrice(source.getPrice().copy());
+        gift.setPriceBonus(source.getPriceBonus());
+        gift.setLevel(source.getLevel());
+        gift.setToyCondition(source.getToyCondition());
+        gift.setToyWeight(source.getToyWeight());
+        return gift;
     }
 
     public void open(NewYearPlayer player) {
@@ -55,20 +57,8 @@ public final class GiftUpgradeService implements Listener {
         );
     }
 
-    private void handle(Player bukkitPlayer, Request request) {
-        if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(
-                    plugin,
-                    () -> handle(bukkitPlayer, request)
-            );
-            return;
-        }
-
-        NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-
-        if (player == null || request == null
-                || request.getRequestId() == null
-                || request.getAction() == null) {
+    public void handle(NewYearPlayer player, Request request) {
+        if (request == null || request.getRequestId() == null || request.getAction() == null) {
             return;
         }
 
@@ -83,30 +73,25 @@ public final class GiftUpgradeService implements Listener {
             response.setMessage("Меню устарело. Откройте его заново.");
 
             messageService.send(
-                    bukkitPlayer,
+                    player.getPlayer(),
                     GiftUpgradePayload.UPDATE,
                     response
             );
             return;
         }
 
-        if (request.getAction() == Action.CLOSE) {
-            sessions.remove(player.getId());
-            return;
-        }
+        switch (request.getAction()) {
+            case CLOSE -> destroy(player.getId());
 
-        if (request.getAction() == Action.REFRESH) {
-            session.offer = null;
-            send(player, session, request, Result.VIEW, "");
-            return;
-        }
+            case REFRESH -> {
+                session.offer = null;
+                send(player, session, request, Result.VIEW, "");
+            }
 
-        if (request.getAction() == Action.PREVIEW) {
-            preview(player, session, request);
-            return;
-        }
+            case PREVIEW -> preview(player, session, request);
 
-        upgrade(player, session, request);
+            case UPGRADE -> upgrade(player, session, request);
+        }
     }
 
     private void preview(NewYearPlayer player, Session session, Request request) {
@@ -127,9 +112,7 @@ public final class GiftUpgradeService implements Listener {
         if (!Double.isFinite(percent)
                 || percent < 0.01
                 || percent > 99.99
-                || BigDecimal.valueOf(percent)
-                .stripTrailingZeros()
-                .scale() > 2) {
+                || BigDecimal.valueOf(percent).stripTrailingZeros().scale() > 2) {
             send(
                     player,
                     session,
@@ -167,11 +150,7 @@ public final class GiftUpgradeService implements Listener {
         send(player, session, request, Result.VIEW, "");
     }
 
-    private void upgrade(
-            NewYearPlayer player,
-            Session session,
-            Request request
-    ) {
+    private void upgrade(NewYearPlayer player, Session session, Request request) {
         Attempt previous = session.attempts.get(request.getRequestId());
 
         if (previous != null) {
@@ -319,25 +298,8 @@ public final class GiftUpgradeService implements Listener {
                 .collect(Collectors.toList());
     }
 
-    private static Gift copy(Gift source) {
-        Gift gift = new Gift();
-        gift.setId(source.getId());
-        gift.setName(source.getName());
-        gift.setDisplayName(source.getDisplayName());
-        gift.setDescription(source.getDescription());
-        gift.setDisplay(source.getDisplay());
-        gift.setRarity(source.getRarity());
-        gift.setPrice(source.getPrice().copy());
-        gift.setPriceBonus(source.getPriceBonus());
-        gift.setLevel(source.getLevel());
-        gift.setToyCondition(source.getToyCondition());
-        gift.setToyWeight(source.getToyWeight());
-        return gift;
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        sessions.remove(event.getPlayer().getUniqueId());
+    public void destroy(UUID playerId) {
+        sessions.remove(playerId);
     }
 
     private static final class Session {

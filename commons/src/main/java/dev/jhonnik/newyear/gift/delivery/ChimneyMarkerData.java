@@ -11,10 +11,7 @@ public class ChimneyMarkerData implements VisualObjectData {
     public static final String TYPE = "new-year-chimney-marker";
 
     private UUID id;
-    private String worldId;
-    private String chimneyId;
     private double[] position;
-    private double interactionSize;
 
     @Override
     public String getType() {

@@ -5,6 +5,9 @@ import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.ChimneyDefinition;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
+import dev.jhonnik.newyear.gift.delivery.order.DeliveryHistoryService;
+import dev.jhonnik.newyear.gift.delivery.order.GiftOrder;
+import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -24,13 +27,12 @@ import java.util.concurrent.ThreadLocalRandom;
 @Slf4j
 public class GiftDeliveryService {
 
-    private static final double MAX_DISTANCE = 4.0;
-    private static final double MAX_DISTANCE_SQUARED = MAX_DISTANCE * MAX_DISTANCE;
-
     private final DayNightService dayNightService;
     private final SimulatorWorldService worldService;
     private final NewYearPlayerService playerService;
     private final NewYearStatService newYearStatService;
+    private final GiftOrderService orderService;
+    private final DeliveryHistoryService historyService;
 
     private Map<String, List<Chimney>> chimneysByWorld = Map.of();
 
@@ -42,12 +44,16 @@ public class GiftDeliveryService {
             SimulatorWorldService worldService,
             NewYearPlayerService playerService,
             ConfigSupplier<GiftDeliveryConfig> config,
-            NewYearStatService newYearStatService
+            NewYearStatService newYearStatService,
+            GiftOrderService orderService,
+            DeliveryHistoryService historyService
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
         this.playerService = playerService;
         this.newYearStatService = Objects.requireNonNull(newYearStatService);
+        this.orderService = Objects.requireNonNull(orderService);
+        this.historyService = historyService;
 
         Objects.requireNonNull(config);
         load(config.get());
@@ -93,43 +99,29 @@ public class GiftDeliveryService {
             state.removeTarget(worldId);
         }
 
-        Chimney next = chooseNext(chimneys, state.getLastDeliveredId(worldId));
+        Chimney next = chooseNext(player, chimneys, state.getLastDeliveredId(worldId));
 
         state.setTargetId(worldId, next.id());
         return next;
     }
 
-    public boolean canUse(NewYearPlayer player, Chimney chimney) {
-        if (player == null || chimney == null) {
-            return false;
-        }
-
-        Chimney target = getTarget(player);
-
-        if (target != chimney) {
-            return false;
-        }
-
-        Player bukkitPlayer = player.getPlayer();
-        if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
-            return false;
-        }
-
-        Location location = chimney.location();
-        if (location.getWorld() == null || !location.getWorld().equals(bukkitPlayer.getWorld())) {
-            return false;
-        }
-
-        return bukkitPlayer.getLocation().distanceSquared(location) <= MAX_DISTANCE_SQUARED;
-    }
-
-    public DeliveryResult deliver(NewYearPlayer player, Chimney chimney, UUID giftId) {
+    DeliveryResult completeThrow(
+            NewYearPlayer player,
+            Chimney chimney,
+            UUID giftId,
+            double comboBonus,
+            UUID orderId
+    ) {
         if (!dayNightService.isNight()) {
             return DeliveryResult.rejected("§cДоставка доступна только ночью.");
         }
 
-        if (!canUse(player, chimney)) {
-            return DeliveryResult.rejected("§cПодойдите к отмеченному для вас дымоходу.");
+        if (chimney == null || resolveThrowTarget(player, chimney.id(), orderId) != chimney) {
+            return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
+        }
+
+        if (!Double.isFinite(comboBonus) || comboBonus < 0) {
+            throw new IllegalArgumentException("Combo bonus must be finite and non-negative");
         }
 
         if (giftId == null) {
@@ -144,9 +136,13 @@ public class GiftDeliveryService {
                 .orElse(null);
 
         if (gift == null) {
-            return DeliveryResult.rejected(
-                    "§cЭтого подарка больше нет в инвентаре."
-            );
+            return DeliveryResult.rejected("§cЭтого подарка больше нет в инвентаре.");
+        }
+
+        GiftOrder order = orderId == null ? null : orderService.getActive(player);
+
+        if (orderId != null && (order == null || !orderId.equals(order.getId()) || !order.matches(gift))) {
+            return DeliveryResult.rejected("§cДля этого заказа нужен другой подарок.");
         }
 
         String worldId = chimney.worldId();
@@ -157,10 +153,31 @@ public class GiftDeliveryService {
             return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
         }
 
-        BigNumber reward = newYearStatService.applyBonus(player, gift.getFinalPrice(), NewYearStat.INCOME_BONUS);
+        BigNumber baseReward = newYearStatService.applyBonus(
+                player,
+                gift.getFinalPrice(),
+                NewYearStat.INCOME_BONUS
+        ).multiply(1.0 + comboBonus);
+
+        long deliveredAt = System.currentTimeMillis();
+
+        if (order != null && order.isExpired(deliveredAt)) {
+            return DeliveryResult.rejected("§cВремя заказа истекло.");
+        }
+
+        BigNumber extraReward = order == null
+                ? BigNumber.ZERO.copy()
+                : baseReward.copy().multiply(order.getBonus(deliveredAt));
+
+        BigNumber reward = baseReward.copy().add(extraReward);
 
         playerService.takeItem(player, gift);
         player.addResource("money", reward);
+
+        if (order != null) {
+            orderService.complete(player, order, reward, extraReward);
+        }
+
         CoreApi.get().getService(IPlayerStatisticService.class)
                 .addStatistic(player.getId(), Map.of("gift", 1))
                 .whenComplete((result, error) -> {
@@ -184,9 +201,19 @@ public class GiftDeliveryService {
             );
         }
 
+        if (order != null) {
+            return new DeliveryResult(
+                    true,
+                    "§aЗаказ выполнен. Получено §f" + reward.getFormatted(),
+                    getTarget(player),
+                    reward
+            );
+        }
+
+        historyService.recordNormal(player, chimney, gift, reward);
         state.recordDelivery(worldId, chimney.id());
 
-        Chimney next = chooseNext(chimneys, chimney.id());
+        Chimney next = chooseNext(player, chimneys, chimney.id());
         state.setTargetId(worldId, next.id());
 
         return new DeliveryResult(
@@ -194,8 +221,46 @@ public class GiftDeliveryService {
                 "§aПодарок доставлен. Получено §f"
                         + reward.getFormatted()
                         + "§a. Отмечен следующий дом.",
-                next
+                next,
+                reward
         );
+    }
+
+    public List<Chimney> getOrderCandidates(NewYearPlayer player) {
+        Chimney normal = getTarget(player);
+
+        if (normal == null) {
+            return List.of();
+        }
+
+        return chimneysByWorld.getOrDefault(normal.worldId(), List.of()).stream()
+                .filter(chimney -> !chimney.id().equals(normal.id()))
+                .toList();
+    }
+
+    public Chimney resolveThrowTarget(NewYearPlayer player, String chimneyId, UUID orderId) {
+        SimulatorWorld world = getUsableWorld(player);
+
+        if (world == null) {
+            return null;
+        }
+
+        if (orderId == null) {
+            Chimney normal = getTarget(player);
+
+            return normal != null && normal.id().equals(chimneyId) ? normal : null;
+        }
+
+        GiftOrder order = orderService.getActive(player);
+
+        if (order == null
+                || !orderId.equals(order.getId())
+                || !world.getId().equals(order.getWorldId())
+                || !chimneyId.equals(order.getChimney().id())) {
+            return null;
+        }
+
+        return findInWorld(chimneysByWorld.getOrDefault(world.getId(), List.of()), chimneyId);
     }
 
     private void syncNight() {
@@ -230,13 +295,26 @@ public class GiftDeliveryService {
         return world;
     }
 
-    private Chimney chooseNext(List<Chimney> chimneys, String excludedId) {
-        List<Chimney> candidates = chimneys.stream()
-                .filter(chimney -> !chimney.id().equals(excludedId))
+    private Chimney chooseNext(NewYearPlayer player, List<Chimney> chimneys, String previousId) {
+        String reservedId = orderService.getReservedChimneyId(
+                player,
+                chimneys.getFirst().worldId()
+        );
+
+        List<Chimney> available = chimneys.stream()
+                .filter(chimney -> !chimney.id().equals(reservedId))
+                .toList();
+
+        List<Chimney> candidates = available.stream()
+                .filter(chimney -> !chimney.id().equals(previousId))
                 .toList();
 
         if (candidates.isEmpty()) {
-            throw new IllegalStateException("At least two chimneys are required");
+            candidates = available;
+        }
+
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("No free delivery chimney");
         }
 
         return candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
@@ -279,8 +357,7 @@ public class GiftDeliveryService {
                             definition.getId(),
                             worldId,
                             location,
-                            definition.getMarkerOffsetY(),
-                            definition.getInteractionSize()
+                            definition.getMarkerOffsetY()
                             )
                     );
         }

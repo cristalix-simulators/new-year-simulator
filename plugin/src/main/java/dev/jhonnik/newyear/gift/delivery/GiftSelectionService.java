@@ -1,0 +1,148 @@
+package dev.jhonnik.newyear.gift.delivery;
+
+import dev.jhonnik.newyear.daynight.DayNightService;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.matswuuu.message.MessageService;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+public class GiftSelectionService {
+
+    private final MessageService messageService;
+    private final DayNightService dayNightService;
+
+    private final Map<UUID, UUID> selectedGifts = new HashMap<>();
+
+    public GiftSelectionService(MessageService messageService, DayNightService dayNightService) {
+        this.messageService = messageService;
+        this.dayNightService = dayNightService;
+    }
+
+    public void select(NewYearPlayer player, SelectDeliveryGiftPayload request) {
+        UUID giftId = request.getGiftId();
+
+        if (giftId == null) {
+            selectedGifts.remove(player.getId());
+            send(player, request.getRequestId(), true, "", null);
+            return;
+        }
+
+        Gift gift = findGift(player, giftId);
+
+        if (gift == null) {
+            send(
+                    player,
+                    request.getRequestId(),
+                    false,
+                    "Этого подарка больше нет в инвентаре.",
+                    getSelectedGift(player)
+            );
+            return;
+        }
+
+        if (!dayNightService.isNight()) {
+            clear(player);
+
+            send(
+                    player,
+                    request.getRequestId(),
+                    false,
+                    "Подарки можно брать в руки только ночью.",
+                    null
+            );
+            return;
+        }
+
+        selectedGifts.put(player.getId(), gift.getId());
+
+        send(
+                player,
+                request.getRequestId(),
+                true,
+                "",
+                gift
+        );
+    }
+
+    public Gift getSelectedGift(NewYearPlayer player) {
+        UUID giftId = selectedGifts.get(player.getId());
+
+        if (giftId == null) return null;
+
+        Gift gift = findGift(player, giftId);
+
+        if (gift == null) {
+            clear(player);
+        }
+
+        return gift;
+    }
+
+    public void tick() {
+        for (UUID playerId : selectedGifts.keySet().toArray(new UUID[0])) {
+            Player bukkitPlayer = Bukkit.getPlayer(playerId);
+
+            if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+                destroy(playerId);
+                continue;
+            }
+
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+            if (player != null) {
+                if (dayNightService.isNight()) {
+                    getSelectedGift(player);
+                } else {
+                    clear(player);
+                }
+            }
+        }
+    }
+
+    public void clear(NewYearPlayer player) {
+        if (selectedGifts.remove(player.getId()) != null) {
+            send(player, null, true, "", null);
+        }
+    }
+
+    public void destroy(UUID playerId) {
+        selectedGifts.remove(playerId);
+    }
+
+    private Gift findGift(NewYearPlayer player, UUID giftId) {
+        return player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> giftId.equals(gift.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void send(
+            NewYearPlayer player,
+            UUID requestId,
+            boolean success,
+            String message,
+            Gift gift
+    ) {
+        Player bukkitPlayer = player.getPlayer();
+
+        if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+            return;
+        }
+
+        messageService.send(
+                bukkitPlayer,
+                DeliveryGiftSelectionPayload.CHANNEL,
+                new DeliveryGiftSelectionPayload(
+                        requestId,
+                        success,
+                        message,
+                        gift
+                )
+        );
+    }
+}

@@ -4,7 +4,10 @@ import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
+import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
+import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
 import dev.jhonnik.newyear.gift.storage.GiftStorageService;
+import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackService;
@@ -58,6 +61,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final GiftCraftService giftCraftService;
     private final NewYearOfflineSimulationService offlineSimulationService;
     private final ElfVisualService elfVisualService;
+    private final GiftUpgradeService giftUpgradeService;
+    private final GiftSelectionService giftSelectionService;
+    private final GiftThrowService giftThrowService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -92,7 +98,10 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             GiftStorageService giftStorageService,
             GiftCraftService giftCraftService,
             NewYearOfflineSimulationService offlineSimulationService,
-            ElfVisualService elfVisualService
+            ElfVisualService elfVisualService,
+            GiftUpgradeService giftUpgradeService,
+            GiftSelectionService giftSelectionService,
+            GiftThrowService giftThrowService
     ) {
         super(
                 BIND_CATEGORY,
@@ -131,6 +140,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.giftCraftService = giftCraftService;
         this.offlineSimulationService = offlineSimulationService;
         this.elfVisualService = elfVisualService;
+        this.giftUpgradeService = giftUpgradeService;
+        this.giftSelectionService = giftSelectionService;
+        this.giftThrowService = giftThrowService;
     }
 
     private void registerRebirthStats(NewYearPlayer player) {
@@ -222,6 +234,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         zoneToolService.destroy(simulatorPlayer);
         flowerHarvestService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);
+        giftUpgradeService.destroy(simulatorPlayer.getId());
+        giftSelectionService.destroy(simulatorPlayer.getId());
+        giftThrowService.destroy(simulatorPlayer.getId());
 
         super.destroy(simulatorPlayer);
     }

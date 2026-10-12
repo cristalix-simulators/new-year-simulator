@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.tool.config.FlowerToolConfig;
+import dev.jhonnik.newyear.friend.config.FriendBoostConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
@@ -62,6 +63,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<SnowflakesConfig> snowflakesConfig;
     private ConfigSupplier<ElfConfig> elfConfig;
     private ConfigSupplier<SantaEventConfig> santaEventConfig;
+    private ConfigSupplier<FriendBoostConfig> friendBoostConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -96,5 +98,6 @@ public final class NewYearConfigModule extends ConfigModule {
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
         elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
         santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
+        friendBoostConfig = service.registerConfig(FriendBoostConfig.class, "newYear.friendBoost");
     }
 }
