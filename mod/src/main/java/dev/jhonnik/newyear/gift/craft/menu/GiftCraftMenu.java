@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.craft.*;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -19,7 +20,6 @@ import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
@@ -102,7 +102,7 @@ public final class GiftCraftMenu extends AbstractMenu {
     private final Text instructionText =
             fit(
                     new Text()
-                            .setColor(MinecraftColor.MINECRAFT_7)
+                            .setColor(NewYearMenuTheme.MUTED)
                             .setLineHeight(18),
                     BODY_SCALE,
                     CONTENT_WIDTH
@@ -148,16 +148,16 @@ public final class GiftCraftMenu extends AbstractMenu {
 
     private final Button backButton = new Button("Назад")
             .setSize(new V3(PANEL_WIDTH - 28, 30))
-            .setButtonColor(ButtonColor.GRAY)
+            .setButtonColor(NewYearMenuTheme.NEUTRAL)
             .setPos(new V3(LEFT_X + INSET, 479));
     private final Button actionButton = new Button("Продолжить")
             .setSize(new V3(PANEL_WIDTH - 28, 30))
-            .setButtonColor(ButtonColor.BLUE)
+            .setButtonColor(NewYearMenuTheme.PRIMARY)
             .setPos(new V3(RIGHT_X + INSET, 479));
     private final Button tableDropZone = new Button()
             .setSize(new V3(438, 300))
             .setPos(new V3(293, 192))
-            .setButtonColor(ButtonColor.GRAY_62)
+            .setButtonColor(NewYearMenuTheme.NEUTRAL)
             .setAlpha(0);
 
     private final Container wrappingLayer = new Container().setSize(new V3(DESIGN_WIDTH, DESIGN_HEIGHT));
@@ -398,11 +398,6 @@ public final class GiftCraftMenu extends AbstractMenu {
                 actionHint
         );
         init();
-
-        NewYearTooltips.apply(
-                getRootElement(),
-                NewYearTooltips.Style.CHRISTMAS_5
-        );
     }
 
     private static Text fit(Text text, double scale, double availableWidth) {
@@ -411,11 +406,11 @@ public final class GiftCraftMenu extends AbstractMenu {
     }
 
     private static CarvedRectangle panel(double x) {
-        return new CarvedRectangle().setSize(new V3(PANEL_WIDTH, PANEL_HEIGHT)).setPos(new V3(x, PANEL_Y)).setCarveSize(2).setColor(BACKGROUND_COLOR.alpha(0.88)).setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+        return new CarvedRectangle().setSize(new V3(PANEL_WIDTH, PANEL_HEIGHT)).setPos(new V3(x, PANEL_Y)).setCarveSize(2).setColor(NewYearMenuTheme.PANEL.alpha(0.88)).setOutlineColor(NewYearMenuTheme.BORDER);
     }
 
     private static Rectangle separator() {
-        return new Rectangle().setSize(new V3(CONTENT_WIDTH, 2)).setColor(Palette.GRAY_28);
+        return new Rectangle().setSize(new V3(CONTENT_WIDTH, 2)).setColor(NewYearMenuTheme.BORDER);
     }
 
     private static Button pointButton(String label, ButtonColor color) {
@@ -426,13 +421,11 @@ public final class GiftCraftMenu extends AbstractMenu {
 
     private static void configureScroll(VerticalScrollView<VerticalLayout> scroll) {
         scroll.getLayout().setSpacing(5);
-        scroll.getBar().setColor(Palette.GREY_DARK_62);
-        scroll.getHandle().setColor(Palette.GREY_62);
     }
 
     private static Color rarityColor(Rarity rarity) {
         Color color = rarity == null ? null : HasRarityElement.fromRarity(rarity);
-        return color == null ? MinecraftColor.MINECRAFT_7 : color;
+        return color == null ? NewYearMenuTheme.MUTED : color;
     }
 
     private static String instructionFor(GiftCraftStage stage) {
@@ -452,7 +445,7 @@ public final class GiftCraftMenu extends AbstractMenu {
         return new CarvedRectangle()
                 .setSize(new V3(SCROLL_WIDTH - 2, CARD_HEIGHT))
                 .setCarveSize(2)
-                .setColor(Palette.GRAY_28.alpha(0.9))
+                .setColor(NewYearMenuTheme.CARD.alpha(0.9))
                 .setOutlineColor(outline);
     }
 
@@ -467,7 +460,7 @@ public final class GiftCraftMenu extends AbstractMenu {
 
         Text detailsText = fit(
                 new Text(details)
-                        .setColor(MinecraftColor.MINECRAFT_7)
+                        .setColor(NewYearMenuTheme.MUTED)
                         .setLineHeight(11),
                 META_SCALE,
                 card.getSizeX() - 48
@@ -480,7 +473,7 @@ public final class GiftCraftMenu extends AbstractMenu {
     }
 
     private static Text emptyText(String value) {
-        return fit(new Text(value).setColor(MinecraftColor.MINECRAFT_7).setLineHeight(16), BODY_SCALE, SCROLL_WIDTH - 6);
+        return fit(new Text(value).setColor(NewYearMenuTheme.MUTED).setLineHeight(16), BODY_SCALE, SCROLL_WIDTH - 6);
     }
 
     @Override
@@ -890,7 +883,7 @@ public final class GiftCraftMenu extends AbstractMenu {
 
             Text stepText = fit(
                     new Text("Шаг упаковки: " + (completed + 1) + " / " + total)
-                            .setColor(Palette.BLUE_LIGHT),
+                            .setColor(NewYearMenuTheme.TITLE),
                     0.72,
                     CONTENT_WIDTH
             ).setLineHeight(16);
@@ -914,7 +907,7 @@ public final class GiftCraftMenu extends AbstractMenu {
             return Palette.BLUE_LIGHT;
         }
 
-        return MinecraftColor.MINECRAFT_7;
+        return NewYearMenuTheme.MUTED;
     }
 
     private String getProgressMarker(boolean done, boolean current) {

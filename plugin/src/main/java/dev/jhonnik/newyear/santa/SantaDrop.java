@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.santa;
 
 import dev.jhonnik.newyear.santa.config.SantaDropConfig;
 import dev.jhonnik.newyear.santa.config.SantaRewardPoolDefinition;
+import dev.jhonnik.newyear.santa.config.SantaRollConfig;
 import lombok.Getter;
 import org.bukkit.Location;
 
@@ -15,6 +16,7 @@ public class SantaDrop {
     private final String worldId;
 
     private final SantaDropConfig config;
+    private final SantaRollConfig rollConfig;
     private final SantaRewardPoolDefinition rewardPool;
 
     private final Location startLocation;
@@ -35,6 +37,7 @@ public class SantaDrop {
         this.worldId = bag.getWorldId();
 
         this.config = bag.getConfig().getDrops();
+        this.rollConfig = bag.getConfig().getRoll();
         this.rewardPool = bag.getConfig().getRewardPools().get(bag.getDefinition().getRewardPool());
 
         this.startLocation = startLocation.clone();

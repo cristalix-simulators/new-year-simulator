@@ -67,6 +67,33 @@ public final class GiftThrowMath {
         return dx * dx + dz * dz;
     }
 
+    public static double[] launchVelocity(
+            double directionX,
+            double directionY,
+            double directionZ,
+            double speed
+    ) {
+        double length = Math.sqrt(
+                directionX * directionX + directionY * directionY + directionZ * directionZ
+        );
+
+        if (!Double.isFinite(length) || length <= 0 || !Double.isFinite(speed) || speed <= 0) {
+            return new double[]{0, 0, 0};
+        }
+
+        double x = directionX / length;
+        double y = directionY / length + 0.16;
+        double z = directionZ / length;
+
+        double adjustedLength = Math.sqrt(x * x + y * y + z * z);
+
+        return new double[]{
+                x / adjustedLength * speed,
+                y / adjustedLength * speed,
+                z / adjustedLength * speed
+        };
+    }
+
     private static double clamp01(double value) {
         if (!Double.isFinite(value)) {
             return 0;

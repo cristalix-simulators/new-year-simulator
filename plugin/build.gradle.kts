@@ -26,15 +26,15 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     api(project(":commons"))
 
-    api(libs.simulator.plugin)
-    api(libs.simulator.pet.plugin)
-    api(libs.simulator.aura.plugin)
-
-    compileOnly(libs.bukkit.api) {
+    api(rootProject.libs.simulator.plugin) {
         exclude(group = "ru.cristalix.core", module = "custom-blocks")
     }
 
-    compileOnly(libs.diamondpaper)
+    compileOnly(rootProject.libs.bukkit.api) {
+        exclude(group = "ru.cristalix.core", module = "custom-blocks")
+    }
+
+    compileOnly(rootProject.libs.diamondpaper)
 }
 
 configurations.runtimeClasspath {

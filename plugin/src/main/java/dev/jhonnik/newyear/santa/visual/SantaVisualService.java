@@ -1,10 +1,12 @@
 package dev.jhonnik.newyear.santa.visual;
 
 import dev.jhonnik.newyear.santa.*;
+import dev.jhonnik.newyear.santa.config.SantaPickupMode;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 
 import java.util.HashSet;
 import java.util.Iterator;
@@ -19,6 +21,7 @@ public final class SantaVisualService {
     private final VisualObjectService visualObjectService;
 
     private final Map<String, SantaVisualObject> objects = new LinkedHashMap<>();
+    private final Map<String, Long> nextParticlesAt = new LinkedHashMap<>();
 
     public SantaVisualService(SantaService santaService, VisualObjectService visualObjectService) {
         this.santaService = santaService;
@@ -95,7 +98,10 @@ public final class SantaVisualService {
             }
 
             sync(key, position, data, null);
+            spawnFlightParticles(key, flight, position, now);
         }
+
+        nextParticlesAt.keySet().removeIf(key -> !actual.contains(key));
 
         for (SantaDrop drop : santaService.getDrops()) {
             String key = "drop:" + drop.getId();
@@ -123,6 +129,9 @@ public final class SantaVisualService {
             );
 
             data.setDropId(drop.getId());
+            data.setInteractionDistance(
+                    drop.getConfig().getPickupMode() == SantaPickupMode.RIGHT_CLICK ? drop.getConfig().getInteractionDistance() : 0
+            );
             data.setTargetPosition(MessageUtils.toArray(landing));
             data.setRemainingMovementMillis(Math.max(0, drop.getLandsAt() - now));
 
@@ -190,5 +199,54 @@ public final class SantaVisualService {
         object.applyData(data);
 
         visualObjectService.updateVisualObjects(object);
+    }
+
+    private void spawnFlightParticles(
+            String key,
+            SantaFlight flight,
+            Location position,
+            long now
+    ) {
+        if (!flight.getBag().getConfig().getFlight().isParticlesEnabled()
+                || flight.getSegmentEnd() == null
+                || position.getWorld() == null) {
+            return;
+        }
+
+        if (now < nextParticlesAt.getOrDefault(key, 0L)) {
+            return;
+        }
+
+        // Ограничение нужно также для дополнительных вызовов visualService.tick().
+        nextParticlesAt.put(key, now + 250L);
+
+        // Немного ниже саней и позади относительно направления полёта.
+        double yaw = Math.toRadians(position.getYaw());
+
+        Location trail = position.clone().add(
+                Math.sin(yaw) * 0.65,
+                -0.35,
+                -Math.cos(yaw) * 0.65
+        );
+
+        trail.getWorld().spawnParticle(
+                Particle.SNOW_SHOVEL,
+                trail,
+                7,
+                0.65,
+                0.12,
+                0.65,
+                0.015
+        );
+
+        trail.getWorld().spawnParticle(
+                Particle.END_ROD,
+                trail,
+                2,
+                0.45,
+                0.08,
+                0.45,
+                0.005
+        );
     }
 }

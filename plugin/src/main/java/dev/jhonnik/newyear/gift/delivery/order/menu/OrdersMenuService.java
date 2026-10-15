@@ -85,6 +85,7 @@ public final class OrdersMenuService {
                         payload.setError("Не удалось загрузить историю");
                     } else {
                         payload.setHistory(page.entries());
+                        payload.setHistoryTotal(page.total());
                         payload.setHistoryCursor(page.cursor());
                         payload.setHasMoreHistory(page.hasMore());
                     }
@@ -117,6 +118,9 @@ public final class OrdersMenuService {
             view.setChimneyId(normal.id());
             view.setGiftDisplayName("Любой подарок");
             view.setDistance(distance(bukkitPlayer, normal));
+            view.setTargetX(normal.location().getBlockX());
+            view.setTargetY(normal.location().getBlockY());
+            view.setTargetZ(normal.location().getBlockZ());
 
             payload.getActive().add(view);
         }
@@ -141,7 +145,12 @@ public final class OrdersMenuService {
         view.setWorldId(order.getWorldId());
         view.setChimneyId(chimney.id());
         view.setGiftDisplayName(order.getGiftDisplayName());
+        view.setGiftDisplay(order.getGiftDisplay());
+        view.setGiftRarity(order.getGiftRarity());
         view.setDistance(distance(bukkitPlayer, chimney));
+        view.setTargetX(chimney.location().getBlockX());
+        view.setTargetY(chimney.location().getBlockY());
+        view.setTargetZ(chimney.location().getBlockZ());
 
         view.setRemainingMillis(Math.max(0L, order.getExpiresAtMillis() - System.currentTimeMillis()));
 

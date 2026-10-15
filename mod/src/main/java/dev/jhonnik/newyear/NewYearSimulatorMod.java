@@ -6,6 +6,7 @@ import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
+import dev.jhonnik.newyear.fortune.FortuneWheelManager;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
@@ -26,6 +27,7 @@ import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
+import dev.jhonnik.newyear.santa.roll.SantaRollManager;
 import dev.jhonnik.newyear.santa.visual.SantaVisualData;
 import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
 import dev.jhonnik.newyear.tool.Tool;
@@ -37,6 +39,7 @@ import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
 import dev.jhonnik.newyear.tree.Wood;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
@@ -50,19 +53,20 @@ import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.pet.PetService;
-import dev.matswuuu.simulator.player.*;
+import dev.matswuuu.simulator.player.InventoryMenu;
+import dev.matswuuu.simulator.player.InventoryMenuManager;
+import dev.matswuuu.simulator.player.InventoryPage;
+import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
-import dev.matswuuu.simulator.settings.KeyBind;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.AbstractScrollView;
-import org.lwjgl.input.Keyboard;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -77,6 +81,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     protected void registerBeans() {
         super.registerBeans();
 
+        registerBean(new NewYearMenuTheme());
         registerBean(new PetService());
         registerBean(new ModelPreviewer());
 
@@ -116,14 +121,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new GiftCraftMenuManager());
         registerBean(new ElfMenuManager());
         registerBean(new GiftUpgradeMenuManager());
-
-        ChimneyMarkerManager chimneyMarkerManager = registerBean(new ChimneyMarkerManager());
-
-        visualObjectService.registerVisualType(
-                ChimneyMarkerData.TYPE,
-                ChimneyMarkerData.class
-        );
-        visualObjectService.registerManager(chimneyMarkerManager);
+        registerBean(new FortuneWheelManager());
 
         WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
         visualObjectService.registerVisualType(
@@ -150,16 +148,25 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
         visualObjectService.registerManager(toyMachineVisualManager);
 
+        SantaRollManager santaRollManager = registerBean(new SantaRollManager());
         SantaBagMenuManager santaBagMenuManager = registerBean(new SantaBagMenuManager());
-        SantaVisualManager santaVisualManager = registerBean(new SantaVisualManager(santaBagMenuManager, visibility));
+        SantaVisualManager santaVisualManager = registerBean(
+                new SantaVisualManager(santaBagMenuManager, visibility, santaRollManager)
+        );
+
         visualObjectService.registerVisualType(SantaVisualData.TYPE, SantaVisualData.class);
         visualObjectService.registerManager(santaVisualManager);
 
         GiftSelectionManager giftSelectionManager = registerBean(new GiftSelectionManager());
         GiftHeldRenderer giftHeldRenderer = registerBean(new GiftHeldRenderer(giftSelectionManager));
-        GiftThrowManager giftThrowManager = registerBean(new GiftThrowManager(giftSelectionManager, giftHeldRenderer));
-        registerBean(new GiftThrowTrajectory(giftThrowManager));
-        registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager));
+        GiftThrowManager giftThrowManager = registerBean(
+                new GiftThrowManager(giftSelectionManager, giftHeldRenderer, santaVisualManager)
+        );
+
+        GiftThrowTrajectory giftThrowTrajectory = new GiftThrowTrajectory(giftThrowManager);
+        registerBean(giftThrowTrajectory);
+        registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager, giftThrowTrajectory));
+
         registerBean(new OrdersMenuManager());
     }
 
@@ -184,6 +191,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
+
+        getBean(FortuneWheelManager.class).attach(inventoryMenu);
 
         NewYearTooltips.apply(
                 inventoryMenu.getRootElement(),
@@ -289,6 +298,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 topHud,
                 NewYearTooltips.Style.CHRISTMAS_4
         );
+
+        getBean(SantaRollManager.class).attach(topHud);
     }
 
     @Override

@@ -7,6 +7,7 @@ import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.simulator.aura.Aura;
 import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
 
@@ -52,5 +53,19 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
         }
 
         return baseLimit;
+    }
+
+
+    @Override
+    public boolean isLimitReached(String section, GameObject item) {
+        if (item instanceof NewYearResourceObject) {
+            return false;
+        }
+
+        if (item instanceof GameResource && ("money".equals(item.getName()) || "snowflakes".equals(item.getName()))) {
+            return false;
+        }
+
+        return super.isLimitReached(section, item);
     }
 }

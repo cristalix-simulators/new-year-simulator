@@ -75,6 +75,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Setter
     private List<DeliveryOrderView> pendingDeliveryHistory = new ArrayList<>();
 
+    @Getter
+    @Setter
+    private Map<String, Long> fortuneWheelAvailableAt = new HashMap<>();
+
     public NewYearPlayer(UUID id) {
         super(id);
     }

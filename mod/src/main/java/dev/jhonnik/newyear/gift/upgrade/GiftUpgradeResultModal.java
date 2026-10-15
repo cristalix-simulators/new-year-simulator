@@ -1,19 +1,20 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.menu.AbstractModal;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.Color;
-import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
@@ -52,7 +53,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             .setSize(new V3(240, 38))
             .setOrigin(Relative.CENTER)
             .setPos(new V3(300, 432))
-            .setButtonColor(ButtonColor.BLUE);
+            .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private final List<Rectangle> particles = new ArrayList<>();
 
@@ -68,7 +69,15 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
         Container content = new Container().setSize(new V3(600, 470));
 
-        content.addChild(rays);
+        content.addChild(
+                new CarvedRectangle()
+                        .setSize(new V3(600, 470))
+                        .setCarveSize(3)
+                        .setColor(NewYearMenuTheme.PANEL)
+                        .setOutlineColor(NewYearMenuTheme.BORDER)
+                        .setInteractive(false),
+                rays
+        );
 
         for (int i = 0; i < 36; i++) {
             Rectangle particle = new Rectangle()

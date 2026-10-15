@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.gift.storage;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
@@ -13,8 +14,6 @@ import dev.matswuuu.simulator.element.confirmation.ConfirmationModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
-import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
@@ -26,7 +25,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.element.ButtonRightActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import org.checkerframework.checker.nullness.qual.NonNull;
+import lombok.NonNull;
 
 import java.util.*;
 
@@ -42,11 +41,11 @@ public class GiftStorageMenu extends AbstractMenu {
     private final Text inventoryCountText = new Text();
 
     private final Text selectedText = new Text()
-            .setColor(MinecraftColor.MINECRAFT_7)
+            .setColor(NewYearMenuTheme.MUTED)
             .setOriginAndAlign(Relative.LEFT);
 
     private final Text deletionText = new Text()
-            .setColor(MinecraftColor.MINECRAFT_7)
+            .setColor(NewYearMenuTheme.MUTED)
             .setOriginAndAlign(Relative.RIGHT);
 
     private final Text emptyText = new Text("Склад пуст")
@@ -59,7 +58,7 @@ public class GiftStorageMenu extends AbstractMenu {
 
     private final Button takeButton = new Button()
             .setSize(new V3(CONTENT_WIDTH, 38))
-            .setButtonColor(ButtonColor.BLUE);
+            .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private final Set<UUID> selectedGiftIds = new LinkedHashSet<>();
     private final Set<UUID> deletionGiftIds = new LinkedHashSet<>();
@@ -74,8 +73,6 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setColumns(8)
                 .setSpacing(8);
 
-        giftScroll.getBar().setColor(Palette.GREY_DARK_62);
-        giftScroll.getHandle().setColor(Palette.GREY_62);
 
         ConfirmationElement confirmation = new ConfirmationElement();
         confirmation.setMessage("Удалить выбранные подарки безвозвратно?");
@@ -139,16 +136,15 @@ public class GiftStorageMenu extends AbstractMenu {
         CarvedRectangle panel = new CarvedRectangle()
                 .setSize(PANEL_SIZE)
                 .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(content, actionHint);
 
         getRootElement().addChild(panel);
         setHeader("Склад подарков");
         getHeader().getBackgroundCarved()
                 .setCarveSize(2)
-                .setOutline(2)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+                .setOutline(2);
 
         getTutorialSequence().addHint(giftsHint, actionHint);
         NewYearTooltips.text(takeButton,
@@ -166,20 +162,15 @@ public class GiftStorageMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 selectedText,
-                "Выбор подарков\n§7ЛКМ — выбрать подарок для переноса в инвентарь."
+                "Выбор подарков\n§7\uE3FE — выбрать подарок для переноса в инвентарь."
         );
 
         NewYearTooltips.text(
                 deletionText,
-                "Удаление подарков\n§7ПКМ — отметить подарок для удаления."
+                "Удаление подарков\n§7\uE3FF — отметить подарок для удаления."
         );
 
         init();
-
-        NewYearTooltips.apply(
-                getRootElement(),
-                NewYearTooltips.Style.CHRISTMAS_5
-        );
     }
 
     @Override
@@ -320,10 +311,10 @@ public class GiftStorageMenu extends AbstractMenu {
         }
 
         if (selectedGiftIds.contains(giftId)) {
-            return ButtonColor.BLUE;
+            return NewYearMenuTheme.PRIMARY;
         }
 
-        return SELECTABLE_BUTTON;
+        return NewYearMenuTheme.SELECTABLE;
     }
 
     private void updateGiftButton(UUID giftId) {
@@ -375,7 +366,7 @@ public class GiftStorageMenu extends AbstractMenu {
 
         if (payload == null) {
             takeButton.setText("Загрузка...");
-            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
             takeButton.setActiveInstant(false);
             return;
         }
@@ -389,20 +380,20 @@ public class GiftStorageMenu extends AbstractMenu {
 
         if (freeInventorySlots == 0) {
             takeButton.setText("Инвентарь подарков заполнен");
-            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
             takeButton.setActiveInstant(false);
             return;
         }
 
         if (selectedCount == 0) {
             takeButton.setText("Выберите подарки");
-            takeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            takeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
             takeButton.setActiveInstant(false);
             return;
         }
 
         takeButton.setText("Взять выбранные: " + selectedCount + " §7(мест: " + freeInventorySlots + ")");
-        takeButton.setButtonColorInstant(ButtonColor.BLUE);
+        takeButton.setButtonColorInstant(NewYearMenuTheme.PRIMARY);
         takeButton.setActiveInstant(true);
     }
 

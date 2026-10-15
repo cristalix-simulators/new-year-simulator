@@ -15,5 +15,9 @@ public class SantaRollConfig {
 
     @NotNull
     @DurationMin(millis = 100)
-    private Duration duration = Duration.ofSeconds(4);
+    private Duration duration = Duration.ofMillis(4000);
+
+    @NotNull
+    @DurationMin(millis = 100)
+    private Duration resultDuration = Duration.ofMillis(1500);
 }

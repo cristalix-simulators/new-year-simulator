@@ -25,6 +25,7 @@ import dev.matswuuu.simulator.game.pet.PetService;
 import dev.matswuuu.simulator.game.resource.config.GameResourceConfig;
 import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.leaderboard.LeaderboardService;
+import dev.matswuuu.simulator.notification.GameNotificationService;
 import dev.matswuuu.simulator.notification.Notification;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
@@ -76,7 +77,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             PerkService perkService,
             EventService eventService,
             PlayerSettingsService settingsService,
-            NotificationService notificationService,
+            GameNotificationService notificationService,
             VisualObjectService visualObjectService,
             ConfigSupplier<GameResourceConfig> resourceConfig,
             GuideService guideService,

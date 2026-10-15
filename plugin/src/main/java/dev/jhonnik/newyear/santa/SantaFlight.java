@@ -49,15 +49,20 @@ public final class SantaFlight {
                 0
         );
 
-        Vector start = position.toVector();
-        Vector end = lifted.toVector();
-
-        pathPoints = new double[][]{array(start), array(start), array(end), array(end)};
+        pathPoints = createTakeoffPath(
+                position,
+                settings.getTakeoffHeight(),
+                settings.getTakeoffRadius(),
+                settings.getTakeoffTurns()
+        );
 
         pathProgress = 0;
+
         segmentEnd = lifted;
         segmentStartedAt = now;
+
         segmentEndsAt = now + settings.getTakeoffDuration().toMillis();
+
         takeoffEndsAt = segmentEndsAt;
 
         scheduleNextDrop(takeoffEndsAt);
@@ -99,7 +104,7 @@ public final class SantaFlight {
                 return;
             }
 
-            Vector tangent = segmentEnd.toVector().subtract(vector(pathPoints[2]));
+            Vector tangent = segmentEnd.toVector().subtract(vector(pathPoints[pathPoints.length - 2]));
 
             direction = tangent.lengthSquared() > 0.000001D ? tangent.normalize() : null;
 
@@ -169,6 +174,162 @@ public final class SantaFlight {
         }
 
         nextTargetAt = now + 250;
+    }
+
+    private double[][] createTakeoffPath(
+            Location start,
+            double height,
+            double requestedRadius,
+            double turns
+    ) {
+        double radius = requestedRadius;
+
+        // Уменьшаем радиус, если рядом препятствия или граница зоны.
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double[][] candidate = buildTakeoffPath(
+                    start,
+                    height,
+                    radius,
+                    turns
+            );
+
+            if (isTakeoffClear(candidate)) {
+                return candidate;
+            }
+
+            radius *= 0.5;
+        }
+
+        // Если для спирали нет места, сохраняем прежний вертикальный взлёт.
+        Vector first = start.toVector();
+        Vector last = first.clone().add(new Vector(0, height, 0));
+
+        return new double[][]{
+                array(first),
+                array(first),
+                array(last),
+                array(last)
+        };
+    }
+
+    private double[][] buildTakeoffPath(Location start, double height, double radius, double turns) {
+        int segments = Math.max(16, (int) Math.ceil(turns * 24));
+
+        double[][] points = new double[segments * 3 + 1][];
+
+        double step = 1.0 / segments;
+        double heading = Math.toRadians(start.getYaw());
+
+        for (int i = 0; i < segments; i++) {
+            double from = i * step;
+            double to = (i + 1) * step;
+
+            Vector p0 = takeoffPoint(start, height, radius, turns, heading, from);
+
+            Vector p3 = takeoffPoint(start, height, radius, turns, heading, to);
+
+            Vector d0 = takeoffDerivative(start, height, radius, turns, heading, from);
+
+            Vector d1 = takeoffDerivative(start, height, radius, turns, heading, to);
+
+            int offset = i * 3;
+
+            points[offset] = array(p0);
+
+            points[offset + 1] = array(p0.clone().add(d0.multiply(step / 3)));
+
+            points[offset + 2] = array(p3.clone().subtract(d1.multiply(step / 3)));
+
+            points[offset + 3] = array(p3);
+        }
+
+        return points;
+    }
+
+    private static Vector takeoffPoint(
+            Location start,
+            double height,
+            double radius,
+            double turns,
+            double heading,
+            double progress
+    ) {
+        double u = Math.max(0, Math.min(1, progress));
+
+        double t = u * u * (2 - u);
+
+        double envelope = Math.sin(Math.PI * t);
+        double currentRadius = radius * envelope * envelope;
+
+        double angle = heading + Math.PI * 2 * turns * t;
+
+        return start.toVector().add(new Vector(
+                Math.cos(angle) * currentRadius,
+                height * t,
+                Math.sin(angle) * currentRadius
+        ));
+    }
+
+    private static Vector takeoffDerivative(
+            Location start,
+            double height,
+            double radius,
+            double turns,
+            double heading,
+            double progress
+    ) {
+        double epsilon = 0.0001;
+
+        double from = Math.max(0, progress - epsilon);
+        double to = Math.min(1, progress + epsilon);
+
+        Vector first = takeoffPoint(start, height, radius, turns, heading, from);
+
+        Vector second = takeoffPoint(start, height, radius, turns, heading, to);
+
+        return second.subtract(first).multiply(1 / (to - from));
+    }
+
+    private boolean isTakeoffClear(double[][] points) {
+        Location first = bag.getFirstCorner();
+        Location second = bag.getSecondCorner();
+
+        double minX = Math.min(first.getX(), second.getX());
+        double maxX = Math.max(first.getX(), second.getX());
+
+        double minZ = Math.min(first.getZ(), second.getZ());
+        double maxZ = Math.max(first.getZ(), second.getZ());
+
+        int steps = Math.max(96, (points.length - 1) * 2);
+
+        Location previous = position.clone();
+
+        for (int i = 1; i <= steps; i++) {
+            double[] coordinates = SantaPath.position(points, i / (double) steps);
+
+            if (coordinates[0] < minX || coordinates[0] > maxX || coordinates[2] < minZ || coordinates[2] > maxZ) {
+                return false;
+            }
+
+            Location next = new Location(
+                    position.getWorld(),
+                    coordinates[0],
+                    coordinates[1],
+                    coordinates[2]
+            );
+
+            boolean clear = next.getY() < position.getY() + 2
+                    ? area.isFallClear(previous, next)
+                    : area.isPathClear(previous, next);
+
+            if (!clear) {
+                return false;
+            }
+
+            previous = next;
+        }
+
+        return true;
     }
 
     private Vector controlPoint(Vector origin, Vector direction, double requestedLength) {

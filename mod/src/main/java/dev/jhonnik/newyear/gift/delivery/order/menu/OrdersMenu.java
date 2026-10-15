@@ -1,11 +1,18 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+import dev.matswuuu.simulator.SimulatorTexture;
+import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import gg.cristalix.enginex.color.palette.Palette;
+import dev.matswuuu.simulator.visual.display.Display;
+import dev.xdark.clientapi.render.font.Font;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
@@ -18,71 +25,146 @@ import gg.cristalix.enginex.math.V3;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 public final class OrdersMenu extends AbstractMenu {
 
-    private static final double WIDTH = 620;
-    private static final double HISTORY_WIDTH = 578;
+    private static final double WIDTH = 708;
+    private static final double HEIGHT = 404;
+
+    private static final double INSET = 14;
+    private static final double CONTENT_TOP = 74;
+
+    private static final double CARD_WIDTH = 680;
+    private static final double HISTORY_WIDTH = 666;
+    private static final double HISTORY_HEIGHT = 284;
+
+    private static final Color URGENT_BORDER = new Color("#A58A4E");
+    private static final Color URGENT_ACCENT = new Color("#E4BE6A");
+
+    private static final Color EXPIRED = new Color("#DA7272");
+
+    private static final ResourceLocation GENERIC_GIFT =
+            SimulatorTexture.register(
+                    "simulator:textures/menu/menu_gift.png"
+            );
 
     private final Consumer<String> historyLoader;
 
-    private final VerticalLayout activeLayout = new VerticalLayout()
-            .setSpacing(8);
+    private final Container currentPane =
+            new Container().setSize(new V3(WIDTH, HEIGHT));
 
-    private final ActiveCard normalCard = new ActiveCard(false);
+    private final Container historyPane =
+            new Container().setSize(new V3(WIDTH, HEIGHT));
+
+    private final CarvedRectangle panel = new CarvedRectangle()
+            .setSize(new V3(WIDTH, HEIGHT))
+            .setCarveSize(3)
+            .setColor(NewYearMenuTheme.PANEL)
+            .setOutlineColor(NewYearMenuTheme.BORDER);
+
     private final ActiveCard urgentCard = new ActiveCard(true);
+    private final ActiveCard normalCard = new ActiveCard(false);
 
-    private final Container activeEmpty = new Container()
-            .setSize(new V3(WIDTH, 44));
+    private final CarvedRectangle stateCard = new CarvedRectangle()
+            .setSize(new V3(CARD_WIDTH, 112))
+            .setPos(new V3(INSET, CONTENT_TOP))
+            .setCarveSize(2)
+            .setColor(NewYearMenuTheme.CARD)
+            .setOutlineColor(NewYearMenuTheme.BORDER);
 
-    private final Text activeEmptyText = new Text()
-            .setScale(0.85)
-            .setOriginAndAlign(Relative.CENTER);
+    private final Text stateTitle = label("", 94, 24, 1.02)
+            .setFont(Font.MINECRAFT_FIVE)
+            .setColor(NewYearMenuTheme.TITLE);
+
+    private final Text stateDescription = label("", 94, 58, 0.72)
+            .setColor(NewYearMenuTheme.MUTED)
+            .setClientAutoSkip(520 / 0.72);
+
+    private final Button ordersTab = button(
+            "Заказы", 198, 12, 152
+    );
+
+    private final Button historyTab = button(
+            "История", 358, 12, 152
+    );
+
+    private final Button historyButton = button(
+            "Обновить", 582, 12, 112
+    );
+
+    private final Text historyCount = rightText(18, 77, 0.68)
+            .setColor(NewYearMenuTheme.MUTED);
 
     private final Text historyEmptyText = new Text()
-            .setScale(0.85)
-            .setOriginAndAlign(Relative.CENTER);
-
-    private final Button historyButton = new Button("Обновить")
-            .setSize(new V3(120, 26))
-            .setButtonColor(NEUTRAL_BUTTON)
-            .setOriginAndAlign(Relative.TOP_RIGHT);
+            .setOrigin(Relative.CENTER)
+            .setPos(new V3(
+                    WIDTH / 2,
+                    104 + HISTORY_HEIGHT / 2
+            ))
+            .setScale(0.8)
+            .setColor(NewYearMenuTheme.MUTED)
+            .setClientAutoSkip(540 / 0.8);
 
     private final LazyVerticalScrollView<VerticalLayout> historyScroll =
             new LazyVerticalScrollView<>(VerticalLayout.class)
-                    .setSize(new V3(HISTORY_WIDTH, 210));
+                    .setSize(new V3(
+                            HISTORY_WIDTH,
+                            HISTORY_HEIGHT
+                    ));
 
     private final Set<UUID> historyIds = new HashSet<>();
 
     private String historyCursor;
     private boolean hasMoreHistory;
     private boolean historyFailed;
+    private boolean showingHistory;
+
+    private double activeHeight = HEIGHT;
 
     public OrdersMenu(Consumer<String> historyLoader) {
         this.historyLoader = historyLoader;
 
-        activeEmptyText.setValue("§7Загрузка доставок…");
-        activeEmpty.addChild(activeEmptyText);
-        activeLayout.addChild(activeEmpty);
+        ordersTab.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> selectTab(false)
+        );
 
-        Container historyHeading = new Container()
-                .setSize(new V3(WIDTH, 26))
-                .addChild(
-                        getTitleElement("История", WIDTH - 134)
-                                .setPos(new V3(0, 5)),
-                        historyButton
-                );
+        historyTab.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> selectTab(true)
+        );
 
-        historyScroll.getLayout().setSpacing(6);
-        historyScroll.getBar().setColor(SCROLL_BAR);
-        historyScroll.getHandle().setColor(SCROLL_HANDLE);
+        historyButton.registerEvent(
+                ButtonLeftActionEvent.class,
+                event -> refreshHistory()
+        );
+
+        stateCard.addChild(
+                SimulatorTexture.image(GENERIC_GIFT)
+                        .setSize(new V3(56, 56))
+                        .setPos(new V3(18, 28))
+                        .setInteractive(false),
+                stateTitle,
+                stateDescription
+        );
+
+        currentPane.addChild(
+                urgentCard,
+                normalCard,
+                stateCard
+        );
+
+        historyScroll.getLayout().setSpacing(8);
         historyScroll.setDisableBarOnInactive(true);
         historyScroll.getLoadingElement().setEnabled(false);
 
@@ -92,54 +174,50 @@ public final class OrdersMenu extends AbstractMenu {
 
         historyScroll.setOnLoadMore(() -> {
             historyButton.setActiveInstant(false);
+            historyButton.setText("Загрузка...");
             historyEmptyText.setEnabled(false);
+
             historyLoader.accept(historyCursor);
         });
 
-        Wrapper scrollWrapper = new Wrapper(historyScroll);
-        scrollWrapper.setPos(new V3(14, 14));
+        Wrapper historyWrapper = new Wrapper(historyScroll);
+        historyWrapper.setPos(new V3(INSET, 104));
 
-        CarvedRectangle historyPanel = new CarvedRectangle()
-                .setSize(new V3(WIDTH, 238))
-                .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
-                .addChild(scrollWrapper, historyEmptyText);
+        historyPane.addChild(
+                label("Ваши доставки", 18, 76, 0.94)
+                        .setFont(Font.MINECRAFT_FIVE)
+                        .setColor(NewYearMenuTheme.TITLE),
+                historyCount,
+                historyWrapper,
+                historyEmptyText
+        );
 
-        historyButton.registerEvent(ButtonLeftActionEvent.class, event -> {
-            if (historyScroll.isLoading()) {
-                return;
-            }
+        panel.addChild(
+                currentPane,
+                historyPane,
+                ordersTab,
+                historyTab,
+                historyButton
+        );
 
-            if (historyFailed) {
-                historyFailed = false;
-                historyScroll.manualLoading();
-                return;
-            }
+        getRootElement().addChild(panel);
 
-            resetHistory();
-            historyScroll.manualLoading();
-        });
+        setHeader("Доставка подарков");
 
-        VerticalLayout content = new VerticalLayout()
-                .setSpacing(14)
-                .addChild(
-                        getTitleElement("Сейчас", WIDTH),
-                        activeLayout,
-                        historyHeading,
-                        historyPanel
-                );
-
-        getRootElement().addChild(content);
-
-        setHeader("Доставки");
-
-        resetHistory();
-
-        NewYearTooltips.apply(
-                getRootElement(),
+        NewYearTooltips.text(
+                historyButton,
+                "Обновить историю доставок",
                 NewYearTooltips.Style.CHRISTMAS_5
         );
 
+        resetHistory(true);
+
+        showState(
+                "Загрузка заказов",
+                "Получаем данные о доступных доставках"
+        );
+
+        selectTab(false);
         init();
     }
 
@@ -149,13 +227,34 @@ public final class OrdersMenu extends AbstractMenu {
     }
 
     public void prepareOpen() {
-        activeLayout.clearChildren();
-        resetHistory();
+        resetHistory(true);
+
+        urgentCard.update(null);
+        normalCard.update(null);
+
+        showState(
+                "Загрузка заказов",
+                "Получаем данные о доступных доставках"
+        );
+
+        selectTab(false);
     }
 
     public void setPayload(OrdersMenuPayload payload) {
+        if (payload == null) {
+            return;
+        }
+
         if (payload.isOpen() || !payload.isHistoryPage()) {
-            updateActive(payload);
+            if (!payload.isHistoryPage()
+                    && payload.getError() != null) {
+                showState(
+                        "Не удалось загрузить заказы",
+                        plain(payload.getError())
+                );
+            } else {
+                updateActive(payload);
+            }
         }
 
         if (!payload.isHistoryPage()) {
@@ -175,21 +274,72 @@ public final class OrdersMenu extends AbstractMenu {
     }
 
     public void historyFailed(String message) {
+        historyFailed = true;
+
         historyScroll.finishLoading();
         historyScroll.getLoadingElement().setEnabled(false);
 
-        historyFailed = true;
         historyButton.setActiveInstant(true);
-        historyButton.getTextElement().setValue("Повторить");
-        historyButton.setTooltip(message);
+        historyButton.setText("Повторить");
 
         if (historyIds.isEmpty()) {
-            historyEmptyText.setValue("§7" + message);
+            historyEmptyText.setValue(plain(message));
             historyEmptyText.setEnabled(true);
         }
+
+        NewYearTooltips.text(
+                historyButton,
+                plain(message) + "\nНажмите, чтобы повторить загрузку",
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
     }
 
-    private void resetHistory() {
+    private void selectTab(boolean history) {
+        showingHistory = history;
+
+        currentPane.setEnabled(!history);
+        historyPane.setEnabled(history);
+
+        ordersTab.setButtonColor(
+                history ? NewYearMenuTheme.NEUTRAL : NewYearMenuTheme.PRIMARY
+        );
+
+        historyTab.setButtonColor(
+                history ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL
+        );
+
+        historyButton.setEnabled(history);
+
+        updatePanelHeight();
+    }
+
+    private void updatePanelHeight() {
+        panel.setSize(new V3(
+                WIDTH,
+                showingHistory ? HEIGHT : activeHeight
+        ));
+    }
+
+    private void refreshHistory() {
+        if (!showingHistory || historyScroll.isLoading()) {
+            return;
+        }
+
+        if (historyFailed) {
+            historyFailed = false;
+            hasMoreHistory = true;
+            historyScroll.manualLoading();
+            return;
+        }
+
+        resetHistory(false);
+        historyScroll.manualLoading();
+    }
+
+    private void resetHistory(boolean waitingForInitialPage) {
+        hasMoreHistory = false;
+        historyFailed = false;
+
         historyScroll.finishLoading();
         historyScroll.clearChildren();
         historyScroll.setScrollProgress(0);
@@ -197,67 +347,132 @@ public final class OrdersMenu extends AbstractMenu {
 
         historyIds.clear();
         historyCursor = null;
-        hasMoreHistory = true;
-        historyFailed = false;
 
-        historyButton.setActiveInstant(true);
-        historyButton.getTextElement().setValue("Обновить");
-        historyButton.setTooltip("Обновить историю доставок");
+        hasMoreHistory = !waitingForInitialPage;
 
-        historyEmptyText.setValue("§7Здесь появятся ваши доставки");
-        historyEmptyText.setEnabled(false);
+        historyButton.setActiveInstant(!waitingForInitialPage);
+        historyButton.setText(
+                waitingForInitialPage ? "Загрузка..." : "Обновить"
+        );
+
+        historyCount.setValue("");
+
+        historyEmptyText.setValue(
+                waitingForInitialPage
+                        ? "Загрузка истории..."
+                        : "Здесь появятся ваши доставки"
+        );
+
+        historyEmptyText.setEnabled(true);
+
+        NewYearTooltips.text(
+                historyButton,
+                "Обновить историю доставок",
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
     }
 
     private void updateActive(OrdersMenuPayload payload) {
         DeliveryOrderView normal = null;
         DeliveryOrderView urgent = null;
 
-        for (DeliveryOrderView view : payload.getActive()) {
-            if (view.getKind() == DeliveryOrderView.Kind.URGENT) {
-                urgent = view;
-            } else {
-                normal = view;
+        if (payload.getActive() != null) {
+            for (DeliveryOrderView view : payload.getActive()) {
+                if (view == null) {
+                    continue;
+                }
+
+                if (view.getKind() == DeliveryOrderView.Kind.URGENT) {
+                    urgent = view;
+                } else if (view.getKind()
+                        == DeliveryOrderView.Kind.NORMAL) {
+                    normal = view;
+                }
             }
         }
 
-        activeLayout.clearChildren();
+        urgentCard.update(urgent);
+        normalCard.update(normal);
 
-        if (normal != null) {
-            normalCard.update(normal);
-            activeLayout.addChild(normalCard);
-        }
-
-        if (urgent != null) {
-            urgentCard.update(urgent);
-            activeLayout.addChild(urgentCard);
-        }
-
-        if (normal == null && urgent == null) {
-            activeEmptyText.setValue(
-                    payload.isNight()
-                            ? "§7В этом мире сейчас нет доступных доставок"
-                            : "§7Новые доставки появятся ночью"
+        if (!payload.isNight()) {
+            showState(
+                    "Доставки доступны ночью",
+                    "Возвращайтесь ночью, чтобы доставлять подарки"
             );
-
-            activeLayout.addChild(activeEmpty);
+            return;
         }
+
+        if (urgent == null && normal == null) {
+            showState(
+                    "Пока нет доступных доставок",
+                    "Новые заказы появятся здесь автоматически"
+            );
+            return;
+        }
+
+        stateCard.setEnabled(false);
+        urgentCard.setEnabled(true);
+        normalCard.setEnabled(true);
+
+        urgentCard.setPos(new V3(INSET, CONTENT_TOP));
+
+        double normalY =
+                CONTENT_TOP + urgentCard.getSizeY() + 12;
+
+        normalCard.setPos(new V3(INSET, normalY));
+
+        activeHeight =
+                normalY + normalCard.getSizeY() + INSET;
+
+        currentPane.setSize(new V3(WIDTH, activeHeight));
+        updatePanelHeight();
+
+        tick();
+    }
+
+    private void showState(String title, String description) {
+        urgentCard.setEnabled(false);
+        normalCard.setEnabled(false);
+        stateCard.setEnabled(true);
+
+        fit(stateTitle, "", title, 560);
+        stateDescription.setValue(plain(description));
+
+        activeHeight =
+                CONTENT_TOP + stateCard.getSizeY() + INSET;
+
+        currentPane.setSize(new V3(WIDTH, activeHeight));
+        updatePanelHeight();
     }
 
     private void appendHistory(OrdersMenuPayload payload) {
+        List<DeliveryOrderView> entries = payload.getHistory() == null
+                ? Collections.emptyList()
+                : payload.getHistory();
+
         String nextCursor = payload.getHistoryCursor();
 
         if (payload.isHasMoreHistory()
-                && (nextCursor == null || nextCursor.equals(historyCursor))) {
+                && (nextCursor == null
+                || nextCursor.equals(historyCursor)
+                || entries.isEmpty())) {
             historyFailed("Не удалось загрузить следующую страницу");
             return;
         }
 
         List<AbstractElement<?>> elements = new ArrayList<>();
 
-        for (DeliveryOrderView entry : payload.getHistory()) {
-            if (entry.getId() != null && historyIds.add(entry.getId())) {
+        for (DeliveryOrderView entry : entries) {
+            if (entry != null
+                    && entry.getId() != null
+                    && historyIds.add(entry.getId())) {
                 elements.add(new HistoryRow(entry));
             }
+        }
+
+        if (payload.isHasMoreHistory() && elements.isEmpty()) {
+            historyFailed("Сервер вернул повторяющуюся страницу истории");
+            return;
         }
 
         historyCursor = nextCursor;
@@ -272,33 +487,64 @@ public final class OrdersMenu extends AbstractMenu {
         historyScroll.getLoadingElement().setEnabled(false);
 
         historyButton.setActiveInstant(true);
-        historyButton.getTextElement().setValue("Обновить");
-        historyButton.setTooltip("Обновить историю доставок");
+        historyButton.setText("Обновить");
 
-        historyEmptyText.setValue("§7Здесь появятся ваши доставки");
+        NewYearTooltips.text(
+                historyButton,
+                "Обновить историю доставок",
+                NewYearTooltips.Style.CHRISTMAS_5
+        );
+
+        historyCount.setValue(
+                "Всего §f" + payload.getHistoryTotal()
+        );
+
+        historyEmptyText.setValue(
+                "Здесь появятся ваши доставки"
+        );
+
         historyEmptyText.setEnabled(historyIds.isEmpty());
 
-        // Следующая страница должна быть доступна и тогда,
-        // когда полученные строки ещё не заполнили область прокрутки.
         if (hasMoreHistory
-                && !payload.getHistory().isEmpty()
-                && historyScroll.getLayout().getSize().getY()
-                <= historyScroll.getSize().getY()) {
+                && !elements.isEmpty()
+                && historyScroll.getLayout().getSizeY()
+                <= historyScroll.getSizeY()) {
             historyScroll.loadNextBatch();
         }
     }
 
-    private static Text text(double x, double y, double scale) {
-        return new Text()
-                .setScale(scale)
-                .setPos(new V3(x, y));
+    private static Button button(
+            String text,
+            double x,
+            double y,
+            double width
+    ) {
+        return new Button(text)
+                .setSize(new V3(width, 34))
+                .setPos(new V3(x, y))
+                .setButtonColor(NewYearMenuTheme.NEUTRAL);
     }
 
-    private static Text rightText(double inset, double y, double scale) {
+    private static Text label(
+            String value,
+            double x,
+            double y,
+            double scale
+    ) {
+        return new Text(value)
+                .setPos(new V3(x, y))
+                .setScale(scale);
+    }
+
+    private static Text rightText(
+            double inset,
+            double y,
+            double scale
+    ) {
         return new Text()
-                .setScale(scale)
                 .setOriginAndAlign(Relative.TOP_RIGHT)
-                .setPos(new V3(-inset, y));
+                .setPos(new V3(-inset, y))
+                .setScale(scale);
     }
 
     private static String plain(String value) {
@@ -319,28 +565,36 @@ public final class OrdersMenu extends AbstractMenu {
             String value,
             double width
     ) {
+        element.setAutoSkip(-1);
+        element.setClientAutoSkip(-1);
+
         String original = plain(value);
+        element.setValue(color + original);
+
+        if (element.getScaledSizeX() <= width) {
+            return;
+        }
+
         String shortened = original;
 
-        element.setValue(color + shortened);
-
-        while (!shortened.isEmpty()
-                && element.getSize().getX()
-                * element.getScale().getX() > width) {
-
+        while (!shortened.isEmpty()) {
             int end = shortened.offsetByCodePoints(
                     shortened.length(),
                     -1
             );
 
             shortened = shortened.substring(0, end);
-            element.setValue(color + shortened + "…");
+            element.setValue(color + shortened + "...");
+
+            if (element.getScaledSizeX() <= width) {
+                return;
+            }
         }
 
-        element.setTooltip(original);
+        element.setValue("");
     }
 
-    private static String formatTime(long seconds) {
+    private static String time(long seconds) {
         return String.format(
                 Locale.ROOT,
                 "%02d:%02d",
@@ -349,81 +603,277 @@ public final class OrdersMenu extends AbstractMenu {
         );
     }
 
+    private static String giftName(DeliveryOrderView view) {
+        String name = plain(view.getGiftDisplayName());
+        return name.isEmpty() ? "Подарок" : name;
+    }
+
     private static final class ActiveCard extends CarvedRectangle {
 
         private final boolean urgent;
 
-        private final Text heading = text(16, 10, 0.7);
-        private final Text gift = text(16, 29, 0.95);
-        private final Text distance = text(16, 51, 0.7);
+        private final Text heading =
+                label("", 16, 12, 0.82)
+                        .setFont(Font.MINECRAFT_FIVE);
 
-        private final Text timer = rightText(16, 10, 0.8);
-        private final Text payment = rightText(16, 31, 0.9);
+        private final Text timer =
+                rightText(16, 12, 0.78);
 
-        private final Rectangle progress = new Rectangle()
-                .setPos(new V3(16, 68))
-                .setSize(new V3(WIDTH - 32, 2));
+        private final Container iconBox =
+                new Container()
+                        .setSize(new V3(56, 56))
+                        .setPos(new V3(16, 46));
+
+        private final Image genericIcon =
+                SimulatorTexture.image(GENERIC_GIFT)
+                        .setSize(new V3(56, 56))
+                        .setOriginAndAlign(Relative.CENTER)
+                        .setInteractive(false);
+
+        private final Text gift =
+                label("", 88, 46, 0.98)
+                        .setFont(Font.MINECRAFT_FIVE);
+
+        private final Text distance =
+                label("", 88, 82, 0.7)
+                        .setColor(NewYearMenuTheme.MUTED);
+
+        private final Text payment =
+                rightText(16, 54, 0.78);
+
+        private final Text waiting =
+                label("", 16, 36, 0.7)
+                        .setColor(NewYearMenuTheme.MUTED);
+
+        private final Rectangle progressTrack =
+                new Rectangle()
+                        .setPos(new V3(16, 124))
+                        .setSize(new V3(CARD_WIDTH - 32, 2))
+                        .setColor(new Color("#3D4144"))
+                        .setInteractive(false);
+
+        private final Rectangle progress =
+                new Rectangle()
+                        .setPos(new V3(16, 124))
+                        .setSize(new V3(CARD_WIDTH - 32, 2))
+                        .setColor(URGENT_ACCENT)
+                        .setInteractive(false);
 
         private DeliveryOrderView view;
         private long expiresAtNanos;
 
+        private CompoundDisplay display;
+        private Display appliedDisplay;
+        private UUID displayedOrderId;
+
         private ActiveCard(boolean urgent) {
             this.urgent = urgent;
 
-            setSize(new V3(WIDTH, 72));
             setCarveSize(2);
-            setColor(SURFACE_DIM);
-
-            Rectangle accent = new Rectangle()
-                    .setSize(new V3(3, 72))
-                    .setColor(urgent ? Palette.YELLOW : Palette.GREEN);
+            setColor(NewYearMenuTheme.CARD);
+            setOutlineColor(urgent ? URGENT_BORDER : NewYearMenuTheme.BORDER);
 
             heading.setValue(
-                    urgent ? "§6Срочный заказ" : "§aОбычная доставка"
+                    urgent ? "Срочная доставка" : "Обычная доставка"
             );
 
-            progress.setEnabled(urgent);
+            heading.setColor(
+                    urgent ? URGENT_ACCENT : NewYearMenuTheme.TITLE
+            );
+
+            iconBox.addChild(genericIcon);
 
             addChild(
-                    accent,
                     heading,
+                    timer,
+                    iconBox,
                     gift,
                     distance,
-                    timer,
                     payment,
+                    waiting,
+                    progressTrack,
                     progress
             );
 
-            NewYearTooltips.apply(
-                    this,
+            NewYearTooltips.text(
+                    gift,
+                    this::giftTooltip,
                     NewYearTooltips.Style.CHRISTMAS_5
             );
+
+            NewYearTooltips.text(
+                    iconBox,
+                    this::giftTooltip,
+                    NewYearTooltips.Style.CHRISTMAS_5
+            );
+
+            NewYearTooltips.text(
+                    distance,
+                    this::destinationTooltip,
+                    NewYearTooltips.Style.CHRISTMAS_5
+            );
+
+            NewYearTooltips.text(
+                    payment,
+                    urgent
+                            ? "Доплата к обычной награде за доставку.\n"
+                            + "Чем быстрее выполнен заказ, "
+                            + "тем выше процент."
+                            : "Награда зависит от стоимости "
+                            + "доставленного подарка.",
+                    NewYearTooltips.Style.CHRISTMAS_5
+            );
+
+            update(null);
         }
 
-        private void update(DeliveryOrderView view) {
-            this.view = view;
+        private void update(DeliveryOrderView updated) {
+            view = updated;
+
+            boolean available = view != null;
+
+            setSize(new V3(
+                    CARD_WIDTH,
+                    available ? (urgent ? 136 : 120) : 64
+            ));
+
+            setOutlineColor(
+                    urgent ? URGENT_BORDER : NewYearMenuTheme.BORDER
+            );
+
+            iconBox.setEnabled(available);
+            gift.setEnabled(available);
+            distance.setEnabled(available);
+            payment.setEnabled(available);
+
+            timer.setEnabled(available && urgent);
+            progressTrack.setEnabled(available && urgent);
+            progress.setEnabled(available && urgent);
+
+            waiting.setEnabled(!available);
+
+            if (!available) {
+                expiresAtNanos = 0;
+
+                timer.setValue("");
+                payment.setValue("");
+
+                waiting.setValue(
+                        urgent
+                                ? "Ожидаем срочную доставку"
+                                : "Ожидаем адрес доставки"
+                );
+
+                updateDisplay(null);
+                return;
+            }
 
             expiresAtNanos = System.nanoTime()
-                    + Math.max(0L, view.getRemainingMillis()) * 1_000_000L;
+                    + Math.max(0L, view.getRemainingMillis())
+                    * 1_000_000L;
 
-            fit(gift, "§f", view.getGiftDisplayName(), 365);
+            updateDisplay(view);
+
+            String color = urgent && view.getGiftRarity() != null
+                    ? view.getGiftRarity().getTextColor()
+                    : "§f";
+
+            fit(
+                    gift,
+                    color,
+                    urgent ? giftName(view) : "Любой подарок",
+                    CARD_WIDTH - 88 - 220
+            );
 
             distance.setValue(
                     view.getDistance() < 0
-                            ? "§7Другой мир"
-                            : "§7До трубы §f"
-                            + Math.round(view.getDistance()) + " м"
+                            ? "На другой локации"
+                            : "До цели §f"
+                            + Math.round(view.getDistance())
+                            + " §7м"
             );
 
             if (!urgent) {
-                timer.setValue("");
-                payment.setValue("§7Оплата за подарок");
-                payment.setTooltip(
-                        "Обычная награда с учётом ваших бонусов и комбо"
-                );
+                payment.setValue("§7По цене подарка");
             }
 
             tick();
+        }
+
+        private void updateDisplay(DeliveryOrderView updated) {
+            Display nextDisplay =
+                    urgent && updated != null
+                            ? updated.getGiftDisplay()
+                            : null;
+
+            UUID nextOrderId =
+                    updated == null ? null : updated.getId();
+
+            boolean specific = nextDisplay != null;
+
+            genericIcon.setEnabled(!specific);
+
+            if (!specific) {
+                if (display != null) {
+                    iconBox.removeChild(display);
+                    display = null;
+                }
+
+                appliedDisplay = null;
+                displayedOrderId = null;
+                return;
+            }
+
+            if (display != null
+                    && Objects.equals(appliedDisplay, nextDisplay)
+                    && Objects.equals(displayedOrderId, nextOrderId)) {
+                return;
+            }
+
+            if (display != null) {
+                iconBox.removeChild(display);
+            }
+
+            // A separate display prevents a late texture callback
+            // from replacing the icon of a newer order.
+            display = new CompoundDisplay()
+                    .setSize(new V3(56, 56))
+                    .setOriginAndAlign(Relative.CENTER)
+                    .setInteractive(false)
+                    .apply(nextDisplay);
+
+            appliedDisplay = nextDisplay;
+            displayedOrderId = nextOrderId;
+
+            iconBox.addChild(display);
+        }
+
+        private String giftTooltip() {
+            if (view == null) {
+                return null;
+            }
+
+            if (!urgent) {
+                return "Любой подарок\n"
+                        + "Подходит любой подарок из вашего инвентаря";
+            }
+
+            return giftName(view)
+                    + "\nДоставьте этот подарок до окончания времени";
+        }
+
+        private String destinationTooltip() {
+            if (view == null) {
+                return null;
+            }
+
+            return "Цель доставки\n"
+                    + "X: " + view.getTargetX()
+                    + "  Y: " + view.getTargetY()
+                    + "  Z: " + view.getTargetZ()
+                    + (view.getDistance() < 0
+                    ? "\nЛокация " + plain(view.getWorldId())
+                    : "");
         }
 
         private void tick() {
@@ -433,7 +883,8 @@ public final class OrdersMenu extends AbstractMenu {
 
             long remaining = Math.max(
                     0L,
-                    (expiresAtNanos - System.nanoTime()) / 1_000_000L
+                    (expiresAtNanos - System.nanoTime())
+                            / 1_000_000L
             );
 
             long seconds = (remaining + 999L) / 1000L;
@@ -444,35 +895,37 @@ public final class OrdersMenu extends AbstractMenu {
 
             fraction = Math.max(0, Math.min(1, fraction));
 
-            double bonus = view.getMinBonus()
-                    + (view.getMaxBonus() - view.getMinBonus()) * fraction;
+            Color accent = remaining <= 10_000
+                    ? EXPIRED
+                    : URGENT_ACCENT;
 
+            timer.setColor(accent);
             timer.setValue(
                     remaining == 0
-                            ? "§7Завершается…"
-                            : (seconds <= 10 ? "§c" : "§f")
-                            + formatTime(seconds)
+                            ? "Время вышло"
+                            : time(seconds)
             );
 
-            payment.setValue(
-                    remaining == 0
-                            ? ""
-                            : "§7Доплата §6+"
-                            + Math.round(bonus * 100) + "%"
-            );
-
-            payment.setTooltip(
-                    "Доплата к обычной награде. "
-                            + "Чем быстрее доставка, тем больше доплата."
-            );
-
+            progress.setColor(accent);
             progress.setSize(new V3(
-                    (WIDTH - 32) * fraction,
+                    (CARD_WIDTH - 32) * fraction,
                     2
             ));
 
-            progress.setColor(
-                    seconds <= 10 ? Palette.RED : Palette.YELLOW
+            if (remaining == 0) {
+                payment.setValue("");
+                setOutlineColor(EXPIRED);
+                return;
+            }
+
+            double bonus = view.getMinBonus()
+                    + (view.getMaxBonus() - view.getMinBonus())
+                    * fraction;
+
+            payment.setValue(
+                    "§7Доплата §e+"
+                            + Math.round(bonus * 100)
+                            + "%"
             );
         }
     }
@@ -480,63 +933,113 @@ public final class OrdersMenu extends AbstractMenu {
     private static final class HistoryRow extends CarvedRectangle {
 
         private HistoryRow(DeliveryOrderView entry) {
-            setSize(new V3(HISTORY_WIDTH, 58));
+            setSize(new V3(HISTORY_WIDTH, 72));
             setCarveSize(2);
-            setColor(SURFACE_DIM);
+            setColor(NewYearMenuTheme.CARD);
+            setOutlineColor(NewYearMenuTheme.BORDER);
 
-            boolean urgent = entry.getKind()
-                    == DeliveryOrderView.Kind.URGENT;
+            boolean urgent =
+                    entry.getKind() == DeliveryOrderView.Kind.URGENT;
 
-            boolean completed = entry.getStatus()
-                    == DeliveryOrderView.Status.COMPLETED;
+            boolean completed =
+                    entry.getStatus() == DeliveryOrderView.Status.COMPLETED;
 
-            Text gift = text(14, 10, 0.9);
-            Text description = text(14, 34, 0.7);
-            Text result = rightText(14, 10, 0.85);
-            Text date = rightText(14, 34, 0.7);
+            Text gift = label("", 14, 10, 0.94)
+                    .setFont(Font.MINECRAFT_FIVE);
 
-            fit(gift, "§f", entry.getGiftDisplayName(), 330);
+            Text details = label("", 14, 42, 0.63);
 
-            String descriptionValue = urgent
-                    ? "Срочный заказ"
+            Text reward = rightText(14, 10, 0.82);
+
+            Text dateAndStatus = rightText(14, 42, 0.6);
+
+            fit(gift, "§f", giftName(entry), 420);
+
+            String detailsValue = urgent
+                    ? "Срочная доставка"
                     : "Обычная доставка";
 
             if (urgent && completed) {
-                descriptionValue += " · за "
-                        + formatTime(entry.getElapsedMillis() / 1000L);
+                detailsValue += " · "
+                        + time(Math.max(0, entry.getElapsedMillis()) / 1000);
             }
 
-            fit(description, "§7", descriptionValue, 330);
+            fit(
+                    details,
+                    urgent ? "§e" : "§7",
+                    detailsValue,
+                    330
+            );
+
+            String status;
 
             if (completed) {
-                fit(result, "§a", "+" + entry.getReward(), 190);
+                String rewardValue = plain(entry.getReward());
 
-                if (urgent && entry.getExtraReward() != null) {
-                    result.setTooltip(
-                            "Всего: " + entry.getReward()
-                                    + "\nДоплата за заказ: +"
-                                    + entry.getExtraReward()
-                    );
-                }
-            } else {
-                result.setValue(
-                        entry.getStatus() == DeliveryOrderView.Status.EXPIRED
-                                ? "§cВремя истекло"
-                                : "§7Отменён"
+                fit(
+                        reward,
+                        "§a",
+                        rewardValue.isEmpty()
+                                ? ""
+                                : rewardValue.startsWith("+")
+                                ? rewardValue
+                                : "+" + rewardValue,
+                        190
                 );
+
+                status = "§aДоставлено";
+            } else {
+                reward.setValue("");
+
+                status = entry.getStatus()
+                        == DeliveryOrderView.Status.EXPIRED
+                        ? "§cВремя истекло"
+                        : "§7Отменено";
             }
 
-            date.setValue("§7" + new SimpleDateFormat(
-                    "dd.MM · HH:mm",
+            String date = new SimpleDateFormat(
+                    "dd.MM, HH:mm",
                     Locale.ROOT
-            ).format(new Date(entry.getFinishedAtMillis())));
+            ).format(new Date(entry.getFinishedAtMillis()));
 
-            addChild(gift, description, result, date);
+            dateAndStatus.setValue(
+                    "§7" + date + " §8· " + status
+            );
 
-            NewYearTooltips.apply(
-                    this,
+            addChild(gift, details, reward, dateAndStatus);
+
+            NewYearTooltips.content(
+                    gift,
+                    giftName(entry),
+                    Collections.singletonList(
+                            urgent
+                                    ? "§eСрочная доставка"
+                                    : "§7Обычная доставка"
+                    ),
                     NewYearTooltips.Style.CHRISTMAS_5
             );
+
+            if (completed) {
+                List<String> lines = new ArrayList<>(Arrays.asList(
+                        "§7Всего §f" + plain(entry.getReward())
+                ));
+
+                if (urgent
+                        && entry.getExtraReward() != null
+                        && !plain(entry.getExtraReward()).isEmpty()) {
+                    lines.add(
+                            "§7Доплата §e+"
+                                    + plain(entry.getExtraReward())
+                    );
+                }
+
+                NewYearTooltips.content(
+                        reward,
+                        "Награда за доставку",
+                        lines,
+                        NewYearTooltips.Style.CHRISTMAS_5
+                );
+            }
         }
     }
 }

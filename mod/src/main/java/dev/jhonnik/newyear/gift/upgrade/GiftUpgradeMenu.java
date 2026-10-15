@@ -6,8 +6,8 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
-import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
@@ -20,11 +20,8 @@ import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
-import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
-import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
@@ -97,8 +94,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setInteractive(false);
 
     private final Text percentText = text("", WHEEL_CENTER, 124).setColor(Palette.GREEN);
-    private final Text chanceCaption = text("", WHEEL_CENTER, 167).setColor(MinecraftColor.MINECRAFT_7);
-    private final Text multiplierText = text("", WHEEL_CENTER, 195).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text chanceCaption = text("", WHEEL_CENTER, 167).setColor(NewYearMenuTheme.MUTED);
+    private final Text multiplierText = text("", WHEEL_CENTER, 195).setColor(NewYearMenuTheme.MUTED);
 
     private final CompoundDisplay sourceDisplay = new CompoundDisplay()
             .setSize(new V3(128, 128))
@@ -110,14 +107,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final Text inventoryTitle = new Text()
             .setPos(new V3(14, 256))
             .setFont(Font.MINECRAFT_FIVE)
-            .setColor(MinecraftColor.MINECRAFT_7);
+            .setColor(NewYearMenuTheme.MUTED);
 
-    private final Text emptyInventory = text("Нет подарков", 160, 402).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text emptyInventory = text("Нет подарков", 160, 402).setColor(NewYearMenuTheme.MUTED);
 
     private final VerticalScrollView<GridLayout> inventory =
             new VerticalScrollView<>(GridLayout.class).setSize(new V3(280, 254));
 
-    private final Text targetEmpty = text("Выберите подарок", 160, 277).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text targetEmpty = text("Выберите подарок", 160, 277).setColor(NewYearMenuTheme.MUTED);
     private final Text targetTitle = text("", 160, 26).setFont(Font.MINECRAFT_FIVE);
 
     private final CompoundDisplay targetDisplay = new CompoundDisplay()
@@ -125,12 +122,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(68, 84));
 
     private final Text targetName = text("", 160, 304);
-    private final Text targetPriceLabel = text("Цена после улучшения", 160, 338).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text targetPriceLabel = text("Цена после улучшения", 160, 338).setColor(NewYearMenuTheme.MUTED);
     private final Text targetPrice = text("", 160, 366).setColor(Palette.GREEN);
 
     private final Text percentPlaceholder = new Text("Введите шанс от 0.01 до 99.99")
             .setScale(0.8)
-            .setColor(MinecraftColor.MINECRAFT_7)
+            .setColor(NewYearMenuTheme.MUTED)
             .setOriginAndAlign(Relative.LEFT)
             .setPos(new V3(14, 0))
             .setInteractive(false);
@@ -145,14 +142,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setFilter(AbstractTextInput.NUMBERS_FILTER + ".,")
             .setTextColor(Palette.WHITE)
             .setFocusedTextColor(Palette.WHITE)
-            .setColor(Palette.GREY_DARK_62);
+            .setColor(NewYearMenuTheme.CARD);
 
-    private final Text inputHint = text("Ваш шанс успеха", 168, 500).setColor(MinecraftColor.MINECRAFT_7);
-    private final Text statusText = text("", 168, 534).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text inputHint = text("Ваш шанс успеха", 168, 500).setColor(NewYearMenuTheme.MUTED);
+    private final Text statusText = text("", 168, 534).setColor(NewYearMenuTheme.MUTED);
 
     private final Button upgradeButton = button("⏫ Улучшить подарок", 296, 44)
             .setPos(new V3(20, 326))
-            .setButtonColor(ButtonColor.BLUE);
+            .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private final GiftUpgradeResultModal resultModal = new GiftUpgradeResultModal(this::resumeAfterResult);
 
@@ -196,8 +193,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     public GiftUpgradeMenu() {
         inventory.getLayout().setColumns(3).setSpacing(8);
-        inventory.getBar().setColor(Palette.GREY_DARK_62);
-        inventory.getHandle().setColor(Palette.GREY_62);
 
         sourcePanel.addChild(
                 text("ВАШ ПОДАРОК", 160, 24).setFont(Font.MINECRAFT_FIVE),
@@ -207,7 +202,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 new Rectangle()
                         .setSize(new V3(292, 1))
                         .setPos(new V3(14, 240))
-                        .setColor(Palette.GREY_62)
+                        .setColor(NewYearMenuTheme.MUTED)
                         .setInteractive(false),
                 inventoryTitle,
                 new Wrapper(inventory).setPos(new V3(14, 284)),
@@ -305,11 +300,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         getRootElement().addChild(body);
         setHeader("Улучшение подарков");
 
-        NewYearTooltips.apply(
-                getRootElement(),
-                NewYearTooltips.Style.CHRISTMAS_5
-        );
-
         getRootElement().registerEvent(
                 PreRenderEvent.class,
                 event -> updateFrame()
@@ -344,7 +334,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                             WHEEL_CENTER - Math.cos(radians) * radius
                     ))
                     .setRotation(new V3(0, 0, angle))
-                    .setColor(Palette.GREY_62)
+                    .setColor(NewYearMenuTheme.MUTED)
                     .setInteractive(false));
         }
 
@@ -842,8 +832,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
                 giftButtons.get(i).setButtonColorInstant(
                         Objects.equals(gift.getId(), selectedGiftId)
-                                ? ButtonColor.BLUE
-                                : ButtonColor.GRAY_62
+                                ? NewYearMenuTheme.PRIMARY
+                                : NewYearMenuTheme.NEUTRAL
                 );
             }
 
@@ -873,7 +863,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             Button slot = new Button()
                     .setPlaySound(false)
                     .setSize(new V3(88, 96))
-                    .setButtonColor(selected ? ButtonColor.BLUE : ButtonColor.GRAY_62)
+                    .setButtonColor(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL)
                     .addChild(display, price);
 
             slot.setOutlineGradientHeight(0.6)
@@ -915,7 +905,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         sourcePanel.setOutlineColor(
                 shownSource == null
-                        ? Palette.getOutlineColor(BACKGROUND_COLOR)
+                        ? NewYearMenuTheme.BORDER
                         : HasRarityElement.fromRarity(shownSource.getRarity())
         );
 
@@ -942,8 +932,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             entry.getValue().setActiveInstant(payload != null && !locked);
             entry.getValue().setButtonColorInstant(
                     enteredPercent != null && entry.getKey() == displayedPercent
-                            ? ButtonColor.BLUE
-                            : ButtonColor.GRAY_62
+                            ? NewYearMenuTheme.PRIMARY
+                            : NewYearMenuTheme.NEUTRAL
             );
         }
 
@@ -961,7 +951,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
 
         fitText(statusText, status, 296, 0.9);
-        statusText.setColor(error ? Palette.RED : MinecraftColor.MINECRAFT_7);
+        statusText.setColor(error ? Palette.RED : NewYearMenuTheme.MUTED);
     }
 
     private static Gift createLocalPreview(Gift source, double percent) {
@@ -987,11 +977,11 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         boolean visible = shownTarget != null;
 
         targetPanel.setOutlineColor(
-                Palette.getOutlineColor(BACKGROUND_COLOR)
+                NewYearMenuTheme.BORDER
         );
 
         targetEmpty.setPos(new V3(160, 277));
-        targetEmpty.setColor(MinecraftColor.MINECRAFT_7);
+        targetEmpty.setColor(NewYearMenuTheme.MUTED);
         targetEmpty.setEnabled(!visible);
 
         targetTitle.setEnabled(visible);
@@ -1061,8 +1051,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             targetDisplay.setAlpha(1);
             targetDisplay.setScale(1);
             targetDisplay.setPos(new V3(68, 84));
-            targetPanel.setColor(BACKGROUND_COLOR);
-            targetPanel.setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+            targetPanel.setColor(NewYearMenuTheme.PANEL);
+            targetPanel.setOutlineColor(NewYearMenuTheme.BORDER);
 
             for (Rectangle sparkle : sparkles) {
                 sparkle.setEnabled(false);
@@ -1081,11 +1071,11 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         double pulse = 0.5 + 0.5 * Math.sin(elapsed * (6 + stopProgress * 4));
 
         targetPanel.setColor(
-                BACKGROUND_COLOR.lerpRGB(Palette.GREEN, (0.035 + pulse * 0.065) * intensity)
+                NewYearMenuTheme.PANEL.lerpRGB(Palette.GREEN, (0.035 + pulse * 0.065) * intensity)
         );
 
         targetPanel.setOutlineColor(
-                Palette.getOutlineColor(BACKGROUND_COLOR).lerpRGB(Palette.GREEN, (0.4 + pulse * 0.5) * intensity)
+                NewYearMenuTheme.BORDER.lerpRGB(Palette.GREEN, (0.4 + pulse * 0.5) * intensity)
         );
 
         double shakeX = (Math.sin(elapsed * 37) + Math.sin(elapsed * 61) * 0.35) * 2.4 * intensity;
@@ -1129,7 +1119,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 2.6
         );
         percentText.setColor(
-                displayedResult == Result.FAILURE ? CHANCE_RED : valid ? chanceColor(percent / 100.0) : Palette.GREY_62
+                displayedResult == Result.FAILURE ? CHANCE_RED : valid ? chanceColor(percent / 100.0) : NewYearMenuTheme.MUTED
         );
         String caption;
         if (spinning) {
@@ -1144,7 +1134,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             caption = percent <= 25 ? "НИЗКИЙ ШАНС" : percent <= 60 ? "СРЕДНИЙ ШАНС" : "ВЫСОКИЙ ШАНС";
         }
         fitText(chanceCaption, caption, 196, 0.95);
-        chanceCaption.setColor(displayedResult == Result.FAILURE ? Palette.RED : displayedResult == Result.SUCCESS ? Palette.GREEN : MinecraftColor.MINECRAFT_7);
+        chanceCaption.setColor(displayedResult == Result.FAILURE ? Palette.RED : displayedResult == Result.SUCCESS ? Palette.GREEN : NewYearMenuTheme.MUTED);
         fitText(multiplierText, valid ? "Цена ×" + formatMultiplier(percent) : "", 196, 0.95);
         paintRing(valid ? percent : 0);
     }
@@ -1247,13 +1237,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private static Button button(String value, double width, double height) {
-        return new Button().setText(value).setSize(new V3(width, height)).setButtonColor(ButtonColor.GRAY_62);
+        return new Button().setText(value).setSize(new V3(width, height)).setButtonColor(NewYearMenuTheme.NEUTRAL);
     }
 
     private static CarvedRectangle panel(double width, double height) {
         return new CarvedRectangle().setSize(new V3(width, height))
-                .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .setCarveSize(2);
     }
 
@@ -1306,7 +1296,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 Tessellator tessellator = Enginex.getClientApi().tessellator();
                 BufferBuilder buffer = tessellator.getBufferBuilder();
                 buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                appendArc(buffer, winningStart + winningSize, 360 - winningSize, Palette.GREY_DARK_62, alpha);
+                appendArc(buffer, winningStart + winningSize, 360 - winningSize, NewYearMenuTheme.CARD, alpha);
                 appendChanceArc(buffer, winningStart, winningSize, alpha);
                 tessellator.draw();
             } finally {

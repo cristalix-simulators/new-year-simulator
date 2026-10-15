@@ -70,4 +70,9 @@ public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefi
 
         return result;
     }
+
+    @Override
+    public List<String> getExtraDescription() {
+        return HasRarityDefinition.super.getExtraDescription();
+    }
 }

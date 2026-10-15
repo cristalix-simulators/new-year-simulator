@@ -41,6 +41,14 @@ public class SantaFlightConfig {
     @DecimalMin("1.0")
     private double takeoffHeight = 3;
 
+    @DecimalMin("0.0")
+    private double takeoffRadius = 3;
+
+    @DecimalMin("0.25")
+    private double takeoffTurns = 1.25;
+
+    private boolean particlesEnabled = true;
+
     @AssertTrue(message = "Flight speed range must be finite and ordered")
     public boolean isSpeedRangeValid() {
         return Double.isFinite(minSpeed) && Double.isFinite(maxSpeed) && maxSpeed >= minSpeed;

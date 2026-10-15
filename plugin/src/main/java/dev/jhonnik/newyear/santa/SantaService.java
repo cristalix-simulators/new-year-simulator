@@ -98,6 +98,71 @@ public final class SantaService {
         return bag;
     }
 
+    public SantaDrop requirePickupDrop(NewYearPlayer player, UUID dropId) {
+        requireMainThread();
+        applyPendingConfig();
+
+        if (!config.isEnabled()) {
+            throw new MenuException("Событие сейчас недоступно");
+        }
+
+        if (player == null || dropId == null) {
+            throw new MenuException("Подарок недоступен");
+        }
+
+        SantaDrop drop = drops.get(dropId);
+
+        if (drop == null) {
+            throw new MenuException("Подарок уже подобран или исчез");
+        }
+
+        if (!drop.getOwnerId().equals(player.getId())) {
+            throw new MenuException("Этот подарок предназначен другому игроку");
+        }
+
+        long now = System.currentTimeMillis();
+
+        if (drop.isExpired(now)) {
+            throw new MenuException("Подарок уже исчез");
+        }
+
+        if (!drop.isLanded(now)) {
+            throw new MenuException("Дождитесь приземления подарка");
+        }
+
+        if (drop.getConfig().getPickupMode() != dev.jhonnik.newyear.santa.config.SantaPickupMode.RIGHT_CLICK) {
+            throw new MenuException("Этот подарок нельзя подобрать нажатием");
+        }
+
+        Player bukkitPlayer = player.getPlayer();
+
+        if (bukkitPlayer == null || !bukkitPlayer.isOnline() || !player.isModsLoaded()) {
+            throw new MenuException("Игрок недоступен");
+        }
+
+        Location landing = drop.getLandingLocation();
+
+        if (!bukkitPlayer.getWorld().equals(landing.getWorld())) {
+            throw new MenuException("Вы находитесь на другой локации");
+        }
+
+        double distance = drop.getConfig().getInteractionDistance();
+
+        if (bukkitPlayer.getLocation().distanceSquared(landing) > distance * distance) {
+            throw new MenuException("Подойдите ближе к подарку");
+        }
+
+        return drop;
+    }
+
+    public void consumeDrop(SantaDrop drop) {
+        requireMainThread();
+
+        if (!drops.remove(drop.getId(), drop)) {
+            throw new IllegalStateException("Santa drop is no longer available: " + drop.getId());
+        }
+    }
+
     public SantaBag contribute(NewYearPlayer player, String worldId, UUID giftId) {
         contributeGifts(player, worldId, giftId == null ? List.of() : List.of(giftId));
 

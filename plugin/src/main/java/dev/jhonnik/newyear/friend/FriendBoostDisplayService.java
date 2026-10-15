@@ -88,33 +88,29 @@ public final class FriendBoostDisplayService {
         String title = render(config.getDisplay().getTitle(), view);
         String description = render(config.getDisplay().getDescription(), view);
 
-        Card card = cards.get(playerId);
+        Card current  = cards.get(playerId);
 
-        if (card == null) {
-            Booster booster = Booster.builder()
-                    .title(title)
-                    .ownerName(config.getDisplay().getOwnerName())
-                    .description(description)
-                    .texture(config.getDisplay().getTexture())
-                    .color(color)
-                    .thankingEnabled(false)
-                    .build();
-
-            boosterManager.enable(booster, player);
-
-            cards.put(playerId, new Card(booster, title, description));
+        if (current != null && current.title().equals(title) && current.description().equals(description)) {
             return;
         }
 
-        if (!card.title().equals(title)) {
-            boosterManager.setTitle(card.booster(), title);
+        Booster updated = Booster.builder()
+                .title(title)
+                .ownerName(config.getDisplay().getOwnerName())
+                .description(description)
+                .texture(config.getDisplay().getTexture())
+                .color(color)
+                .thankingEnabled(false)
+                .build();
+
+        if (current != null) {
+            boosterManager.disable(current.booster(), player);
+            cards.remove(playerId);
         }
 
-        if (!card.description().equals(description)) {
-            boosterManager.setDescription(card.booster(), description);
-        }
+        boosterManager.enable(updated, player);
 
-        cards.put(playerId, new Card(card.booster(), title, description));
+        cards.put(playerId, new Card(updated, title, description));
     }
 
     private String render(String template, FriendBoostService.View view) {

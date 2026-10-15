@@ -142,14 +142,6 @@ public final class FriendBoostModule implements AppModule {
                 realmMapReady = true;
 
                 nextRealmMapAttempt = now + TimeUnit.MINUTES.toNanos(1);
-
-                log.info(
-                        "Friend boost realm map loaded. currentRealm={}, "
-                                + "knownTypes={}, selectedRealms={}",
-                        realmService.getCurrentRealmInfo().getRealmId(),
-                        realmService.getRealmTypes(),
-                        resolveRealmIds()
-                );
             } catch (CompletionException e) {
                 nextRealmMapAttempt = now + TimeUnit.SECONDS.toNanos(activeConfig.getRefreshSeconds());
 
@@ -215,26 +207,12 @@ public final class FriendBoostModule implements AppModule {
         for (String type : types) {
             var candidates = realmService.getRealmsOfType(type);
 
-            if (candidates.isEmpty()) {
-                log.warn("No friend boost realm candidates. type={}", type);
-            }
-
             for (var realm : candidates) {
                 RealmId realmId = realm.getRealmId();
 
-                boolean excludedById = activeConfig.getExcludedRealmIds()
-                        .contains(realmId.getId());
+                boolean excludedById = activeConfig.getExcludedRealmIds().contains(realmId.getId());
 
-                boolean excludedAsLobby = activeConfig.isExcludeLobbyRealms()
-                        && realm.isLobbyServer();
-
-                log.info(
-                        "Friend boost realm candidate. realmId={}, lobbyServer={}, excludedById={}, excludedAsLobby={}",
-                        realmId,
-                        realm.isLobbyServer(),
-                        excludedById,
-                        excludedAsLobby
-                );
+                boolean excludedAsLobby = activeConfig.isExcludeLobbyRealms() && realm.isLobbyServer();
 
                 if (!excludedById && !excludedAsLobby) {
                     result.add(realmId);

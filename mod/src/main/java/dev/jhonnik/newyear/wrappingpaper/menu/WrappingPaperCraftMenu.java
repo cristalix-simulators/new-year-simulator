@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.wrappingpaper.menu;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
@@ -10,8 +11,6 @@ import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.matswuuu.simulator.util.TimeUtils;
-import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
@@ -48,23 +47,23 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
     private final HorizontalLayout recipeButtons = new HorizontalLayout().setSpacing(6);
     private final CompoundDisplay selectedPaperDisplay = new CompoundDisplay().setSize(new V3(78, 78)).setOriginAndAlign(Relative.LEFT);
-    private final Text selectedRarityText = new Text().setScale(0.9).setColor(Palette.BLUE_LIGHT);
+    private final Text selectedRarityText = new Text().setScale(0.9).setColor(NewYearMenuTheme.TITLE);
     private final Text selectedNameText = new Text().setScale(1.14);
-    private final Text selectedDescriptionText = new Text().setScale(0.9).setColor(MinecraftColor.MINECRAFT_7).setClientAutoSkip(220);
+    private final Text selectedDescriptionText = new Text().setScale(0.9).setColor(NewYearMenuTheme.MUTED).setClientAutoSkip(220);
     private final Input amountInput = new Input()
             .setPlaceholder("Введите количество")
             .setMaxLength(12)
             .setFilter(AbstractTextInput.NUMBERS_FILTER)
             .setTextColor(Palette.WHITE)
             .setFocusedTextColor(Palette.WHITE)
-            .setColor(Palette.GREY_DARK_62);
+            .setColor(NewYearMenuTheme.CARD);
 
     private final Text paintRequirementText = new Text();
     private final Text paperRequirementText = new Text();
-    private final Text unitDurationText = new Text().setColor(MinecraftColor.MINECRAFT_7);
-    private final Text batchDurationText = new Text().setColor(MinecraftColor.MINECRAFT_7);
+    private final Text unitDurationText = new Text().setColor(NewYearMenuTheme.MUTED);
+    private final Text batchDurationText = new Text().setColor(NewYearMenuTheme.MUTED);
 
-    private final Button enqueueButton = new Button("Добавить в очередь  →").setButtonColor(ButtonColor.BLUE);
+    private final Button enqueueButton = new Button("Добавить в очередь  →").setButtonColor(NewYearMenuTheme.PRIMARY);
     private final Text queueStatusText = new Text().setScale(1.14);
     private final Text queueCountText = new Text();
     private final Text queueTimeText = new Text();
@@ -72,7 +71,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private final CarvedRectangle activeCraft = new CarvedRectangle().setSize(new V3(RIGHT_WIDTH - INSET * 2, 82)).setCarveSize(2).setColor(Palette.GREEN_62);
     private final CompoundDisplay activeDisplay = new CompoundDisplay().setSize(new V3(50, 50)).setPos(new V3(12, 0)).setOriginAndAlign(Relative.LEFT);
     private final Text activeNameText = new Text().setScale(1);
-    private final Text activeDescriptionText = new Text().setScale(0.86).setColor(MinecraftColor.MINECRAFT_7);
+    private final Text activeDescriptionText = new Text().setScale(0.86).setColor(NewYearMenuTheme.MUTED);
     private final Text activeTimeText = new Text().setScale(1.12);
 
     private final VerticalScrollView<VerticalLayout> queueScroll = new VerticalScrollView<>(VerticalLayout.class).setSize(new V3(RIGHT_WIDTH - INSET * 2 - 14, 245));
@@ -86,7 +85,6 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private long payloadReceivedAt;
     private long nextClockUpdateAt;
 
-
     public WrappingPaperCraftMenu() {
         NewYearTooltips.item(selectedNameText, () -> selectedRecipe == null ? null : selectedRecipe.getResult());
         NewYearTooltips.item(selectedPaperDisplay, () -> selectedRecipe == null ? null : selectedRecipe.getResult());
@@ -96,8 +94,6 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         recipeButtons.setSizeX(LEFT_WIDTH - INSET * 2);
 
         queueScroll.getLayout().setSpacing(8);
-        queueScroll.getBar().setColor(Palette.GREY_DARK_62);
-        queueScroll.getHandle().setColor(Palette.GREY_62);
 
         createActiveCraft();
 
@@ -236,8 +232,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         CarvedRectangle leftPanel = new CarvedRectangle()
                 .setSize(new V3(LEFT_WIDTH, CONTENT_HEIGHT))
                 .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(leftContent, enqueueHint);
 
         VerticalLayout queueMetrics = new VerticalLayout().setSpacing(4)
@@ -259,7 +255,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 );
 
         CarvedRectangle rightPanel = new CarvedRectangle().setSize(new V3(RIGHT_WIDTH, CONTENT_HEIGHT)).setCarveSize(2)
-                .setColor(BACKGROUND_COLOR).setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(rightContent);
 
         HorizontalLayout body = new HorizontalLayout().setSpacing(14).addChild(leftPanel, rightPanel);
@@ -277,8 +273,6 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 queueHint
         );
         init();
-
-        NewYearTooltips.apply(getRootElement(), NewYearTooltips.Style.CHRISTMAS_3);
     }
 
     @Override
@@ -355,7 +349,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         CompoundDisplay display = new CompoundDisplay().setSize(new V3(48, 48)).setPos(new V3(0, 10)).setOriginAndAlign(Relative.TOP).apply(paper);
         Text name = new Text(paper.getRarity().getColoredDisplayName()).setScale(0.66).setPos(new V3(0, -7)).setOriginAndAlign(Relative.BOTTOM);
 
-        Button button = new Button().setSize(RECIPE_BUTTON_SIZE).setButtonColor(SELECTABLE_BUTTON).addChild(display, name);
+        Button button = new Button().setSize(RECIPE_BUTTON_SIZE).setButtonColor(NewYearMenuTheme.SELECTABLE).addChild(display, name);
         NewYearTooltips.item(
                 button,
                 paper
@@ -455,7 +449,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         ));
 
         enqueueButton.setActiveInstant(canCraft);
-        enqueueButton.setButtonColorInstant(canCraft ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+        enqueueButton.setButtonColorInstant(canCraft ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
         enqueueButton.setText(
                 canCraft
                         ? "Добавить в очередь  →"
@@ -520,14 +514,14 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         CompoundDisplay display = new CompoundDisplay().setSize(new V3(42, 42)).setPos(new V3(10, 4)).setOriginAndAlign(Relative.LEFT).apply(paper);
         Text name = new Text(paper.getDisplayName() + " §7×" + order.getAmount().getFormatted()).setScale(0.92);
-        Text level = new Text("Уровень " + paper.getLevel() + (order.isActive() ? " · текущая партия" : " · в очереди")).setScale(0.76).setColor(MinecraftColor.MINECRAFT_7);
+        Text level = new Text("Уровень " + paper.getLevel() + (order.isActive() ? " · текущая партия" : " · в очереди")).setScale(0.76).setColor(NewYearMenuTheme.MUTED);
 
         VerticalLayout text = new VerticalLayout().setSpacing(3).setPos(new V3(54, 0)).setOriginAndAlign(Relative.LEFT).addChild(name, level);
 
         CarvedRectangle row = new CarvedRectangle()
                 .setSize(QUEUE_ROW_SIZE)
                 .setCarveSize(2)
-                .setColor(order.isActive() ? Palette.GREEN_62 : Palette.GREY_DARK_62)
+                .setColor(order.isActive() ? Palette.GREEN_62 : NewYearMenuTheme.CARD)
                 .addChild(display, text);
 
         NewYearTooltips.item(
@@ -570,26 +564,26 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         return new CarvedRectangle()
                 .setSize(new V3(LEFT_WIDTH - INSET * 2, 34))
                 .setCarveSize(2)
-                .setColor(Palette.GREY_DARK_62)
+                .setColor(NewYearMenuTheme.CARD)
                 .addChild(titleText, value);
     }
 
     private Container createDurationRow(String title, Text value) {
-        Text titleText = new Text(title).setScale(0.88).setColor(MinecraftColor.MINECRAFT_7).setPos(new V3(0, 0)).setOriginAndAlign(Relative.LEFT);
+        Text titleText = new Text(title).setScale(0.88).setColor(NewYearMenuTheme.MUTED).setPos(new V3(0, 0)).setOriginAndAlign(Relative.LEFT);
         value.setPos(new V3(0, 0)).setOriginAndAlign(Relative.RIGHT);
 
         return new Container().setSize(new V3(LEFT_WIDTH - INSET * 2, 18)).addChild(titleText, value);
     }
 
     private Button createAmountButton(String text, Runnable action) {
-        Button button = new Button(text).setSize(new V3(32, 32)).setButtonColor(ButtonColor.GRAY_62);
+        Button button = new Button(text).setSize(new V3(32, 32)).setButtonColor(NewYearMenuTheme.NEUTRAL);
         button.registerEvent(ButtonLeftActionEvent.class, event -> action.run());
         return button;
     }
 
     private Button createQuickAmountButton(int amount) {
         Button button = new Button(amount + " шт.")
-                .setButtonColor(ButtonColor.GRAY_62);
+                .setButtonColor(NewYearMenuTheme.NEUTRAL);
 
         button.getTextElement().setScale(0.82);
         button.registerEvent(
@@ -606,7 +600,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private Rectangle createSeparator(double width) {
-        return new Rectangle().setSize(new V3(width, 2)).setColor(Palette.GRAY_28);
+        return new Rectangle().setSize(new V3(width, 2)).setColor(NewYearMenuTheme.BORDER);
     }
 
     private void updateTimers() {
@@ -639,7 +633,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         batchDurationText.setValue("—");
 
         enqueueButton.setText("Недоступно");
-        enqueueButton.setButtonColorInstant(ButtonColor.GRAY_62);
+        enqueueButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
         enqueueButton.setActiveInstant(false);
 
         queueStatusText.setValue("Очередь свободна");

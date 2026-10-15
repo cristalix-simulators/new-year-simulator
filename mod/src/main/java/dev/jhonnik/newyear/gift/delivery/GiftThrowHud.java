@@ -2,119 +2,217 @@ package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightStatePayload;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
+import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.carved.ProgressBar;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.Overlay;
 
-public final class GiftThrowHud extends VerticalLayout implements Bean {
+public final class GiftThrowHud extends Container implements Bean {
+    private static final double WIDTH = 304;
+    private static final double HEIGHT = 54;
+    private static final double FEEDBACK_Y = -134;
 
-    private static final long FEEDBACK_DURATION_NANOS = 2_500_000_000L;
+    private static final long FEEDBACK_DURATION = 2_200_000_000L;
+    private static final Color SUCCESS = new Color("#79DCA0");
+    private static final Color PERFECT = new Color("#E4BE6A");
+    private static final Color ERROR = new Color("#DA7272");
 
     private final GiftSelectionManager selectionManager;
     private final GiftThrowManager throwManager;
+    private final GiftThrowTrajectory trajectory;
 
-    private final Text resultText;
-    private final Text comboText;
-    private final Text actionText;
-    private final ProgressBar chargeBar;
+    private final Text giftText = new Text()
+            .setFont(Font.MINECRAFT_FIVE)
+            .setScale(0.85)
+            .setPos(new V3(12, 10))
+            .setColor(NewYearMenuTheme.TITLE)
+            .setInteractive(false);
+    private final Text comboText = new Text()
+            .setScale(0.6)
+            .setOriginAndAlign(Relative.TOP_RIGHT)
+            .setPos(new V3(-12, 12))
+            .setColor(PERFECT)
+            .setInteractive(false);
+    private final Text actionText = new Text()
+            .setScale(0.68)
+            .setPos(new V3(12, 36))
+            .setColor(NewYearMenuTheme.MUTED)
+            .setInteractive(false);
+    private final Text chargeText = new Text()
+            .setScale(0.65)
+            .setOriginAndAlign(Relative.TOP_RIGHT)
+            .setPos(new V3(-12, 36))
+            .setColor(NewYearMenuTheme.TITLE)
+            .setInteractive(false);
+    private final Text releaseHint = new Text("Отпустите \uE3FF ПКМ")
+            .setScale(0.7)
+            .setColor(Palette.WHITE)
+            .setInteractive(false)
+            .setEnabled(false);
+
+    private final Rectangle chargeTrack = new Rectangle()
+            .setSize(new V3(WIDTH - 24, 4))
+            .setPos(new V3(12, 62))
+            .setColor(NewYearMenuTheme.CARD)
+            .setInteractive(false);
+    private final Rectangle chargeFill = new Rectangle()
+            .setSize(new V3(0, 4))
+            .setPos(new V3(12, 62))
+            .setColor(NewYearMenuTheme.TITLE)
+            .setInteractive(false);
+
+    private final CarvedRectangle feedback = new CarvedRectangle()
+            .setSize(new V3(WIDTH, 54))
+            .setOriginAndAlign(Relative.BOTTOM)
+            .setPos(new V3(0, -156))
+            .setCarveSize(2)
+            .setColor(NewYearMenuTheme.PANEL)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
+            .setInteractive(false).setEnabled(false);
+    private final Rectangle feedbackAccent = new Rectangle()
+            .setSize(new V3(2, 38))
+            .setPos(new V3(6, 8))
+            .setInteractive(false);
+    private final Text feedbackTitle = new Text()
+            .setFont(Font.MINECRAFT_FIVE)
+            .setScale(0.85)
+            .setPos(new V3(16, 8))
+            .setInteractive(false);
+    private final Text feedbackReward = new Text()
+            .setScale(0.75)
+            .setOriginAndAlign(Relative.TOP_RIGHT)
+            .setPos(new V3(-12, 9))
+            .setColor(SUCCESS)
+            .setInteractive(false);
+    private final Text feedbackDetails = new Text()
+            .setScale(0.63)
+            .setPos(new V3(16, 33))
+            .setColor(NewYearMenuTheme.MUTED)
+            .setInteractive(false);
 
     private long observedFeedbackVersion;
+    private long feedbackStartedAt;
     private long feedbackEndsAt;
-
     private int combo;
     private double comboBonus;
+    private String lastGiftName = "";
 
-    public GiftThrowHud(GiftSelectionManager selectionManager, GiftThrowManager throwManager) {
+    public GiftThrowHud(
+            GiftSelectionManager selectionManager,
+            GiftThrowManager throwManager,
+            GiftThrowTrajectory trajectory
+    ) {
         this.selectionManager = selectionManager;
         this.throwManager = throwManager;
+        this.trajectory = trajectory;
 
-        setSpacing(6);
+        setSize(new V3(WIDTH, HEIGHT));
         setOriginAndAlign(Relative.BOTTOM);
-        setPos(new V3(0, -65));
+        setPos(new V3(0, -72));
         setInteractive(false);
-
+        setEnabled(false);
         setSkipRenderWhenPlayerListOpen(true);
         setSkipRenderWhenDebugInfoOpen(true);
-        setEnabled(false);
 
-        resultText = new Text()
-                .setScale(1.15)
-                .setShadow(true)
-                .setOriginAndAlign(Relative.CENTER)
-                .setPos(new V3(0, -38));
+        CarvedRectangle background = new CarvedRectangle()
+                .setSize(new V3(WIDTH, HEIGHT))
+                .setCarveSize(2)
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
+                .setInteractive(false);
 
-        resultText.setEnabled(false);
-        resultText.setSkipRenderWhenPlayerListOpen(true);
-        resultText.setSkipRenderWhenDebugInfoOpen(true);
+        giftText
+                .setFont(Font.MINECRAFT_FIVE)
+                .setScale(0.8)
+                .setPos(new V3(10, 9));
 
-        comboText = new Text()
-                .setShadow(true)
-                .setOriginAndAlign(Relative.CENTER);
+        comboText
+                .setScale(0.65)
+                .setPos(new V3(-10, 10));
 
-        actionText = new Text()
-                .setShadow(true)
-                .setOriginAndAlign(Relative.CENTER);
+        actionText
+                .setScale(0.7)
+                .setPos(new V3(10, 30));
 
-        chargeBar = new ProgressBar()
-                .setSize(new V3(110, 5))
-                .setOriginAndAlign(Relative.CENTER)
-                .setCarveSize(1)
-                .setOutline(1)
-                .setColor(Palette.BLACK_62);
+        chargeText
+                .setScale(0.65)
+                .setPos(new V3(-10, 30));
 
-        chargeBar.setEnabled(false);
-        chargeBar.setSkipRenderWhenPlayerListOpen(true);
-        chargeBar.setSkipRenderWhenDebugInfoOpen(true);
-        chargeBar.setAutoTextOnTimer(false);
-        chargeBar.getTextElement().setEnabled(false);
-        chargeBar.getBar()
-                .setColor(Palette.GRAY_LIGHT)
-                .setPosZ(-0.02);
+        chargeTrack
+                .setPos(new V3(10, 48))
+                .setSize(new V3(WIDTH - 20, 2));
 
-        chargeBar.registerEvent(
-                PreTransformEvent.class,
-                event -> updateCharge()
-        );
+        chargeFill
+                .setPos(new V3(10, 48))
+                .setSize(new V3(0, 2));
 
-        resultText.registerEvent(
-                PreTransformEvent.class,
-                event -> updateFeedbackAnimation()
-        );
+        feedback
+                .setSize(new V3(WIDTH, 44))
+                .setPos(new V3(0, FEEDBACK_Y))
+                .setSkipRenderWhenPlayerListOpen(true)
+                .setSkipRenderWhenDebugInfoOpen(true);
 
-        resultText.setInteractive(false);
-        comboText.setInteractive(false);
-        actionText.setInteractive(false);
-        chargeBar.setInteractive(false);
+        feedbackAccent
+                .setPos(new V3(6, 7))
+                .setSize(new V3(2, 30));
+
+        feedbackTitle
+                .setPos(new V3(14, 7))
+                .setScale(0.75);
+
+        feedbackReward
+                .setPos(new V3(-10, 8))
+                .setScale(0.65);
+
+        feedbackDetails
+                .setPos(new V3(14, 27))
+                .setScale(0.6);
+
+        addChild(releaseHint);
 
         addChild(
+                background,
+                giftText,
                 comboText,
-                chargeBar
+                actionText,
+                chargeText,
+                chargeTrack,
+                chargeFill
         );
 
-        registerEvent(
+        feedback.addChild(
+                feedbackAccent,
+                feedbackTitle,
+                feedbackReward,
+                feedbackDetails
+        );
+
+        registerEvent(PreTransformEvent.class, event -> updateCharge());
+        feedback.registerEvent(
                 PreTransformEvent.class,
-                event -> updateCharge()
+                event -> updateFeedbackAnimation()
         );
     }
 
     @Override
     public void init() {
         Overlay.add(this);
-        Overlay.add(resultText);
+        Overlay.add(feedback);
 
-        Enginex.registerEvent(
-                GameTickPre.class,
-                event -> update()
-        );
+        Enginex.registerEvent(GameTickPre.class, event -> update());
 
         MessageService.registerListener(
                 DayNightStatePayload.class,
@@ -141,28 +239,187 @@ public final class GiftThrowHud extends VerticalLayout implements Bean {
             showFeedback();
         }
 
+        Gift selected = selectionManager.getSelectedGift();
+
+        if (selected != null) {
+            lastGiftName = plain(selected.getDisplayName());
+        }
+
         boolean screenClear = Enginex.getScreen() == null;
-        boolean charging = throwManager.isCharging();
-        boolean hasGift = selectionManager.getSelectedGift() != null;
+        boolean busy = throwManager.isBusy();
 
-        boolean showCombo = combo > 0 && (hasGift || throwManager.isBusy());
+        setEnabled(screenClear && (selected != null || busy));
 
-        setEnabled(screenClear && (charging || showCombo));
-
-        comboText.setEnabled(showCombo);
-        comboText.setValue(
-                "§6Комбо " + combo
-                        + " §8· §a+"
-                        + Math.round(comboBonus * 100)
-                        + "%"
+        comboText.setEnabled(combo > 0);
+        fit(
+                comboText,
+                "×" + combo + "  +" + Math.round(comboBonus * 100) + "%",
+                92
         );
 
-        chargeBar.setEnabled(charging);
+        fit(
+                giftText,
+                lastGiftName.isEmpty() ? "Подарок" : lastGiftName,
+                combo > 0 ? WIDTH - 122 : WIDTH - 20
+        );
+
         updateCharge();
 
-        resultText.setEnabled(screenClear && System.nanoTime() < feedbackEndsAt);
+        feedback.setEnabled(screenClear && System.nanoTime() < feedbackEndsAt);
 
         updateFeedbackAnimation();
+    }
+
+    private void updateCharge() {
+        boolean charging = throwManager.isCharging();
+
+        chargeTrack.setEnabled(charging);
+        chargeFill.setEnabled(charging);
+        chargeText.setEnabled(charging);
+        releaseHint.setEnabled(false);
+
+        if (!charging) {
+            actionText.setColor(NewYearMenuTheme.MUTED);
+
+            fit(
+                    actionText,
+                    throwManager.isBusy() ? throwManager.getStatusText() : "Удерживайте \uE3FF ПКМ для броска",
+                    WIDTH - 20
+            );
+
+            return;
+        }
+
+        double progress = Math.max(0, Math.min(1, throwManager.getChargeProgress()));
+
+        GiftThrowTrajectory.AimState state = trajectory.getAimState();
+
+        Color color;
+        String text;
+
+        switch (state) {
+            case PERFECT:
+                color = PERFECT;
+                text = "Идеально!";
+                break;
+
+            case HIT:
+                color = SUCCESS;
+                text = "Попадание!";
+                break;
+
+            case BLOCKED:
+                color = ERROR;
+                text = "На пути препятствие";
+                break;
+
+            case MISS:
+                color = NewYearMenuTheme.MUTED;
+                text = "Наведите на дымоход";
+                break;
+
+            default:
+                color = NewYearMenuTheme.MUTED;
+                text = "Подготовка...";
+                break;
+        }
+
+        actionText.setColor(color);
+
+        boolean willHit = state == GiftThrowTrajectory.AimState.PERFECT || state == GiftThrowTrajectory.AimState.HIT;
+
+        if (willHit) {
+            double availableWidth = WIDTH - 60;
+            double hintWidth = releaseHint.getScaledSizeX();
+            double gap = 8;
+
+            fit(actionText, text, availableWidth - hintWidth - gap);
+
+            releaseHint.setPos(new V3(
+                    actionText.getPos().getX() + actionText.getScaledSizeX() + gap,
+                    actionText.getPos().getY()
+            ));
+
+            releaseHint.setEnabled(true);
+        } else {
+            fit(actionText, text, WIDTH - 60);
+        }
+
+        chargeFill.setSize(new V3(Math.rint((WIDTH - 20) * progress), 2));
+
+        chargeFill.setColor(
+                state == GiftThrowTrajectory.AimState.HIT
+                        || state == GiftThrowTrajectory.AimState.PERFECT
+                        || state == GiftThrowTrajectory.AimState.BLOCKED
+                        ? color
+                        : NewYearMenuTheme.TITLE
+        );
+
+        chargeText.setColor(NewYearMenuTheme.TITLE);
+        chargeText.setValue(Math.round(progress * 100) + "%");
+    }
+
+    private void showFeedback() {
+        GiftThrowResultPayload result = throwManager.getLastResult();
+
+        if (result == null) {
+            String error = plain(throwManager.getLastError());
+            if (!error.isEmpty()) {
+                showNotice("Не удалось бросить", error, "", ERROR);
+            }
+            return;
+        }
+
+        combo = result.getCombo();
+        comboBonus = result.getComboBonus();
+
+        String reward = plain(result.getReward());
+        if (!reward.isEmpty() && !reward.startsWith("+")) {
+            reward = "+" + reward;
+        }
+
+        if (result.getResult() == null) {
+            return;
+        }
+
+        switch (result.getResult()) {
+            case PERFECT:
+                showNotice(
+                        "Идеально",
+                        combo > 0
+                                ? "Серия " + combo
+                                + "  Бонус +" + Math.round(comboBonus * 100) + "%"
+                                : "Точное попадание",
+                        reward,
+                        PERFECT
+                );
+                break;
+            case HIT:
+                showNotice("Доставлено", "Подарок попал в дымоход", reward, SUCCESS);
+                break;
+            case MISS:
+                showNotice("Промах", "Подарок остался в инвентаре", "", NewYearMenuTheme.MUTED);
+                break;
+            case CANCELLED:
+                break;
+        }
+    }
+
+    private void showNotice(String title, String details, String reward, Color accent) {
+        feedbackAccent.setColor(accent);
+        feedbackTitle.setColor(accent);
+
+        boolean hasReward = reward != null && !reward.isEmpty();
+
+        fit(feedbackReward, reward, 104);
+        feedbackReward.setEnabled(hasReward);
+
+        fit(feedbackTitle, title, hasReward ? WIDTH - 132 : WIDTH - 24);
+        fit(feedbackDetails, details, WIDTH - 24);
+
+        feedbackStartedAt = System.nanoTime();
+        feedbackEndsAt = feedbackStartedAt + FEEDBACK_DURATION;
+        feedback.setAlpha(0);
     }
 
     private void updateFeedbackAnimation() {
@@ -171,86 +428,65 @@ public final class GiftThrowHud extends VerticalLayout implements Bean {
         }
 
         long now = System.nanoTime();
-        long startedAt = feedbackEndsAt - FEEDBACK_DURATION_NANOS;
-
-        double elapsed = Math.max(0.0, (now - startedAt) / 1_000_000_000.0);
-
-        double remaining = Math.max(0.0, (feedbackEndsAt - now) / 1_000_000_000.0);
-
-        double appear = Math.min(1.0, elapsed / 0.15);
-        double disappear = Math.min(1.0, remaining / 0.35);
-
-        resultText.setAlpha(Math.min(appear, disappear));
-
-        double easedAppear = 1.0 - Math.pow(1.0 - appear, 3.0);
-
-        resultText.setPos(new V3(0, -38 + (1.0 - easedAppear) * 6));
-    }
-
-    private void updateCharge() {
-        double progress = throwManager.getChargeProgress();
-
-        chargeBar.setProgressInstant(progress);
-
-        chargeBar.getBar().setColor(progress < 0.35 ? Palette.GREEN : progress < 0.75 ? Palette.YELLOW : Palette.RED);
-    }
-
-    private void showFeedback() {
-        GiftThrowResultPayload result = throwManager.getLastResult();
-
-        if (result == null) {
-            String error = throwManager.getLastError();
-
-            if (error == null || error.isEmpty()) {
-                return;
-            }
-
-            resultText.setValue("§c" + error);
-            feedbackEndsAt = System.nanoTime() + FEEDBACK_DURATION_NANOS;
+        if (now >= feedbackEndsAt) {
+            feedback.setEnabled(false);
             return;
         }
 
-        combo = result.getCombo();
-        comboBonus = result.getComboBonus();
+        double appear = Math.min(1, (now - feedbackStartedAt) / 120_000_000.0);
+        double disappear = Math.min(1, (feedbackEndsAt - now) / 250_000_000.0);
 
-        switch (result.getResult()) {
-            case PERFECT:
-                resultText.setValue("§6Идеально! §a+" + result.getReward());
-                break;
+        feedback.setAlpha(Math.max(0, Math.min(appear, disappear)));
 
-            case HIT:
-                resultText.setValue("§aПопадание! §f+" + result.getReward());
-                break;
+        double eased = 1 - Math.pow(1 - appear, 3);
+        feedback.setPos(new V3(0, FEEDBACK_Y + (1 - eased) * 3));
+    }
 
-            case MISS:
-                resultText.setValue("§cПромах §7· подарок сохранён");
-                break;
+    private static String plain(String value) {
+        return value == null ? "" : value.replaceAll("(?i)§[0-9a-fk-or]", "").replaceAll("(?i)¨[0-9a-f]{6}", "").replaceAll("[\\r\\n]+", " ").trim();
+    }
 
-            case CANCELLED:
-                resultText.setValue("§7Бросок отменён");
-                break;
+    private static void fit(Text text, String value, double width) {
+        text.setAutoSkip(-1);
+        text.setClientAutoSkip(-1);
+
+        String shortened = plain(value);
+        text.setValue(shortened);
+
+        if (text.getScaledSizeX() <= width) {
+            return;
         }
 
-        feedbackEndsAt =
-                System.nanoTime() + FEEDBACK_DURATION_NANOS;
+        while (!shortened.isEmpty()) {
+            shortened = shortened.substring(0, shortened.offsetByCodePoints(shortened.length(), -1));
+            text.setValue(shortened + "...");
+
+            if (text.getScaledSizeX() <= width) {
+                return;
+            }
+        }
+
+        text.setValue("");
     }
 
     private void clearState() {
         combo = 0;
         comboBonus = 0;
+        lastGiftName = "";
+
+        feedbackStartedAt = 0;
         feedbackEndsAt = 0;
 
         observedFeedbackVersion = throwManager.getFeedbackVersion();
 
-        chargeBar.setEnabled(false);
-        resultText.setEnabled(false);
-        resultText.setAlpha(0);
+        feedback.setEnabled(false);
+        feedback.setAlpha(0);
         setEnabled(false);
     }
 
     @Override
     public void destroy() {
-        Overlay.remove(resultText);
+        Overlay.remove(feedback);
         Overlay.remove(this);
         clearState();
     }

@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.tool.upgrade;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
@@ -16,8 +17,6 @@ import dev.xdark.clientapi.item.ItemStack;
 import dev.xdark.clientapi.nbt.NBTTagCompound;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.Color;
-import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
@@ -81,12 +80,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         this.toolDescriptionText = new Text()
                 .setScale(1)
-                .setColor(MinecraftColor.MINECRAFT_7)
+                .setColor(NewYearMenuTheme.MUTED)
                 .setClientAutoSkip(190);
 
         this.selectedLevelText = new Text("Уровень —")
                 .setScale(1)
-                .setColor(Palette.BLUE_LIGHT);
+                .setColor(NewYearMenuTheme.TITLE);
 
         this.selectedValueText = new Text("Выберите улучшение")
                 .setScale(1);
@@ -119,7 +118,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setSize(UPGRADES_SCROLL_SIZE);
 
         upgradesScroll.getLayout().setSpacing(8);
-        configureScroll(upgradesScroll);
 
         Wrapper upgradesWrapper = new Wrapper(upgradesScroll);
 
@@ -127,7 +125,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setSize(REQUIREMENTS_SCROLL_SIZE);
 
         requirementsScroll.getLayout().setSpacing(10);
-        configureScroll(requirementsScroll);
 
         Wrapper requirementsWrapper = new Wrapper(requirementsScroll);
 
@@ -142,7 +139,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         this.upgradeButton = new Button("Выберите улучшение")
                 .setSize(new V3(CONTENT_WIDTH, 38))
-                .setButtonColor(ButtonColor.BLUE);
+                .setButtonColor(NewYearMenuTheme.PRIMARY);
 
         upgradeButton.getTextElement().setScale(1.16);
         upgradeButton.setActiveInstant(false);
@@ -175,8 +172,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
         CarvedRectangle panel = new CarvedRectangle()
                 .setSize(PANEL_SIZE)
                 .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(
                         content,
                         purchaseHint
@@ -197,22 +194,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
         NewYearTooltips.item(toolDisplay, () -> payload == null ? null : payload.getTool());
         NewYearTooltips.text(upgradeButton, this::getUpgradeTooltip);
         init();
-
-        NewYearTooltips.apply(
-                getRootElement(),
-                NewYearTooltips.Style.CHRISTMAS_1
-        );
-    }
-
-    private static void configureScroll(VerticalScrollView<VerticalLayout> scroll) {
-        scroll.getBar().setColor(Palette.GREY_DARK_62);
-        scroll.getHandle().setColor(Palette.GREY_62);
     }
 
     private static Rectangle createSeparator() {
         return new Rectangle()
                 .setSize(new V3(CONTENT_WIDTH, 2))
-                .setColor(Palette.GRAY_28);
+                .setColor(NewYearMenuTheme.BORDER);
     }
 
     private static void removeEnchantmentGlint(ItemStack item) {
@@ -342,7 +329,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         requirementsScroll.addChild(createStatusElement("Нет доступных улучшений", false));
 
         upgradeButton.setText("Нет доступных улучшений");
-        upgradeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+        upgradeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
         upgradeButton.setActiveInstant(false);
     }
 
@@ -375,7 +362,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         Text valueText = new Text(getUpgradeValueText(upgrade))
                 .setScale(1)
-                .setColor(upgrade.isMaximumLevel() ? Palette.GREEN : MinecraftColor.MINECRAFT_7)
+                .setColor(upgrade.isMaximumLevel() ? Palette.GREEN : NewYearMenuTheme.MUTED)
                 .setPos(new V3(-12, 0))
                 .setOriginAndAlign(Relative.RIGHT);
 
@@ -464,7 +451,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         Text progressText = new Text(getProgressText(condition))
                 .setScale(1)
-                .setColor(completed ? Palette.GREEN : MinecraftColor.MINECRAFT_7)
+                .setColor(completed ? Palette.GREEN : NewYearMenuTheme.MUTED)
                 .setPos(new V3(0, 0))
                 .setOriginAndAlign(Relative.RIGHT);
 
@@ -482,7 +469,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setText(getProgressPercent(condition.getProgress()));
 
         progressBar.getTextElement().setScale(1);
-        progressBar.setColor(Palette.GREY_DARK_62);
+        progressBar.setColor(NewYearMenuTheme.CARD);
         progressBar.getBar().setColor(getProgressColor(completed));
         progressBar.setProgressInstant(clamp(condition.getProgress()));
 
@@ -499,7 +486,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         String tooltip =
                 description.getDisplayName()
-                        + "\n§7Прогресс: §f" + condition.getProgressText()
+                        + "\n§7Прогресс §f" + condition.getProgressText()
                         + "\n"
                         + (completed
                         ? "§aТребование выполнено"
@@ -529,12 +516,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private void updateUpgradeButton(ToolUpgradeView upgrade) {
         if (upgrade.isMaximumLevel()) {
             upgradeButton.setText("Максимальный уровень");
-            upgradeButton.setButtonColorInstant(ButtonColor.GRAY_62);
+            upgradeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
             upgradeButton.setActiveInstant(false);
             return;
         }
 
-        upgradeButton.setButtonColorInstant(ButtonColor.BLUE);
+        upgradeButton.setButtonColorInstant(NewYearMenuTheme.PRIMARY);
 
         if (!upgrade.isPurchasable()) {
             upgradeButton.setText("Не выполнены требования");

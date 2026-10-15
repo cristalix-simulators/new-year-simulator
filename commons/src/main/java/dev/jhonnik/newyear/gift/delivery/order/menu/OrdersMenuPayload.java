@@ -21,6 +21,7 @@ public class OrdersMenuPayload {
 
     private boolean historyPage;
     private List<DeliveryOrderView> history = new ArrayList<>();
+    private long historyTotal;
     private String historyCursor;
     private boolean hasMoreHistory;
 

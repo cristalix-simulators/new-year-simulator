@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.visual.display.Display;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -18,7 +20,14 @@ public class DeliveryOrderView {
     private String chimneyId;
     private String giftDisplayName;
 
+    private Display giftDisplay;
+    private Rarity giftRarity;
+
     private double distance;
+
+    private int targetX;
+    private int targetY;
+    private int targetZ;
 
     private long remainingMillis;
     private long durationMillis;

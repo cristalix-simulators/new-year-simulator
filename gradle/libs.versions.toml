@@ -1,9 +1,9 @@
 [versions]
 lombok = "1.18.46"
-simulator = "1.0.0-SNAPSHOT"
+simulator = "1.0.1-SNAPSHOT"
 
 diamondpaper = "1.5.4"
-bukkit-api = "1.17.0"
+bukkit-api = "1.18.0"
 jakarta-validation = "3.1.1"
 
 shadow = "9.2.2"
@@ -24,8 +24,5 @@ simulator-commons = { group = "dev.matswuuu.simulator", name = "commons", versio
 simulator-plugin = { group = "dev.matswuuu.simulator", name = "plugin", version.ref = "simulator" }
 simulator-mod = { group = "dev.matswuuu.simulator", name = "mod", version.ref = "simulator" }
 
-simulator-pet-plugin = { group = "dev.matswuuu.simulator", name = "pet-plugin", version.ref = "simulator" }
 simulator-pet-mod = { group = "dev.matswuuu.simulator", name = "pet-mod", version.ref = "simulator" }
-
-simulator-aura-plugin = { group = "dev.matswuuu.simulator", name = "aura-plugin", version.ref = "simulator" }
 simulator-aura-mod = { group = "dev.matswuuu.simulator", name = "aura-mod", version.ref = "simulator" }

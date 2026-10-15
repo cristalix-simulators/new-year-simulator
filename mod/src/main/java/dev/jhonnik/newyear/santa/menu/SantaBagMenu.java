@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.santa.menu;
 
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
@@ -9,8 +10,6 @@ import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
@@ -47,15 +46,13 @@ public final class SantaBagMenu extends AbstractMenu {
     private final Button all = action("Выбрать все", 14, 180);
     private final Button clear = action("Снять выбор", 202, 180);
     private final Button handIn = action("Сдать подарки", 394, 412)
-            .setButtonColor(ButtonColor.BLUE);
+            .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private SantaBagMenuPayload payload;
     private UUID pendingRequest;
 
     public SantaBagMenu() {
         scroll.getLayout().setColumns(8).setSpacing(10);
-        scroll.getBar().setColor(SCROLL_BAR);
-        scroll.getHandle().setColor(SCROLL_HANDLE);
 
         Container inventory = new Container()
                 .setSize(new V3(792, 352))
@@ -67,7 +64,7 @@ public final class SantaBagMenu extends AbstractMenu {
         CarvedRectangle panel = new CarvedRectangle()
                 .setSize(new V3(820, 516))
                 .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
+                .setColor(NewYearMenuTheme.PANEL)
                 .addChild(
                         heading,
                         inventory,
@@ -105,7 +102,6 @@ public final class SantaBagMenu extends AbstractMenu {
             updateSelection();
         });
 
-
         handIn.registerEvent(
                 ButtonLeftActionEvent.class,
                 event -> confirmSubmission()
@@ -115,12 +111,9 @@ public final class SantaBagMenu extends AbstractMenu {
         setHeader("Мешок Санты");
         getHeader().getBackgroundCarved()
                 .setCarveSize(2)
-                .setOutline(2)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+                .setOutline(2);
 
         init();
-
-        NewYearTooltips.apply(getRootElement(), NewYearTooltips.Style.CHRISTMAS_5);
     }
 
     @Override
@@ -209,7 +202,7 @@ public final class SantaBagMenu extends AbstractMenu {
 
         Button slot = new Button()
                 .setSize(new V3(88, 96))
-                .setButtonColor(HasRarityElement.COLOR)
+                .setButtonColor(NewYearMenuTheme.ITEM)
                 .setOutlineGradientHeight(1)
                 .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
                 .addChild(display, price);
@@ -245,7 +238,7 @@ public final class SantaBagMenu extends AbstractMenu {
             boolean chosen = selected.contains(entry.getKey());
             Button slot = entry.getValue();
 
-            slot.setButtonColor(chosen ? ButtonColor.BLUE : HasRarityElement.COLOR);
+            slot.setButtonColor(chosen ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.ITEM);
 
             slot.setOutline(chosen ? 0 : 2);
             slot.setOutlineGradientHeight(chosen ? 0 : 1);

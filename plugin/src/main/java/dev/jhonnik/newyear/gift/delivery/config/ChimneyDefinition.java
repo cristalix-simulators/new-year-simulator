@@ -16,5 +16,5 @@ public class ChimneyDefinition {
     @NotBlank
     private String point;
 
-    private double markerOffsetY = 1.2;
+    private double markerOffsetY = 0;
 }

@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class WrappingPaperDefinition implements GameObjectDefinition<WrappingPaper>, HasRarityDefinition {
 
@@ -33,5 +35,10 @@ public class WrappingPaperDefinition implements GameObjectDefinition<WrappingPap
     @Override
     public Display getDisplay() {
         return itemDisplay;
+    }
+
+    @Override
+    public List<String> getExtraDescription() {
+        return HasRarityDefinition.super.getExtraDescription();
     }
 }

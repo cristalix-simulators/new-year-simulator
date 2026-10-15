@@ -43,10 +43,15 @@ public final class GiftFlightVisual extends WorldBedrockModel {
 
         ticks = Math.min(ticks, launch.getSettings().getMaxFlightTicks());
 
+        double velocityX = launch.getVelocityX();
+        double velocityZ = launch.getVelocityZ();
+
+        double currentVelocityY = launch.getVelocityY() - launch.getSettings().getGravity() * ticks;
+
         setPos(new V3(
                 GiftThrowMath.position(
                         launch.getX(),
-                        launch.getVelocityX(),
+                        velocityX,
                         ticks
                 ),
                 GiftThrowMath.positionY(
@@ -57,15 +62,21 @@ public final class GiftFlightVisual extends WorldBedrockModel {
                 ),
                 GiftThrowMath.position(
                         launch.getZ(),
-                        launch.getVelocityZ(),
+                        velocityZ,
                         ticks
                 )
         ));
 
+        double horizontalSpeed = Math.hypot(velocityX, velocityZ);
+
+        double pitch = -Math.toDegrees(Math.atan2(currentVelocityY, horizontalSpeed));
+
+        double yaw = Math.toDegrees(Math.atan2(-velocityX, velocityZ));
+
         setRotation(new V3(
-                ticks * 9.0,
-                ticks * 4.0,
-                ticks * 3.0
+                pitch * 0.35,
+                yaw + ticks * 0.7,
+                Math.sin(ticks * 0.12) * 6
         ));
     }
 

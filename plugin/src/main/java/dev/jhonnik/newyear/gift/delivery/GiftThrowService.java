@@ -187,7 +187,20 @@ public final class GiftThrowService {
         double speed = GiftThrowMath.speed(power, settings.getMinSpeed(), settings.getMaxSpeed());
 
         Location origin = bukkitPlayer.getEyeLocation();
-        Vector velocity = origin.getDirection().normalize().multiply(speed);
+        Vector direction = origin.getDirection();
+
+        double[] components = GiftThrowMath.launchVelocity(
+                direction.getX(),
+                direction.getY(),
+                direction.getZ(),
+                speed
+        );
+
+        Vector velocity = new Vector(
+                components[0],
+                components[1],
+                components[2]
+        );
 
         GiftFlight flight = new GiftFlight(
                 attemptId,
@@ -294,7 +307,9 @@ public final class GiftThrowService {
                         checkedUntil
                 );
 
-        if (collision != null) {
+        boolean blockedBeforeTarget = collision != null && (hit == null || collision.ticks() < hit.ticks() - 0.0001);
+
+        if (blockedBeforeTarget) {
             finish(
                     player,
                     session,

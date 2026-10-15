@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.delivery.order.history;
 
 import com.mongodb.client.model.Indexes;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
+import org.bson.Document;
 import reactor.core.publisher.Mono;
 import ru.cristalix.core.database.FindOptions;
 import ru.cristalix.core.database.document.IDocument;
@@ -81,8 +82,14 @@ public final class DeliveryHistoryRepository {
                 .sort(database.createDocument().put("sortKey", -1))
                 .build();
 
+        CompletableFuture<Long> totalFuture = Mono.from(
+                database.getDatabase()
+                        .getCollection(collectionName)
+                        .countDocuments(new Document("playerId", playerId.toString()))
+        ).toFuture();
+
         return database.find(collectionName, query, options)
-                .thenApply(documents -> {
+                .thenCombine(totalFuture, (documents, total) -> {
                     List<DeliveryOrderView> entries = new ArrayList<>();
                     String nextCursor = null;
 
@@ -102,7 +109,8 @@ public final class DeliveryHistoryRepository {
                     return new Page(
                             entries,
                             nextCursor,
-                            documents.size() > PAGE_SIZE
+                            documents.size() > PAGE_SIZE,
+                            total
                     );
                 });
     }
@@ -133,7 +141,8 @@ public final class DeliveryHistoryRepository {
     public record Page(
             List<DeliveryOrderView> entries,
             String cursor,
-            boolean hasMore
+            boolean hasMore,
+            long total
     ) {
     }
 }

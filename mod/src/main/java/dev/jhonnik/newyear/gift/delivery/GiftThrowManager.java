@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.input.MousePress;
@@ -22,6 +23,7 @@ public final class GiftThrowManager implements Bean {
 
     private final GiftSelectionManager selectionManager;
     private final GiftHeldRenderer heldRenderer;
+    private final SantaVisualManager santaVisualManager;
 
     private Phase phase = Phase.IDLE;
 
@@ -42,9 +44,14 @@ public final class GiftThrowManager implements Bean {
     private GiftThrowResultPayload lastResult;
     private String lastError = "";
 
-    public GiftThrowManager(GiftSelectionManager selectionManager, GiftHeldRenderer heldRenderer) {
+    public GiftThrowManager(
+            GiftSelectionManager selectionManager,
+            GiftHeldRenderer heldRenderer,
+            SantaVisualManager santaVisualManager
+    ) {
         this.selectionManager = selectionManager;
         this.heldRenderer = heldRenderer;
+        this.santaVisualManager = santaVisualManager;
     }
 
     @Override
@@ -80,7 +87,7 @@ public final class GiftThrowManager implements Bean {
                 return;
             }
 
-            if (selectionManager.getSelectedGift() != null || phase != Phase.IDLE) {
+            if (selectionManager.getSelectedGift() != null || phase != Phase.IDLE || santaVisualManager.hasInteractionTarget()) {
                 event.setCancelled(true);
             }
         });
@@ -113,7 +120,9 @@ public final class GiftThrowManager implements Bean {
 
         if (Enginex.getScreen() == null) {
             if (rightDown && !previousRightDown && phase == Phase.IDLE) {
-                start();
+                if (!santaVisualManager.tryInteract()) {
+                    start();
+                }
             }
 
             if (!rightDown && previousRightDown && isCharging()) {
@@ -257,15 +266,19 @@ public final class GiftThrowManager implements Bean {
     public String getStatusText() {
         switch (phase) {
             case WAITING_START:
-                return "§7Подготовка броска…";
+                return "Готовим бросок...";
+
             case CHARGING:
-                return "§fОтпустите ПКМ, чтобы бросить";
+                return "Отпустите \uE3FF ПКМ";
+
             case WAITING_FLIGHT:
-                return "§7Бросок…";
+                return "Отправляем бросок...";
+
             case FLYING:
-                return "§fПодарок летит";
+                return "В полёте";
+
             default:
-                return "§7Зажмите ПКМ для броска";
+                return "Зажмите ПКМ для броска";
         }
     }
 

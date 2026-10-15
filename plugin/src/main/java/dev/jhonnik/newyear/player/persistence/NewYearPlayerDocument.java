@@ -41,6 +41,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private List<DeliveryOrderView> pendingDeliveryHistory = new ArrayList<>();
 
+    private Map<String, Long> fortuneWheelAvailableAt = new HashMap<>();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -54,6 +56,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public void write(NewYearPlayer player) {
         super.write(player);
+
+        setFortuneWheelAvailableAt(new HashMap<>(player.getFortuneWheelAvailableAt()));
 
         setTools(player.getTools().values().stream()
                 .map(tool -> GameObjectDocument.<Tool, ToolDocument>from(tool))
@@ -83,6 +87,10 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+
+        player.setFortuneWheelAvailableAt(
+                fortuneWheelAvailableAt == null ? new HashMap<>() : new HashMap<>(fortuneWheelAvailableAt)
+        );
 
         player.setTools(getTools().stream()
                 .map(ToolDocument::to)

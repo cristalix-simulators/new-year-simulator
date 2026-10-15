@@ -2,6 +2,8 @@ package dev.jhonnik.newyear.gift.delivery.order;
 
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.visual.display.Display;
 import lombok.Getter;
 
 import java.util.Objects;
@@ -17,6 +19,9 @@ public class GiftOrder {
     private final String worldId;
     private final String giftName;
     private final String giftDisplayName;
+
+    private final Display giftDisplay;
+    private final Rarity giftRarity;
 
     private final long startedAtMillis;
     private final long expiresAtMillis;
@@ -36,6 +41,9 @@ public class GiftOrder {
         this.worldId = chimney.worldId();
         this.giftName = Objects.requireNonNull(gift.getName());
         this.giftDisplayName = gift.getDisplayName();
+
+        this.giftDisplay = gift.getDisplay() == null ? null : gift.getDisplay().copy();
+        this.giftRarity = gift.getRarity();
 
         this.startedAtMillis = startedAtMillis;
         this.expiresAtMillis = startedAtMillis + durationSeconds * 1000L;

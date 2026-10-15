@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.command.NyeCdnCommand;
+import dev.jhonnik.newyear.command.NyeSendCommand;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightPhaseCommand;
@@ -23,6 +25,7 @@ import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
 import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
+import dev.jhonnik.newyear.fortune.FortuneWheelService;
 import dev.jhonnik.newyear.friend.FriendBoostService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
@@ -57,6 +60,7 @@ import dev.jhonnik.newyear.paper.persistent.PaperDocument;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
+import dev.jhonnik.newyear.rebirth.GiveRebirthPointsCommand;
 import dev.jhonnik.newyear.rebirth.NewYearRebornHandler;
 import dev.jhonnik.newyear.rebirth.SetRebirthCommand;
 import dev.jhonnik.newyear.recycler.RecyclerService;
@@ -67,6 +71,8 @@ import dev.jhonnik.newyear.santa.SantaService;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuService;
 import dev.jhonnik.newyear.santa.menu.listener.ContributeSantaBagRequestListener;
 import dev.jhonnik.newyear.santa.menu.listener.OpenSantaBagRequestListener;
+import dev.jhonnik.newyear.santa.roll.SantaDropService;
+import dev.jhonnik.newyear.santa.roll.listener.PickupSantaDropRequestListener;
 import dev.jhonnik.newyear.santa.visual.SantaVisualService;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
@@ -96,6 +102,8 @@ import dev.jhonnik.newyear.tree.structure.TreeStructureFactory;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.jhonnik.newyear.tree.wood.WoodFactory;
 import dev.jhonnik.newyear.tree.wood.config.persistent.WoodDocument;
+import dev.jhonnik.newyear.ui.MenuThemeSyncService;
+import dev.jhonnik.newyear.ui.listener.MenuThemeListener;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftService;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperFactory;
@@ -111,7 +119,7 @@ import dev.matswuuu.simulator.player.SimulatorPlayerFactory;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.player.statistics.StatisticsKey;
-import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdateListener;
+import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdatePayloadListener;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import lombok.Getter;
@@ -120,8 +128,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import ru.cristalix.core.CoreApi;
+import ru.cristalix.core.cdncache.CdnCacheService;
+import ru.cristalix.core.cdncache.ICdnCacheService;
 import ru.cristalix.core.commander.IBukkitCommanderService;
 import ru.cristalix.core.database.nosql.mongo.MongoDatabase;
+import ru.cristalix.core.transfer.ITransferService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.concurrent.TimeUnit;
@@ -132,6 +143,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
     private final MongoDatabase database;
     private final FriendBoostService friendBoostService;
+
+    private MenuThemeSyncService menuThemeSyncService;
 
     private FlowerService flowerService;
     private FlowerHarvestService flowerHarvestService;
@@ -175,11 +188,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private SantaService santaService;
     private SantaVisualService santaVisualService;
     private SantaBagMenuService santaBagMenuService;
+    private SantaDropService santaDropService;
     private GiftSelectionService giftSelectionService;
     private GiftThrowService giftThrowService;
     private GiftOrderService giftOrderService;
     private DeliveryHistoryService deliveryHistoryService;
     private OrdersMenuService ordersMenuService;
+    private FortuneWheelService fortuneWheelService;
 
     public NewYearModule(
             Plugin plugin,
@@ -248,6 +263,17 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     @Override
     protected void registerBeans() {
         super.registerBeans();
+
+        CoreApi coreApi = CoreApi.get();
+
+        if (coreApi.getService(ICdnCacheService.class) == null) {
+            coreApi.registerService(ICdnCacheService.class, new CdnCacheService(coreApi.getSocketClient()));
+        }
+
+        this.menuThemeSyncService = new MenuThemeSyncService(configModule.getMenuThemeConfig(), messageService);
+        configModule.getMenuThemeConfig().onReload(ignored ->
+                Bukkit.getScheduler().runTask(plugin, menuThemeSyncService::sendToAll)
+        );
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
         this.newYearStatService = new NewYearStatService(boosterService, friendBoostService);
@@ -338,7 +364,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.chimneyMarkerService = new ChimneyMarkerService(
                 giftDeliveryService,
-                visualObjectService,
                 configModule.getGiftDeliveryConfig(),
                 giftOrderService
         );
@@ -786,6 +811,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 visualObjectService
         );
 
+        this.santaDropService = new SantaDropService(
+                santaService,
+                santaVisualService,
+                rewardService,
+                gameObjectService,
+                messageService
+        );
+
         this.santaBagMenuService = new SantaBagMenuService(
                 santaService,
                 santaVisualService,
@@ -806,6 +839,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 santaVisualService::tick,
                 5L,
                 5L
+        );
+
+        this.fortuneWheelService = new FortuneWheelService(
+                configModule.getFortuneWheelConfig(),
+                rewardService,
+                gameObjectService,
+                messageService
         );
 
         hudService.<NewYearPlayer>registerDataProvider(
@@ -869,7 +909,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerMessageListeners();
 
         messageService.registerListener(
-                new PlayerSettingsUpdateListener<>(
+                new PlayerSettingsUpdatePayloadListener<>(
                         settingsService,
                         NewYearPlayerSettings.class
                 )
@@ -907,9 +947,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new GiftUpgradePayloadListener(giftUpgradeService));
 
-        messageService.registerListener(
-                new ElfMenuActionPayloadListener(elfManagementService, elfMenuUpdateService)
-        );
+        messageService.registerListener(fortuneWheelService);
+
+        messageService.registerListener(new ElfMenuActionPayloadListener(elfManagementService, elfMenuUpdateService));
+
+        messageService.registerListener(new PickupSantaDropRequestListener(santaDropService));
 
         messageService.registerListener(
                 OpenElfEntityMenuPayload.CHANNEL,
@@ -936,6 +978,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     @Override
     protected void registerEventListeners() {
         super.registerEventListeners();
+
+        plugin.getServer().getPluginManager().registerEvents(
+                new MenuThemeListener(menuThemeSyncService),
+                plugin
+        );
 
         plugin.getServer().getPluginManager().registerEvents(
                 new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
@@ -967,6 +1014,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
 
         commanderService.registerCommand(new SetRebirthCommand());
+        commanderService.registerCommand(new GiveRebirthPointsCommand());
+
+        commanderService.registerCommand(new NyeSendCommand(ITransferService.get()));
+        commanderService.registerCommand(new NyeCdnCommand(ICdnCacheService.get()));
     }
 
     @Override

@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.elf.menu;
 
 import dev.jhonnik.newyear.elf.*;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -71,8 +72,8 @@ public final class ElfMenu extends AbstractMenu {
     private final CarvedRectangle mapPanel = new CarvedRectangle()
             .setSize(MAP_SIZE)
             .setCarveSize(2)
-            .setColor(BACKGROUND_COLOR)
-            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+            .setColor(NewYearMenuTheme.PANEL)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
             .addChild(mapLayer);
     private final Container detailsContent = new Container()
             .setSize(new V3(DETAILS_CONTENT_WIDTH, PANEL_HEIGHT - DETAILS_INSET * 2))
@@ -80,8 +81,8 @@ public final class ElfMenu extends AbstractMenu {
     private final CarvedRectangle detailsPanel = new CarvedRectangle()
             .setSize(DETAILS_SIZE)
             .setCarveSize(2)
-            .setColor(BACKGROUND_COLOR)
-            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+            .setColor(NewYearMenuTheme.PANEL)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
             .addChild(detailsContent);
     private final Text balanceText = new Text("Снежинки: 0");
     private final Text workingCountText = new Text("Работают: 0")
@@ -89,14 +90,14 @@ public final class ElfMenu extends AbstractMenu {
             .setColor(Palette.GREEN);
     private final Text energyDemandText = new Text("Расход: до 0 энергии/мин")
             .setScale(0.85)
-            .setColor(MinecraftColor.MINECRAFT_7);
+            .setColor(NewYearMenuTheme.MUTED);
     private final Text energyText = new Text("Общая энергия: 0 / 0")
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(Palette.GREEN);
-    private final Text energyStateText = new Text().setColor(MinecraftColor.MINECRAFT_7);
+    private final Text energyStateText = new Text().setColor(NewYearMenuTheme.MUTED);
     private final Rectangle energyBarBackground = new Rectangle()
             .setSize(new V3(CONTENT_WIDTH - 24, 12))
-            .setColor(Palette.GRAY_DARK_62);
+            .setColor(NewYearMenuTheme.CARD);
     private final Rectangle energyBarProgress = new Rectangle()
             .setSize(new V3(0, 12))
             .setColor(Palette.GREEN);
@@ -113,8 +114,8 @@ public final class ElfMenu extends AbstractMenu {
     private final CarvedRectangle energyFooter = new CarvedRectangle()
             .setSize(new V3(CONTENT_WIDTH, FOOTER_HEIGHT))
             .setCarveSize(2)
-            .setColor(BACKGROUND_COLOR)
-            .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR));
+            .setColor(NewYearMenuTheme.PANEL)
+            .setOutlineColor(NewYearMenuTheme.BORDER);
     private int pendingDonateRequests;
     private Image mapBackground = new Image().setSize(MAP_SIZE);
     private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
@@ -169,8 +170,8 @@ public final class ElfMenu extends AbstractMenu {
         CarvedRectangle workforceSummary = new CarvedRectangle()
                 .setSize(new V3(DETAILS_WIDTH, 50))
                 .setCarveSize(2)
-                .setColor(BACKGROUND_COLOR)
-                .setOutlineColor(Palette.getOutlineColor(BACKGROUND_COLOR))
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(
                         workingCountText.setPos(new V3(12, 6)),
                         energyDemandText.setPos(new V3(12, 27))
@@ -207,7 +208,6 @@ public final class ElfMenu extends AbstractMenu {
 
         renderEmptyDetails();
         init();
-
     }
 
     @Override
@@ -439,7 +439,7 @@ public final class ElfMenu extends AbstractMenu {
                     .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
                     .setPos(new V3(index * (DONATE_BUTTON_WIDTH + DONATE_BUTTON_GAP), 0))
                     .setCarveSize(2)
-                    .setButtonColor(ButtonColor.BLUE)
+                    .setButtonColor(NewYearMenuTheme.PRIMARY)
                     .setActive(false);
 
             NewYearTooltips.text(
@@ -456,7 +456,7 @@ public final class ElfMenu extends AbstractMenu {
                             (DONATE_BUTTON_HEIGHT - 28) / 2.0
                     ));
 
-            Text price = new Text("Загрузка…")
+            Text price = new Text("Загрузка...")
                     .setScale(0.9)
                     .setOriginAndAlign(Relative.LEFT)
                     .setPos(new V3(44, 0));
@@ -557,7 +557,7 @@ public final class ElfMenu extends AbstractMenu {
             energyBarProgress.setColor(Palette.GREEN);
             energyStateText
                     .setValue("+" + formatNumber(payload.getRegenerationPerMinute()) + " энергии в минуту")
-                    .setColor(MinecraftColor.MINECRAFT_7);
+                    .setColor(NewYearMenuTheme.MUTED);
         }
 
         int workingCount = 0;
@@ -604,7 +604,7 @@ public final class ElfMenu extends AbstractMenu {
 
             Button button = new Button(location.getDisplayName())
                     .setSize(LOCATION_TAB_SIZE)
-                    .setButtonColor(selected ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+                    .setButtonColor(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
             button.getTextElement().setFont(Font.MINECRAFT_FIVE);
 
@@ -682,17 +682,17 @@ public final class ElfMenu extends AbstractMenu {
                 .addChild(
                         fitText(heading, 1, 228, 17)
                                 .setFont(Font.MINECRAFT_FIVE)
-                                .setColor(Palette.BLUE_LIGHT),
+                                .setColor(NewYearMenuTheme.TITLE),
                         fitText(resource + " · " + section.getResourceLevel() + " ур.", 0.8, 228, 15)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                 );
 
         return new CarvedRectangle()
                 .setSize(new V3(252, 70))
                 .setPos(new V3(x, 20))
                 .setCarveSize(2)
-                .setColor(Palette.BLACK_86)
-                .setOutlineColor(Palette.getOutlineColor(Palette.BLACK_86))
+                .setColor(NewYearMenuTheme.CARD)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(text);
     }
 
@@ -704,9 +704,9 @@ public final class ElfMenu extends AbstractMenu {
         if (donate) {
             backgroundColor = ButtonColor.PURPLE;
         } else if (selected) {
-            backgroundColor = ButtonColor.BLUE;
+            backgroundColor = NewYearMenuTheme.PRIMARY;
         } else {
-            backgroundColor = ButtonColor.GRAY_62;
+            backgroundColor = NewYearMenuTheme.NEUTRAL;
         }
 
         Button button = new Button()
@@ -746,7 +746,7 @@ public final class ElfMenu extends AbstractMenu {
                 .setSize(new V3(SLOT_SIZE.getX(), 40))
                 .setPos(new V3(0, SLOT_SIZE.getY() - 40))
                 .setCarveSize(2)
-                .setColor(Palette.BLACK_86)
+                .setColor(NewYearMenuTheme.CARD)
                 .addChild(
                         new Text(title)
                                 .setFont(Font.MINECRAFT_FIVE)
@@ -754,7 +754,7 @@ public final class ElfMenu extends AbstractMenu {
                                 .setPos(new V3(8, 3)),
                         new Text(subtitle)
                                 .setScale(0.8)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                                 .setPos(new V3(8, 22))
                 );
 
@@ -875,11 +875,11 @@ public final class ElfMenu extends AbstractMenu {
                             "Покупка открывает дополнительное место в каждой секции каждой локации. Эльфа нужно нанять отдельно.",
                             1, DETAILS_CONTENT_WIDTH, 18
                     )
-                            .setColor(MinecraftColor.MINECRAFT_7)
+                            .setColor(NewYearMenuTheme.MUTED)
                             .setPos(new V3(0, 170))
             );
 
-            Button purchase = fullButton("Купить дополнительные места", ButtonColor.BLUE, 36);
+            Button purchase = fullButton("Купить дополнительные места", NewYearMenuTheme.PRIMARY, 36);
 
             NewYearTooltips.text(
                     purchase,
@@ -902,7 +902,7 @@ public final class ElfMenu extends AbstractMenu {
         if (cost == null) {
             detailsContent.addChild(
                     fitText("Сначала откройте предыдущее рабочее место.", 1, DETAILS_CONTENT_WIDTH, 18)
-                            .setColor(MinecraftColor.MINECRAFT_7)
+                            .setColor(NewYearMenuTheme.MUTED)
                             .setPos(new V3(0, 170))
             );
             return;
@@ -913,10 +913,10 @@ public final class ElfMenu extends AbstractMenu {
                 .setPos(new V3(0, 170))
                 .addChild(
                         fitText("После открытия здесь можно будет нанять эльфа.", 1, DETAILS_CONTENT_WIDTH, 18)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                 );
 
-        Button purchase = fullButton("Открыть за " + formatted(cost), ButtonColor.BLUE, 36);
+        Button purchase = fullButton("Открыть за " + formatted(cost), NewYearMenuTheme.PRIMARY, 36);
 
         NewYearTooltips.text(
                 purchase,
@@ -949,13 +949,13 @@ public final class ElfMenu extends AbstractMenu {
                 .addChild(
                         sectionTitle("Описание"),
                         fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 18)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                 );
 
         BigNumber cost = slot.getElfPurchaseCost();
 
         if (cost != null) {
-            Button hire = fullButton("Нанять за " + formatted(cost), ButtonColor.BLUE, 36);
+            Button hire = fullButton("Нанять за " + formatted(cost), NewYearMenuTheme.PRIMARY, 36);
             hire.registerEvent(
                     ButtonLeftActionEvent.class,
                     event -> confirmPurchase(ElfMenuAction.PURCHASE_ELF, section, slot, cost, "Нанять эльфа")
@@ -978,7 +978,7 @@ public final class ElfMenu extends AbstractMenu {
                 .setPos(new V3(12, 10))
                 .addChild(
                         fitText(section.getElfDisplayName(), 1.16, INNER_TEXT_WIDTH, 20)
-                                .setColor(Palette.BLUE_LIGHT)
+                                .setColor(NewYearMenuTheme.TITLE)
                                 .setFont(Font.MINECRAFT_FIVE),
                         statusText,
                         fitText(
@@ -993,7 +993,7 @@ public final class ElfMenu extends AbstractMenu {
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 114))
                 .setPos(new V3(0, 28))
                 .setCarveSize(2)
-                .setColor(Palette.BLACK_62)
+                .setColor(NewYearMenuTheme.CARD)
                 .addChild(heroText);
 
         detailsContent.addChild(hero);
@@ -1014,12 +1014,12 @@ public final class ElfMenu extends AbstractMenu {
         Button overview = new Button("Обзор")
                 .setSize(new V3(width, 34))
                 .setPos(new V3(0, 150))
-                .setButtonColor(detailsTab == DetailsTab.OVERVIEW ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+                .setButtonColor(detailsTab == DetailsTab.OVERVIEW ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
         Button upgrades = new Button("Улучшения")
                 .setSize(new V3(width, 34))
                 .setPos(new V3(width + 8, 150))
-                .setButtonColor(detailsTab == DetailsTab.UPGRADES ? ButtonColor.BLUE : ButtonColor.GRAY_62);
+                .setButtonColor(detailsTab == DetailsTab.UPGRADES ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
         overview.registerEvent(ButtonLeftActionEvent.class, event -> {
             detailsTab = DetailsTab.OVERVIEW;
@@ -1066,7 +1066,7 @@ public final class ElfMenu extends AbstractMenu {
                         ),
                         sectionTitle("Описание"),
                         fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                 );
 
         detailsContent.addChild(information);
@@ -1100,17 +1100,17 @@ public final class ElfMenu extends AbstractMenu {
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 50))
                 .setPos(new V3(0, 382))
                 .setCarveSize(2)
-                .setColor(Palette.BLACK_62)
+                .setColor(NewYearMenuTheme.CARD)
                 .addChild(
                         fitText(selected.getDescription(), 1, INNER_TEXT_WIDTH, 17)
-                                .setColor(MinecraftColor.MINECRAFT_7)
+                                .setColor(NewYearMenuTheme.MUTED)
                                 .setPos(new V3(12, 8))
                 );
 
         detailsContent.addChild(description);
 
         if (selected.getNextCost() == null) {
-            Button maximum = fullButton("Достигнут максимум", ButtonColor.GRAY_62, 32)
+            Button maximum = fullButton("Достигнут максимум", NewYearMenuTheme.NEUTRAL, 32)
                     .setPos(new V3(0, 438));
 
             NewYearTooltips.text(
@@ -1123,7 +1123,7 @@ public final class ElfMenu extends AbstractMenu {
             return;
         }
 
-        Button purchase = fullButton("Улучшить за " + formatted(selected.getNextCost()), ButtonColor.BLUE, 32)
+        Button purchase = fullButton("Улучшить за " + formatted(selected.getNextCost()), NewYearMenuTheme.PRIMARY, 32)
                 .setPos(new V3(0, 438));
 
         purchase.registerEvent(
@@ -1148,7 +1148,7 @@ public final class ElfMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.LEFT);
 
         Text valueText = new Text(value)
-                .setColor(upgrade.getNextValue() == null ? Palette.GREEN : MinecraftColor.MINECRAFT_7)
+                .setColor(upgrade.getNextValue() == null ? Palette.GREEN : NewYearMenuTheme.MUTED)
                 .setPos(new V3(-12, 0))
                 .setOriginAndAlign(Relative.RIGHT);
 
@@ -1158,7 +1158,7 @@ public final class ElfMenu extends AbstractMenu {
 
         Button row = new Button()
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
-                .setButtonColor(selected ? ButtonColor.BLUE : SELECTABLE_BUTTON)
+                .setButtonColor(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.SELECTABLE)
                 .addChild(rowContent);
 
         NewYearTooltips.text(
@@ -1177,7 +1177,7 @@ public final class ElfMenu extends AbstractMenu {
     private void renderPauseButton(ElfSectionView section, ElfSlotView slot) {
         Button pause = fullButton(
                 slot.isPaused() ? "Продолжить работу" : "Приостановить работу",
-                slot.isPaused() ? ButtonColor.BLUE : ButtonColor.RED,
+                slot.isPaused() ? NewYearMenuTheme.PRIMARY : ButtonColor.RED,
                 30
         ).setPos(new V3(0, 478));
 
@@ -1292,15 +1292,15 @@ public final class ElfMenu extends AbstractMenu {
                 .setSpacing(10)
                 .setPos(new V3(12, 14))
                 .addChild(
-                        fitText(heading, 1.15, INNER_TEXT_WIDTH, 21).setColor(Palette.BLUE_LIGHT),
-                        fitText(description, 1, INNER_TEXT_WIDTH, 18).setColor(MinecraftColor.MINECRAFT_7)
+                        fitText(heading, 1.15, INNER_TEXT_WIDTH, 21).setColor(NewYearMenuTheme.TITLE),
+                        fitText(description, 1, INNER_TEXT_WIDTH, 18).setColor(NewYearMenuTheme.MUTED)
                 );
 
         return new CarvedRectangle()
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 112))
                 .setPos(new V3(0, 28))
                 .setCarveSize(2)
-                .setColor(Palette.BLACK_62)
+                .setColor(NewYearMenuTheme.CARD)
                 .addChild(text);
     }
 
