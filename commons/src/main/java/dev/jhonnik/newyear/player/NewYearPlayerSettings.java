@@ -2,6 +2,8 @@ package dev.jhonnik.newyear.player;
 
 import dev.matswuuu.simulator.player.SimulatorPlayerSettings;
 import lombok.Data;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
@@ -10,5 +12,14 @@ import lombok.ToString;
 @Data
 public class NewYearPlayerSettings extends SimulatorPlayerSettings {
 
-    private boolean enableSomething = true;
+    @Getter(AccessLevel.NONE)
+    private Boolean showOtherGiftThrows;
+
+    public boolean hasShowOtherGiftThrows() {
+        return showOtherGiftThrows != null;
+    }
+
+    public boolean isShowOtherGiftThrows() {
+        return !Boolean.FALSE.equals(showOtherGiftThrows);
+    }
 }

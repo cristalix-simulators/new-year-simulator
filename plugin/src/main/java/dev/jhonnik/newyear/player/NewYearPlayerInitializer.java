@@ -8,6 +8,7 @@ import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
 import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
 import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
+import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackService;
@@ -65,6 +66,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final GiftUpgradeService giftUpgradeService;
     private final GiftSelectionService giftSelectionService;
     private final GiftThrowService giftThrowService;
+    private final PatronService patronService;
 
     public NewYearPlayerInitializer(
             SimulatorWorldService worldService,
@@ -102,7 +104,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             ElfVisualService elfVisualService,
             GiftUpgradeService giftUpgradeService,
             GiftSelectionService giftSelectionService,
-            GiftThrowService giftThrowService
+            GiftThrowService giftThrowService,
+            PatronService patronService
     ) {
         super(
                 BIND_CATEGORY,
@@ -144,6 +147,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.giftUpgradeService = giftUpgradeService;
         this.giftSelectionService = giftSelectionService;
         this.giftThrowService = giftThrowService;
+        this.patronService = patronService;
     }
 
     private void registerRebirthStats(NewYearPlayer player) {
@@ -173,6 +177,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         registerRebirthStats(simulatorPlayer);
 
+        patronService.initialize(simulatorPlayer);
         offlineSimulationService.initialize(simulatorPlayer);
         giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);

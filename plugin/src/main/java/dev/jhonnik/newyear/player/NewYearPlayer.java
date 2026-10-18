@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
+import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
 import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
@@ -19,6 +20,15 @@ import lombok.Setter;
 import java.util.*;
 
 public class NewYearPlayer extends SimulatorPlayer {
+
+    @Override
+    public void setSettings(SimulatorPlayerSettings settings) {
+        if (settings instanceof NewYearPlayerSettings next && !next.hasShowOtherGiftThrows()) {
+            boolean visible = !(getSettings() instanceof NewYearPlayerSettings previous) || previous.isShowOtherGiftThrows();
+            next.setShowOtherGiftThrows(visible);
+        }
+        super.setSettings(settings);
+    }
 
     public static final int INITIAL_GIFT_STORAGE_CAPACITY = 100;
     public static final String GIFT_STORAGE_DONATE_ID = "gift-storage-donate-slots";
@@ -78,6 +88,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private Map<String, Long> fortuneWheelAvailableAt = new HashMap<>();
+
+    @Getter
+    @Setter
+    private PatronState patrons = new PatronState();
 
     public NewYearPlayer(UUID id) {
         super(id);

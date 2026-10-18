@@ -14,6 +14,7 @@ import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
+import dev.jhonnik.newyear.player.persistence.NewYearPlayerSettingsDocument;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.santa.visual.SantaVisualData;
 import dev.jhonnik.newyear.tool.Tool;
@@ -41,6 +42,7 @@ public final class NewYearPlugin extends SimulatorPlugin {
                 new ObjectMapperModule()
                         .configure(builder -> builder.registerSubtypes(
                                 new NamedType(NewYearEventProperties.class, "new-year"),
+                                new NamedType(NewYearPlayerSettingsDocument.class, NewYearPlayerSettingsDocument.TYPE),
 
                                 new NamedType(Flower.class, Flower.TYPE),
                                 new NamedType(FlowerDocument.class, Flower.TYPE),

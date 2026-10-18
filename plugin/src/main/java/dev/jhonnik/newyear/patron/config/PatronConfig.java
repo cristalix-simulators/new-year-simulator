@@ -1,0 +1,72 @@
+package dev.jhonnik.newyear.patron.config;
+
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.stat.Stat;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Data
+public class PatronConfig {
+
+    @Min(1)
+    private int fragmentsPerKey = 10;
+
+    @Min(1000)
+    @Max(30000)
+    private long rollMillis = 3500;
+
+    private boolean secondSlotRequiresQuest;
+
+    @NotBlank
+    private String donateSlotProduct = "patron-slot";
+
+    @Valid
+    @NotEmpty
+    private Map<@NotBlank String, @NotNull Definition> patrons = new LinkedHashMap<>();
+
+    @Valid
+    @NotNull
+    private List<@NotNull Podium> podiums = new ArrayList<>();
+
+    @Data
+    public static class Definition {
+
+        @NotBlank
+        private String displayName;
+
+        @NotNull
+        private Rarity rarity;
+
+        @DecimalMin(value = "0", inclusive = false)
+        private double weight = 1;
+
+        @Valid
+        @NotNull
+        private ModelDisplay display;
+
+        @Valid
+        @NotEmpty
+        private List<@NotNull Stat> stats = new ArrayList<>();
+    }
+
+    @Data
+    public static class Podium {
+
+        @NotBlank
+        private String worldId;
+
+        @Min(0)
+        @Max(2)
+        private int slot;
+
+        @NotBlank
+        private String point;
+    }
+}

@@ -57,6 +57,13 @@ import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.paper.PaperFactory;
 import dev.jhonnik.newyear.paper.persistent.PaperDocument;
+import dev.jhonnik.newyear.patron.PatronService;
+import dev.jhonnik.newyear.patron.command.PatronAdminCommand;
+import dev.jhonnik.newyear.patron.donate.PatronKeyDonateProcessor;
+import dev.jhonnik.newyear.patron.donate.PatronSlotDonateProcessor;
+import dev.jhonnik.newyear.patron.listener.PatronNpcListener;
+import dev.jhonnik.newyear.patron.listener.PatronPayloadListener;
+import dev.jhonnik.newyear.patron.listener.PatronPlayerQuitListener;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
 import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
@@ -195,6 +202,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private DeliveryHistoryService deliveryHistoryService;
     private OrdersMenuService ordersMenuService;
     private FortuneWheelService fortuneWheelService;
+    private PatronService patronService;
 
     public NewYearModule(
             Plugin plugin,
@@ -256,7 +264,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfVisualService,
                 giftUpgradeService,
                 giftSelectionService,
-                giftThrowService
+                giftThrowService,
+                patronService
         );
     }
 
@@ -277,6 +286,26 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
         this.newYearStatService = new NewYearStatService(boosterService, friendBoostService);
+
+        this.patronService = new PatronService(
+                configModule.getPatronConfig(),
+                messageService,
+                statService
+        );
+
+        donateService.registerProcessor(new PatronKeyDonateProcessor(patronService));
+        donateService.registerProcessor(new PatronSlotDonateProcessor(patronService));
+
+        configModule.getPatronConfig().onReload(ignored ->
+                Bukkit.getScheduler().runTask(plugin, patronService::reload)
+        );
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                patronService::tick,
+                20L,
+                10L
+        );
 
         this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService);
 
@@ -368,7 +397,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 giftOrderService
         );
 
-        this.giftSelectionService = new GiftSelectionService(messageService, dayNightService);
+        this.giftSelectionService = new GiftSelectionService(
+                messageService,
+                dayNightService,
+                player -> zoneToolService != null && zoneToolService.isInToolZone(player)
+        );
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
                 giftSelectionService::tick,
@@ -915,6 +948,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 )
         );
 
+        messageService.registerListener(new PatronPayloadListener(patronService));
+
         messageService.registerListener(new SelectDeliveryGiftPayloadListener(giftSelectionService));
 
         messageService.registerListener(new GiftThrowInputPayloadListener(giftThrowService));
@@ -985,6 +1020,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
 
         plugin.getServer().getPluginManager().registerEvents(
+                new PatronNpcListener(patronService),
+                plugin
+        );
+
+        plugin.getServer().getPluginManager().registerEvents(
+                new PatronPlayerQuitListener(patronService),
+                plugin
+        );
+
+        plugin.getServer().getPluginManager().registerEvents(
                 new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
         );
     }
@@ -996,6 +1041,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
 
         commanderService.registerCommand(new OrdersCommand(ordersMenuService));
+
+        commanderService.registerCommand(new PatronAdminCommand(patronService));
 
         commanderService.registerCommand(new ResetDonateCommand(
                 donateService,
@@ -1027,7 +1074,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         playerInitializer.addKeyBindings(
                 KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
-                        .defaultKey(0x23)
+                        .defaultKey(0x31)
                         .description("Управление эльфами")
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player =

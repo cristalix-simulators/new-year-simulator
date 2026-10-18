@@ -9,6 +9,7 @@ import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.header.Footer;
 import dev.matswuuu.simulator.element.header.Header;
+import dev.matswuuu.simulator.element.menu.AbstractCanvasMenu;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.event.render.RenderTickPre;
 import dev.xdark.clientapi.render.font.Font;
@@ -28,6 +29,7 @@ import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.LazyVerticalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.element.selector.Switcher;
+import gg.cristalix.enginex.event.tick.PreRenderEvent;
 
 import java.util.Collections;
 import java.util.Map;
@@ -75,6 +77,9 @@ public final class NewYearMenuTheme implements Bean {
     };
 
     private final Set<AbstractElement<?>> configuredRoots =
+            Collections.newSetFromMap(new WeakHashMap<AbstractElement<?>, Boolean>());
+
+    private final Set<AbstractElement<?>> watchedRoots =
             Collections.newSetFromMap(new WeakHashMap<AbstractElement<?>, Boolean>());
 
     private final Map<AbstractElement<?>, ElementColors> colorBindings = new WeakHashMap<>();
@@ -128,21 +133,33 @@ public final class NewYearMenuTheme implements Bean {
 
         AbstractElement<?> screen = Enginex.getCurrentScreen();
 
-        if (!(screen instanceof AbstractMenu)) {
+        if (!(screen instanceof AbstractCanvasMenu)) {
             return;
         }
 
-        AbstractMenu menu = (AbstractMenu) screen;
+        AbstractCanvasMenu<?> menu = (AbstractCanvasMenu<?>) screen;
 
         configureTooltips(menu);
-        visit(menu.getRootElement(), 0);
+        watchRoot(menu.getRootElement());
 
         AbstractElement<?> modal = Enginex.getContextManager().getCurrentModal();
 
         if (modal != null) {
             configureTooltips(modal);
-            visit(modal, 0);
+            watchRoot(modal);
         }
+    }
+
+    private void watchRoot(AbstractElement<?> root) {
+        if (root == null || !watchedRoots.add(root)) {
+            return;
+        }
+
+        root.registerEvent(PreRenderEvent.class, event -> {
+            if (active) {
+                visit(root, 0);
+            }
+        });
     }
 
     private void configureTooltips(AbstractElement<?> root) {
@@ -194,11 +211,13 @@ public final class NewYearMenuTheme implements Bean {
         } else if (element instanceof Switcher) {
             Switcher switcher = (Switcher) element;
 
-            if (styleSurface(switcher, false)) {
-                switcher.setSelectedColor(palette.color("primaryDefault"));
-                childSurfaceDepth++;
-            }
+            bindFill(switcher, "card", 1);
+            bindOutline(switcher, "border", 1);
 
+            applyColors(switcher);
+            switcher.setSelectedColor(palette.color("primaryDefault"));
+
+            childSurfaceDepth++;
         } else if (element instanceof AbstractCarvedRectangle) {
             if (styleSurface((AbstractCarvedRectangle<?>) element, surfaceDepth == 0)) {
                 childSurfaceDepth++;
@@ -476,6 +495,10 @@ public final class NewYearMenuTheme implements Bean {
         return binding.resolved;
     }
 
+    public Color color(String name) {
+        return palette.color(name);
+    }
+
     private void applyButton(AbstractButton<?> button) {
         ButtonColor current = button.getButtonColor();
         ButtonBinding previous = buttonBindings.get(button);
@@ -514,7 +537,11 @@ public final class NewYearMenuTheme implements Bean {
             return ButtonRole.ITEM;
         }
 
-        if (color == NEUTRAL || color == ButtonColor.GRAY || color == ButtonColor.GRAY_62) {
+        if (color == NEUTRAL
+                || color == ButtonColor.GRAY
+                || color == ButtonColor.GRAY_62
+                || color == ButtonColor.GRAY_86
+                || color == ButtonColor.GRAY_28) {
             return ButtonRole.NEUTRAL;
         }
 

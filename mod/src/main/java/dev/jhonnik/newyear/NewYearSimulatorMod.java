@@ -19,6 +19,7 @@ import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
+import dev.jhonnik.newyear.patron.PatronManager;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
@@ -46,11 +47,14 @@ import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
 import dev.jhonnik.newyear.wrappingpaper.menu.WrappingPaperCraftMenuManager;
 import dev.matswuuu.simulator.SimulatorMod;
 import dev.matswuuu.simulator.aura.Aura;
+import dev.matswuuu.simulator.aura.AuraDefinition;
 import dev.matswuuu.simulator.aura.AuraPage;
 import dev.matswuuu.simulator.element.HudService;
 import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.game.GameObjectDefinition;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.Pet;
+import dev.matswuuu.simulator.pet.PetDefinition;
 import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.pet.PetService;
 import dev.matswuuu.simulator.player.InventoryMenu;
@@ -93,6 +97,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         GameObject.REGISTRY.registerSubtype(Pet.TYPE, Pet.class);
         GameObject.REGISTRY.registerSubtype(Aura.TYPE, Aura.class);
+        GameObjectDefinition.REGISTRY.registerSubtype(Pet.TYPE, PetDefinition.class);
+        GameObjectDefinition.REGISTRY.registerSubtype(Aura.TYPE, AuraDefinition.class);
 
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
@@ -122,6 +128,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new ElfMenuManager());
         registerBean(new GiftUpgradeMenuManager());
         registerBean(new FortuneWheelManager());
+        registerBean(new PatronManager());
 
         WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
         visualObjectService.registerVisualType(
@@ -159,6 +166,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         GiftSelectionManager giftSelectionManager = registerBean(new GiftSelectionManager());
         GiftHeldRenderer giftHeldRenderer = registerBean(new GiftHeldRenderer(giftSelectionManager));
+        registerBean(new GiftVisualManager(giftSelectionManager, giftHeldRenderer));
         GiftThrowManager giftThrowManager = registerBean(
                 new GiftThrowManager(giftSelectionManager, giftHeldRenderer, santaVisualManager)
         );

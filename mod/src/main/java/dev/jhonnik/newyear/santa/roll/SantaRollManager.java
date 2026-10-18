@@ -5,6 +5,13 @@ import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.event.tick.PreTransformEvent;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.render.context.type.Overlay;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -19,13 +26,31 @@ import java.util.UUID;
 
 public final class SantaRollManager implements Bean {
 
+    private static final int MAX_ACTIVE_ROLLS = 3;
+
+    private static final double WIDTH = 660;
+    private static final double ROW_HEIGHT = 120;
+    private static final double QUEUE_HEIGHT = 20;
+
     private static final long RETRY_NANOS = 2_000_000_000L;
     private static final long TIMEOUT_NANOS = 10_000_000_000L;
     private static final long REQUEST_RETENTION_NANOS = 120_000_000_000L;
     private static final long ERROR_DURATION_NANOS = 2_500_000_000L;
 
-    private final SantaRollHud hud = new SantaRollHud();
+    private final Container root = new Container()
+            .setSize(new V3(WIDTH, QUEUE_HEIGHT))
+            .setOriginAndAlign(Relative.TOP)
+            .setInteractive(false);
 
+    private final Text queued = new Text()
+            .setScale(0.7)
+            .setColor(new Color("#9DBDD0"))
+            .setOriginAndAlign(Relative.TOP_RIGHT)
+            .setPos(new V3(-8, 0))
+            .setInteractive(false)
+            .setEnabled(false);
+
+    private final RollSlot[] slots = new RollSlot[MAX_ACTIVE_ROLLS];
     private final Deque<SantaRollPayload> queue = new ArrayDeque<>();
 
     private final Map<UUID, PendingPickup> requests = new HashMap<>();
@@ -35,11 +60,16 @@ public final class SantaRollManager implements Bean {
     private TopHud topHud;
     private boolean attached;
 
-    private SantaRollPayload current;
+    public SantaRollManager() {
+        root.setSkipRenderWhenDebugInfoOpen(true);
+        root.setSkipRenderWhenPlayerListOpen(true);
+        root.addChild(queued);
 
-    private long resultAt;
-    private long hideAt;
-    private boolean resultShown;
+        root.registerEvent(
+                PreTransformEvent.class,
+                event -> updateScale()
+        );
+    }
 
     @Override
     public void init() {
@@ -55,22 +85,16 @@ public final class SantaRollManager implements Bean {
     }
 
     public void attach(TopHud topHud) {
-        if (this.topHud == topHud) {
-            return;
-        }
-
-        detachHud();
-        this.topHud = topHud;
-
-        if (current != null) {
-            attachHud();
+        if (this.topHud != topHud) {
+            detachHud();
+            this.topHud = topHud;
         }
 
         startNext();
     }
 
     public boolean isBusy() {
-        return current != null || !queue.isEmpty() || !pendingDrops.isEmpty();
+        return hasActiveRolls() || !queue.isEmpty() || !pendingDrops.isEmpty();
     }
 
     public void requestPickup(UUID dropId) {
@@ -134,6 +158,7 @@ public final class SantaRollManager implements Bean {
             if (wasActive) {
                 enqueue(payload);
             }
+
             return;
         }
 
@@ -144,6 +169,7 @@ public final class SantaRollManager implements Bean {
                         "Не удалось отобразить результат подарка"
                 ));
             }
+
             return;
         }
 
@@ -193,7 +219,6 @@ public final class SantaRollManager implements Bean {
     private void enqueue(SantaRollPayload payload) {
         queue.addLast(payload);
         startNext();
-        updateQueueCount();
     }
 
     private static boolean isValidResult(SantaRollPayload payload) {
@@ -229,43 +254,91 @@ public final class SantaRollManager implements Bean {
     }
 
     private void startNext() {
-        if (topHud == null || current != null || queue.isEmpty()) {
+        if (topHud == null) {
             return;
         }
 
-        current = queue.removeFirst();
-        attachHud();
+        compactSlots();
 
-        long now = System.nanoTime();
+        for (int index = 0; index < slots.length && !queue.isEmpty(); index++) {
+            RollSlot slot = slots[index];
 
-        if (current.getError() != null) {
-            resultShown = true;
-            resultAt = 0;
-            hideAt = now + ERROR_DURATION_NANOS;
+            if (slot != null && slot.payload != null) {
+                continue;
+            }
 
-            hud.showError(current.getError());
-        } else {
-            long durationMillis = clamp(
-                    current.getDurationMillis(),
-                    100,
-                    60_000
-            );
+            if (slot == null) {
+                slot = new RollSlot(index);
+                slots[index] = slot;
+                root.addChild(slot.container);
+            }
 
-            long resultDurationMillis = clamp(
-                    current.getResultDurationMillis(),
-                    100,
-                    30_000
-            );
-
-            resultShown = false;
-
-            hud.showRoll(current, durationMillis);
-
-            resultAt = now + durationMillis * 1_000_000L;
-            hideAt = resultAt + resultDurationMillis * 1_000_000L;
+            start(slot, queue.removeFirst());
         }
 
         updateQueueCount();
+        updateRootSize();
+
+        if (hasActiveRolls()) {
+            attachHud();
+        } else {
+            detachHud();
+        }
+    }
+
+    private void compactSlots() {
+        int next = 0;
+
+        for (int index = 0; index < slots.length; index++) {
+            RollSlot slot = slots[index];
+
+            if (slot == null || slot.payload == null) {
+                continue;
+            }
+
+            if (index != next) {
+                RollSlot free = slots[next];
+
+                slots[next] = slot;
+                slots[index] = free;
+            }
+
+            next++;
+        }
+    }
+
+    private void start(RollSlot slot, SantaRollPayload payload) {
+        slot.payload = payload;
+        slot.container.setEnabled(true);
+
+        if (payload.getError() != null) {
+            slot.hud.showError(payload.getError());
+
+            slot.resultShown = true;
+            slot.resultAt = 0;
+            slot.hideAt = System.nanoTime() + ERROR_DURATION_NANOS;
+            return;
+        }
+
+        long durationMillis = clamp(
+                payload.getDurationMillis(),
+                100,
+                60_000
+        );
+
+        long resultDurationMillis = clamp(
+                payload.getResultDurationMillis(),
+                100,
+                30_000
+        );
+
+        slot.hud.showRoll(payload, durationMillis);
+
+        long now = System.nanoTime();
+
+        slot.resultShown = false;
+        slot.resultAt = now + durationMillis * 1_000_000L;
+        slot.hideAt = slot.resultAt + resultDurationMillis * 1_000_000L;
     }
 
     private void tick() {
@@ -283,6 +356,7 @@ public final class SantaRollManager implements Bean {
 
             if (now - pending.createdAt >= TIMEOUT_NANOS) {
                 fail(pending, "Нет ответа сервера. Попробуйте ещё раз");
+
             } else if (now - pending.lastSentAt >= RETRY_NANOS) {
                 send(pending);
             }
@@ -298,22 +372,34 @@ public final class SantaRollManager implements Bean {
             }
         }
 
-        if (current != null && !resultShown && now >= resultAt) {
-            resultShown = true;
-            hud.showResult();
-        }
+        now = System.nanoTime();
 
-        if (current != null && now >= hideAt) {
-            current = null;
-            resultShown = false;
-            resultAt = 0;
-            hideAt = 0;
+        for (RollSlot slot : slots) {
+            if (slot == null || slot.payload == null) {
+                continue;
+            }
 
-            hud.reset();
-            detachHud();
+            if (!slot.resultShown && now >= slot.resultAt) {
+                slot.resultShown = true;
+                slot.hud.showResult();
+            }
+
+            if (now >= slot.hideAt) {
+                slot.reset();
+            }
         }
 
         startNext();
+    }
+
+    private boolean hasActiveRolls() {
+        for (RollSlot slot : slots) {
+            if (slot != null && slot.payload != null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void updateQueueCount() {
@@ -325,36 +411,81 @@ public final class SantaRollManager implements Bean {
             }
         }
 
-        hud.setQueuedCount(count);
+        queued.setValue(count > 0 ? "В очереди §f" + count : "");
+        queued.setEnabled(count > 0);
+    }
+
+    private void updateRootSize() {
+        int visible = 0;
+
+        for (RollSlot slot : slots) {
+            if (slot == null || slot.payload == null) {
+                continue;
+            }
+
+            slot.container.setPos(new V3(0, QUEUE_HEIGHT + visible * ROW_HEIGHT));
+
+            visible++;
+        }
+
+        root.setSize(new V3(WIDTH, QUEUE_HEIGHT + visible * ROW_HEIGHT));
+    }
+
+    private void updateScale() {
+        if (topHud == null || !hasActiveRolls()) {
+            return;
+        }
+
+        double screenWidth = Overlay.get().getSizeX();
+        double screenHeight = Overlay.get().getSizeY();
+
+        if (screenWidth <= 0 || screenHeight <= 0) {
+            return;
+        }
+
+        double otherHudHeight = Math.max(0, topHud.getSizeY() - root.getScaledSizeY());
+
+        double availableWidth = Math.max(1, screenWidth - 32);
+
+        double availableHeight = Math.max(1, screenHeight - topHud.getPosY() - otherHudHeight - 72);
+
+        double scale = Math.min(1, Math.min(availableWidth / WIDTH, availableHeight / Math.max(1, root.getSizeY())));
+
+        root.setScale(scale);
     }
 
     private void attachHud() {
         if (topHud != null && !attached) {
-            topHud.addChild(hud);
+            topHud.addChild(root);
             attached = true;
         }
     }
 
     private void detachHud() {
         if (topHud != null && attached) {
-            topHud.removeChild(hud);
+            topHud.removeChild(root);
         }
 
         attached = false;
     }
 
     private void resetSession() {
-        current = null;
-        resultShown = false;
-        resultAt = 0;
-        hideAt = 0;
-
         queue.clear();
         requests.clear();
         pendingDrops.clear();
         acceptedDrops.clear();
 
-        hud.reset();
+        for (RollSlot slot : slots) {
+            if (slot != null) {
+                slot.reset();
+            }
+        }
+
+        queued.setValue("");
+        queued.setEnabled(false);
+
+        root.setScale(1);
+        updateRootSize();
         detachHud();
     }
 
@@ -367,7 +498,42 @@ public final class SantaRollManager implements Bean {
         resetSession();
     }
 
+    private static final class RollSlot {
+
+        private final SantaRollHud hud = new SantaRollHud();
+
+        private final Container container;
+
+        private SantaRollPayload payload;
+        private long resultAt;
+        private long hideAt;
+        private boolean resultShown;
+
+        private RollSlot(int index) {
+            hud.setScale(1);
+
+            container = new Container()
+                    .setSize(new V3(WIDTH, ROW_HEIGHT))
+                    .setPos(new V3(0, QUEUE_HEIGHT + index * ROW_HEIGHT))
+                    .setInteractive(false)
+                    .setEnabled(false);
+
+            container.addChild(hud);
+        }
+
+        private void reset() {
+            payload = null;
+            resultAt = 0;
+            hideAt = 0;
+            resultShown = false;
+
+            hud.reset();
+            container.setEnabled(false);
+        }
+    }
+
     private static final class PendingPickup {
+
         private final PickupSantaDropRequest request;
         private final long createdAt;
 

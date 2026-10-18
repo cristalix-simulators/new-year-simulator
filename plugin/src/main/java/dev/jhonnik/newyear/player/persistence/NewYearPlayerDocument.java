@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
+import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
 import dev.jhonnik.newyear.recycler.RecyclerState;
@@ -43,6 +44,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private Map<String, Long> fortuneWheelAvailableAt = new HashMap<>();
 
+    private PatronState patrons = new PatronState();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -50,7 +53,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     @Override
     protected PlayerSettingsDocument<NewYearPlayerSettings> createSettings() {
-        return new PlayerSettingsDocument<>();
+        return new NewYearPlayerSettingsDocument();
     }
 
     @Override
@@ -82,6 +85,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setElfWorkforce(player.getElfWorkforce());
 
         setPendingDeliveryHistory(new ArrayList<>(player.getPendingDeliveryHistory()));
+
+        setPatrons(player.getPatrons().copy());
     }
 
     @Override
@@ -137,6 +142,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         player.setPendingDeliveryHistory(
                 pendingDeliveryHistory == null ? new ArrayList<>() : new ArrayList<>(pendingDeliveryHistory)
         );
+
+        player.setPatrons(patrons == null ? new PatronState() : patrons.copy());
 
         return player;
     }

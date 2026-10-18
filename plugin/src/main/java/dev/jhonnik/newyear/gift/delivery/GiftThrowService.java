@@ -29,6 +29,7 @@ public final class GiftThrowService {
     private final MessageService messageService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
+    private final GiftVisualService visualService;
 
     private long currentTick;
     private long observedNight = -1;
@@ -51,6 +52,7 @@ public final class GiftThrowService {
         this.hitService = hitService;
         this.config = config;
         this.messageService = messageService;
+        this.visualService = new GiftVisualService(messageService, this::visualState);
     }
 
     public void handle(NewYearPlayer player, GiftThrowInputPayload request) {
@@ -137,6 +139,7 @@ public final class GiftThrowService {
         );
 
         sendChargingState(player, session.charge, gift);
+        visualService.sync();
     }
 
     private void sendChargingState(NewYearPlayer player, Charge charge, Gift gift) {
@@ -215,6 +218,7 @@ public final class GiftThrowService {
         session.charge = null;
         session.flight = flight;
         session.flightSnapshot = snapshot;
+        session.flightPower = power;
 
         sendState(
                 player,
@@ -226,6 +230,7 @@ public final class GiftThrowService {
                 flight,
                 null
         );
+        visualService.sync();
     }
 
     public void tick() {
@@ -266,6 +271,9 @@ public final class GiftThrowService {
             if (session.flight != null) {
                 tickFlight(player, session);
             }
+        }
+        if (currentTick % 2 == 0) {
+            visualService.sync();
         }
     }
 
@@ -410,6 +418,7 @@ public final class GiftThrowService {
                         flight.zAt(ticks)
                 )
         );
+        visualService.sync();
     }
 
     private void cancelCharge(NewYearPlayer player, Session session) {
@@ -472,6 +481,40 @@ public final class GiftThrowService {
                 .orElse(null);
     }
 
+    private GiftVisualPayload.View visualState(NewYearPlayer player) {
+        if (!dayNightService.isNight() || player.getPlayer().isDead()) {
+            return null;
+        }
+        Session session = sessions.get(player.getId());
+        GiftFlight flight = session == null ? null : session.flight;
+        if (flight != null && !flight.getWorldId().equals(player.getPlayer().getWorld().getUID())) return null;
+        Gift gift = flight == null ? selectionService.getSelectedGift(player) : findGift(player, flight.getGiftId());
+        if (gift == null || gift.getDisplay() == null || !gift.getDisplay().isValid()) {
+            return null;
+        }
+        GiftVisualPayload.View view = new GiftVisualPayload.View();
+        view.setPlayerId(player.getId());
+        view.setEntityId(player.getPlayer().getEntityId());
+        view.setDisplay(gift.getDisplay().copy());
+        if (flight != null) {
+            view.setAttemptId(flight.getAttemptId());
+            view.setFlightTicks(flight.getAgeTicks());
+            view.setSettings(session.flightSnapshot.settings());
+            view.setPower(session.flightPower);
+            view.setX(flight.getOriginX());
+            view.setY(flight.getOriginY());
+            view.setZ(flight.getOriginZ());
+            view.setVelocityX(flight.getVelocityX());
+            view.setVelocityY(flight.getVelocityY());
+            view.setVelocityZ(flight.getVelocityZ());
+        } else if (session != null && session.charge != null) {
+            Charge charge = session.charge;
+            view.setSettings(charge.snapshot().settings());
+            view.setCharge(GiftThrowMath.charge(currentTick - charge.startedTick(), charge.snapshot().settings().getChargeTicks()));
+        }
+        return view;
+    }
+
     private void reject(NewYearPlayer player, UUID attemptId, String message) {
         sendState(
                 player,
@@ -532,6 +575,7 @@ public final class GiftThrowService {
         private Charge charge;
         private GiftFlight flight;
         private Snapshot flightSnapshot;
+        private double flightPower;
     }
 
     private record Charge(

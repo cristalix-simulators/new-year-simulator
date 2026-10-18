@@ -10,6 +10,8 @@ import dev.matswuuu.simulator.player.SelectableItemElement;
 import dev.matswuuu.simulator.player.SelectablePage;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.input.MouseClickEvent;
+import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.V3;
 
 import java.util.Collection;
@@ -57,6 +59,28 @@ public class GiftPage extends SelectablePage<Gift> {
             }
 
             selectionManager.select(element.getItem(), inventoryMenu);
+        });
+
+        element.setSelected(
+                Enginex.getPlayer() != null
+                        && Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())
+                        && selectionManager.isSelected(element.getItem())
+        );
+
+        element.registerEvent(PreTransformEvent.class, event -> {
+            boolean selected = Enginex.getPlayer() != null
+                    && Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())
+                    && selectionManager.isSelected(element.getItem());
+
+            if (element.isSelected() != selected) {
+                element.setSelected(selected);
+            }
+        });
+
+        element.registerEvent(MouseClickEvent.class, event -> {
+            if (event.getMouse() == 0 && element.isSelected()) {
+                element.fireEvent(new ButtonLeftActionEvent(element));
+            }
         });
 
         return element;

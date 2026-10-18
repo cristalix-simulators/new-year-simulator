@@ -59,7 +59,7 @@ public class GiftSelectionManager implements Bean {
             return;
         }
 
-        requestSelection(gift.getId(), menu);
+        requestSelection(isSelected(gift) ? null : gift.getId(), menu);
     }
 
     public void unequip() {
@@ -68,6 +68,10 @@ public class GiftSelectionManager implements Bean {
         }
 
         requestSelection(null, null);
+    }
+
+    public boolean isSelected(Gift gift) {
+        return gift != null && selectedGift != null && selectedGift.getId().equals(gift.getId());
     }
 
     private void requestSelection(UUID giftId, InventoryMenu menu) {

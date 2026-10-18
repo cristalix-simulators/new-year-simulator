@@ -115,7 +115,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             new VerticalScrollView<>(GridLayout.class).setSize(new V3(280, 254));
 
     private final Text targetEmpty = text("Выберите подарок", 160, 277).setColor(NewYearMenuTheme.MUTED);
-    private final Text targetTitle = text("", 160, 26).setFont(Font.MINECRAFT_FIVE);
+    private final Text targetTitle = text("", 160, 26)
+            .setFont(Font.MINECRAFT_FIVE)
+            .setColor(NewYearMenuTheme.TITLE);
 
     private final CompoundDisplay targetDisplay = new CompoundDisplay()
             .setSize(new V3(184, 184))
@@ -976,12 +978,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private void renderTarget() {
         boolean visible = shownTarget != null;
 
-        targetPanel.setOutlineColor(
-                NewYearMenuTheme.BORDER
-        );
-
         targetEmpty.setPos(new V3(160, 277));
-        targetEmpty.setColor(NewYearMenuTheme.MUTED);
         targetEmpty.setEnabled(!visible);
 
         targetTitle.setEnabled(visible);
@@ -1017,7 +1014,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 286,
                 1.15
         );
-        targetTitle.setColor(Palette.WHITE);
 
         fitText(
                 targetName,
@@ -1040,9 +1036,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 1.2
         );
 
-        targetPrice.setColor(Palette.GREEN);
-        targetMultiplier.setColor(Palette.GREEN);
-
         updateTargetAnimation(System.nanoTime());
     }
 
@@ -1051,32 +1044,24 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             targetDisplay.setAlpha(1);
             targetDisplay.setScale(1);
             targetDisplay.setPos(new V3(68, 84));
-            targetPanel.setColor(NewYearMenuTheme.PANEL);
-            targetPanel.setOutlineColor(NewYearMenuTheme.BORDER);
 
             for (Rectangle sparkle : sparkles) {
                 sparkle.setEnabled(false);
             }
+
             return;
         }
 
         double elapsed = Math.max(0, (now - spinStartedAt) / 1_000_000_000.0);
 
         double stopProgress = stopping
-                ? Math.min(1, Math.max(0, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0))) : 0;
+                ? Math.min(1, Math.max(0, (now - stoppingStartedAt) / (STOP_SECONDS * 1_000_000_000.0)))
+                : 0;
 
         double fadeIn = Math.min(1, elapsed / 0.4);
         double intensity = fadeIn * (0.4 + stopProgress * 0.6);
 
         double pulse = 0.5 + 0.5 * Math.sin(elapsed * (6 + stopProgress * 4));
-
-        targetPanel.setColor(
-                NewYearMenuTheme.PANEL.lerpRGB(Palette.GREEN, (0.035 + pulse * 0.065) * intensity)
-        );
-
-        targetPanel.setOutlineColor(
-                NewYearMenuTheme.BORDER.lerpRGB(Palette.GREEN, (0.4 + pulse * 0.5) * intensity)
-        );
 
         double shakeX = (Math.sin(elapsed * 37) + Math.sin(elapsed * 61) * 0.35) * 2.4 * intensity;
 
@@ -1094,8 +1079,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         for (int i = 0; i < sparkles.size(); i++) {
             Rectangle sparkle = sparkles.get(i);
 
-            double angle = elapsed * 1.8
-                    + i * Math.PI * 2 / sparkles.size();
+            double angle = elapsed * 1.8 + i * Math.PI * 2 / sparkles.size();
 
             double radius = 92 + Math.sin(elapsed * 3 + i) * 7;
 

@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.santa.roll;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
-import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
@@ -17,10 +16,8 @@ import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.event.input.MouseWheelEvent;
-import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.sound.SoundPlayer;
 
 import java.util.ArrayList;
@@ -29,116 +26,62 @@ import java.util.Locale;
 
 public final class SantaRollHud extends VerticalLayout {
     private static final double WIDTH = 660;
+    private static final double CARD_HEIGHT = 76;
+    private static final double STAGE_HEIGHT = CARD_HEIGHT + 24;
     private static final ResourceLocation RESULT_SOUND = ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
-
-    private final Container header = new Container().setSize(new V3(WIDTH, 22));
-    private final Text title = new Text("Подарок Санты").setFont(Font.MINECRAFT_FIVE).setScale(1.05).setColor(new Color("#DFF5FF")).setOriginAndAlign(Relative.CENTER).setInteractive(false);
-    private final Text queued = new Text().setScale(0.7).setColor(new Color("#9DBDD0")).setOriginAndAlign(Relative.RIGHT).setPos(new V3(-8, 0)).setInteractive(false);
-    private final Container stage = new Container().setSize(new V3(WIDTH, 112));
+    private static long lastTickSoundAt;
+    private static long lastResultSoundAt;
+    private final Container stage = new Container().setSize(new V3(WIDTH, STAGE_HEIGHT));
     private final RollElement roll = new RollElement();
     private final Text result = new Text().setScale(0.85).setOriginAndAlign(Relative.TOP).setInteractive(false);
-
     private SantaRollEntry winner;
     private boolean resultShown;
 
     public SantaRollHud() {
-        setSpacing(4);
+        setSpacing(2);
         setOriginAndAlign(Relative.TOP);
         setSkipRenderWhenDebugInfoOpen(true);
         setSkipRenderWhenPlayerListOpen(true);
         setEnabled(false);
 
-        header.addChild(title, queued);
 
-        CarvedRectangle background = new CarvedRectangle().setSize(new V3(WIDTH, 96)).setPos(new V3(0, 8)).setCarveSize(2).setColor(new Color(15, 24, 37, 0.92)).setOutlineColor(new Color("#497A94")).setInteractive(false);
+        CarvedRectangle background = new CarvedRectangle().setSize(new V3(WIDTH, CARD_HEIGHT + 8))
+                .setPos(new V3(0, 8))
+                .setCarveSize(2)
+                .setColor(new Color(15, 24, 37, 0.92))
+                .setOutlineColor(new Color("#497A94"))
+                .setInteractive(false);
         roll.setPos(new V3(10, 12));
 
-        Container marker = new Container().setSize(new V3(WIDTH, 112)).setInteractive(false);
-        marker.addChild(new Rectangle().setSize(new V3(2, 96)).setPos(new V3(WIDTH / 2 - 1, 8)).setColor(new Color("#B9EDFF")).setInteractive(false));
+        Container marker = new Container()
+                .setSize(new V3(WIDTH, STAGE_HEIGHT))
+                .setInteractive(false);
+
+        marker.addChild(new Rectangle()
+                .setSize(new V3(2, CARD_HEIGHT + 8))
+                .setPos(new V3(WIDTH / 2 - 1, 8))
+                .setColor(new Color("#B9EDFF"))
+                .setInteractive(false));
 
         for (int row = 0; row < 4; row++) {
             double markerWidth = 14 - row * 4;
-            marker.addChild(new Rectangle().setSize(new V3(markerWidth, 2)).setPos(new V3(WIDTH / 2 - markerWidth / 2, row * 2)).setColor(new Color("#D6F7FF")).setInteractive(false));
-            marker.addChild(new Rectangle().setSize(new V3(markerWidth, 2)).setPos(new V3(WIDTH / 2 - markerWidth / 2, 110 - row * 2)).setColor(new Color("#D6F7FF")).setInteractive(false));
+            double x = (WIDTH - markerWidth) / 2;
+
+            marker.addChild(new Rectangle()
+                    .setSize(new V3(markerWidth, 2))
+                    .setPos(new V3(x, row * 2))
+                    .setColor(new Color("#D6F7FF"))
+                    .setInteractive(false));
+
+            marker.addChild(new Rectangle()
+                    .setSize(new V3(markerWidth, 2))
+                    .setPos(new V3(x, STAGE_HEIGHT - 2 - row * 2))
+                    .setColor(new Color("#D6F7FF"))
+                    .setInteractive(false));
         }
 
         stage.addChild(background, roll, marker);
-        addChild(header, stage, result);
-
-        registerEvent(PreTransformEvent.class, event -> {
-            double available = Overlay.get().getSizeX();
-            if (available > 0) {
-                setScale(Math.min(1, Math.max(1, available - 32) / WIDTH));
-            }
-        });
-    }
-
-    public void setQueuedCount(int count) {
-        queued.setValue(count > 0 ? "В очереди §f" + count : "");
-        queued.setEnabled(count > 0);
-    }
-
-    public void showRoll(SantaRollPayload payload, long durationMillis) {
-        reset();
-        winner = findWinner(payload.getEntries(), payload.getWinnerId());
-        title.setValue(payload.getTitle() == null ? "Подарок Санты" : payload.getTitle());
-        fitSingleLine(title, WIDTH - 320, 1.05);
-
-        roll.prepare(payload.getEntries(), winner);
-        setEnabled(true);
-        setAlpha(0);
-
-        Animation.play(this, "santaRollAppear", 0.2, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> setAlpha(progress));
-        roll.play(durationMillis);
-    }
-
-    public void showResult() {
-        if (winner == null || resultShown) {
-            return;
-        }
-        resultShown = true;
-        roll.showWinner();
-
-        result.setValue(resultText(winner));
-        fitSingleLine(result, WIDTH - 32, 0.85);
-
-        result.setEnabled(true);
-        result.setAlpha(0);
-
-        Animation.play(result, "santaResultAppear", 0.25, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> result.setAlpha(progress));
-
-        if (Enginex.getScreen() == null) {
-            SoundPlayer.play(RESULT_SOUND, 0.8f, 1.0f);
-        }
-    }
-
-    public void showError(String message) {
-        reset();
-        header.setEnabled(false);
-        stage.setEnabled(false);
-        result.setValue("§c" + message);
-        result.setEnabled(true);
-        setEnabled(true);
-    }
-
-    public void reset() {
-        Animation.stop(result, "santaResultAppear");
-        result.setAlpha(1);
-        Animation.stop(this, "santaRollAppear");
-        roll.reset();
-
-        winner = null;
-        resultShown = false;
-
-        setAlpha(1);
-        setEnabled(false);
-        header.setEnabled(true);
-        stage.setEnabled(true);
-
-        queued.setValue("");
-        queued.setEnabled(false);
-        result.setValue("");
-        result.setEnabled(false);
+        addChild(stage, result);
     }
 
     private static void fitSingleLine(Text text, double maximumWidth, double preferredScale) {
@@ -175,12 +118,99 @@ public final class SantaRollHud extends VerticalLayout {
         return text.toString();
     }
 
+    private static void playTickSound() {
+        if (Enginex.getScreen() != null) {
+            return;
+        }
+
+        long now = System.nanoTime();
+
+        if (lastTickSoundAt != 0 && now - lastTickSoundAt < 40_000_000L) {
+            return;
+        }
+
+        lastTickSoundAt = now;
+
+        SoundPlayer.play(RollElement.TICK_SOUND, 0.45f, 1.0f);
+    }
+
+    private static void playResultSound() {
+        if (Enginex.getScreen() != null) {
+            return;
+        }
+
+        long now = System.nanoTime();
+
+        if (lastResultSoundAt != 0 && now - lastResultSoundAt < 100_000_000L) {
+            return;
+        }
+
+        lastResultSoundAt = now;
+
+        SoundPlayer.play(RESULT_SOUND, 0.8f, 1.0f);
+    }
+
+    public void showRoll(SantaRollPayload payload, long durationMillis) {
+        reset();
+        winner = findWinner(payload.getEntries(), payload.getWinnerId());
+
+        roll.prepare(payload.getEntries(), winner);
+        setEnabled(true);
+        setAlpha(0);
+
+        Animation.play(this, "santaRollAppear", 0.2, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> setAlpha(progress));
+        roll.play(durationMillis);
+    }
+
+    public void showResult() {
+        if (winner == null || resultShown) {
+            return;
+        }
+        resultShown = true;
+        roll.showWinner();
+
+        result.setValue(resultText(winner));
+        fitSingleLine(result, WIDTH - 32, 0.85);
+
+        result.setEnabled(true);
+        result.setAlpha(0);
+
+        Animation.play(result, "santaResultAppear", 0.25, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> result.setAlpha(progress));
+
+        playResultSound();
+    }
+
+    public void showError(String message) {
+        reset();
+        stage.setEnabled(false);
+        result.setValue("§c" + message);
+        result.setEnabled(true);
+        setEnabled(true);
+    }
+
+    public void reset() {
+        Animation.stop(result, "santaResultAppear");
+        result.setAlpha(1);
+        Animation.stop(this, "santaRollAppear");
+        roll.reset();
+
+        winner = null;
+        resultShown = false;
+
+        setAlpha(1);
+        setEnabled(false);
+        stage.setEnabled(true);
+
+        result.setValue("");
+        result.setEnabled(false);
+    }
+
     private static final class RollElement extends HorizontalScrollView<HorizontalLayout> {
         private static final String ANIMATION = "santaRoll";
         private static final int SLOT_COUNT = 50;
         private static final int WINNER_INDEX = 40;
         private static final double VIEW_WIDTH = 640;
-        private static final double HEIGHT = 88;
+        private static final double HEIGHT = CARD_HEIGHT;
         private static final double SLOT_WIDTH = 80;
         private static final double SPACING = 8;
         private static final double STEP = SLOT_WIDTH + SPACING;
@@ -239,8 +269,8 @@ public final class SantaRollHud extends VerticalLayout {
                 long previous = (long) Math.floor((currentOffset + VIEW_WIDTH / 2) / STEP);
                 long current = (long) Math.floor((updated + VIEW_WIDTH / 2) / STEP);
 
-                for (long boundary = previous; boundary < current; boundary++) {
-                    SoundPlayer.play(TICK_SOUND, 0.45f, 1.0f);
+                if (current > previous) {
+                    playTickSound();
                 }
             }
 
@@ -289,8 +319,15 @@ public final class SantaRollHud extends VerticalLayout {
 
     private static final class SlotElement extends CarvedRectangle {
         private static final String EFFECT = "santaRewardEffect";
-        private final HorizontalLayout icons = new HorizontalLayout().setSpacing(2).setOriginAndAlign(Relative.CENTER).setPos(new V3(0, -15));
-        private final Rectangle flash = new Rectangle().setSize(new V3(76, 84)).setPos(new V3(2, 2)).setColor(new Color("#D9F6FF")).setInteractive(false).setEnabled(false);
+        private final HorizontalLayout icons = new HorizontalLayout()
+                .setSpacing(2)
+                .setOriginAndAlign(Relative.CENTER)
+                .setPos(new V3(0, -15));
+        private final Rectangle flash = new Rectangle().setSize(new V3(76, 84))
+                .setSize(new V3(76, CARD_HEIGHT - 4))
+                .setColor(new Color("#D9F6FF"))
+                .setInteractive(false)
+                .setEnabled(false);
         private final List<Rectangle> sparks = new ArrayList<>();
 
         private SlotElement(SantaRollEntry entry, double chance) {
@@ -301,7 +338,7 @@ public final class SantaRollHud extends VerticalLayout {
             addChild(flash, icons);
 
             int visibleParts = Math.min(3, entry.getParts().size());
-            double iconSize = Math.min(44, Math.floor((68.0 - (visibleParts - 1) * 2) / visibleParts));
+            double iconSize = Math.min(36, Math.floor((68.0 - (visibleParts - 1) * 2) / visibleParts));
 
             for (int i = 0; i < visibleParts; i++) {
                 SantaRollEntry.Part part = entry.getParts().get(i);
@@ -326,7 +363,11 @@ public final class SantaRollHud extends VerticalLayout {
                 quantityText = entry.getParts().size() + " награды";
             }
 
-            Text quantity = new Text(quantityText).setColor(new Color("#F0F8FF")).setOriginAndAlign(Relative.TOP).setPos(new V3(0, 52)).setInteractive(false);
+            Text quantity = new Text(quantityText)
+                    .setColor(new Color("#F0F8FF"))
+                    .setOriginAndAlign(Relative.TOP)
+                    .setPos(new V3(0, CARD_HEIGHT - 32))
+                    .setInteractive(false);
             fitSingleLine(quantity, 68, 0.62);
             addChild(quantity);
 
@@ -337,12 +378,6 @@ public final class SantaRollHud extends VerticalLayout {
 
             if (entry.getParts().size() > visibleParts) {
                 addChild(new Text("+" + (entry.getParts().size() - visibleParts)).setScale(0.6).setOriginAndAlign(Relative.TOP_RIGHT).setPos(new V3(-5, 5)).setInteractive(false));
-            }
-
-            for (int i = 0; i < 10; i++) {
-                Rectangle spark = new Rectangle().setSize(new V3(2, 2)).setOrigin(Relative.CENTER).setColor(new Color(i % 2 == 0 ? "#E5FAFF" : "#75CBEA")).setInteractive(false).setEnabled(false);
-                sparks.add(spark);
-                addChild(spark);
             }
 
             List<String> lines = new ArrayList<>();
@@ -358,6 +393,24 @@ public final class SantaRollHud extends VerticalLayout {
             setInteractive(false);
         }
 
+        private void ensureSparks() {
+            if (!sparks.isEmpty()) {
+                return;
+            }
+
+            for (int i = 0; i < 10; i++) {
+                Rectangle spark = new Rectangle()
+                        .setSize(new V3(2, 2))
+                        .setOrigin(Relative.CENTER)
+                        .setColor(new Color(i % 2 == 0 ? "#E5FAFF" : "#75CBEA"))
+                        .setInteractive(false)
+                        .setEnabled(false);
+
+                sparks.add(spark);
+                addChild(spark);
+            }
+        }
+
         private void setFocused(boolean focused) {
             setColor(new Color(focused ? "#284A60" : "#1C2D40"));
             setOutlineColor(new Color(focused ? "#B1EBFF" : "#426079"));
@@ -365,6 +418,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         private void showEffect() {
             stopEffect();
+            ensureSparks();
             setInteractive(true);
             setColor(new Color("#31566D"));
             setOutlineColor(new Color("#E3F9FF"));
@@ -375,7 +429,7 @@ public final class SantaRollHud extends VerticalLayout {
             for (Rectangle spark : sparks) {
                 spark.setEnabled(true);
                 spark.setAlpha(0);
-                spark.setPos(new V3(40, 29));
+                spark.setPos(new V3(40, CARD_HEIGHT / 2 - 15));
             }
 
             Animation.play(this, EFFECT, 0.7, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> {
@@ -388,7 +442,10 @@ public final class SantaRollHud extends VerticalLayout {
                     double distance = 8 + 19 * progress;
                     Rectangle spark = sparks.get(i);
 
-                    spark.setPos(new V3(Math.rint(40 + Math.cos(direction) * distance), Math.rint(29 + Math.sin(direction) * distance)));
+                    spark.setPos(new V3(
+                            Math.rint(40 + Math.cos(direction) * distance),
+                            Math.rint(CARD_HEIGHT / 2 - 15 + Math.sin(direction) * distance)
+                    ));
                     spark.setAlpha(pulse);
 
                     if (progress >= 1) {

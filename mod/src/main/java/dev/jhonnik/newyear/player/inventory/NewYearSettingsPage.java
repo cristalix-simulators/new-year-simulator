@@ -23,9 +23,9 @@ public class NewYearSettingsPage extends SettingsPage<NewYearPlayerSettings> {
     protected List<AbstractElement<?>> build(NewYearPlayerSettings settings) {
         List<AbstractElement<?>> rows = super.build(settings);
         rows.add(NewYearTooltips.text(
-                row("Что-то там в будущем...",
-                        toggle(settings.isEnableSomething(), this.settings::setEnableSomething)),
-                "Работает только если куплено в Донат-магазине"
+                row("Подарки других игроков",
+                        toggle(settings.isShowOtherGiftThrows(), this.settings::setShowOtherGiftThrows)),
+                "Показывает подарки в руках и их полет.\nРаботает, когда игроки не скрыты."
         ));
         return rows;
     }

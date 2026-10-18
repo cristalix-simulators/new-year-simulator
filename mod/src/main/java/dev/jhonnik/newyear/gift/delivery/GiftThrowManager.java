@@ -7,7 +7,6 @@ import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.input.MousePress;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.event.render.CursorRender;
-import dev.xdark.clientapi.event.render.FirstPersonItemRender;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 import org.lwjgl.input.Mouse;
@@ -56,6 +55,7 @@ public final class GiftThrowManager implements Bean {
 
     @Override
     public void init() {
+        heldRenderer.setChargeSource(this::getChargeProgress);
         MessageService.registerListener(
                 GiftThrowStatePayload.class,
                 GiftThrowStatePayload.CHANNEL,
@@ -75,11 +75,6 @@ public final class GiftThrowManager implements Bean {
         Enginex.registerEvent(
                 GameTickPre.class,
                 event -> tick()
-        );
-
-        Enginex.registerEvent(
-                FirstPersonItemRender.class,
-                event -> updateChargeVisual()
         );
 
         Enginex.registerEvent(MousePress.class, event -> {
@@ -170,6 +165,7 @@ public final class GiftThrowManager implements Bean {
     }
 
     private void release() {
+        heldRenderer.playThrow(getChargeProgress());
         releasedAt = System.nanoTime();
         phase = Phase.WAITING_FLIGHT;
         lastProgressAt = System.nanoTime();
@@ -178,6 +174,7 @@ public final class GiftThrowManager implements Bean {
     }
 
     private void cancelCharge() {
+        heldRenderer.cancelAnimation();
         send(GiftThrowInputPayload.Action.CANCEL);
         resetAttempt();
     }
@@ -205,7 +202,6 @@ public final class GiftThrowManager implements Bean {
 
             case FLYING:
                 phase = Phase.FLYING;
-                heldRenderer.setChargeProgress(0);
                 heldRenderer.setHidden(true);
 
                 removeFlightVisual();
@@ -220,6 +216,7 @@ public final class GiftThrowManager implements Bean {
                 break;
 
             case REJECTED:
+                heldRenderer.cancelAnimation();
                 lastError = payload.getMessage();
                 lastResult = null;
                 feedbackVersion++;
@@ -227,6 +224,7 @@ public final class GiftThrowManager implements Bean {
                 break;
 
             case CANCELLED:
+                heldRenderer.cancelAnimation();
                 resetAttempt();
                 break;
         }
@@ -241,10 +239,6 @@ public final class GiftThrowManager implements Bean {
         lastError = "";
         feedbackVersion++;
         resetAttempt();
-    }
-
-    private void updateChargeVisual() {
-        heldRenderer.setChargeProgress(getChargeProgress());
     }
 
     public double getChargeProgress() {
@@ -329,11 +323,11 @@ public final class GiftThrowManager implements Bean {
         releasedAt = 0;
         previewTargets = Collections.emptyList();
 
-        heldRenderer.setChargeProgress(0);
         heldRenderer.setHidden(false);
     }
 
     private void reset() {
+        heldRenderer.cancelAnimation();
         resetAttempt();
         lastResult = null;
         lastError = "";

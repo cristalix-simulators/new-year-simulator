@@ -10,17 +10,24 @@ import org.bukkit.entity.Player;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public class GiftSelectionService {
 
     private final MessageService messageService;
     private final DayNightService dayNightService;
+    private final Predicate<NewYearPlayer> selectionBlocked;
 
     private final Map<UUID, UUID> selectedGifts = new HashMap<>();
 
-    public GiftSelectionService(MessageService messageService, DayNightService dayNightService) {
+    public GiftSelectionService(
+            MessageService messageService,
+            DayNightService dayNightService,
+            Predicate<NewYearPlayer> selectionBlocked
+    ) {
         this.messageService = messageService;
         this.dayNightService = dayNightService;
+        this.selectionBlocked = selectionBlocked;
     }
 
     public void select(NewYearPlayer player, SelectDeliveryGiftPayload request) {
@@ -58,6 +65,19 @@ public class GiftSelectionService {
             return;
         }
 
+        if (selectionBlocked.test(player)) {
+            clear(player);
+
+            send(
+                    player,
+                    request.getRequestId(),
+                    false,
+                    "В зоне сбора цветов и растений нельзя держать подарок.",
+                    null
+            );
+            return;
+        }
+
         selectedGifts.put(player.getId(), gift.getId());
 
         send(
@@ -70,6 +90,11 @@ public class GiftSelectionService {
     }
 
     public Gift getSelectedGift(NewYearPlayer player) {
+        if (selectionBlocked.test(player)) {
+            clear(player);
+            return null;
+        }
+
         UUID giftId = selectedGifts.get(player.getId());
 
         if (giftId == null) return null;
