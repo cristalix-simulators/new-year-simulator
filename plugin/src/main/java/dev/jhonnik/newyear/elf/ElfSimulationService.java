@@ -434,8 +434,7 @@ public final class ElfSimulationService {
                             + worker.sectionConfig().getResourceLevel()
                             + " ур.)";
 
-                    production.computeIfAbsent(label, ignored -> new BigNumber(0))
-                            .add(action.getProducedAmount().copy());
+                    production.merge(label, action.getProducedAmount(), BigNumber::add);
                 }
 
                 completeWork(worker);
@@ -524,7 +523,7 @@ public final class ElfSimulationService {
             }
 
             levelled.setLevel(sectionConfig.getResourceLevel());
-            resource.setQuantity(entry.getValue().copy());
+            resource.setQuantity(entry.getValue());
             result.add(resource);
         }
 

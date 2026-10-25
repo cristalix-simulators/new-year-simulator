@@ -85,7 +85,7 @@ public class WrappingPaperCraftMenu {
         WrappingPaperCraftState state = player.getWrappingPaperCraft();
 
         List<WrappingPaperCraftOrderView> orders = state.getOrders().stream()
-                .map(order -> createOrderView(order, state))
+                .map(order -> createOrderView(player, order, state))
                 .toList();
 
         return new WrappingPaperCraftMenuPayload(
@@ -109,39 +109,48 @@ public class WrappingPaperCraftMenu {
                 getPaperAmount(player, level),
                 recipe.getPaintAmount(),
                 recipe.getPaperAmount(),
-                recipe.getDuration().toMillis()
+                craftService.getCraftDurationMillis(player, recipe.getDuration().toMillis())
         );
     }
 
-    private WrappingPaperCraftOrderView createOrderView(WrappingPaperCraftOrder order, WrappingPaperCraftState state) {
+    private WrappingPaperCraftOrderView createOrderView(
+            NewYearPlayer player,
+            WrappingPaperCraftOrder order,
+            WrappingPaperCraftState state
+    ) {
         WrappingPaper result = gameObjectService.create(order.getResultName());
+
         result.setLevel(order.getLevel());
-        result.setQuantity(order.getRemainingAmount().copy());
+        result.setQuantity(order.getRemainingAmount());
 
         boolean active = !state.getOrders().isEmpty() && state.getOrders().getFirst() == order;
 
+        long duration = active && state.getActiveFinishesAt() > 0
+                ? Math.max(1L, state.getActiveFinishesAt() - state.getActiveStartedAt())
+                : craftService.getCraftDurationMillis(player, order.getUnitDurationMillis());
+
         return new WrappingPaperCraftOrderView(
                 result,
-                order.getRemainingAmount().copy(),
-                order.getUnitDurationMillis(),
+                order.getRemainingAmount(),
+                duration,
                 active
         );
     }
 
     private BigNumber getPaintAmount(NewYearPlayer player, WrappingPaper result, int level) {
-        BigNumber total = new BigNumber();
+        BigNumber total = BigNumber.ZERO;
         for (Paint paint : player.getInventory().getItems(Paint.class)) {
             if (paint.getRarity() != result.getRarity() || paint.getLevel() != level) continue;
-            total.add(paint.getQuantity());
+            total = total.add(paint.getQuantity());
         }
         return total;
     }
 
     private BigNumber getPaperAmount(NewYearPlayer player, int level) {
-        BigNumber total = new BigNumber();
+        BigNumber total = BigNumber.ZERO;
         for (Paper paper : player.getInventory().getItems(Paper.class)) {
             if (paper.getLevel() != level) continue;
-            total.add(paper.getQuantity());
+            total = total.add(paper.getQuantity());
         }
         return total;
     }

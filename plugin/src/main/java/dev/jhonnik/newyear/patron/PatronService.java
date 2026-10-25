@@ -8,6 +8,7 @@ import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.stat.Stat;
 import dev.matswuuu.simulator.stat.StatService;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
@@ -134,19 +135,8 @@ public final class PatronService {
             );
 
             require(
-                    getUnlockedSlots(player).contains(request.getSlot()),
-                    "Этот слот закрыт."
-            );
-
-            String patronId = player.getPatrons()
-                    .getEquipped()
-                    .get(request.getSlot());
-
-            require(
-                    patronId != null && Objects.equals(patronId, request.getPatronId())
-                            && player.getPatrons().getOwned().contains(patronId)
-                            && config.get().getPatrons().containsKey(patronId),
-                    "Покровитель больше не установлен."
+                    request.getSlot() >= 0 && request.getSlot() <= 2,
+                    "Слот не найден."
             );
 
             PatronConfig.Podium podium = config.get()
@@ -212,6 +202,33 @@ public final class PatronService {
                     false
             );
         }
+    }
+
+    private ModelDisplay createEmptyPodiumDisplay(int slot) {
+        String animation;
+
+        switch (slot) {
+            case 0:
+                animation = "black.pose1";
+                break;
+            case 1:
+                animation = "blue.pose1";
+                break;
+            case 2:
+                animation = "gold.pose1";
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown patron slot: " + slot);
+        }
+
+        ModelDisplay display = new ModelDisplay();
+        display.setPath("bedrock/npcs/npc_alex_poses.model");
+        display.setTexturePath("texture");
+        display.setAnimation(animation);
+        display.setScale(1);
+        display.setBaseSize(32);
+
+        return display;
     }
 
     public void grantKeys(NewYearPlayer player, long amount) {
@@ -440,7 +457,7 @@ public final class PatronService {
         response.setSessionId(session == null ? null : session.id());
         response.setOpenMenu(openMenu);
         if (openMenu && request != null && request.getAction() == PatronPayload.Action.OPEN_PODIUM) {
-            response.setPreviewId(request.getPatronId());
+            response.setPreviewId(responseSlotPatron(player, request.getSlot()));
             response.setSelectedSlot(request.getSlot());
         }
         response.setError(error);
@@ -477,55 +494,91 @@ public final class PatronService {
         messageService.send(player.getPlayer(), PatronPayload.STATE_CHANNEL, response);
     }
 
+    private String responseSlotPatron(NewYearPlayer player, int slot) {
+        if (!getUnlockedSlots(player).contains(slot)) {
+            return null;
+        }
+
+        String patronId = player.getPatrons().getEquipped().get(slot);
+
+        if (patronId == null
+                || !player.getPatrons().getOwned().contains(patronId)
+                || !config.get().getPatrons().containsKey(patronId)) {
+            return null;
+        }
+
+        return patronId;
+    }
+
     private void sendPodiums(NewYearPlayer player) {
         PatronPayload.Podiums payload = new PatronPayload.Podiums();
         var simulatorWorld = player.getCurrentWorld();
 
         if (simulatorWorld != null) {
+            PatronConfig current = config.get();
+            payload.setEmptyDisplays(Collections.emptyList());
+
             String worldId = simulatorWorld.getId();
             Set<Integer> unlockedSlots = getUnlockedSlots(player);
             PatronState state = player.getPatrons();
 
-            for (PatronConfig.Podium podium : config.get().getPodiums()) {
-                if (!worldId.equals(podium.getWorldId()) || !unlockedSlots.contains(podium.getSlot())) {
+            for (PatronConfig.Podium podium : current.getPodiums()) {
+                if (!worldId.equals(podium.getWorldId())) {
                     continue;
                 }
 
-                String patronId = state.getEquipped().get(podium.getSlot());
-                if (patronId == null || !state.getOwned().contains(patronId)) {
-                    continue;
-                }
+                boolean unlocked = unlockedSlots.contains(podium.getSlot());
 
-                PatronConfig.Definition definition = config.get().getPatrons().get(patronId);
-                if (definition == null) {
-                    continue;
-                }
+                String patronId = unlocked ? state.getEquipped().get(podium.getSlot()) : null;
+
+                PatronConfig.Definition definition =
+                        patronId != null && state.getOwned().contains(patronId)
+                                ? current.getPatrons().get(patronId)
+                                : null;
+
+                boolean empty = definition == null;
 
                 String pointKey = worldId + ":" + podium.getPoint();
                 Location location;
 
                 try {
-                    location = SimulatorWorldService.requireLocation(List.of(simulatorWorld.getMap()), podium.getPoint());
+                    location = SimulatorWorldService.requireLocation(
+                            List.of(simulatorWorld.getMap()),
+                            podium.getPoint()
+                    );
                     unavailablePodiums.remove(pointKey);
                 } catch (IllegalStateException exception) {
                     if (unavailablePodiums.add(pointKey)) {
-                        log.warn("Patron podium point unavailable. worldId={}, point={}", worldId, podium.getPoint(), exception);
+                        log.warn(
+                                "Patron podium point unavailable. worldId={}, point={}",
+                                worldId,
+                                podium.getPoint(),
+                                exception
+                        );
                     }
                     continue;
                 }
 
                 PatronPayload.Podium view = new PatronPayload.Podium();
                 view.setSlot(podium.getSlot());
-                view.setPatronId(patronId);
-                view.setDisplayName(definition.getDisplayName());
-                view.setRarity(definition.getRarity().getColoredDisplayName());
-                view.setStats(
-                        definition.getStats()
-                                .stream()
-                                .map(Stat::getWithName)
-                                .collect(Collectors.toList())
-                );
-                view.setDisplay(definition.getDisplay().copy());
+                view.setEmpty(empty);
+                view.setUnlocked(unlocked);
+
+                if (!empty) {
+                    view.setPatronId(patronId);
+                    view.setDisplayName(definition.getDisplayName());
+                    view.setRarity(
+                            definition.getRarity().getColoredDisplayName()
+                    );
+                    view.setStats(
+                            definition.getStats()
+                                    .stream()
+                                    .map(Stat::getWithName)
+                                    .collect(Collectors.toList())
+                    );
+                }
+
+                view.setDisplay(empty ? createEmptyPodiumDisplay(podium.getSlot()) : definition.getDisplay().copy());
                 view.setX(location.getX());
                 view.setY(location.getY());
                 view.setZ(location.getZ());
@@ -535,7 +588,11 @@ public final class PatronService {
             }
         }
 
-        messageService.send(player.getPlayer(), PatronPayload.PODIUM_CHANNEL, payload);
+        messageService.send(
+                player.getPlayer(),
+                PatronPayload.PODIUM_CHANNEL,
+                payload
+        );
     }
 
     private static void require(boolean condition, String message) {

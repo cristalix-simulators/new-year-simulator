@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.recycler;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
 import dev.jhonnik.newyear.level.LevelledGameObject;
@@ -9,6 +10,7 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.wood.config.WoodDefinition;
 import dev.matswuuu.config.ConfigSupplier;
@@ -41,14 +43,22 @@ public final class RecyclerService {
     private final GameObjectService objects;
     private final NewYearPlayerService players;
     private final VisualObjectService visuals;
+    private final NewYearStatService newYearStatService;
 
     private final Map<Station, List<RecyclerBar>> bars = new EnumMap<>(Station.class);
 
-    public RecyclerService(ConfigSupplier<RecyclerConfig> config, GameObjectService objects, NewYearPlayerService players, VisualObjectService visuals) {
+    public RecyclerService(
+            ConfigSupplier<RecyclerConfig> config,
+            GameObjectService objects,
+            NewYearPlayerService players,
+            VisualObjectService visuals,
+            NewYearStatService newYearStatService
+    ) {
         this.config = config;
         this.objects = objects;
         this.players = players;
         this.visuals = visuals;
+        this.newYearStatService = newYearStatService;
     }
 
     private Map<Integer, RecyclerState> states(NewYearPlayer player, Station station) {
@@ -178,7 +188,7 @@ public final class RecyclerService {
                 return false;
             }
 
-            accepted.add(new Accepted(station, recipe, resource.getQuantity().copy()));
+            accepted.add(new Accepted(station, recipe, resource.getQuantity()));
         }
 
         long startsAt = Math.max(1L, acceptedAt);
@@ -213,10 +223,10 @@ public final class RecyclerService {
                 .orElse(null);
 
         if (existing == null) {
-            recipe.setRemainingCount(quantity.copy());
+            recipe.setRemainingCount(quantity);
             state.getStocks().add(recipe);
         } else {
-            existing.getRemainingCount().add(quantity);
+            existing.setRemainingCount(existing.getRemainingCount().add(quantity));
         }
 
         if (state.getActiveStock() == null) {
@@ -276,15 +286,13 @@ public final class RecyclerService {
 
             String outputKey = active.getOutputName() + ":" + active.getOutputLevel();
 
-            state.getReadyOutputs()
-                    .computeIfAbsent(outputKey, ignored -> new BigNumber())
-                    .add(1);
+            state.getReadyOutputs().merge(outputKey, new BigNumber(1), BigNumber::add);
 
             if (context != null) {
                 context.recordOutput(active.getOutputName(), active.getOutputLevel());
             }
 
-            active.getRemainingCount().subtract(1);
+            active.setRemainingCount(active.getRemainingCount().subtract(1));
 
             if (!active.getRemainingCount().greaterThan(BigNumber.ZERO)) {
                 state.getStocks().remove(state.getActiveIndex());
@@ -401,9 +409,15 @@ public final class RecyclerService {
     }
 
     private long getUnitDurationMillis(NewYearPlayer player, RecyclerStock stock, RecyclerSimulationContext context) {
-        long onlineDuration = Math.max(1L, (long) Math.ceil(stock.getUnitDurationMillis() / getSpeedMultiplier(player)));
+        long duration = newYearStatService.getDurationMillis(player, stock.getUnitDurationMillis(), NewYearStat.PROCESSING_SPEED);
 
-        return context == null ? onlineDuration : saturatedAdd(onlineDuration, onlineDuration);
+        if (player.hasPerk(SPEED_DONATE_ID)) {
+            duration = duration / 2 + duration % 2;
+        }
+
+        duration = Math.max(1L, duration);
+
+        return context == null ? duration : saturatedAdd(duration, duration);
     }
 
     private boolean hasInput(RecyclerState state) {
@@ -491,7 +505,7 @@ public final class RecyclerService {
                     .orElse(null);
 
             if (existing != null) {
-                existing.getQuantity().add(quantity);
+                existing.setQuantity(existing.getQuantity().add(quantity));
                 iterator.remove();
                 changed = true;
                 continue;
@@ -504,7 +518,7 @@ public final class RecyclerService {
             }
 
             levelled.setLevel(outputLevel);
-            output.setQuantity(quantity.copy());
+            output.setQuantity(quantity);
 
             if (players.addItem(player, output)) {
                 iterator.remove();

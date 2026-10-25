@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.gift;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
 import dev.jhonnik.newyear.gift.config.GiftLevelDefinition;
-import dev.jhonnik.newyear.gift.config.GiftPriceBonusesDefinition;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectFactory;
@@ -56,13 +55,11 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
             return 0;
         }
 
-        GiftPriceBonusesDefinition bonuses = giftConfig.get().getPriceBonuses();
-
-        double conditionBonus = bonuses.getCondition().getOrDefault(toy.getCondition(), 0D);
-
-        double weightBonus = Math.max(0, toy.getWeight()) * bonuses.getWeight().getBonusPerKg();
-
-        return conditionBonus + weightBonus;
+        return GiftPriceBonusCalculator.totalBonus(
+                giftConfig.get().getPriceBonuses(),
+                toy.getCondition(),
+                toy.getWeight()
+        );
     }
 
     @Override
@@ -83,13 +80,13 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
         }
 
         if (minPrice.equals(maxPrice)) {
-            return minPrice.copy();
+            return minPrice;
         }
 
         double random = ThreadLocalRandom.current().nextDouble();
 
-        BigNumber difference = maxPrice.copy().subtract(minPrice);
+        BigNumber difference = maxPrice.subtract(minPrice);
 
-        return minPrice.copy().add(difference.multiply(random));
+        return minPrice.add(difference.multiply(random));
     }
 }

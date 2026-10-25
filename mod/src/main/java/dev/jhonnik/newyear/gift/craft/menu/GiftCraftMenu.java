@@ -34,7 +34,7 @@ import gg.cristalix.enginex.event.input.MouseClickEvent;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
@@ -564,15 +564,15 @@ public final class GiftCraftMenu extends AbstractMenu {
             cancelSent = false;
         } else {
             if (previous.getSelectedPaper() == null && next.getSelectedPaper() != null) {
-                SoundPlayer.play(
-                        ResourceLocation.of("minecraft", "sounds/nye/paper.ogg"),
+                NewYearSounds.play(
+                        "paper",
                         1.0f
                 );
             }
 
             if (previous.getSelectedToy() == null && next.getSelectedToy() != null) {
-                SoundPlayer.play(
-                        ResourceLocation.of("minecraft", "sounds/nye/toy.ogg"),
+                NewYearSounds.play(
+                        "toy",
                         1.0f
                 );
             }
@@ -582,9 +582,9 @@ public final class GiftCraftMenu extends AbstractMenu {
             if (hasNewStep) {
                 boolean isFullyWrapped = next.getCompletedWrappingSteps() >= next.getWrappingStepCount();
 
-                String soundPath = isFullyWrapped ? "sounds/nye/gift_ribbon_tie.ogg" : "sounds/nye/paper.ogg";
+                String soundPath = isFullyWrapped ? "gift_ribbon_tie" : "paper";
 
-                SoundPlayer.play(ResourceLocation.of("minecraft", soundPath), 1.0f);
+                NewYearSounds.play(soundPath, 1.0f);
             }
         }
 
@@ -654,8 +654,8 @@ public final class GiftCraftMenu extends AbstractMenu {
             return;
         }
 
-        SoundPlayer.play(
-                ResourceLocation.of("minecraft", "sounds/nye/success.ogg"),
+        NewYearSounds.play(
+                "success",
                 1.0f
         );
 

@@ -207,7 +207,7 @@ public final class OrdersMenu extends AbstractMenu {
         NewYearTooltips.text(
                 historyButton,
                 "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_5
+                NewYearTooltips.Style.CHRISTMAS_3
         );
 
         resetHistory(true);
@@ -290,7 +290,7 @@ public final class OrdersMenu extends AbstractMenu {
         NewYearTooltips.text(
                 historyButton,
                 plain(message) + "\nНажмите, чтобы повторить загрузку",
-                NewYearTooltips.Style.CHRISTMAS_5
+                NewYearTooltips.Style.CHRISTMAS_3
         );
     }
 
@@ -368,7 +368,7 @@ public final class OrdersMenu extends AbstractMenu {
         NewYearTooltips.text(
                 historyButton,
                 "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_5
+                NewYearTooltips.Style.CHRISTMAS_3
         );
     }
 
@@ -492,7 +492,7 @@ public final class OrdersMenu extends AbstractMenu {
         NewYearTooltips.text(
                 historyButton,
                 "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_5
+                NewYearTooltips.Style.CHRISTMAS_3
         );
 
         historyCount.setValue(
@@ -698,19 +698,19 @@ public final class OrdersMenu extends AbstractMenu {
             NewYearTooltips.text(
                     gift,
                     this::giftTooltip,
-                    NewYearTooltips.Style.CHRISTMAS_5
+                    NewYearTooltips.Style.CHRISTMAS_3
             );
 
             NewYearTooltips.text(
                     iconBox,
                     this::giftTooltip,
-                    NewYearTooltips.Style.CHRISTMAS_5
+                    NewYearTooltips.Style.CHRISTMAS_3
             );
 
             NewYearTooltips.text(
                     distance,
                     this::destinationTooltip,
-                    NewYearTooltips.Style.CHRISTMAS_5
+                    NewYearTooltips.Style.CHRISTMAS_3
             );
 
             NewYearTooltips.text(
@@ -721,7 +721,7 @@ public final class OrdersMenu extends AbstractMenu {
                             + "тем выше процент."
                             : "Награда зависит от стоимости "
                             + "доставленного подарка.",
-                    NewYearTooltips.Style.CHRISTMAS_5
+                    NewYearTooltips.Style.CHRISTMAS_3
             );
 
             update(null);
@@ -834,8 +834,6 @@ public final class OrdersMenu extends AbstractMenu {
                 iconBox.removeChild(display);
             }
 
-            // A separate display prevents a late texture callback
-            // from replacing the icon of a newer order.
             display = new CompoundDisplay()
                     .setSize(new V3(56, 56))
                     .setOriginAndAlign(Relative.CENTER)
@@ -1016,7 +1014,7 @@ public final class OrdersMenu extends AbstractMenu {
                                     ? "§eСрочная доставка"
                                     : "§7Обычная доставка"
                     ),
-                    NewYearTooltips.Style.CHRISTMAS_5
+                    NewYearTooltips.Style.CHRISTMAS_3
             );
 
             if (completed) {
@@ -1037,7 +1035,7 @@ public final class OrdersMenu extends AbstractMenu {
                         reward,
                         "Награда за доставку",
                         lines,
-                        NewYearTooltips.Style.CHRISTMAS_5
+                        NewYearTooltips.Style.CHRISTMAS_3
                 );
             }
         }

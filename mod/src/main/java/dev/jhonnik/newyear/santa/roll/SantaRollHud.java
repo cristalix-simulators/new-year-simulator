@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.santa.roll;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
-import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.animation.easing.EasingFunc;
@@ -18,7 +17,7 @@ import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.event.input.MouseWheelEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +27,7 @@ public final class SantaRollHud extends VerticalLayout {
     private static final double WIDTH = 660;
     private static final double CARD_HEIGHT = 76;
     private static final double STAGE_HEIGHT = CARD_HEIGHT + 24;
-    private static final ResourceLocation RESULT_SOUND = ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
+    private static final String RESULT_SOUND = "upgrader_success";
     private static long lastTickSoundAt;
     private static long lastResultSoundAt;
     private final Container stage = new Container().setSize(new V3(WIDTH, STAGE_HEIGHT));
@@ -131,7 +130,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         lastTickSoundAt = now;
 
-        SoundPlayer.play(RollElement.TICK_SOUND, 0.45f, 1.0f);
+        NewYearSounds.play(RollElement.TICK_SOUND, 0.45f, 1.0f);
     }
 
     private static void playResultSound() {
@@ -147,7 +146,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         lastResultSoundAt = now;
 
-        SoundPlayer.play(RESULT_SOUND, 0.8f, 1.0f);
+        NewYearSounds.play(RESULT_SOUND, 0.8f, 1.0f);
     }
 
     public void showRoll(SantaRollPayload payload, long durationMillis) {
@@ -214,7 +213,7 @@ public final class SantaRollHud extends VerticalLayout {
         private static final double SLOT_WIDTH = 80;
         private static final double SPACING = 8;
         private static final double STEP = SLOT_WIDTH + SPACING;
-        private static final ResourceLocation TICK_SOUND = ResourceLocation.of("minecraft", "sounds/nye/upgrader_tick.ogg");
+        private static final String TICK_SOUND = "upgrader_tick";
 
         private final List<SlotElement> slots = new ArrayList<>();
         private SlotElement winner;
@@ -389,7 +388,7 @@ public final class SantaRollHud extends VerticalLayout {
 
             lines.add("");
             lines.add(String.format(Locale.ROOT, "§7Шанс §b%.1f%%", chance));
-            NewYearTooltips.content(this, "Содержимое подарка", lines, NewYearTooltips.Style.CHRISTMAS_5);
+            NewYearTooltips.content(this, "Содержимое подарка", lines, NewYearTooltips.Style.CHRISTMAS_3);
             setInteractive(false);
         }
 

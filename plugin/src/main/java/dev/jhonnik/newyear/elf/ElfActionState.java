@@ -41,7 +41,7 @@ public class ElfActionState {
         result.setStartedAt(startedAt);
         result.setFinishesAt(finishesAt);
         result.setResourceName(resourceName);
-        result.setProducedAmount(producedAmount.copy());
+        result.setProducedAmount(producedAmount);
         return result;
     }
 

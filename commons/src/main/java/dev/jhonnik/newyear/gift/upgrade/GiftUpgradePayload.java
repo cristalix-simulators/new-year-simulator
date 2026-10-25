@@ -1,7 +1,8 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
 import dev.jhonnik.newyear.gift.Gift;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
@@ -31,7 +32,8 @@ public class GiftUpgradePayload {
         ERROR
     }
 
-    @Data
+    @Getter
+    @Setter
     @NoArgsConstructor
     public static class Request {
         private UUID requestId;
@@ -42,7 +44,8 @@ public class GiftUpgradePayload {
         private double percent;
     }
 
-    @Data
+    @Getter
+    @Setter
     @NoArgsConstructor
     public static class View {
         private UUID requestId;

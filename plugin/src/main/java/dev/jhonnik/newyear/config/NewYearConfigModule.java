@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.config;
 
+import dev.jhonnik.newyear.sound.config.NewYearSoundConfig;
+import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
@@ -70,6 +72,8 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<FortuneWheelConfig> fortuneWheelConfig;
     private ConfigSupplier<MenuThemeConfig> menuThemeConfig;
     private ConfigSupplier<PatronConfig> patronConfig;
+    private ConfigSupplier<CatConfig> catConfig;
+    private ConfigSupplier<NewYearSoundConfig> soundConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -108,5 +112,7 @@ public final class NewYearConfigModule extends ConfigModule {
         fortuneWheelConfig = service.registerConfig(FortuneWheelConfig.class, "newYear.fortuneWheel");
         menuThemeConfig = service.registerConfig(MenuThemeConfig.class, "newYear.menuTheme");
         patronConfig = service.registerConfig(PatronConfig.class, "newYear.patron");
+        catConfig = service.registerConfig(CatConfig.class, "newYear.cats");
+        soundConfig = service.registerConfig(NewYearSoundConfig.class, "newYear.sounds");
     }
 }

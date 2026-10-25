@@ -32,9 +32,9 @@ public class RecyclerState {
 
     @JsonIgnore
     public BigNumber getRemainingCount() {
-        BigNumber result = new BigNumber();
+        BigNumber result = BigNumber.ZERO;
         for (RecyclerStock stock : stocks) {
-            result.add(stock.getRemainingCount());
+            result = result.add(stock.getRemainingCount());
         }
         return result;
     }

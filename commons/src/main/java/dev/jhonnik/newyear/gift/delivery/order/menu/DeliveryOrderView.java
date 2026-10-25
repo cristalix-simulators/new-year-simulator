@@ -2,12 +2,14 @@ package dev.jhonnik.newyear.gift.delivery.order.menu;
 
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 public class DeliveryOrderView {
 

@@ -19,7 +19,7 @@ public class NewYearStatService {
     }
 
     public BigNumber getMultiplier(SimulatorPlayer player, String statName) {
-        BigNumber baseMultiplier = player.getStatValue(statName).copy();
+        BigNumber baseMultiplier = player.getStatValue(statName);
 
         BigNumber boosterMultiplier = new BigNumber(1);
 
@@ -46,8 +46,28 @@ public class NewYearStatService {
         return getMultiplier(player, statName).toDouble();
     }
 
+    public double getPositiveMultiplier(SimulatorPlayer player, String statName) {
+        double multiplier = getMultiplierAsDouble(player, statName);
+
+        if (!Double.isFinite(multiplier) || multiplier <= 0) {
+            throw new IllegalStateException("Invalid stat multiplier: " + statName + "=" + multiplier);
+        }
+
+        return multiplier;
+    }
+
+    public long getDurationMillis(SimulatorPlayer player, long baseDurationMillis, String statName) {
+        if (baseDurationMillis <= 0) {
+            throw new IllegalArgumentException("Duration must be positive");
+        }
+
+        double duration = baseDurationMillis / getPositiveMultiplier(player, statName);
+
+        return Math.max(1L, (long) Math.ceil(duration));
+    }
+
     public BigNumber applyBonus(SimulatorPlayer player, BigNumber baseAmount, String statName) {
-        return baseAmount.copy().multiply(getMultiplier(player, statName));
+        return baseAmount.multiply(getMultiplier(player, statName));
     }
 
     public int applyDiscreteBonus(SimulatorPlayer player, int baseAmount, String statName) {

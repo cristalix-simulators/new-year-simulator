@@ -1,10 +1,12 @@
 package dev.jhonnik.newyear.wrappingpaper;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftRecipeDefinition;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperDefinition;
@@ -27,15 +29,18 @@ public class WrappingPaperCraftService {
     private final GameObjectService gameObjectService;
     @Getter
     private final NewYearPlayerService playerService;
+    private final NewYearStatService newYearStatService;
 
     public WrappingPaperCraftService(
             ConfigSupplier<WrappingPaperCraftConfig> craftConfig,
             GameObjectService gameObjectService,
-            NewYearPlayerService playerService
+            NewYearPlayerService playerService,
+            NewYearStatService newYearStatService
     ) {
         this.craftConfig = craftConfig;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
+        this.newYearStatService = newYearStatService;
     }
 
     public void enqueue(
@@ -57,8 +62,8 @@ public class WrappingPaperCraftService {
         Paint paint = findPaint(player, result.getRarity(), level);
         Paper paper = findPaper(player, level);
 
-        BigNumber requiredPaint = amount.copy().multiply(recipe.getPaintAmount());
-        BigNumber requiredPaper = amount.copy().multiply(recipe.getPaperAmount());
+        BigNumber requiredPaint = amount.multiply(recipe.getPaintAmount());
+        BigNumber requiredPaper = amount.multiply(recipe.getPaperAmount());
 
         if (paint == null || paint.getQuantity().lessThan(requiredPaint)) {
             throw new IllegalArgumentException("Not enough paint");
@@ -74,7 +79,7 @@ public class WrappingPaperCraftService {
         WrappingPaperCraftOrder order = new WrappingPaperCraftOrder();
         order.setResultName(resultName);
         order.setLevel(level);
-        order.setRemainingAmount(amount.copy());
+        order.setRemainingAmount(amount);
         order.setUnitDurationMillis(recipe.getDuration().toMillis());
 
         WrappingPaperCraftState state = player.getWrappingPaperCraft();
@@ -87,12 +92,12 @@ public class WrappingPaperCraftService {
                 && last.getResultName().equals(resultName)
                 && last.getLevel() == level
                 && last.getUnitDurationMillis() == order.getUnitDurationMillis()) {
-            last.getRemainingAmount().add(amount);
+            last.setRemainingAmount(last.getRemainingAmount().add(amount));
         } else {
             state.getOrders().add(order);
         }
 
-        startNextIfNeeded(state, now);
+        startNextIfNeeded(player, state, now);
     }
 
     public void tick() {
@@ -109,7 +114,7 @@ public class WrappingPaperCraftService {
 
     public void process(NewYearPlayer player, long now) {
         WrappingPaperCraftState state = player.getWrappingPaperCraft();
-        startNextIfNeeded(state, now);
+        startNextIfNeeded(player, state, now);
 
         int completed = 0;
 
@@ -125,14 +130,13 @@ public class WrappingPaperCraftService {
             WrappingPaperCraftOrder active = state.getOrders().getFirst();
             long completedAt = state.getActiveFinishesAt();
 
-            state.getReadyOutputs()
-                    .computeIfAbsent(
-                            active.getResultName() + ":" + active.getLevel(),
-                            ignored -> new BigNumber()
-                    )
-                    .add(1);
+            state.getReadyOutputs().merge(
+                    active.getResultName() + ":" + active.getLevel(),
+                    new BigNumber(1),
+                    BigNumber::add
+            );
 
-            active.getRemainingAmount().subtract(1);
+            active.setRemainingAmount(active.getRemainingAmount().subtract(1));
 
             if (!active.getRemainingAmount().greaterThan(BigNumber.ZERO)) {
                 state.getOrders().removeFirst();
@@ -141,11 +145,19 @@ public class WrappingPaperCraftService {
             state.setActiveStartedAt(0);
             state.setActiveFinishesAt(0);
 
-            startNextIfNeeded(state, completedAt);
+            startNextIfNeeded(player, state, completedAt);
             completed++;
         }
 
         flushReadyOutputs(player, state);
+    }
+
+    public long getCraftDurationMillis(NewYearPlayer player, long baseDurationMillis) {
+        return newYearStatService.getDurationMillis(
+                player,
+                baseDurationMillis,
+                NewYearStat.PAPER_PRODUCTION_SPEED
+        );
     }
 
     public long getRemainingMillis(NewYearPlayer player, long now) {
@@ -160,7 +172,7 @@ public class WrappingPaperCraftService {
                 count = Math.max(0, count - 1);
             }
 
-            result += count * order.getUnitDurationMillis();
+            result += count * getCraftDurationMillis(player, order.getUnitDurationMillis());
         }
 
         if (state.getActiveFinishesAt() > 0) {
@@ -209,27 +221,24 @@ public class WrappingPaperCraftService {
             NewYearResourceObject resource,
             BigNumber amount
     ) {
-        resource.setQuantity(resource.getQuantity().copy().subtract(amount));
+        resource.setQuantity(resource.getQuantity().subtract(amount));
 
         if (!resource.getQuantity().greaterThan(BigNumber.ZERO)) {
             playerService.takeItem(player, resource);
         }
     }
 
-    private void startNextIfNeeded(
-            WrappingPaperCraftState state,
-            long startsAt
-    ) {
+    private void startNextIfNeeded(NewYearPlayer player, WrappingPaperCraftState state, long startsAt) {
         if (state.getActiveFinishesAt() > 0 || state.getOrders().isEmpty()) {
             return;
         }
 
         WrappingPaperCraftOrder active = state.getOrders().getFirst();
 
+        long duration = getCraftDurationMillis(player, active.getUnitDurationMillis());
+
         state.setActiveStartedAt(startsAt);
-        state.setActiveFinishesAt(
-                saturatedAdd(startsAt, active.getUnitDurationMillis())
-        );
+        state.setActiveFinishesAt(saturatedAdd(startsAt, duration));
     }
 
     private boolean flushReadyOutputs(
@@ -270,14 +279,14 @@ public class WrappingPaperCraftService {
                     .orElse(null);
 
             if (existing != null) {
-                existing.getQuantity().add(quantity);
+                existing.setQuantity(existing.getQuantity().add(quantity));
                 iterator.remove();
                 changed = true;
                 continue;
             }
 
             WrappingPaper paper = createWrappingPaper(resultName, level);
-            paper.setQuantity(quantity.copy());
+            paper.setQuantity(quantity);
 
             if (playerService.addItem(player, paper)) {
                 iterator.remove();

@@ -13,7 +13,6 @@ import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.bedrock.BedrockRenderContext;
 import dev.xdark.clientapi.render.font.Font;
-import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
@@ -32,7 +31,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -67,9 +66,9 @@ public final class PatronMenu extends AbstractMenu {
     private static final Color ACTIVE = new Color("#91D9AA");
     private static final Color GOLD = new Color("#FFD98A");
 
-    private static final ResourceLocation TICK_SOUND = ResourceLocation.of("minecraft", "sounds/nye/upgrader_tick.ogg");
-    private static final ResourceLocation RESULT_SOUND = ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
-    private static final ResourceLocation SELECT_SOUND = ResourceLocation.of("minecraft", "sounds/nye/ui_click.ogg");
+    private static final String TICK_SOUND = "upgrader_tick";
+    private static final String RESULT_SOUND = "upgrader_success";
+    private static final String SELECT_SOUND = "ui_click";
 
     private final PatronManager manager;
     private final Random random = new Random();
@@ -515,6 +514,33 @@ public final class PatronMenu extends AbstractMenu {
         if (next.isOpenMenu()) {
             refreshPaidInfo();
         }
+    }
+
+    public void focusPodium(int slot) {
+        if (state == null || isBusy() || slot < 0 || slot >= 3) {
+            return;
+        }
+
+        if (!state.getUnlockedSlots().contains(slot)) {
+            selectSlot(slot);
+            return;
+        }
+
+        String installed = state.getEquipped().get(slot);
+
+        if (find(installed) != null) {
+            focusPatron(installed, slot);
+            return;
+        }
+
+        for (PatronPayload.Patron patron : state.getPatrons()) {
+            if (state.getOwned().contains(patron.getId()) && equippedSlot(patron.getId()) == null) {
+                previewId = patron.getId();
+                break;
+            }
+        }
+
+        selectSlot(slot);
     }
 
     private void rebuildCatalog() {
@@ -1368,9 +1394,9 @@ public final class PatronMenu extends AbstractMenu {
         return lines;
     }
 
-    private static void play(ResourceLocation sound, float volume, float pitch) {
+    private static void play(String sound, float volume, float pitch) {
         if (Enginex.getCurrentScreen() instanceof PatronMenu) {
-            SoundPlayer.play(sound, volume, pitch);
+            NewYearSounds.play(sound, volume, pitch);
         }
     }
 

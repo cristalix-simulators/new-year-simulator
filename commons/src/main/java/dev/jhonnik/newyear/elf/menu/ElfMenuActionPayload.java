@@ -3,10 +3,12 @@ package dev.jhonnik.newyear.elf.menu;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.jhonnik.newyear.elf.ElfUpgradeType;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class ElfMenuActionPayload {

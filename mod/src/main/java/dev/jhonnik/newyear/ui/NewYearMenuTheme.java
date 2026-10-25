@@ -164,7 +164,7 @@ public final class NewYearMenuTheme implements Bean {
 
     private void configureTooltips(AbstractElement<?> root) {
         if (configuredRoots.add(root)) {
-            NewYearTooltips.apply(root, NewYearTooltips.Style.CHRISTMAS_5);
+            NewYearTooltips.apply(root, NewYearTooltips.Style.CHRISTMAS_3);
         }
     }
 

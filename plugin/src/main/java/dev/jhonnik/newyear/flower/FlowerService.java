@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
@@ -32,6 +33,8 @@ import java.util.*;
 @Slf4j
 public class FlowerService {
 
+    private final NewYearSoundService sounds;
+
     private final Map<FlowerPosition, FlowerPoint> points;
     private final Map<UUID, Double> visualHarvestMultipliers = new HashMap<>();
 
@@ -54,7 +57,8 @@ public class FlowerService {
             VisualObjectService visualObjectService,
             FlowerToolStatsService flowerToolStatsService,
             SnowflakeService snowflakeService,
-            NewYearStatService newYearStatService
+            NewYearStatService newYearStatService,
+            NewYearSoundService sounds
     ) {
         this.worldService = worldService;
         this.flowerConfig = flowerConfig;
@@ -64,6 +68,7 @@ public class FlowerService {
         this.flowerToolStatsService = flowerToolStatsService;
         this.snowflakeService = snowflakeService;
         this.newYearStatService = newYearStatService;
+        this.sounds = sounds;
 
         this.points = new HashMap<>();
 
@@ -283,7 +288,7 @@ public class FlowerService {
                 NewYearStat.PRODUCTION_BONUS
         );
         int amount = flowerToolStatsService.shouldDoubleDrop(simulatorPlayer) ? baseAmount * 2 : baseAmount;
-        flower.getQuantity().add(amount);
+        flower.setQuantity(flower.getQuantity().add(amount));
 
         boolean added = playerService.addItem(simulatorPlayer, flower);
 

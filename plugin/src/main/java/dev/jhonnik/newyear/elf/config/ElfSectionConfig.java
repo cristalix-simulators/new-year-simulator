@@ -106,7 +106,7 @@ public class ElfSectionConfig {
             );
         }
 
-        return elfPurchaseCosts.get(slotIndex).copy();
+        return elfPurchaseCosts.get(slotIndex);
     }
 
     public BigNumber requireSlotPurchaseCost(int slotIndex) {
@@ -118,7 +118,7 @@ public class ElfSectionConfig {
             throw new IllegalStateException("Elf slot cost is not configured: " + slotIndex);
         }
 
-        return slotPurchaseCosts.get(slotIndex).copy();
+        return slotPurchaseCosts.get(slotIndex);
     }
 
     public int getTotalSlots(int donateSlots) {

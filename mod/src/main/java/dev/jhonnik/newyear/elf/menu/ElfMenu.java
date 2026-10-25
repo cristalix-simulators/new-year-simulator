@@ -130,6 +130,16 @@ public final class ElfMenu extends AbstractMenu {
     private String loadedBackgroundPath;
     private boolean requestPending;
     private boolean closeSent;
+
+    private final Map<String, SlotCard> slotCards = new HashMap<>();
+
+    private List<Object> renderedMapKey;
+    private List<Object> renderedLocationsKey;
+    private List<Object> renderedDetailsKey;
+
+    private Text detailsStatusText;
+    private Text detailsCargoText;
+
     public ElfMenu() {
         NewYearTooltips.text(
                 actionTimerText,
@@ -228,6 +238,17 @@ public final class ElfMenu extends AbstractMenu {
         updateFooterLayout(0);
         requestPending = false;
         pendingDonateRequests = 0;
+
+        renderedMapKey = null;
+        renderedLocationsKey = null;
+        renderedDetailsKey = null;
+
+        slotCards.clear();
+        slotLayer.clearChildren();
+        locationTabs.clearChildren();
+
+        detailsStatusText = null;
+        detailsCargoText = null;
 
         super.close();
     }
@@ -439,7 +460,7 @@ public final class ElfMenu extends AbstractMenu {
                     .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
                     .setPos(new V3(index * (DONATE_BUTTON_WIDTH + DONATE_BUTTON_GAP), 0))
                     .setCarveSize(2)
-                    .setButtonColor(NewYearMenuTheme.PRIMARY)
+                    .setButtonColorInstant(NewYearMenuTheme.PRIMARY)
                     .setActive(false);
 
             NewYearTooltips.text(
@@ -592,6 +613,23 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private void renderLocations() {
+        List<Object> nextKey = new ArrayList<>();
+
+        for (ElfLocationView location : locations()) {
+            nextKey.add(Arrays.<Object>asList(
+                    location.getWorldId(),
+                    location.getDisplayName(),
+                    location.isAvailable(),
+                    Objects.equals(selectedWorldId, location.getWorldId())
+            ));
+        }
+
+        if (Objects.equals(renderedLocationsKey, nextKey)) {
+            return;
+        }
+
+        renderedLocationsKey = nextKey;
+
         locationTabs.clearChildren();
 
         if (locations().isEmpty()) {
@@ -604,7 +642,7 @@ public final class ElfMenu extends AbstractMenu {
 
             Button button = new Button(location.getDisplayName())
                     .setSize(LOCATION_TAB_SIZE)
-                    .setButtonColor(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+                    .setButtonColorInstant(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
             button.getTextElement().setFont(Font.MINECRAFT_FIVE);
 
@@ -643,33 +681,83 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private void renderMap() {
-        slotLayer.clearChildren();
-
         ElfLocationView location = findLocation(selectedWorldId);
 
-        if (location == null || !location.isAvailable()) {
-            slotLayer.addChild(
-                    new Text("Локация недоступна")
-                            .setScale(1.25)
-                            .setColor(Palette.RED)
-                            .setOriginAndAlign(Relative.CENTER)
-            );
-            return;
-        }
-
-        int zoneNumber = 1;
+        List<Object> nextKey = new ArrayList<>();
+        nextKey.add(selectedWorldId);
+        nextKey.add(location != null && location.isAvailable());
 
         for (ElfSectionView section : sections(location)) {
-            double titleX = section.getSection() == ElfSection.WOOD ? 82 : 500;
-            slotLayer.addChild(zoneLabel(section, zoneNumber++, titleX));
+            nextKey.add(Arrays.<Object>asList(
+                    section.getSection(),
+                    section.getDisplayName(),
+                    section.getResourceLevel()
+            ));
 
-            List<ElfSlotView> ordered = new ArrayList<ElfSlotView>(slots(section));
+            List<ElfSlotView> ordered = new ArrayList<>(slots(section));
             ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
 
             for (ElfSlotView slot : ordered) {
-                slotLayer.addChild(createMapSlot(section, slot));
+                nextKey.add(Arrays.<Object>asList(
+                        section.getSection(),
+                        slot.getIndex()
+                ));
             }
         }
+
+        boolean rebuild = !Objects.equals(renderedMapKey, nextKey);
+
+        if (rebuild) {
+            slotLayer.clearChildren();
+            slotCards.clear();
+
+            if (location == null || !location.isAvailable()) {
+                slotLayer.addChild(
+                        new Text("Локация недоступна")
+                                .setScale(1.25)
+                                .setColor(Palette.RED)
+                                .setOriginAndAlign(Relative.CENTER)
+                );
+            } else {
+                int zoneNumber = 1;
+
+                for (ElfSectionView section : sections(location)) {
+                    double titleX = section.getSection() == ElfSection.WOOD ? 82 : 500;
+
+                    slotLayer.addChild(zoneLabel(section, zoneNumber++, titleX));
+
+                    List<ElfSlotView> ordered = new ArrayList<>(slots(section));
+
+                    ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
+
+                    for (ElfSlotView slot : ordered) {
+                        SlotCard card = new SlotCard();
+
+                        slotCards.put(slotKey(section.getSection(), slot.getIndex()), card);
+
+                        card.update(section, slot);
+                        slotLayer.addChild(card.button);
+                    }
+                }
+            }
+
+            renderedMapKey = nextKey;
+            return;
+        }
+
+        for (ElfSectionView section : sections(location)) {
+            for (ElfSlotView slot : slots(section)) {
+                SlotCard card = slotCards.get(slotKey(section.getSection(), slot.getIndex()));
+
+                if (card != null) {
+                    card.update(section, slot);
+                }
+            }
+        }
+    }
+
+    private String slotKey(ElfSection section, int index) {
+        return section.name() + ":" + index;
     }
 
     private CarvedRectangle zoneLabel(ElfSectionView section, int number, double x) {
@@ -696,161 +784,129 @@ public final class ElfMenu extends AbstractMenu {
                 .addChild(text);
     }
 
-    private Button createMapSlot(ElfSectionView section, ElfSlotView slot) {
-        boolean selected = section.getSection() == selectedSection && slot.getIndex() == selectedSlotIndex;
-        boolean donate = slot.getType() == ElfSlotType.DONATE;
-
-        ButtonColor backgroundColor;
-        if (donate) {
-            backgroundColor = ButtonColor.PURPLE;
-        } else if (selected) {
-            backgroundColor = NewYearMenuTheme.PRIMARY;
-        } else {
-            backgroundColor = NewYearMenuTheme.NEUTRAL;
-        }
-
-        Button button = new Button()
-                .setSize(SLOT_SIZE)
-                .setPos(new V3(slot.getMapX(), slot.getMapY()))
-                .setCarveSize(2)
-                .setButtonColor(backgroundColor);
-
-        if (slot.isOccupied()) {
-            ResourceLocation texture = SimulatorTexture.resolve(slot.getSlotTexturePath());
-            if (texture != null) {
-                button.addChild(
-                        SimulatorTexture.image(texture)
-                                .setSize(ELF_HEAD_SIZE)
-                                .setPos(new V3(30, 9))
-                );
-            }
-        } else {
-            button.addChild(
-                    new Rectangle().setSize(new V3(30, 8)).setPos(new V3(35, 25)).setColor(Palette.WHITE),
-                    new Rectangle().setSize(new V3(8, 30)).setPos(new V3(46, 14)).setColor(Palette.WHITE)
-            );
-        }
-
-        String title;
-        String subtitle;
-
-        if (slot.isOccupied()) {
-            title = "Эльф " + (slot.getIndex() + 1);
-            subtitle = formatNumber(slot.getEfficiency()) + " / цикл";
-        } else {
-            title = "Место " + (slot.getIndex() + 1);
-            subtitle = slot.isAvailable() ? "Свободно" : "Закрыто";
-        }
-
-        CarvedRectangle caption = new CarvedRectangle()
-                .setSize(new V3(SLOT_SIZE.getX(), 40))
-                .setPos(new V3(0, SLOT_SIZE.getY() - 40))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.CARD)
-                .addChild(
-                        new Text(title)
-                                .setFont(Font.MINECRAFT_FIVE)
-                                .setScale(0.9)
-                                .setPos(new V3(8, 3)),
-                        new Text(subtitle)
-                                .setScale(0.8)
-                                .setColor(NewYearMenuTheme.MUTED)
-                                .setPos(new V3(8, 22))
-                );
-
-        button.addChild(caption);
-
-        if (selected) {
-            button.addChild(
-                    new CarvedRectangle()
-                            .setSize(SLOT_SIZE)
-                            .setCarveSize(2)
-                            .setColor(Palette.BLUE_LIGHT.alpha(0.01))
-                            .setOutlineColor(Palette.BLUE_LIGHT)
-            );
-        }
-
-        if (slot.isOccupied()) {
-            Color indicatorColor;
-
-            if (slot.isPaused()
-                    || slot.getStatus() == ElfStatus.PAUSED
-                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
-                indicatorColor = MinecraftColor.MINECRAFT_6;
-            } else if (slot.getStatus() == ElfStatus.DELIVERING) {
-                indicatorColor = Palette.BLUE_LIGHT;
-            } else if (slot.getStatus() == ElfStatus.WORKING) {
-                indicatorColor = Palette.GREEN;
-            } else {
-                indicatorColor = Palette.GRAY;
-            }
-
-            addStatusCircle(button, indicatorColor);
-        }
-
-        String tooltip = section.getDisplayName() + "\n§7Рабочее место " + (slot.getIndex() + 1);
-
-        if (donate) {
-            tooltip += "\n§dДополнительное место";
-        }
-
-        if (slot.isOccupied()) {
-            tooltip += "\n§7Статус: §f" + (slot.isPaused() ? "Работа приостановлена" : statusName(slot.getStatus()));
-        } else if (!slot.isAvailable()) {
-            tooltip += "\n§7Место закрыто";
-        } else {
-            tooltip += "\n§7Эльф не нанят";
-        }
-
-        NewYearTooltips.text(button, tooltip);
-
-        button.registerEvent(ButtonLeftActionEvent.class, event -> {
-            if (requestPending) {
-                return;
-            }
-
-            selectedSection = section.getSection();
-            selectedSlotIndex = slot.getIndex();
-            selectedUpgradeType = null;
-            detailsTab = DetailsTab.OVERVIEW;
-            render();
-        });
-
-        return button;
-    }
-
-    private void addStatusCircle(Button button, Color color) {
-        button.addChild(
-                new Rectangle().setSize(new V3(4, 2)).setPos(new V3(87, 5)).setColor(color),
-                new Rectangle().setSize(new V3(8, 2)).setPos(new V3(85, 7)).setColor(color),
-                new Rectangle().setSize(new V3(12, 4)).setPos(new V3(83, 9)).setColor(color),
-                new Rectangle().setSize(new V3(8, 2)).setPos(new V3(85, 13)).setColor(color),
-                new Rectangle().setSize(new V3(4, 2)).setPos(new V3(87, 15)).setColor(color)
-        );
-    }
-
     private void renderDetails() {
-        detailsContent.clearChildren();
-
         ElfSectionView section = findSection(selectedSection);
         ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
 
-        if (section == null || slot == null) {
-            renderEmptyDetails();
+        if (slot != null && detailsTab == DetailsTab.UPGRADES) {
+            if (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null) {
+                selectedUpgradeType = firstUpgradeType(slot);
+            }
+        }
+
+        List<Object> nextKey = detailsKey(section, slot);
+
+        if (Objects.equals(renderedDetailsKey, nextKey)) {
+            updateDetailsValues();
             return;
         }
 
-        detailsContent.addChild(
-                sectionTitle(section.getDisplayName() + " · место " + (slot.getIndex() + 1), 0)
-        );
+        detailsContent.clearChildren();
+        detailsStatusText = null;
+        detailsCargoText = null;
 
-        if (!slot.isAvailable()) {
-            renderLockedSlot(section, slot);
-        } else if (!slot.isOccupied()) {
-            renderFreeSlot(section, slot);
+        if (section == null || slot == null) {
+            renderEmptyDetails();
         } else {
-            renderElf(section, slot);
+            detailsContent.addChild(
+                    sectionTitle(
+                            section.getDisplayName() + "  Место " + (slot.getIndex() + 1),
+                            0
+                    )
+            );
+
+            if (!slot.isAvailable()) {
+                renderLockedSlot(section, slot);
+            } else if (!slot.isOccupied()) {
+                renderFreeSlot(section, slot);
+            } else {
+                renderElf(section, slot);
+            }
         }
+
+        renderedDetailsKey = nextKey;
+        updateDetailsValues();
+    }
+
+    private List<Object> detailsKey(ElfSectionView section, ElfSlotView slot) {
+        List<Object> key = new ArrayList<>();
+
+        key.add(selectedWorldId);
+        key.add(selectedSection);
+        key.add(selectedSlotIndex);
+        key.add(detailsTab);
+        key.add(selectedUpgradeType);
+
+        if (section == null || slot == null) {
+            return key;
+        }
+
+        key.addAll(Arrays.<Object>asList(
+                section.getDisplayName(),
+                section.getElfDisplayName(),
+                section.getElfDescription(),
+                section.getResourceLevel(),
+
+                slot.getType(),
+                slot.isPurchased(),
+                slot.isAvailable(),
+                slot.isOccupied(),
+                slot.getElfId(),
+                slot.isPaused(),
+
+                slot.getSlotPurchaseCost() == null ? null : slot.getSlotPurchaseCost().getFormatted(),
+
+                slot.getElfPurchaseCost() == null ? null : slot.getElfPurchaseCost().getFormatted(),
+
+                slot.getEfficiency(),
+                slot.getCapacity(),
+                slot.getEnergyPerCycle(),
+                slot.getCycleDurationMillis(),
+                slot.getDeliveryDurationMillis()
+        ));
+
+        if (slot.getUpgrades() != null) {
+            for (ElfUpgradeView upgrade : slot.getUpgrades()) {
+                key.add(Arrays.<Object>asList(
+                        upgrade.getType(),
+                        upgrade.getDisplayName(),
+                        upgrade.getDescription(),
+                        upgrade.getCurrentLevel(),
+                        upgrade.getMaximumLevel(),
+                        upgrade.getCurrentValue(),
+                        upgrade.getNextValue(),
+                        upgrade.getNextCost() == null ? null : upgrade.getNextCost().getFormatted()
+                ));
+            }
+        }
+
+        return key;
+    }
+
+    private void updateDetailsValues() {
+        ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
+
+        if (slot == null) {
+            return;
+        }
+
+        if (detailsStatusText != null) {
+            ElfStatus status = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
+
+            setTextIfChanged(
+                    detailsStatusText,
+                    "Статус: " + statusColor(status) + statusName(status)
+            );
+        }
+
+        if (detailsCargoText != null) {
+            setTextIfChanged(
+                    detailsCargoText,
+                    "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity())
+            );
+        }
+
+        updateActionTimer();
     }
 
     private void renderEmptyDetails() {
@@ -973,6 +1029,8 @@ public final class ElfMenu extends AbstractMenu {
                 .setScale(0.9)
                 .setLineHeight(18);
 
+        detailsStatusText = statusText;
+
         VerticalLayout heroText = new VerticalLayout()
                 .setSpacing(5)
                 .setPos(new V3(12, 10))
@@ -1014,12 +1072,12 @@ public final class ElfMenu extends AbstractMenu {
         Button overview = new Button("Обзор")
                 .setSize(new V3(width, 34))
                 .setPos(new V3(0, 150))
-                .setButtonColor(detailsTab == DetailsTab.OVERVIEW ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+                .setButtonColorInstant(detailsTab == DetailsTab.OVERVIEW ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
         Button upgrades = new Button("Улучшения")
                 .setSize(new V3(width, 34))
                 .setPos(new V3(width + 8, 150))
-                .setButtonColor(detailsTab == DetailsTab.UPGRADES ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+                .setButtonColorInstant(detailsTab == DetailsTab.UPGRADES ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
         overview.registerEvent(ButtonLeftActionEvent.class, event -> {
             detailsTab = DetailsTab.OVERVIEW;
@@ -1044,8 +1102,9 @@ public final class ElfMenu extends AbstractMenu {
                 .addChild(
                         sectionTitle("Работа"),
                         actionTimerText,
-                        workMetric(
-                                "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity()),
+                        detailsCargoText = workMetric(
+                                "Груз: §f" + formatted(slot.getStoredAmount())
+                                        + "§7 / §f" + formatNumber(slot.getCapacity()),
                                 "Накопленные ресурсы и максимальная вместимость груза эльфа."
                         ),
                         workMetric(
@@ -1158,7 +1217,7 @@ public final class ElfMenu extends AbstractMenu {
 
         Button row = new Button()
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
-                .setButtonColor(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.SELECTABLE)
+                .setButtonColorInstant(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.SELECTABLE)
                 .addChild(rowContent);
 
         NewYearTooltips.text(
@@ -1322,7 +1381,7 @@ public final class ElfMenu extends AbstractMenu {
     private Button fullButton(String value, ButtonColor color, double height) {
         return new Button(value)
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, height))
-                .setButtonColor(color);
+                .setButtonColorInstant(color);
     }
 
     private TitleElement sectionTitle(String value) {
@@ -1585,5 +1644,187 @@ public final class ElfMenu extends AbstractMenu {
     private enum DetailsTab {
         OVERVIEW,
         UPGRADES
+    }
+
+    private final class SlotCard {
+
+        private final Button button = new Button()
+                .setSize(SLOT_SIZE)
+                .setCarveSize(2);
+
+        private final Image head = new Image()
+                .setSize(ELF_HEAD_SIZE)
+                .setPos(new V3(30, 9))
+                .setEnabled(false);
+
+        private final Container emptyIcon = new Container()
+                .setSize(SLOT_SIZE)
+                .setInteractive(false)
+                .addChild(
+                        new Rectangle()
+                                .setSize(new V3(30, 8))
+                                .setPos(new V3(35, 25))
+                                .setColor(Palette.WHITE),
+                        new Rectangle()
+                                .setSize(new V3(8, 30))
+                                .setPos(new V3(46, 14))
+                                .setColor(Palette.WHITE)
+                );
+
+        private final Text title = new Text()
+                .setFont(Font.MINECRAFT_FIVE)
+                .setScale(0.9)
+                .setPos(new V3(8, 3));
+
+        private final Text subtitle = new Text()
+                .setScale(0.8)
+                .setColor(NewYearMenuTheme.MUTED)
+                .setPos(new V3(8, 22));
+
+        private final CarvedRectangle selection = new CarvedRectangle()
+                .setSize(SLOT_SIZE)
+                .setCarveSize(2)
+                .setColor(Palette.BLUE_LIGHT.alpha(0.01))
+                .setOutlineColor(Palette.BLUE_LIGHT)
+                .setInteractive(false)
+                .setEnabled(false);
+
+        private final CarvedRectangle indicator = new CarvedRectangle()
+                .setSize(new V3(10, 10))
+                .setPos(new V3(84, 5))
+                .setCarveSize(5)
+                .setInteractive(false);
+
+        private ElfSectionView section;
+        private ElfSlotView slot;
+
+        private ButtonColor appliedColor;
+        private String appliedTexture;
+        private String tooltip = "";
+
+        private SlotCard() {
+            CarvedRectangle caption = new CarvedRectangle()
+                    .setSize(new V3(SLOT_SIZE.getX(), 40))
+                    .setPos(new V3(0, SLOT_SIZE.getY() - 40))
+                    .setCarveSize(2)
+                    .setColor(NewYearMenuTheme.CARD)
+                    .addChild(title, subtitle);
+
+            button.addChild(
+                    head,
+                    emptyIcon,
+                    caption,
+                    selection,
+                    indicator
+            );
+
+            NewYearTooltips.text(button, () -> tooltip);
+
+            button.registerEvent(ButtonLeftActionEvent.class, event -> {
+                if (requestPending || section == null || slot == null) {
+                    return;
+                }
+
+                if (selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex()) {
+                    return;
+                }
+
+                selectedSection = section.getSection();
+                selectedSlotIndex = slot.getIndex();
+                selectedUpgradeType = null;
+                detailsTab = DetailsTab.OVERVIEW;
+
+                render();
+            });
+        }
+
+        private void update(ElfSectionView section, ElfSlotView slot) {
+            this.section = section;
+            this.slot = slot;
+
+            boolean selected = selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex();
+
+            boolean donate = slot.getType() == ElfSlotType.DONATE;
+
+            ButtonColor color = donate
+                    ? ButtonColor.PURPLE : selected
+                    ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL;
+
+            if (!Objects.equals(appliedColor, color)) {
+                button.setButtonColorInstant(color);
+                appliedColor = color;
+            }
+
+            if (button.getPos().getX() != slot.getMapX() || button.getPos().getY() != slot.getMapY()) {
+                button.setPos(new V3(slot.getMapX(), slot.getMapY()));
+            }
+
+            selection.setEnabled(selected);
+            emptyIcon.setEnabled(!slot.isOccupied());
+
+            String texturePath = slot.isOccupied() ? slot.getSlotTexturePath() : null;
+
+            if (!Objects.equals(appliedTexture, texturePath)) {
+                ResourceLocation texture = texturePath == null ? null : SimulatorTexture.resolve(texturePath);
+
+                if (texture != null) {
+                    head.setTexture(texture);
+                }
+
+                head.setEnabled(texture != null);
+                appliedTexture = texturePath;
+            }
+
+            setTextIfChanged(
+                    title,
+                    (slot.isOccupied() ? "Эльф " : "Место ") + (slot.getIndex() + 1)
+            );
+
+            setTextIfChanged(
+                    subtitle,
+                    slot.isOccupied()
+                            ? formatNumber(slot.getEfficiency()) + " / цикл"
+                            : slot.isAvailable() ? "Свободно" : "Закрыто"
+            );
+
+            indicator.setEnabled(slot.isOccupied());
+
+            Color indicatorColor;
+
+            if (slot.isPaused()
+                    || slot.getStatus() == ElfStatus.PAUSED
+                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
+                indicatorColor = MinecraftColor.MINECRAFT_6;
+            } else if (slot.getStatus() == ElfStatus.DELIVERING) {
+                indicatorColor = Palette.BLUE_LIGHT;
+            } else if (slot.getStatus() == ElfStatus.WORKING) {
+                indicatorColor = Palette.GREEN;
+            } else {
+                indicatorColor = Palette.GRAY;
+            }
+
+            if (!Objects.equals(indicator.getColor(), indicatorColor)) {
+                indicator.setColor(indicatorColor);
+            }
+
+            tooltip = section.getDisplayName()
+                    + "\n§7Рабочее место " + (slot.getIndex() + 1);
+
+            if (donate) {
+                tooltip += "\n§dДополнительное место";
+            }
+
+            if (slot.isOccupied()) {
+                tooltip += "\n§7Статус: §f" + (slot.isPaused() ? "Работа приостановлена" : statusName(slot.getStatus()));
+            } else {
+                tooltip += slot.isAvailable() ? "\n§7Эльф не нанят" : "\n§7Место закрыто";
+            }
+        }
+    }
+
+    private void setTextIfChanged(Text text, String value) {
+        if (!Objects.equals(text.getOriginalText(), value)) {
+            text.setValue(value);
+        }
     }
 }

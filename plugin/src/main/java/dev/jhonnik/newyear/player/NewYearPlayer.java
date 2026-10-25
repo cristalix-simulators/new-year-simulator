@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
@@ -92,6 +93,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private PatronState patrons = new PatronState();
+
+    @Getter
+    @Setter
+    private CatPlayerState cats = new CatPlayerState();
 
     public NewYearPlayer(UUID id) {
         super(id);

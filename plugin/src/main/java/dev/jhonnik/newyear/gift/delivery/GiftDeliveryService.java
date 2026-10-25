@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
@@ -27,6 +28,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @Slf4j
 public class GiftDeliveryService {
 
+    private final NewYearSoundService sounds;
+
     private final DayNightService dayNightService;
     private final SimulatorWorldService worldService;
     private final NewYearPlayerService playerService;
@@ -46,7 +49,8 @@ public class GiftDeliveryService {
             ConfigSupplier<GiftDeliveryConfig> config,
             NewYearStatService newYearStatService,
             GiftOrderService orderService,
-            DeliveryHistoryService historyService
+            DeliveryHistoryService historyService,
+            NewYearSoundService sounds
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
@@ -54,6 +58,7 @@ public class GiftDeliveryService {
         this.newYearStatService = Objects.requireNonNull(newYearStatService);
         this.orderService = Objects.requireNonNull(orderService);
         this.historyService = historyService;
+        this.sounds = sounds;
 
         Objects.requireNonNull(config);
         load(config.get());
@@ -166,10 +171,10 @@ public class GiftDeliveryService {
         }
 
         BigNumber extraReward = order == null
-                ? BigNumber.ZERO.copy()
-                : baseReward.copy().multiply(order.getBonus(deliveredAt));
+                ? BigNumber.ZERO
+                : baseReward.multiply(order.getBonus(deliveredAt));
 
-        BigNumber reward = baseReward.copy().add(extraReward);
+        BigNumber reward = baseReward.add(extraReward);
 
         playerService.takeItem(player, gift);
         player.addResource("money", reward);
@@ -193,9 +198,9 @@ public class GiftDeliveryService {
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
-            bukkitPlayer.playSound(
-                    bukkitPlayer.getLocation(),
-                    "minecraft:nye.gift_delivery_success",
+            sounds.play(
+                    bukkitPlayer,
+                    "gift_delivery_success",
                     1.0f,
                     1.0f
             );

@@ -8,6 +8,6 @@ public class WrappingPaperCraftOrder {
 
     private String resultName;
     private int level;
-    private BigNumber remainingAmount = new BigNumber();
+    private BigNumber remainingAmount = BigNumber.ZERO;
     private long unitDurationMillis;
 }

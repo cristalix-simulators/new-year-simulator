@@ -1,6 +1,6 @@
 [versions]
 lombok = "1.18.46"
-simulator = "1.0.1-SNAPSHOT"
+simulator = "1.0.2-SNAPSHOT"
 
 diamondpaper = "1.5.4"
 bukkit-api = "1.18.0"

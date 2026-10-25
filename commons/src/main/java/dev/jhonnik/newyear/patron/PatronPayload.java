@@ -2,6 +2,8 @@ package dev.jhonnik.newyear.patron;
 
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.*;
 
@@ -22,7 +24,8 @@ public final class PatronPayload {
         OPEN_PODIUM
     }
 
-    @Data
+    @Getter
+    @Setter
     public static class Request {
         private UUID requestId;
         private UUID sessionId;
@@ -32,7 +35,8 @@ public final class PatronPayload {
         private String patronId;
     }
 
-    @Data
+    @Getter
+    @Setter
     public static class State {
         private UUID requestId;
         private UUID sessionId;
@@ -71,12 +75,16 @@ public final class PatronPayload {
     @Data
     public static class Podiums {
         private List<Podium> podiums = new ArrayList<>();
+        private List<ModelDisplay> emptyDisplays = new ArrayList<>();
     }
 
     @Data
     public static class Podium {
         private int slot;
         private String patronId;
+
+        private boolean empty;
+        private boolean unlocked;
 
         private String displayName;
         private String rarity;

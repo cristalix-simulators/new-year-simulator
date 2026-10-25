@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.toy.Toy;
@@ -26,6 +27,8 @@ public class ToyMachineService {
     private static final double INTERACTION_DISTANCE = 4.0;
     private static final double INTERACTION_DISTANCE_SQUARED = INTERACTION_DISTANCE * INTERACTION_DISTANCE;
 
+    private final NewYearSoundService sounds;
+
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<ToyMachineConfig> config;
     private final GameObjectService gameObjectService;
@@ -39,13 +42,15 @@ public class ToyMachineService {
             ConfigSupplier<ToyMachineConfig> config,
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
-            VisualObjectService visualObjectService
+            VisualObjectService visualObjectService,
+            NewYearSoundService sounds
     ) {
         this.worldService = worldService;
         this.config = config;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
         this.visualObjectService = visualObjectService;
+        this.sounds = sounds;
     }
 
     public void register() {
@@ -118,7 +123,7 @@ public class ToyMachineService {
 
         String worldId = worldService.requireWorld(toyMachine.visual().getLocation().getWorld()).getId();
 
-        Optional<Toy> randomToy = createRandomToy(worldId);
+        Optional<Toy> randomToy = createRandomToy(player, worldId);
 
         if (randomToy.isEmpty()) {
             NotificationService.fail(
@@ -141,9 +146,9 @@ public class ToyMachineService {
         visualObjectService.updateViewers(player, toyMachine.visual());
 
         Player bukkitPlayer = player.getPlayer();
-        bukkitPlayer.playSound(
-                bukkitPlayer.getLocation(),
-                "minecraft:nye.success",
+        sounds.play(
+                bukkitPlayer,
+                "success",
                 0.35f,
                 1.0f
         );
@@ -164,7 +169,7 @@ public class ToyMachineService {
         }
     }
 
-    private Optional<Toy> createRandomToy(String worldId) {
+    private Optional<Toy> createRandomToy(NewYearPlayer player, String worldId) {
         List<ToyDefinition> definitions = gameObjectService.getAllDefinitions(ToyDefinition.class).stream()
                 .filter(definition -> worldId.equals(definition.getWorldId()))
                 .toList();
@@ -176,7 +181,7 @@ public class ToyMachineService {
 
         ToyDefinition definition = definitions.get(ThreadLocalRandom.current().nextInt(definitions.size()));
 
-        return Optional.of(gameObjectService.create(definition));
+        return Optional.of(gameObjectService.create(definition, player));
     }
 
     private boolean isNearToyMachine(NewYearPlayer simulatorPlayer, ToyMachine machine) {

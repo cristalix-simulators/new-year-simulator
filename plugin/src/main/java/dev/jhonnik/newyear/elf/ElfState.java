@@ -51,12 +51,12 @@ public class ElfState {
     }
 
     public BigNumber getStoredAmount() {
-        BigNumber result = new BigNumber();
+        BigNumber result = BigNumber.ZERO;
 
         for (BigNumber amount :
                 getStoredResources().values()) {
             if (amount != null && amount.greaterThan(BigNumber.ZERO)) {
-                result.add(amount);
+                result = result.add(amount);
             }
         }
 
@@ -73,9 +73,7 @@ public class ElfState {
             return;
         }
 
-        getStoredResources()
-                .computeIfAbsent(resourceName, ignored -> new BigNumber())
-                .add(amount);
+        getStoredResources().merge(resourceName, amount, BigNumber::add);
     }
 
     public boolean hasActiveAction() {

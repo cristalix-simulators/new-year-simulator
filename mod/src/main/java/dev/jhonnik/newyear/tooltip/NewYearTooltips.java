@@ -9,9 +9,12 @@ import dev.matswuuu.simulator.player.SelectableItemElement;
 import dev.xdark.clientapi.event.render.RenderTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.AbstractElement;
+import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.event.tick.PostRenderEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
+import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.tooltip.custom.data.TooltipData;
 import gg.cristalix.enginex.render.tooltip.textured.TexturedTooltip;
@@ -38,22 +41,13 @@ public final class NewYearTooltips {
                 35, true, 24, 24, 1, 0
         ),
         CHRISTMAS_3(
+                "christmas_3_background.png",
                 "christmas_3_frame.png",
-                null,
                 35, true, 24, 24, 1, 0
-        ),
-        CHRISTMAS_4(
-                "christmas_4_background.png",
-                "christmas_4_frame.png",
-                30, true, 24, 24, 15, 150
-        ),
-        CHRISTMAS_5(
-                "christmas_5_background.png",
-                "christmas_5_frame.png",
-                32, true, 24, 24, 15, 150
         );
 
         private final TooltipStyle value;
+        private final String separator;
 
         Style(
                 String background,
@@ -65,6 +59,10 @@ public final class NewYearTooltips {
                 int frameCount,
                 long frameTimeMs
         ) {
+            this.separator = TEXTURE_PATH + background.replace(
+                    "_background.png",
+                    "_separator.png"
+            );
             value = TooltipStyle.builder()
                     .background(TEXTURE_PATH + background)
                     .frame(frame == null ? null : TEXTURE_PATH + frame)
@@ -86,7 +84,23 @@ public final class NewYearTooltips {
     private static final Map<AbstractElement<?>, WeakReference<Binding>> BINDINGS = new WeakHashMap<>();
 
     private static TexturedTooltip renderer;
+
+    private static final String DESCRIPTION_MARKER = "\u0000nye-description";
+
+    private static Image titleSeparator;
+    private static Image descriptionSeparator;
+
+    private static Text characteristicsText;
+    private static Text descriptionText;
+
+    private static TexturedTooltipData lastRenderedData;
+
     private static boolean initialized;
+    private static boolean titleSeparatorVisible;
+    private static boolean descriptionSeparatorVisible;
+
+    private static double separatorWidth = -1;
+    private static double separatorHeight = -1;
 
     private static final class Binding {
         private Supplier<TexturedTooltipData> content;
@@ -110,12 +124,13 @@ public final class NewYearTooltips {
         initialized = true;
         for (Style style : Style.values()) {
             SimulatorTexture.register(style.value.getBackground());
+            SimulatorTexture.register(style.separator);
 
             if (style.value.hasFrame()) {
                 SimulatorTexture.register(style.value.getFrame());
             }
         }
-        Enginex.getMinecraft().execute(() -> apply(Overlay.get(), Style.CHRISTMAS_4));
+        Enginex.getMinecraft().execute(() -> apply(Overlay.get(), Style.CHRISTMAS_2));
         Enginex.registerEvent(RenderTickPre.class, event -> {
             AbstractElement<?> screen = Enginex.getCurrentScreen();
             if (screen != null && !binding(screen).watchingChildren) {
@@ -249,7 +264,7 @@ public final class NewYearTooltips {
     }
 
     private static Style styleFor(AbstractElement<?> element) {
-        if (element instanceof PageIconElement) return Style.CHRISTMAS_4;
+        if (element instanceof PageIconElement) return Style.CHRISTMAS_2;
         Style style = binding(element).style;
         return style == null ? DEFAULT_STYLE : style;
     }
@@ -280,7 +295,7 @@ public final class NewYearTooltips {
         binding.style = style;
         if (!binding.explicit) {
             if (element instanceof PageIconElement) {
-                text(element, ((PageIconElement) element).getDisplayName(), Style.CHRISTMAS_4);
+                text(element, ((PageIconElement) element).getDisplayName(), Style.CHRISTMAS_2);
             } else if (element instanceof SelectableItemElement) {
                 adaptItem(element, ((SelectableItemElement<?>) element)::getItem, style);
             } else if (element instanceof HasRarityElement) {
@@ -385,10 +400,16 @@ public final class NewYearTooltips {
             if (child instanceof Text) lines.add(((Text) child).getOriginalText());
         }
         Text description = (Text) body.getChild(1);
-        if (description.isEnabled()) {
-            if (!lines.isEmpty()) lines.add("");
-            lines.add("§7" + description.getOriginalText());
+
+        String descriptionValue = description.getOriginalText();
+
+        if (description.isEnabled()
+                && descriptionValue != null
+                && !descriptionValue.trim().isEmpty()) {
+            lines.add(DESCRIPTION_MARKER);
+            lines.add("§7" + descriptionValue);
         }
+
         root.setEnabled(false);
         return TexturedTooltipData.builder()
                 .title(cleanText(title))
@@ -438,11 +459,8 @@ public final class NewYearTooltips {
 
         String description = gameObject.getDescription();
 
-        if (description != null && !description.isEmpty()) {
-            if (!lines.isEmpty()) {
-                lines.add("");
-            }
-
+        if (description != null && !description.trim().isEmpty()) {
+            lines.add(DESCRIPTION_MARKER);
             lines.add("§7" + description);
         }
 
@@ -481,11 +499,159 @@ public final class NewYearTooltips {
         return result;
     }
 
+    private static void initializeRenderer() {
+        if (renderer != null) {
+            return;
+        }
+
+        renderer = new TexturedTooltip();
+
+        titleSeparator = new Image().setInteractive(false);
+        descriptionSeparator = new Image().setInteractive(false);
+
+        characteristicsText = new Text().setLineHeight(24);
+        descriptionText = new Text().setLineHeight(24);
+
+        titleSeparator.setEnabled(false);
+        descriptionSeparator.setEnabled(false);
+        characteristicsText.setEnabled(false);
+        descriptionText.setEnabled(false);
+
+        VerticalLayout layout = renderer.getLayout();
+
+        layout.removeChild(renderer.getText());
+
+        layout.addChild(
+                titleSeparator,
+                characteristicsText,
+                descriptionSeparator,
+                descriptionText
+        );
+    }
+
+    private static String findSeparator(TooltipStyle tooltipStyle) {
+        for (Style style : Style.values()) {
+            if (style.value.equals(tooltipStyle)) {
+                return style.separator;
+            }
+        }
+
+        return null;
+    }
+
+    private static void setSectionText(Text target, List<String> lines, TexturedTooltipData data) {
+        target.setClientAutoSkip(data.getAutoSkip())
+                .setColor(data.getTextColor())
+                .setShadow(data.isUseTextShadow())
+                .setValue(lines.toArray(new String[0]));
+
+        target.setEnabled(!lines.isEmpty());
+    }
+
+    private static void updateContent(TexturedTooltipData data) {
+        List<String> characteristics = new ArrayList<>();
+        List<String> description = new ArrayList<>();
+
+        boolean readingDescription = false;
+
+        if (data.getLines() != null) {
+            for (String line : data.getLines()) {
+                if (DESCRIPTION_MARKER.equals(line)) {
+                    readingDescription = true;
+                    continue;
+                }
+
+                if (line == null) {
+                    continue;
+                }
+
+                if (readingDescription) {
+                    description.add(line);
+                } else {
+                    characteristics.add(line);
+                }
+            }
+        }
+
+        setSectionText(characteristicsText, characteristics, data);
+        setSectionText(descriptionText, description, data);
+
+        String separator = findSeparator(data.getStyle());
+
+        titleSeparatorVisible = separator != null
+                && data.hasTitle()
+                && (!characteristics.isEmpty() || !description.isEmpty());
+
+        descriptionSeparatorVisible = separator != null && !characteristics.isEmpty() && !description.isEmpty();
+
+        titleSeparator.setEnabled(titleSeparatorVisible);
+        descriptionSeparator.setEnabled(descriptionSeparatorVisible);
+
+        if (separator != null) {
+            titleSeparator.setTexture(separator);
+            descriptionSeparator.setTexture(separator);
+        }
+
+        titleSeparator.setSize(new V3());
+        descriptionSeparator.setSize(new V3());
+
+        separatorWidth = -1;
+        separatorHeight = -1;
+
+        lastRenderedData = data;
+    }
+
+    private static boolean updateSeparatorSizes(TexturedTooltipData data) {
+        double width = 0;
+
+        if (data.hasTitle()) {
+            width = Math.max(width, renderer.getTitleText().getSizeX());
+        }
+
+        if (characteristicsText.isEnabled()) {
+            width = Math.max(width, characteristicsText.getSizeX());
+        }
+
+        if (descriptionText.isEnabled()) {
+            width = Math.max(width, descriptionText.getSizeX());
+        }
+
+        double height = 3 * data.getStyle().getTextureScale();
+
+        if (Double.compare(separatorWidth, width) == 0 && Double.compare(separatorHeight, height) == 0) {
+            return false;
+        }
+
+        separatorWidth = width;
+        separatorHeight = height;
+
+        if (titleSeparatorVisible) {
+            titleSeparator.setSize(new V3(width, height));
+        }
+
+        if (descriptionSeparatorVisible) {
+            descriptionSeparator.setSize(new V3(width, height));
+        }
+
+        return true;
+    }
+
     private static void render(TexturedTooltipData data) {
-        if (renderer == null) {
-            renderer = new TexturedTooltip();
+        initializeRenderer();
+
+        if (data.getStyle() == null || data.isEmpty()) {
+            renderer.getElement().setEnabled(false);
+            return;
+        }
+
+        if (!data.equals(lastRenderedData)) {
+            updateContent(data);
         }
 
         renderer.render(data);
+
+        if (updateSeparatorSizes(data)) {
+            renderer.render(data);
+        }
     }
 }

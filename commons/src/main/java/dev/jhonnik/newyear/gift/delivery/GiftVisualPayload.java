@@ -3,12 +3,15 @@ package dev.jhonnik.newyear.gift.delivery;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class GiftVisualPayload {

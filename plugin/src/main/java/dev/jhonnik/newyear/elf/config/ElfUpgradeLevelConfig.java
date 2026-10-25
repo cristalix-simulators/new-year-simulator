@@ -16,5 +16,5 @@ public class ElfUpgradeLevelConfig {
     private double value;
 
     @NotNull
-    private BigNumber cost = new BigNumber();
+    private BigNumber cost = BigNumber.ZERO;
 }

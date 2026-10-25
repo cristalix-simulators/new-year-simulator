@@ -11,6 +11,7 @@ import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.tutorial.TutorialHintElement;
 import dev.matswuuu.simulator.util.TimeUtils;
+import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
@@ -28,9 +29,7 @@ import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 public class WrappingPaperCraftMenu extends AbstractMenu {
@@ -44,6 +43,12 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
     private static final V3 RECIPE_BUTTON_SIZE = new V3(94, 86);
     private static final V3 QUEUE_ROW_SIZE = new V3(RIGHT_WIDTH - INSET * 2 - 14, 58);
+
+    private final Map<String, WrappingPaperCraftRecipeView> currentRecipes = new HashMap<>();
+
+    private List<Object> renderedRecipeKey;
+    private List<Object> renderedQueueKey;
+    private List<Object> selectedPreviewKey;
 
     private final HorizontalLayout recipeButtons = new HorizontalLayout().setSpacing(6);
     private final CompoundDisplay selectedPaperDisplay = new CompoundDisplay().setSize(new V3(78, 78)).setOriginAndAlign(Relative.LEFT);
@@ -63,7 +68,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private final Text unitDurationText = new Text().setColor(NewYearMenuTheme.MUTED);
     private final Text batchDurationText = new Text().setColor(NewYearMenuTheme.MUTED);
 
-    private final Button enqueueButton = new Button("Добавить в очередь  →").setButtonColor(NewYearMenuTheme.PRIMARY);
+    private final Button enqueueButton = new Button("Добавить в очередь  →").setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private final Text queueStatusText = new Text().setScale(1.14);
     private final Text queueCountText = new Text();
     private final Text queueTimeText = new Text();
@@ -118,11 +123,11 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         double amountButtonWidth = (LEFT_CONTENT_WIDTH - 8) / 3;
 
         Button decreaseButton = createAmountButton("−1", () ->
-                setAmount(selectedAmount.copy().subtract(1))
+                setAmount(selectedAmount.subtract(1))
         ).setSize(new V3(amountButtonWidth, 34));
 
         Button increaseButton = createAmountButton("+1", () ->
-                setAmount(selectedAmount.copy().add(1))
+                setAmount(selectedAmount.add(1))
         ).setSize(new V3(amountButtonWidth, 34));
 
         Button maxButton = createAmountButton("Максимум", this::setMaxAmount)
@@ -281,7 +286,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private void setAmountFromInput(BigNumber amount) {
-        selectedAmount = amount.copy();
+        selectedAmount = amount;
         updateRecipeDetails();
     }
 
@@ -301,46 +306,69 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     public BigNumber getSelectedAmount() {
-        return selectedAmount.copy();
+        return selectedAmount;
+    }
+
+    private List<Object> paperVisualKey(WrappingPaper paper) {
+        return Arrays.<Object>asList(
+                paper.getName(),
+                paper.getDisplayName(),
+                paper.getDescription(),
+                paper.getRarity(),
+                paper.getLevel()
+        );
     }
 
     private void rebuildRecipes(String selectedResultName) {
-        recipeButtons.clearChildren();
-        recipeButtonByName.clear();
-        selectedRecipe = null;
-        selectedRecipeButton = null;
+        currentRecipes.clear();
 
-        if (payload == null || payload.getRecipes() == null) {
+        List<Object> nextKey = new ArrayList<>();
+        WrappingPaperCraftRecipeView first = null;
+
+        if (payload != null && payload.getRecipes() != null) {
+            for (WrappingPaperCraftRecipeView recipe : payload.getRecipes()) {
+                String name = recipe.getResult().getName();
+
+                currentRecipes.put(name, recipe);
+                nextKey.add(paperVisualKey(recipe.getResult()));
+
+                if (first == null) {
+                    first = recipe;
+                }
+            }
+        }
+
+        if (!Objects.equals(renderedRecipeKey, nextKey)) {
+            recipeButtons.clearChildren();
+            recipeButtonByName.clear();
+            selectedRecipeButton = null;
+
+            if (payload != null && payload.getRecipes() != null) {
+                for (WrappingPaperCraftRecipeView recipe : payload.getRecipes()) {
+                    Button button = createRecipeButton(recipe);
+
+                    recipeButtons.addChild(button);
+                    recipeButtonByName.put(recipe.getResult().getName(), button);
+                }
+            }
+
+            renderedRecipeKey = nextKey;
+        }
+
+        if (first == null) {
+            selectedRecipeButton = null;
+            selectedPreviewKey = null;
             renderEmptyState();
             return;
         }
 
-        WrappingPaperCraftRecipeView firstRecipe = null;
-        Button firstButton = null;
+        WrappingPaperCraftRecipeView selected = currentRecipes.get(selectedResultName);
 
-        for (WrappingPaperCraftRecipeView recipe : payload.getRecipes()) {
-            Button button = createRecipeButton(recipe);
-
-            recipeButtons.addChild(button);
-            recipeButtonByName.put(recipe.getResult().getName(), button);
-
-            if (firstRecipe == null) {
-                firstRecipe = recipe;
-                firstButton = button;
-            }
-
-            if (Objects.equals(recipe.getResult().getName(), selectedResultName)) {
-                firstRecipe = recipe;
-                firstButton = button;
-            }
+        if (selected == null) {
+            selected = first;
         }
 
-        if (firstRecipe == null) {
-            renderEmptyState();
-            return;
-        }
-
-        selectRecipe(firstButton, firstRecipe);
+        selectRecipe(recipeButtonByName.get(selected.getResult().getName()), selected);
     }
 
     private Button createRecipeButton(WrappingPaperCraftRecipeView recipe) {
@@ -349,32 +377,57 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         CompoundDisplay display = new CompoundDisplay().setSize(new V3(48, 48)).setPos(new V3(0, 10)).setOriginAndAlign(Relative.TOP).apply(paper);
         Text name = new Text(paper.getRarity().getColoredDisplayName()).setScale(0.66).setPos(new V3(0, -7)).setOriginAndAlign(Relative.BOTTOM);
 
-        Button button = new Button().setSize(RECIPE_BUTTON_SIZE).setButtonColor(NewYearMenuTheme.SELECTABLE).addChild(display, name);
-        NewYearTooltips.item(
-                button,
-                paper
-        );
-        button.registerEvent(ButtonLeftActionEvent.class, event -> selectRecipe(button, recipe));
+        Button button = new Button()
+                .setSize(RECIPE_BUTTON_SIZE)
+                .setButtonColorInstant(NewYearMenuTheme.SELECTABLE)
+                .addChild(display, name);
+
+        String recipeName = paper.getName();
+
+        NewYearTooltips.item(button, () -> {
+            WrappingPaperCraftRecipeView current = currentRecipes.get(recipeName);
+
+            return current == null ? null : current.getResult();
+        });
+
+        button.registerEvent(ButtonLeftActionEvent.class, event -> {
+            WrappingPaperCraftRecipeView current = currentRecipes.get(recipeName);
+
+            if (current != null) {
+                selectRecipe(button, current);
+            }
+        });
 
         return button;
     }
 
     private void selectRecipe(Button button, WrappingPaperCraftRecipeView recipe) {
-        if (selectedRecipeButton != null) {
-            selectedRecipeButton.setActiveInstant(true);
+        if (selectedRecipeButton != button) {
+            if (selectedRecipeButton != null) {
+                selectedRecipeButton.setActiveInstant(true);
+            }
+
+            selectedRecipeButton = button;
+            selectedRecipeButton.setActiveInstant(false);
         }
 
-        selectedRecipeButton = button;
         selectedRecipe = recipe;
-        selectedRecipeButton.setActiveInstant(false);
 
         WrappingPaper paper = recipe.getResult();
-        selectedPaperDisplay.reset();
-        selectedPaperDisplay.apply(paper);
+        List<Object> nextPreviewKey = paperVisualKey(paper);
 
-        selectedRarityText.setValue(paper.getRarity().getColoredDisplayName() + " · Уровень " + paper.getLevel());
-        selectedNameText.setValue(paper.getDisplayName());
-        selectedDescriptionText.setValue(paper.getDescription() == null ? "" : paper.getDescription());
+        if (!Objects.equals(selectedPreviewKey, nextPreviewKey)) {
+            selectedPaperDisplay.reset();
+            selectedPaperDisplay.apply(paper);
+
+            selectedRarityText.setValue(paper.getRarity().getColoredDisplayName() + "  Уровень " + paper.getLevel());
+
+            selectedNameText.setValue(paper.getDisplayName());
+
+            selectedDescriptionText.setValue(paper.getDescription() == null ? "" : paper.getDescription());
+
+            selectedPreviewKey = nextPreviewKey;
+        }
 
         updateRecipeDetails();
     }
@@ -384,7 +437,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
             amount = new BigNumber(1);
         }
 
-        selectedAmount = amount.copy();
+        selectedAmount = amount;
         amountInput.setText(String.valueOf(selectedAmount.toLong()), false);
 
         updateRecipeDetails();
@@ -393,8 +446,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private void setMaxAmount() {
         if (selectedRecipe == null) return;
 
-        BigNumber byPaint = selectedRecipe.getPaintInInventory().copy().divide(selectedRecipe.getPaintPerUnit()).floor();
-        BigNumber byPaper = selectedRecipe.getPaperInInventory().copy().divide(selectedRecipe.getPaperPerUnit()).floor();
+        BigNumber byPaint = selectedRecipe.getPaintInInventory().divide(selectedRecipe.getPaintPerUnit()).floor();
+        BigNumber byPaper = selectedRecipe.getPaperInInventory().divide(selectedRecipe.getPaperPerUnit()).floor();
         BigNumber maximum = byPaint.lessThan(byPaper) ? byPaint : byPaper;
 
         if (maximum.greaterThan(0)) {
@@ -407,10 +460,10 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
             return;
         }
 
-        BigNumber requiredPaint = selectedAmount.copy()
+        BigNumber requiredPaint = selectedAmount
                 .multiply(selectedRecipe.getPaintPerUnit());
 
-        BigNumber requiredPaper = selectedAmount.copy()
+        BigNumber requiredPaper = selectedAmount
                 .multiply(selectedRecipe.getPaperPerUnit());
 
         boolean enoughPaint = selectedRecipe.getPaintInInventory()
@@ -449,7 +502,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         ));
 
         enqueueButton.setActiveInstant(canCraft);
-        enqueueButton.setButtonColorInstant(canCraft ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+
         enqueueButton.setText(
                 canCraft
                         ? "Добавить в очередь  →"
@@ -465,22 +518,41 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         MessageService.get().sendJson(
                 NewYearChannel.CREATE_WRAPPING_PAPER_CRAFT,
-                new CreateWrappingPaperCraftPayload(selectedRecipe.getResult().getName(), selectedAmount.copy())
+                new CreateWrappingPaperCraftPayload(selectedRecipe.getResult().getName(), selectedAmount)
         );
     }
 
     private String getEnqueueTooltip() {
         if (selectedRecipe == null) return "Нет доступной бумаги";
         boolean enoughPaint = selectedRecipe.getPaintInInventory()
-                .greaterThanOrEqual(selectedAmount.copy().multiply(selectedRecipe.getPaintPerUnit()));
+                .greaterThanOrEqual(selectedAmount.multiply(selectedRecipe.getPaintPerUnit()));
         boolean enoughPaper = selectedRecipe.getPaperInInventory()
-                .greaterThanOrEqual(selectedAmount.copy().multiply(selectedRecipe.getPaperPerUnit()));
+                .greaterThanOrEqual(selectedAmount.multiply(selectedRecipe.getPaperPerUnit()));
         return enoughPaint && enoughPaper
                 ? "Добавить в очередь\n§7Создать " + selectedAmount.getFormatted() + " шт. обёрточной бумаги."
                 : "Не хватает ингредиентов\n§7Уменьшите количество или соберите ресурсы.";
     }
 
     private void rebuildQueue() {
+        List<Object> nextQueueKey = new ArrayList<>();
+
+        if (payload != null && payload.getOrders() != null) {
+            for (WrappingPaperCraftOrderView order : payload.getOrders()) {
+                nextQueueKey.add(Arrays.<Object>asList(
+                        paperVisualKey(order.getResult()),
+                        order.getAmount().getFormatted(),
+                        order.getUnitDurationMillis(),
+                        order.isActive()
+                ));
+            }
+        }
+
+        if (Objects.equals(renderedQueueKey, nextQueueKey)) {
+            return;
+        }
+
+        renderedQueueKey = nextQueueKey;
+
         queueScroll.clearChildren();
 
         if (payload == null || payload.getOrders() == null || payload.getOrders().isEmpty()) {
@@ -491,9 +563,9 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
             return;
         }
 
-        BigNumber totalAmount = new BigNumber();
+        BigNumber totalAmount = BigNumber.ZERO;
         for (WrappingPaperCraftOrderView order : payload.getOrders()) {
-            totalAmount.add(order.getAmount());
+            totalAmount = totalAmount.add(order.getAmount());
             queueScroll.addChild(createQueueRow(order));
         }
 
@@ -629,11 +701,10 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         paintRequirementText.setValue("");
         paperRequirementText.setValue("");
 
-        unitDurationText.setValue("—");
-        batchDurationText.setValue("—");
+        unitDurationText.setValue("-");
+        batchDurationText.setValue("-");
 
         enqueueButton.setText("Недоступно");
-        enqueueButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
         enqueueButton.setActiveInstant(false);
 
         queueStatusText.setValue("Очередь свободна");

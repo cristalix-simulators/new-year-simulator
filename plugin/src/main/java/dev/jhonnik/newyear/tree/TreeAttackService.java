@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tree;
 
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.matswuuu.message.MessageService;
@@ -12,6 +13,8 @@ import java.util.*;
 
 public class TreeAttackService {
 
+    private final NewYearSoundService sounds;
+
     private final TreeTargetService targetService;
     private final TreeHitService hitService;
     private final TreeToolStatsService toolStatsService;
@@ -22,15 +25,18 @@ public class TreeAttackService {
     private final Map<UUID, Long> lastCooldownMillis = new HashMap<>();
     private final Map<UUID, FocusState> sentFocus = new HashMap<>();
 
-    public TreeAttackService(TreeTargetService targetService,
-                             TreeHitService hitService,
-                             TreeToolStatsService toolStatsService,
-                             MessageService messageService
+    public TreeAttackService(
+            TreeTargetService targetService,
+            TreeHitService hitService,
+            TreeToolStatsService toolStatsService,
+            MessageService messageService,
+            NewYearSoundService sounds
     ) {
         this.targetService = targetService;
         this.hitService = hitService;
         this.toolStatsService = toolStatsService;
         this.messageService = messageService;
+        this.sounds = sounds;
     }
 
     public void setAttacking(UUID playerId, boolean value) {
@@ -72,9 +78,9 @@ public class TreeAttackService {
                             WorldUtils.getBlockZ(target.blockKey()) + 0.5
                     );
 
-                    bukkitPlayer.getWorld().playSound(
+                    sounds.playWorld(
                             hitLocation,
-                            "minecraft:nye.wood_hit",
+                            "wood_hit",
                             1.0F,
                             1.0F
                     );

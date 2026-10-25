@@ -7,7 +7,7 @@ import lombok.Data;
 public class RecyclerStock {
     private String inputName;
     private String outputName;
-    private BigNumber remainingCount = new BigNumber();
+    private BigNumber remainingCount = BigNumber.ZERO;
     private long unitDurationMillis;
     private int inputLevel = 1;
     private int outputLevel = 1;

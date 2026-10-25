@@ -15,7 +15,7 @@ public class FlowerFactory implements GameObjectFactory<FlowerDefinition, Flower
     public Flower create(FlowerDefinition definition) {
         Flower flower = new Flower();
         flower.setName(definition.getName());
-        flower.setQuantity(new BigNumber());
+        flower.setQuantity(BigNumber.ZERO);
         normalize(definition, flower);
         return flower;
     }

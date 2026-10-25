@@ -38,7 +38,7 @@ public class ToolUpgradeViewFactory {
             return 1.0;
         }
 
-        double progress = current.copy().divide(required).toDouble();
+        double progress = current.divide(required).toDouble();
         return Math.max(0.0, Math.min(1.0, progress));
     }
 

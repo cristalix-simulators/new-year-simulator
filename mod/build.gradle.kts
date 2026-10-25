@@ -39,12 +39,19 @@ bundle {
     allowAccessModification = true
     overloadAggressively = true
 
+    repackage = "m"
+
+    keepAttributes = listOf(
+        "Signature",
+        "InnerClasses",
+        "EnclosingMethod"
+    )
+
     dontWarn = listOf(
         "dev.xdark.feder.**",
         "gg.cristalix.enginex.render.util.GLUtils",
         "jakarta.**"
     )
-    dontNote = listOf("jakarta.**")
 }
 
 dependencies {

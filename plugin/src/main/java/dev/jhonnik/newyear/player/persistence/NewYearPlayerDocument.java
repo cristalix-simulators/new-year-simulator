@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.persistence;
 
+import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
@@ -46,6 +47,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private PatronState patrons = new PatronState();
 
+    private CatPlayerState cats = new CatPlayerState();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -87,6 +90,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setPendingDeliveryHistory(new ArrayList<>(player.getPendingDeliveryHistory()));
 
         setPatrons(player.getPatrons().copy());
+
+        setCats(player.getCats().copy());
     }
 
     @Override
@@ -144,6 +149,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         );
 
         player.setPatrons(patrons == null ? new PatronState() : patrons.copy());
+
+        player.setCats(cats == null ? new CatPlayerState() : cats.copy());
 
         return player;
     }

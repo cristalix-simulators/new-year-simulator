@@ -1,13 +1,15 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 public class OrdersMenuPayload {
 

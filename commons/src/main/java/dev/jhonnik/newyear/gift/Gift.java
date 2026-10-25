@@ -34,7 +34,7 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     private double toyWeight;
 
     public BigNumber getFinalPrice() {
-        return price.copy().multiply(1 + priceBonus);
+        return price.multiply(1 + priceBonus);
     }
 
     @Override

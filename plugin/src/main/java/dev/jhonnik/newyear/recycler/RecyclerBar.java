@@ -59,8 +59,7 @@ public final class RecyclerBar extends WorldVisualObject {
         data.setSnapshotAt(now);
         data.setRemainingMillis(service.remainingMillis(player, state, now));
 
-        BigNumber readyCount = new BigNumber();
-        data.setReadyCount(readyCount);
+        data.setReadyCount(BigNumber.ZERO);
 
         if (state == null) {
             return data;
@@ -89,7 +88,11 @@ public final class RecyclerBar extends WorldVisualObject {
             data.setActiveFinishesAt(state.getActiveFinishesAt());
         }
 
-        state.getReadyOutputs().values().forEach(readyCount::add);
+        BigNumber readyCount = BigNumber.ZERO;
+        for (BigNumber amount : state.getReadyOutputs().values()) {
+            readyCount = readyCount.add(amount);
+        }
+        data.setReadyCount(readyCount);
         return data;
     }
 
@@ -106,7 +109,7 @@ public final class RecyclerBar extends WorldVisualObject {
         view.setName(name);
         view.setDisplayName(resource.getDisplayNameColor() + resource.getDisplayName());
         view.setDisplay(resource.getDisplay().copy());
-        view.setCount(count.copy());
+        view.setCount(count);
         view.setLevel(level);
         return view;
     }

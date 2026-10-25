@@ -16,7 +16,7 @@ public class PaperFactory implements GameObjectFactory<PaperDefinition, Paper> {
         Paper paper = new Paper();
 
         paper.setName(definition.getName());
-        paper.setQuantity(new BigNumber());
+        paper.setQuantity(BigNumber.ZERO);
 
         normalize(definition, paper);
 

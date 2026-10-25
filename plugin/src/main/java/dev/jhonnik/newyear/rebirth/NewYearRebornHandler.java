@@ -12,7 +12,6 @@ import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.RecyclerService;
-import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
@@ -28,8 +27,6 @@ import dev.matswuuu.simulator.rebirth.config.RebirthConfig;
 import dev.matswuuu.simulator.rebirth.config.RebirthLevelProperties;
 
 import java.util.ArrayList;
-import java.util.Objects;
-import java.util.function.Consumer;
 
 public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
@@ -101,7 +98,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     private void clearProduction(NewYearPlayer player) {
         for (GameResource resource : player.getInventory().getItems(GameResource.class)) {
-            resource.setValue(BigNumber.ZERO.copy());
+            resource.setValue(BigNumber.ZERO);
         }
 
         for (GameObject item : new ArrayList<>(player.getInventory().getItems().values())) {

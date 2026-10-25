@@ -4,6 +4,7 @@ import dev.matswuuu.fakeentity.FakeEntityAPI;
 import dev.matswuuu.fakeentity.entity.FakeEntityType;
 import dev.matswuuu.fakeentity.entity.SimpleFakeLivingEntity;
 import dev.matswuuu.fakeentity.packet.MovementQuantizer;
+import dev.matswuuu.fakeentity.pathfinding.Path;
 import dev.matswuuu.fakeentity.pathfinding.PathPoint;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import net.minecraft.server.v1_12_R1.Packet;
@@ -12,9 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import ru.cristalix.core.model.BedrockModelParameters;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 public class ElfEntity extends SimpleFakeLivingEntity {
 
@@ -111,8 +110,107 @@ public class ElfEntity extends SimpleFakeLivingEntity {
             stopMoving();
         }
 
-        super.tickMovement();
+        if (getNavigator().isActive()) {
+            Location current = getLocation();
+            Location requested = getNavigator().move(current, api.getTickDuration());
+
+            Location safe = resolveGroundStep(current, requested);
+
+            if (safe == null) {
+                stopMoving();
+            } else {
+                setLocation(safe);
+                setHeadYaw(safe.getYaw());
+            }
+        }
+
         finishApproach();
+    }
+
+    private Location resolveGroundStep(Location current, Location requested) {
+        if (current.getWorld() == null || !current.getWorld().equals(requested.getWorld())) {
+            return null;
+        }
+
+        int baseY = current.getBlockY();
+
+        int[] heights = {baseY, baseY + 1, baseY - 1};
+
+        for (int feetY : heights) {
+            Location candidate = requested.clone();
+            candidate.setY(feetY);
+
+            if (!hasStandingRoom(candidate)) {
+                continue;
+            }
+
+            if (feetY > current.getY() + 0.001D) {
+                Location raisedCurrent = current.clone();
+                raisedCurrent.setY(feetY);
+
+                if (!hasBodyRoom(raisedCurrent)) {
+                    continue;
+                }
+            }
+
+            return candidate;
+        }
+
+        return null;
+    }
+
+    private boolean hasStandingRoom(Location location) {
+        if (!hasBodyRoom(location)) {
+            return false;
+        }
+
+        double radius = 0.3D;
+
+        int minX = (int) Math.floor(location.getX() - radius);
+        int maxX = (int) Math.floor(location.getX() + radius);
+        int minZ = (int) Math.floor(location.getZ() - radius);
+        int maxZ = (int) Math.floor(location.getZ() + radius);
+
+        int groundY = location.getBlockY() - 1;
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (location.getWorld().getBlockAt(x, groundY, z).getType().isSolid()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private boolean hasBodyRoom(Location location) {
+        double radius = 0.3D;
+
+        int minX = (int) Math.floor(location.getX() - radius);
+        int maxX = (int) Math.floor(location.getX() + radius);
+        int minZ = (int) Math.floor(location.getZ() - radius);
+        int maxZ = (int) Math.floor(location.getZ() + radius);
+        int minY = location.getBlockY();
+        int maxY = (int) Math.floor(location.getY() + 1.8D);
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    if (!location.getWorld().isChunkLoaded(x >> 4, z >> 4)) {
+                        return false;
+                    }
+
+                    var block = location.getWorld().getBlockAt(x, y, z);
+
+                    if (block.getType().isSolid() || block.isLiquid()) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
     }
 
     @Override
@@ -169,7 +267,14 @@ public class ElfEntity extends SimpleFakeLivingEntity {
             lastProgressTick = tickNumber;
         }
 
-        moveTo(target, speed);
+        stopMoving();
+
+        Path path = findGroundPath(getLocation(), target);
+
+        if (path != null) {
+            setPath(path, speed);
+            waitingForPath = false;
+        }
     }
 
     public boolean isNavigationStalled() {
@@ -214,11 +319,21 @@ public class ElfEntity extends SimpleFakeLivingEntity {
         double step = Math.min(movementSpeed / 20.0D, distance);
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
 
-        current.add(dx / distance * step, 0.0D, dz / distance * step);
-        current.setYaw(yaw);
-        current.setPitch(0.0F);
+        Location requested = current.clone().add(
+                dx / distance * step,
+                0.0D,
+                dz / distance * step
+        );
+        requested.setYaw(yaw);
+        requested.setPitch(0.0F);
 
-        setLocation(current);
+        Location safe = resolveGroundStep(current, requested);
+
+        if (safe == null) {
+            return;
+        }
+
+        setLocation(safe);
         setHeadYaw(yaw);
     }
 
@@ -284,5 +399,121 @@ public class ElfEntity extends SimpleFakeLivingEntity {
         return last.x() == desiredTarget.getBlockX()
                 && last.y() == desiredTarget.getBlockY()
                 && last.z() == desiredTarget.getBlockZ();
+    }
+
+    private record GroundNode(int x, int y, int z) {
+    }
+
+    private Path findGroundPath(Location from, Location target) {
+        GroundNode start = new GroundNode(
+                from.getBlockX(),
+                from.getBlockY(),
+                from.getBlockZ()
+        );
+
+        GroundNode goal = new GroundNode(
+                target.getBlockX(),
+                target.getBlockY(),
+                target.getBlockZ()
+        );
+
+        if (!isGroundNodeWalkable(from, start) || !isGroundNodeWalkable(from, goal)) {
+            return null;
+        }
+
+        ArrayDeque<GroundNode> queue = new ArrayDeque<>();
+        Map<GroundNode, GroundNode> parents = new HashMap<>();
+
+        queue.add(start);
+        parents.put(start, null);
+
+        int[][] directions = {
+                {1, 0},
+                {-1, 0},
+                {0, 1},
+                {0, -1}
+        };
+
+        int[] heightOffsets = {0, 1, -1};
+
+        int checked = 0;
+
+        while (!queue.isEmpty() && checked++ < 2048) {
+            GroundNode current = queue.removeFirst();
+
+            if (current.equals(goal)) {
+                List<PathPoint> points = new ArrayList<>();
+
+                for (GroundNode node = current; node != null; node = parents.get(node)) {
+                    points.add(new PathPoint(node.x(), node.y(), node.z()));
+                }
+
+                Collections.reverse(points);
+                return new Path(points);
+            }
+
+            for (int[] direction : directions) {
+                int nextX = current.x() + direction[0];
+                int nextZ = current.z() + direction[1];
+
+                if (nextX < Math.min(start.x(), goal.x()) - 8
+                        || nextX > Math.max(start.x(), goal.x()) + 8
+                        || nextZ < Math.min(start.z(), goal.z()) - 8
+                        || nextZ > Math.max(start.z(), goal.z()) + 8) {
+                    continue;
+                }
+
+                for (int dy : heightOffsets) {
+                    GroundNode next = new GroundNode(
+                            nextX,
+                            current.y() + dy,
+                            nextZ
+                    );
+
+                    if (next.y() < 1 || next.y() > 253) {
+                        continue;
+                    }
+
+                    if (!isGroundNodeWalkable(from, next)) {
+                        continue;
+                    }
+
+                    GroundNode clearance = dy > 0
+                            ? new GroundNode(current.x(), next.y(), current.z())
+                            : new GroundNode(next.x(), current.y(), next.z()
+                    );
+
+                    if (!hasBodyRoom(nodeLocation(from, clearance))) {
+                        continue;
+                    }
+
+                    if (!parents.containsKey(next)) {
+                        parents.put(next, current);
+                        queue.addLast(next);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private Location nodeLocation(Location reference, GroundNode node) {
+        return new Location(
+                reference.getWorld(),
+                node.x() + 0.5D,
+                node.y(),
+                node.z() + 0.5D
+        );
+    }
+
+    private boolean isGroundNodeWalkable(Location reference, GroundNode node) {
+        if (!reference.getWorld().isChunkLoaded(node.x() >> 4, node.z() >> 4)) {
+            return false;
+        }
+
+        return hasStandingRoom(nodeLocation(reference, node));
     }
 }

@@ -16,7 +16,7 @@ public class WrappingPaperFactory implements GameObjectFactory<WrappingPaperDefi
         WrappingPaper wrappingPaper = new WrappingPaper();
 
         wrappingPaper.setName(definition.getName());
-        wrappingPaper.setQuantity(new BigNumber());
+        wrappingPaper.setQuantity(BigNumber.ZERO);
 
         normalize(definition, wrappingPaper);
 

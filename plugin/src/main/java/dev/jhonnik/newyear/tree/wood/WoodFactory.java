@@ -17,7 +17,7 @@ public class WoodFactory implements GameObjectFactory<WoodDefinition, Wood> {
         Wood wood = new Wood();
 
         wood.setName(definition.getName());
-        wood.setQuantity(new BigNumber());
+        wood.setQuantity(BigNumber.ZERO);
 
         normalize(definition, wood);
 

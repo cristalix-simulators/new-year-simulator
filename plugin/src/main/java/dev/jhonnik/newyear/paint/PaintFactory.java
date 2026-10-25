@@ -16,7 +16,7 @@ public class PaintFactory implements GameObjectFactory<PaintDefinition, Paint> {
         Paint paint = new Paint();
 
         paint.setName(definition.getName());
-        paint.setQuantity(new BigNumber());
+        paint.setQuantity(BigNumber.ZERO);
 
         normalize(definition, paint);
 

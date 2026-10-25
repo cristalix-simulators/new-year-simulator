@@ -23,7 +23,8 @@ import gg.cristalix.enginex.render.context.type.Overlay;
 public final class GiftThrowHud extends Container implements Bean {
     private static final double WIDTH = 304;
     private static final double HEIGHT = 54;
-    private static final double FEEDBACK_Y = -134;
+    private static final double FEEDBACK_Y_WITH_GIFT = -138;
+    private static final double FEEDBACK_Y_WITHOUT_GIFT = -72;
 
     private static final long FEEDBACK_DURATION = 2_200_000_000L;
     private static final Color SUCCESS = new Color("#79DCA0");
@@ -77,7 +78,7 @@ public final class GiftThrowHud extends Container implements Bean {
     private final CarvedRectangle feedback = new CarvedRectangle()
             .setSize(new V3(WIDTH, 54))
             .setOriginAndAlign(Relative.BOTTOM)
-            .setPos(new V3(0, -156))
+            .setPos(new V3(0, FEEDBACK_Y_WITHOUT_GIFT))
             .setCarveSize(2)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER)
@@ -103,6 +104,8 @@ public final class GiftThrowHud extends Container implements Bean {
             .setColor(NewYearMenuTheme.MUTED)
             .setInteractive(false);
 
+    private double feedbackY = FEEDBACK_Y_WITHOUT_GIFT;
+    private long feedbackPositionUpdatedAt;
     private long observedFeedbackVersion;
     private long feedbackStartedAt;
     private long feedbackEndsAt;
@@ -161,7 +164,8 @@ public final class GiftThrowHud extends Container implements Bean {
 
         feedback
                 .setSize(new V3(WIDTH, 44))
-                .setPos(new V3(0, FEEDBACK_Y))
+                .setScale(1.15)
+                .setPos(new V3(0, FEEDBACK_Y_WITHOUT_GIFT))
                 .setSkipRenderWhenPlayerListOpen(true)
                 .setSkipRenderWhenDebugInfoOpen(true);
 
@@ -428,18 +432,39 @@ public final class GiftThrowHud extends Container implements Bean {
         }
 
         long now = System.nanoTime();
+
         if (now >= feedbackEndsAt) {
             feedback.setEnabled(false);
+            feedbackPositionUpdatedAt = 0;
             return;
         }
 
+        double targetY = isEnabled() ? FEEDBACK_Y_WITH_GIFT : FEEDBACK_Y_WITHOUT_GIFT;
+
+        if (feedbackPositionUpdatedAt == 0) {
+            feedbackY = targetY;
+        } else {
+            double delta = Math.min(0.1, Math.max(0, (now - feedbackPositionUpdatedAt) / 1_000_000_000.0));
+
+            double smoothing = 1 - Math.exp(-delta * 14);
+            feedbackY += (targetY - feedbackY) * smoothing;
+
+            if (Math.abs(targetY - feedbackY) < 0.1) {
+                feedbackY = targetY;
+            }
+        }
+
+        feedbackPositionUpdatedAt = now;
+
         double appear = Math.min(1, (now - feedbackStartedAt) / 120_000_000.0);
+
         double disappear = Math.min(1, (feedbackEndsAt - now) / 250_000_000.0);
 
         feedback.setAlpha(Math.max(0, Math.min(appear, disappear)));
 
         double eased = 1 - Math.pow(1 - appear, 3);
-        feedback.setPos(new V3(0, FEEDBACK_Y + (1 - eased) * 3));
+
+        feedback.setPos(new V3(0, feedbackY + (1 - eased) * 3));
     }
 
     private static String plain(String value) {
@@ -478,6 +503,9 @@ public final class GiftThrowHud extends Container implements Bean {
         feedbackEndsAt = 0;
 
         observedFeedbackVersion = throwManager.getFeedbackVersion();
+
+        feedbackY = FEEDBACK_Y_WITHOUT_GIFT;
+        feedbackPositionUpdatedAt = 0;
 
         feedback.setEnabled(false);
         feedback.setAlpha(0);

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenu.fitText;
+
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -372,16 +374,5 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                 .setPos(new V3(x, y));
     }
 
-    private static void fitText(Text text, String value, double maxWidth, double preferredScale) {
-        String singleLine = value == null
-                ? ""
-                : value.replace('\n', ' ').replace('\r', ' ');
 
-        text.setScale(1);
-        text.setValue(singleLine);
-
-        double width = text.getSize().getX();
-
-        text.setScale(width <= 0 ? preferredScale : Math.min(preferredScale, maxWidth / width));
-    }
 }

@@ -5,14 +5,16 @@ import dev.jhonnik.newyear.elf.ElfSlotType;
 import dev.jhonnik.newyear.elf.ElfStatus;
 import dev.matswuuu.simulator.number.BigNumber;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class ElfSlotView {

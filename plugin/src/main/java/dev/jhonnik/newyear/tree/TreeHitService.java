@@ -82,7 +82,7 @@ public class TreeHitService {
 
         Wood wood = gameObjectService.create(resourceName);
         wood.setLevel(level);
-        wood.getQuantity().add(amount);
+        wood.setQuantity(wood.getQuantity().add(amount));
 
         boolean added = playerService.addItem(player, wood);
 

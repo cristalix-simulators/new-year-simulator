@@ -17,7 +17,6 @@ import dev.xdark.clientapi.render.BufferBuilder;
 import dev.xdark.clientapi.render.DefaultVertexFormats;
 import dev.xdark.clientapi.render.Tessellator;
 import dev.xdark.clientapi.render.font.Font;
-import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
@@ -35,7 +34,7 @@ import gg.cristalix.enginex.event.element.InputTextUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import org.lwjgl.opengl.GL11;
 
 import java.math.BigDecimal;
@@ -57,17 +56,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final double SOUND_STEP_DEGREES = 9.0;
 
-    private static final ResourceLocation SPIN_TICK_SOUND =
-            ResourceLocation.of("minecraft", "sounds/nye/upgrader_tick.ogg");
+    private static final String SPIN_TICK_SOUND = "upgrader_tick";
 
-    private static final ResourceLocation SUCCESS_SOUND =
-            ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
+    private static final String SUCCESS_SOUND = "upgrader_success";
 
-    private static final ResourceLocation FAILURE_SOUND =
-            ResourceLocation.of("minecraft", "sounds/nye/upgrader_failure.ogg");
+    private static final String FAILURE_SOUND = "upgrader_failure";
 
-    private static final ResourceLocation SELECT_SOUND =
-            ResourceLocation.of("minecraft", "sounds/nye/ui_click.ogg");
+    private static final String SELECT_SOUND = "ui_click";
 
     private final Random visualRandom = new Random();
 
@@ -462,7 +457,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             return;
         }
 
-        SoundPlayer.play(SELECT_SOUND, 1f, 1.0f);
+        NewYearSounds.play(SELECT_SOUND, 1f, 1.0f);
 
         clearResult();
 
@@ -666,7 +661,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         boolean success = displayedResult == Result.SUCCESS;
 
-        SoundPlayer.play(
+        NewYearSounds.play(
                 success ? SUCCESS_SOUND : FAILURE_SOUND,
                 1.0f,
                 1.0f
@@ -876,7 +871,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                     event -> selectGift(gift)
             );
 
-            NewYearTooltips.item(slot, gift, NewYearTooltips.Style.CHRISTMAS_5);
+            NewYearTooltips.item(slot, gift, NewYearTooltips.Style.CHRISTMAS_3);
 
             giftButtons.add(slot);
             inventory.getLayout().addChild(slot);
@@ -967,7 +962,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         preview.setDescription(source.getDescription());
         preview.setDisplay(source.getDisplay());
         preview.setRarity(source.getRarity());
-        preview.setPrice(source.getPrice().copy().multiply(GiftUpgradeMath.priceMultiplier(percent)));
+        preview.setPrice(source.getPrice().multiply(GiftUpgradeMath.priceMultiplier(percent)));
         preview.setPriceBonus(source.getPriceBonus());
         preview.setLevel(source.getLevel());
         preview.setToyCondition(source.getToyCondition());
@@ -1146,7 +1141,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         long currentDivision = (long) Math.floor(angle / SOUND_STEP_DEGREES);
 
         if (currentDivision > previousDivision) {
-            SoundPlayer.play(SPIN_TICK_SOUND, 0.6f, 1.0f);
+            NewYearSounds.play(SPIN_TICK_SOUND, 0.6f, 1.0f);
         }
     }
 
@@ -1203,7 +1198,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         display.setEnabled(true);
     }
 
-    private static void fitText(Text text, String value, double maxWidth, double preferredScale) {
+    static void fitText(Text text, String value, double maxWidth, double preferredScale) {
         String singleLine = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ');
         text.setScale(1);
         text.setValue(singleLine);

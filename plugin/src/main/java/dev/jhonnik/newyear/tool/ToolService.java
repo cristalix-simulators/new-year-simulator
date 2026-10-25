@@ -60,7 +60,7 @@ public class ToolService {
                 .map(entry -> {
                     GameResource resource = gameObjectService.create(entry.getKey());
 
-                    resource.setValue(entry.getValue().copy());
+                    resource.setValue(entry.getValue());
                     return resource;
                 })
                 .collect(Collectors.toList());

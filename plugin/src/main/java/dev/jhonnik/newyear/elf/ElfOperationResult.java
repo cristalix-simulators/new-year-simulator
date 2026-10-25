@@ -16,6 +16,6 @@ public record ElfOperationResult(
             throw new IllegalArgumentException("Elf operation status is null");
         }
 
-        return new ElfOperationResult(status, balance == null ? new BigNumber() : balance.copy());
+        return new ElfOperationResult(status, balance == null ? BigNumber.ZERO : balance);
     }
 }

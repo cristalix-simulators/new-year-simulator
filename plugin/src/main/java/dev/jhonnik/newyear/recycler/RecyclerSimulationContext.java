@@ -26,7 +26,7 @@ public class RecyclerSimulationContext {
 
     public void recordOutput(String name, int level) {
         String key = name + ":" + level;
-        production.computeIfAbsent(key, ignored -> new BigNumber()).add(1);
+        production.merge(key, new BigNumber(1), BigNumber::add);
     }
 
     public Map<String, BigNumber> getProduction() {

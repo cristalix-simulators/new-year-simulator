@@ -30,7 +30,7 @@ public class RecyclerBarData implements VisualObjectData {
 
     private long remainingMillis;
     private long snapshotAt;
-    private BigNumber readyCount = new BigNumber();
+    private BigNumber readyCount = BigNumber.ZERO;
 
     @Override
     public String getType() {

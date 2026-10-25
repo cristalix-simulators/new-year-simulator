@@ -74,7 +74,7 @@ public final class ElfMenuViewService {
                 message,
                 elfConfig.getMenu().getBackgroundPath(),
                 currency,
-                player.requireResource(currency).getValue().copy(),
+                player.requireResource(currency).getValue(),
                 Math.floor(workforce.getEnergy()),
                 workforceService.getMaximumEnergy(player),
                 workforceService.getEnergyRegenerationPerMinute(player),
@@ -170,7 +170,7 @@ public final class ElfMenuViewService {
                     elfCost,
                     null,
                     Map.of(),
-                    new BigNumber(),
+                    BigNumber.ZERO,
                     available ? ElfStatus.IDLE : ElfStatus.UNAVAILABLE,
                     false,
                     null,
@@ -238,7 +238,7 @@ public final class ElfMenuViewService {
                 continue;
             }
 
-            result.put(entry.getKey(), amount.copy());
+            result.put(entry.getKey(), amount);
         }
 
         return result;
@@ -268,7 +268,7 @@ public final class ElfMenuViewService {
                             maximumLevel,
                             getCurrentUpgradeValue(elf, sectionConfig, type),
                             next == null ? null : next.getValue(),
-                            next == null ? null : next.getCost().copy()
+                            next == null ? null : next.getCost()
                     )
             );
         }

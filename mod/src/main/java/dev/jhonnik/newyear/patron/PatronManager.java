@@ -7,16 +7,20 @@ import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
+import dev.xdark.clientapi.opengl.GlStateManager;
+import dev.xdark.clientapi.render.bedrock.BedrockRenderContext;
 import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
-import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Rectangle;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
+import gg.cristalix.enginex.math.MutableV3;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
@@ -48,6 +52,18 @@ public final class PatronManager implements Bean {
     private boolean active;
     private boolean rollAfterRefresh;
     private boolean previousRightDown;
+
+    private static Color rarityColor(String value) {
+        for (Rarity rarity : Rarity.values()) {
+            if (rarity.getColoredDisplayName().equals(value)) {
+                Color color = HasRarityElement.fromRarity(rarity);
+
+                return color == null ? new Color("#C8D5E5") : color.clone();
+            }
+        }
+
+        return new Color("#C8D5E5");
+    }
 
     @Override
     public void init() {
@@ -123,10 +139,10 @@ public final class PatronManager implements Bean {
         pending = null;
         state = payload;
 
-        menu.apply(payload);
+        boolean autoRoll = shouldRoll && Enginex.getCurrentScreen() == menu;
 
-        if (payload.isOpenMenu() && payload.getPreviewId() != null && payload.getSelectedSlot() != null) {
-            menu.focusPatron(payload.getPreviewId(), payload.getSelectedSlot());
+        if (!autoRoll) {
+            menu.apply(payload);
         }
 
         if (openingPodium && hasError) {
@@ -136,9 +152,13 @@ public final class PatronManager implements Bean {
         if (payload.isOpenMenu()) {
             clearHover();
             menu.open();
+
+            if (payload.getSelectedSlot() != null) {
+                menu.focusPodium(payload.getSelectedSlot());
+            }
         }
 
-        if (shouldRoll && Enginex.getCurrentScreen() == menu) {
+        if (autoRoll) {
             request(PatronPayload.Action.ROLL, 0, null);
         }
     }
@@ -299,9 +319,7 @@ public final class PatronManager implements Bean {
         for (PodiumView view : podiumModels) {
             WorldContext.remove(view);
 
-            if (view.model.getModel() != null) {
-                view.model.getModel().resetContext(view.model.getRenderId());
-            }
+            view.dispose();
         }
 
         podiumModels.clear();
@@ -333,89 +351,316 @@ public final class PatronManager implements Bean {
         menu.resetState();
     }
 
-    private static Color rarityColor(String value) {
-        for (Rarity rarity : Rarity.values()) {
-            if (rarity.getColoredDisplayName().equals(value)) {
-                Color color = HasRarityElement.fromRarity(rarity);
+    private static final class HoverInfo extends Container {
 
-                return color == null ? new Color("#C8D5E5") : color.clone();
-            }
-        }
+        private static final double WIDTH = 264;
+        private static final double INSET = 14;
+        private static final double CONTENT_WIDTH = WIDTH - INSET * 2;
+        private static final Color WHITE = new Color("#F1F3F6");
+        private static final Color MUTED = new Color("#98A6B7");
+        private static final Color GOLD = new Color("#E6BE7A");
+        private static final Color GREEN = new Color("#9BC7AE");
+        private static final Color RED = new Color("#EDA19A");
 
-        return new Color("#C8D5E5");
-    }
-
-    private static final class HoverInfo extends VerticalLayout {
-        private final Text name = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.05).setClientAutoSkip(280 / 1.05);
-        private final Text rarity = new Text().setScale(0.9);
-        private final Text slot = new Text().setScale(0.85).setColor(Palette.WHITE);
-        private final Text bonuses = new Text().setScale(0.95).setClientAutoSkip(280 / 0.95);
-        private final Text action = new Text().setScale(0.9);
+        private final CarvedRectangle shadow = panel("#080C12").setAlpha(0.30);
+        private final CarvedRectangle background = panel("#17202B")
+                .setOutline(1)
+                .setOutlineColor(new Color("#344152"));
+        private final Rectangle accent = new Rectangle().setInteractive(false);
+        private final CarvedRectangle[] slotMarks = new CarvedRectangle[3];
+        private final Text[] slotNumbers = new Text[3];
+        private final Text heading = text(0.67, MUTED).setValue("ПОКРОВИТЕЛИ");
+        private final Text name = text(1.1, WHITE).setFont(Font.MINECRAFT_FIVE);
+        private final Text rarity = text(0.78, MUTED);
+        private final Text equipped = text(0.72, GREEN).setValue("Установлен");
+        private final CarvedRectangle details = panel("#1D2936");
+        private final Text detailsTitle = text(0.62, MUTED).setValue("БОНУСЫ");
+        private final Text description = text(0.86, WHITE);
+        private final Text measure = new Text();
+        private final Container footer = new Container().setInteractive(false);
+        private final Text rightClick = text(1, new Color("#80D5E8")).setValue("\uE3FF");
+        private final Rectangle separator = new Rectangle()
+                .setColor(new Color("#344152"))
+                .setAlpha(0.7)
+                .setInteractive(false);
+        private final Text action = text(0.8, WHITE);
 
         private PatronPayload.Podium shown;
         private String error;
+        private String shownAction;
+        private boolean shownPending;
+        private boolean shownError;
         private long errorExpiresAt;
+        private long appearedAt;
+        private double footerY;
 
         private HoverInfo() {
-            setInset(12);
-            setSpacing(7);
-            setColor(Palette.BLACK_62);
-            setCarveSize(2);
-
             setOriginAndAlign(Relative.RIGHT);
-            setPos(new V3(-18, 0));
-
+            setPos(new V3(-20, 8));
             setInteractive(false);
             setSkipRenderWhenPlayerListOpen(true);
             setSkipRenderWhenDebugInfoOpen(true);
             setEnabled(false);
 
-            addChild(name, rarity, slot, bonuses, action);
+            heading.setPos(new V3(INSET, 13));
+            name.setPos(new V3(INSET, 34));
+            equipped.setOriginAndAlign(Relative.TOP_RIGHT);
+            detailsTitle.setPos(new V3(10, 9));
+            description.setPos(new V3(10, 10));
+            details.addChild(detailsTitle, description);
+
+            rightClick.setPos(new V3(0, 10));
+            action.setPos(new V3(22, 11));
+
+            footer.addChild(separator, rightClick, action);
+
+            addChild(shadow, background, accent, heading, name, rarity, equipped, details, footer);
+
+            for (int index = 0; index < slotMarks.length; index++) {
+                slotNumbers[index] = text(0.65, MUTED)
+                        .setValue(String.valueOf(index + 1))
+                        .setOriginAndAlign(Relative.CENTER);
+                slotMarks[index] = panel("#202B39")
+                        .setSize(new V3(17, 16))
+                        .setPos(new V3(WIDTH - INSET - 59 + index * 21, 10));
+                slotMarks[index].addChild(slotNumbers[index]);
+                addChild(slotMarks[index]);
+            }
+
+            registerEvent(PreTransformEvent.class, event -> animate());
+        }
+
+        private static CarvedRectangle panel(String color) {
+            return new CarvedRectangle()
+                    .setColor(new Color(color))
+                    .setCarveSize(3)
+                    .setInteractive(false);
+        }
+
+        private static Text text(double scale, Color color) {
+            return new Text()
+                    .setScale(scale)
+                    .setColor(color)
+                    .setOriginAndAlign(Relative.TOP_LEFT)
+                    .setInteractive(false);
         }
 
         private void update(PatronPayload.Podium data, boolean pending) {
-            boolean changed = !Objects.equals(shown, data);
+            if (!isEnabled()) {
+                appearedAt = System.nanoTime();
+            }
 
-            if (changed) {
+            if (!Objects.equals(shown, data)) {
                 shown = data;
                 error = null;
                 errorExpiresAt = 0;
-
-                name.setValue(data.getDisplayName() == null ? "Покровитель" : data.getDisplayName());
-                name.setColor(rarityColor(data.getRarity()));
-                rarity.setValue(data.getRarity() == null ? "" : data.getRarity());
-                slot.setValue("§7Установлен в слоте §f" + (data.getSlot() + 1));
-                bonuses.setValue(data.getStats() == null || data.getStats().isEmpty() ? "§7Нет бонусов" : String.join("\n", data.getStats()));
+                shownAction = null;
+                applyContent(data);
             }
 
-            if (error != null && System.nanoTime() < errorExpiresAt) {
-                action.setValue("§c" + error);
-                action.setClientAutoSkip(280 / 0.9);
-            } else {
+            boolean hasError = error != null && System.nanoTime() < errorExpiresAt;
+            if (!hasError) {
                 error = null;
-                action.setValue(pending ? "§7Открываем..." : "§fПКМ §7Предпросмотр и управление");
-                action.setClientAutoSkip(280 / 0.9);
+            }
+
+            String value = hasError ? error
+                    : pending ? "Открытие меню"
+                    : !data.isUnlocked() ? data.getSlot() == 2 ? "Открыть слот" : "Посмотреть условия"
+                    : data.isEmpty() ? "Выбрать покровителя" : "Открыть покровителя";
+
+            if (!Objects.equals(shownAction, value) || shownPending != pending || shownError != hasError) {
+                shownAction = value;
+                shownPending = pending;
+                shownError = hasError;
+                action.setColor(hasError ? RED : pending ? MUTED : WHITE);
+                wrap(action, value, CONTENT_WIDTH - 22, 0.8, 2);
+                rightClick.setAlpha(pending || hasError ? 0.45 : 1);
+                updateSize(Math.max(32, action.getSize().getY() * 0.8 + 20));
             }
         }
 
+        private void applyContent(PatronPayload.Podium data) {
+            boolean occupied = !data.isEmpty();
+
+            String slotName = data.getSlot() == 0 ? "Основной слот" : data.getSlot() == 1 ? "Квестовый слот" : "Донатный слот";
+
+            Color currentAccent = occupied ? rarityColor(data.getRarity()) : data.getSlot() == 2 ? GOLD : new Color("#97BDD4");
+
+            accent.setColor(currentAccent);
+
+            for (int index = 0; index < slotMarks.length; index++) {
+                boolean selected = index == data.getSlot();
+
+                slotMarks[index].setColor(selected ? currentAccent : new Color("#202B39"));
+
+                slotNumbers[index].setColor(selected ? new Color("#17202B") : MUTED);
+            }
+
+            String title = occupied ? plain(data.getDisplayName()) : slotName;
+
+            if (title.isEmpty()) {
+                title = "Покровитель";
+            }
+
+            name.setColor(WHITE);
+            wrap(name, title, CONTENT_WIDTH, 1.1, 2);
+
+            double nameBottom = 34 + Math.max(11, name.getSize().getY() * 1.1);
+
+            rarity.setEnabled(occupied);
+            equipped.setEnabled(occupied);
+            details.setEnabled(occupied);
+
+            if (!occupied) {
+                footerY = nameBottom + 14;
+                footer.setPos(new V3(INSET, footerY));
+                separator.setSize(new V3(CONTENT_WIDTH, 1));
+                return;
+            }
+
+            double metadataY = nameBottom + 7;
+
+            rarity.setPos(new V3(INSET, metadataY));
+            rarity.setColor(currentAccent);
+            rarity.setValue(plain(data.getRarity()));
+            rarity.setClientAutoSkip((CONTENT_WIDTH - 78) / 0.78);
+
+            equipped.setPos(new V3(-INSET, metadataY));
+
+            detailsTitle.setEnabled(true);
+            description.setPos(new V3(10, 23));
+            description.setColor(WHITE);
+
+            List<String> lines = new ArrayList<>();
+
+            if (data.getStats() != null) {
+                for (String stat : data.getStats()) {
+                    if (stat != null && !stat.trim().isEmpty()) {
+                        lines.add(stat);
+                    }
+                }
+            }
+
+            String body = lines.isEmpty() ? "Нет дополнительных бонусов" : String.join("\n", lines);
+
+            wrap(description, body, CONTENT_WIDTH - 20, 0.86, 4);
+
+            double detailsHeight = Math.max(35, description.getSize().getY() * 0.86 + 33);
+
+            double detailsY = metadataY + 19;
+
+            details.setPos(new V3(INSET, detailsY));
+            details.setSize(new V3(CONTENT_WIDTH, detailsHeight));
+
+            footerY = detailsY + detailsHeight + 10;
+            footer.setPos(new V3(INSET, footerY));
+            separator.setSize(new V3(CONTENT_WIDTH, 1));
+        }
+
+        private void updateSize(double footerHeight) {
+            double height = footerY + footerHeight + 5;
+            setSize(new V3(WIDTH, height));
+            background.setSize(new V3(WIDTH, height));
+            shadow.setPos(new V3(0, 3));
+            shadow.setSize(new V3(WIDTH, height));
+            accent.setPos(new V3(0, 12));
+            accent.setSize(new V3(2, height - 24));
+            footer.setSize(new V3(CONTENT_WIDTH, footerHeight));
+        }
+
+        private void wrap(Text target, String value, double width, double scale, int maxLines) {
+            measure.setFont(target.getFont());
+            measure.setScale(1);
+            double available = width / scale;
+            List<String> lines = new ArrayList<>();
+            boolean truncated = false;
+            String[] paragraphs = value.replace("\r", "").split("\n", -1);
+
+            outer:
+            for (String paragraph : paragraphs) {
+                if (lines.size() >= maxLines) {
+                    truncated = true;
+                    break;
+                }
+                String line = "";
+                for (String word : paragraph.trim().split("\\s+")) {
+                    String candidate = line.isEmpty() ? word : line + " " + word;
+                    measure.setValue(candidate);
+                    if (!line.isEmpty() && measure.getSize().getX() > available) {
+                        lines.add(line);
+                        if (lines.size() >= maxLines) {
+                            truncated = true;
+                            break outer;
+                        }
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                }
+                if (lines.size() >= maxLines) {
+                    truncated = true;
+                    break;
+                }
+                lines.add(line);
+            }
+
+            if (truncated && !lines.isEmpty()) {
+                String last = lines.get(lines.size() - 1);
+                measure.setValue(last + "...");
+                while (!last.isEmpty() && measure.getSize().getX() > available) {
+                    last = last.substring(0, last.length() - 1);
+                    measure.setValue(last + "...");
+                }
+                if (last.endsWith("§")) {
+                    last = last.substring(0, last.length() - 1);
+                }
+                lines.set(lines.size() - 1, last + "...");
+            }
+            target.setScale(scale);
+            target.setClientAutoSkip(available);
+            target.setValue(String.join("\n", lines));
+        }
+
+        private static String plain(String value) {
+            return value == null ? "" : value.replaceAll("§[0-9a-fk-orxA-FK-ORX]", "").trim();
+        }
+
+        private void animate() {
+            double progress = Math.max(0, Math.min(1, (System.nanoTime() - appearedAt) / 160_000_000.0));
+            double eased = 1 - Math.pow(1 - progress, 3);
+            double screenWidth = Overlay.get().getSize().getX();
+            double screenHeight = Overlay.get().getSize().getY();
+            double scale = 1;
+            if (screenWidth > 0 && screenHeight > 0) {
+                scale = Math.max(0.1, Math.min(1, Math.min(
+                        screenWidth * 0.42 / WIDTH,
+                        Math.max(1, screenHeight - 48) / Math.max(1, getSize().getY())
+                )));
+            }
+            setScale(scale);
+            setAlpha(eased);
+            setPos(new V3(-20 + 8 * (1 - eased), 8));
+        }
+
         private void showError(String message) {
-            error = message;
+            error = plain(message);
             errorExpiresAt = System.nanoTime() + 3_000_000_000L;
         }
     }
 
     private static final class PodiumView extends AbstractElement<PodiumView> {
+
         private final PatronPayload.Podium data;
-        private final WorldBedrockModel model;
+        private final List<ModelDisplay> displays = new ArrayList<>();
+        private final List<WorldBedrockModel> models = new ArrayList<>();
+
+        private WorldBedrockModel model;
+        private int modelIndex = -1;
 
         private boolean hovered;
-        private double hoverProgress;
-        private long lastFrameAt;
 
         private PodiumView(PatronPayload.Podium data) {
             this.data = data;
-
-            ModelDisplay display = data.getDisplay();
 
             setOrigin(new V3(0.5, 0, 0.5));
             setPos(new V3(data.getX(), data.getY(), data.getZ()));
@@ -427,42 +672,109 @@ public final class PatronManager implements Bean {
             setWorldRenderDistance(96);
             setEnableFrustumCulling(false);
 
-            model = new WorldBedrockModel(display.getPath()) {
+            ModelDisplay podiumDisplay = data.getDisplay();
+
+            if (podiumDisplay != null && podiumDisplay.isValid()) {
+                displays.add(podiumDisplay);
+            }
+
+            for (ModelDisplay display : displays) {
+                models.add(createModel(display));
+            }
+
+            if (!models.isEmpty()) {
+                showModel(0);
+            }
+
+            registerEvent(
+                    PreTransformEvent.class,
+                    event -> updateVisual()
+            );
+        }
+
+        private WorldBedrockModel createModel(final ModelDisplay display) {
+            WorldBedrockModel result = new WorldBedrockModel(display.getPath()) {
                 @Override
                 public String getForceTexture() {
                     return display.getTexturePath();
                 }
+
+                @Override
+                public void pre(BedrockRenderContext context) {
+                    super.pre(context);
+                    GlStateManager.color(1, 1, 1, 1);
+                }
+
+                @Override
+                public void post(BedrockRenderContext context) {
+                    super.post(context);
+                    GlStateManager.resetColor();
+                }
             };
 
-            model.setAlign(new V3(0.5, 0, 0.5));
-            model.setRotation(new V3(0, data.getYaw(), 0));
-            model.setScale(display.getScale());
-            model.setAnimation(display.getAnimation());
+            result.setAlign(new V3(0.5, 0, 0.5));
+            result.setRotation(new V3(0, data.getYaw(), 0));
+            result.setScale(display.getScale());
+            result.setAnimation(display.getAnimation());
 
-            model.setInteractive(false);
-            model.setWorldRenderDistance(96);
-            model.setEnableFrustumCulling(false);
+            result.setInteractive(false);
+            result.setWorldRenderDistance(96);
+            result.setEnableFrustumCulling(false);
 
-            addChild(model);
-
-            registerEvent(PreTransformEvent.class, event -> animateHover());
+            return result;
         }
 
-        private void animateHover() {
-            long now = System.nanoTime();
+        private void showModel(int index) {
+            if (modelIndex == index) {
+                return;
+            }
 
-            double delta = lastFrameAt == 0 ? 0 : Math.min(0.1, (now - lastFrameAt) / 1_000_000_000.0);
-            lastFrameAt = now;
+            if (model != null) {
+                removeChild(model);
+            }
 
-            double target = hovered ? 1 : 0;
-            double smoothing = 1 - Math.exp(-delta * 10);
+            modelIndex = index;
+            model = models.get(index);
 
-            hoverProgress += (target - hoverProgress) * smoothing;
+            addChild(model);
+        }
 
-            double seconds = now / 1_000_000_000.0;
+        private void updateVisual() {
+            if (models.isEmpty()) {
+                return;
+            }
 
-            model.setScale(data.getDisplay().getScale() * (1 + hoverProgress * 0.035));
-            model.setRotation(new V3(0, data.getYaw() + Math.sin(seconds * 1.6) * hoverProgress * 2, 0));
+            double yaw = data.getYaw();
+
+            if (Enginex.getMinecraft().getPlayer() != null) {
+                MutableV3 playerPosition = Enginex.getGameSettings().getInterpolatedPlayerPos();
+
+                double dx = playerPosition.getX() - data.getX();
+                double dz = playerPosition.getZ() - data.getZ();
+
+                if (dx * dx + dz * dz > 0.0001) {
+                    yaw = Math.toDegrees(Math.atan2(-dx, dz)) + 180;
+                }
+            }
+
+            model.setRotation(new V3(0, yaw, 0));
+        }
+
+        private void dispose() {
+            if (model != null) {
+                removeChild(model);
+                model = null;
+            }
+
+            for (WorldBedrockModel cached : models) {
+                if (cached.getModel() != null) {
+                    cached.getModel().resetContext(cached.getRenderId());
+                }
+            }
+
+            models.clear();
+            displays.clear();
+            modelIndex = -1;
         }
 
         @Override

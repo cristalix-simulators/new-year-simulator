@@ -49,21 +49,21 @@ public class SnowflakeService {
     ) {
         TreeSnowflakeRate rate = snowflakesConfig.get().requireTreeRate(treeLevel);
 
-        BigNumber baseAmount = collectedWood.copy().divide(rate.getWoodRequired()).floor();
+        BigNumber baseAmount = collectedWood.divide(rate.getWoodRequired()).floor();
         BigNumber amount = applyMultipliers(player, baseAmount, toolMultiplier);
 
         return give(player, amount, true);
     }
 
     private BigNumber applyMultipliers(NewYearPlayer player, BigNumber baseAmount, double toolMultiplier) {
-        BigNumber amount = baseAmount.copy().multiply(Math.max(0.0, toolMultiplier));
+        BigNumber amount = baseAmount.multiply(Math.max(0.0, toolMultiplier));
 
         return newYearStatService.applyBonus(player, amount, NewYearStat.SNOWFLAKE_BONUS);
     }
 
     private BigNumber give(NewYearPlayer player, BigNumber amount, boolean notify) {
         if (!amount.greaterThan(BigNumber.ZERO)) {
-            return BigNumber.ZERO.copy();
+            return BigNumber.ZERO;
         }
 
         String resourceName =

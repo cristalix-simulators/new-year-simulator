@@ -1,6 +1,9 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.admin.ModelPreviewer;
+import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
@@ -52,6 +55,7 @@ import dev.matswuuu.simulator.aura.AuraPage;
 import dev.matswuuu.simulator.element.HudService;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
+import dev.matswuuu.simulator.glossary.GlossaryMenuManager;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.pet.Pet;
 import dev.matswuuu.simulator.pet.PetDefinition;
@@ -59,18 +63,14 @@ import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.pet.PetService;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
-import dev.matswuuu.simulator.player.InventoryPage;
 import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
 import dev.matswuuu.simulator.visual.VisualObjectService;
-import gg.cristalix.enginex.element.AbstractElement;
-import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.element.scrollview.AbstractScrollView;
+import dev.matswuuu.simulator.world.WorldTeleportMenuManager;
+import gg.cristalix.enginex.Enginex;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -85,7 +85,12 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     protected void registerBeans() {
         super.registerBeans();
 
+        getBean(GlossaryMenuManager.class).getMenu().registerPage(Toy.TYPE, ToyGlossaryPage::new);
+        getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
+
         registerBean(new NewYearMenuTheme());
+        registerBean(new NewYearSounds());
+
         registerBean(new PetService());
         registerBean(new ModelPreviewer());
 
@@ -129,6 +134,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new GiftUpgradeMenuManager());
         registerBean(new FortuneWheelManager());
         registerBean(new PatronManager());
+        registerBean(new CatManager(getBean(HudService.class).getMainHud()));
 
         WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
         visualObjectService.registerVisualType(
@@ -179,11 +185,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-    }
-
-    @Override
     public void init() {
         super.init();
 
@@ -201,6 +202,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
         getBean(FortuneWheelManager.class).attach(inventoryMenu);
+        getBean(CatManager.class).attach(inventoryMenu);
 
         NewYearTooltips.apply(
                 inventoryMenu.getRootElement(),
@@ -255,13 +257,11 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 );
 
         hudService.registerHudUpdater(
-                "money",
-                BigNumber.class,
-                value -> mainHud.updateText(
-                        "money",
-                        value,
-                        ValueElement.NUMBER,
-                        ValueElement.NUMBER_DIFF
+                "playtime",
+                String.class,
+                value -> topHud.updateText(
+                        "playtime",
+                        Enginex.getClientApi().languageManager().getCurrentLocale().formatMessage(value)
                 )
         );
 
@@ -286,12 +286,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         );
 
         hudService.registerHudUpdater(
-                "playtime",
-                String.class,
-                value -> topHud.updateText("playtime", value)
-        );
-
-        hudService.registerHudUpdater(
                 "top",
                 String.class,
                 value -> topHud.updateText("top", value)
@@ -299,45 +293,14 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         NewYearTooltips.apply(
                 mainHud,
-                NewYearTooltips.Style.CHRISTMAS_4
+                NewYearTooltips.Style.CHRISTMAS_2
         );
 
         NewYearTooltips.apply(
                 topHud,
-                NewYearTooltips.Style.CHRISTMAS_4
+                NewYearTooltips.Style.CHRISTMAS_2
         );
 
         getBean(SantaRollManager.class).attach(topHud);
-    }
-
-    @Override
-    protected void registerBinds() {
-        super.registerBinds();
-    }
-
-    private void increaseInventoryHeight(
-            InventoryMenu menu,
-            InventoryPage[] pages,
-            double extraHeight
-    ) {
-        HorizontalLayout body =
-                menu.getRootElement().getChildren(HorizontalLayout.class).get(0);
-
-        VerticalLayout left = (VerticalLayout) body.getChild(0);
-        CarvedRectangle leftBackground = (CarvedRectangle) left.getChild(0);
-        CarvedRectangle rightBackground = (CarvedRectangle) body.getChild(1);
-
-        leftBackground.setSizeY(leftBackground.getSizeY() + extraHeight);
-        rightBackground.setSizeY(rightBackground.getSizeY() + extraHeight);
-
-        for (InventoryPage page : pages) {
-            page.setSizeY(page.getSizeY() + extraHeight);
-
-            for (AbstractElement<?> child : page.getChildren()) {
-                if (child instanceof AbstractScrollView) {
-                    child.setSizeY(child.getSizeY() + extraHeight);
-                }
-            }
-        }
     }
 }

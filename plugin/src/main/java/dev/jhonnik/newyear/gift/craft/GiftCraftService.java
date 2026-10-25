@@ -103,7 +103,7 @@ public class GiftCraftService {
         reservedPaper.setLevel(paper.getLevel());
         reservedPaper.setQuantity(new BigNumber(1));
 
-        paper.setQuantity(paper.getQuantity().copy().subtract(1));
+        paper.setQuantity(paper.getQuantity().subtract(1));
 
         if (!paper.getQuantity().greaterThan(BigNumber.ZERO)) {
             playerService.takeItem(player, paper);
@@ -326,7 +326,7 @@ public class GiftCraftService {
                 .orElse(null);
 
         if (existing != null) {
-            existing.getQuantity().add(1);
+            existing.setQuantity(existing.getQuantity().add(1));
             return;
         }
 

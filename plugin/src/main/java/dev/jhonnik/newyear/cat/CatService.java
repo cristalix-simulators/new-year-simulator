@@ -1,0 +1,228 @@
+package dev.jhonnik.newyear.cat;
+
+import dev.jhonnik.newyear.cat.config.CatConfig;
+import dev.jhonnik.newyear.cat.config.CatDefinition;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.donate.DonateService;
+import dev.matswuuu.simulator.menu.exception.MenuException;
+import dev.matswuuu.simulator.player.SimulatorPlayerService;
+import lombok.extern.slf4j.Slf4j;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+
+@Slf4j
+public final class CatService {
+
+    private final ConfigSupplier<CatConfig> config;
+    private final SimulatorPlayerService<?> playerService;
+    private final MessageService messageService;
+    private final DonateService donateService;
+
+    private final Map<UUID, Long> revisions = new HashMap<>();
+
+    public CatService(
+            ConfigSupplier<CatConfig> config,
+            SimulatorPlayerService<?> playerService,
+            MessageService messageService,
+            DonateService donateService
+    ) {
+        this.config = config;
+        this.playerService = playerService;
+        this.messageService = messageService;
+        this.donateService = donateService;
+    }
+
+    public boolean isEnabled() {
+        return config.get().isEnabled();
+    }
+
+    public Optional<String> findByProductId(String productId) {
+        if (productId == null) return Optional.empty();
+
+        return config.get().getCats().entrySet().stream()
+                .filter(entry ->
+                        entry.getValue().getSource() == CatPayload.Source.DONATE
+                                && productId.equals(entry.getValue().getProductId()))
+                .map(Map.Entry::getKey)
+                .findFirst();
+    }
+
+    public void handle(NewYearPlayer player, CatPayload.Request request) {
+        requireMainThread();
+
+        String error = null;
+
+        synchronized (player) {
+            try {
+                CatConfig current = config.get();
+
+                if (request.getAction() != CatPayload.Action.STATE
+                        && request.getAction() != CatPayload.Action.UNEQUIP
+                        && !current.isEnabled()) {
+                    throw new MenuException("Котики временно недоступны");
+                }
+
+                switch (request.getAction()) {
+                    case STATE -> {
+                    }
+
+                    case BUY -> {
+                        CatDefinition cat = requireCat(current, request.getCatId());
+
+                        if (cat.getSource() != CatPayload.Source.SNOWFLAKES) {
+                            throw new MenuException("Этот котик получается другим способом");
+                        }
+
+                        if (player.getCats().getOwned().contains(request.getCatId())) {
+                            break;
+                        }
+
+                        if (request.getQuotedPrice() != cat.getPrice()) {
+                            throw new MenuException("Цена изменилась. Подтвердите покупку еще раз");
+                        }
+
+                        Map<String, Long> cost = Collections.singletonMap("snowflakes", cat.getPrice());
+
+                        if (!playerService.hasEnoughItems(player, cost)) {
+                            throw new MenuException("Недостаточно снежинок");
+                        }
+
+                        playerService.takeItems(player, cost);
+                        player.getCats().getOwned().add(request.getCatId());
+                    }
+
+                    case EQUIP -> {
+                        requireCat(current, request.getCatId());
+
+                        if (!player.getCats().getOwned().contains(request.getCatId())) {
+                            throw new MenuException("У вас еще нет этого котика");
+                        }
+
+                        player.getCats().setEquippedId(request.getCatId());
+                    }
+
+                    case UNEQUIP -> {
+                        if (Objects.equals(player.getCats().getEquippedId(), request.getCatId())) {
+                            player.getCats().setEquippedId(null);
+                        }
+                    }
+                }
+            } catch (MenuException exception) {
+                error = exception.getMessage();
+            } catch (Exception exception) {
+                error = "Не удалось выполнить действие";
+
+                log.error(
+                        "Failed to handle cat action. playerId={}, action={}, catId={}",
+                        player.getId(),
+                        request.getAction(),
+                        request.getCatId(),
+                        exception
+                );
+            }
+
+            sendState(player, request.getRequestId(), error);
+        }
+    }
+
+    public boolean grant(NewYearPlayer player, String catId) {
+        requireMainThread();
+        requireCat(config.get(), catId);
+
+        synchronized (player) {
+            boolean added = player.getCats().getOwned().add(catId);
+
+            if (added) {
+                sendState(player, null, null);
+            }
+
+            return added;
+        }
+    }
+
+    public void reload() {
+        requireMainThread();
+
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+            if (player != null && player.isModsLoaded()) {
+                synchronized (player) {
+                    sendState(player, null, null);
+                }
+            }
+        }
+    }
+
+    private CatDefinition requireCat(CatConfig current, String id) {
+        CatDefinition cat = id == null ? null : current.getCats().get(id);
+
+        if (cat == null) {
+            throw new MenuException("Котик сейчас недоступен");
+        }
+
+        return cat;
+    }
+
+    private void sendState(NewYearPlayer player, UUID requestId, String error) {
+        Player recipient = player.getPlayer();
+
+        if (recipient == null || !recipient.isOnline() || !player.isModsLoaded()) {
+            return;
+        }
+
+        CatConfig current = config.get();
+        CatPayload state = new CatPayload();
+
+        state.setRequestId(requestId);
+        state.setPlayerId(player.getId());
+        state.setRevision(revisions.merge(player.getId(), 1L, Long::sum));
+
+        state.setBalance(player.requireResource("snowflakes").getValue().getFormatted());
+        state.setError(error);
+
+        if (current.isEnabled()) {
+            String equippedId = player.getCats().getEquippedId();
+
+            if (player.getCats().getOwned().contains(equippedId) && current.getCats().containsKey(equippedId)) {
+                state.setEquippedCatId(equippedId);
+            }
+
+            for (Map.Entry<String, CatDefinition> entry : current.getCats().entrySet()) {
+                CatDefinition cat = entry.getValue();
+
+                state.getCats().add(new CatPayload.Cat(
+                        entry.getKey(),
+                        cat.getTitle(),
+                        cat.getTexture(),
+                        cat.getFrames(),
+                        cat.getFrameDurationMs(),
+                        cat.getSource(),
+                        cat.getSource() == CatPayload.Source.DONATE
+                                ? donateService.getPrice(player, cat.getProductId(), 1)
+                                : cat.getPrice(),
+                        cat.getDescription(),
+                        cat.getProductId(),
+                        player.getCats().getOwned().contains(entry.getKey())
+                ));
+            }
+        }
+
+        messageService.send(recipient, CatPayload.CHANNEL, state);
+    }
+
+    public void forget(UUID playerId) {
+        requireMainThread();
+        revisions.remove(playerId);
+    }
+
+    private static void requireMainThread() {
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("Cat operations must run on the Bukkit main thread");
+        }
+    }
+}

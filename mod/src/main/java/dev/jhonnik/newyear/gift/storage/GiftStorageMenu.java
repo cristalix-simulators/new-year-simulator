@@ -21,11 +21,14 @@ import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.GridLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.event.HoverEvent;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.element.ButtonRightActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import lombok.NonNull;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.util.*;
 
@@ -266,6 +269,23 @@ public class GiftStorageMenu extends AbstractMenu {
                 ButtonRightActionEvent.class,
                 event -> toggleGiftDeletion(gift.getId())
         );
+
+        slot.registerEvent(HoverEvent.class, event -> {
+            if (!event.isHover()) return;
+            if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) && !Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) {
+                return;
+            }
+
+            if (Mouse.isButtonDown(1)) {
+                toggleGiftDeletion(gift.getId());
+            } else if (Mouse.isButtonDown(0)) {
+                if (!selectedGiftIds.contains(gift.getId()) && selectedGiftIds.size() >= getFreeInventorySlots()) {
+                    return;
+                }
+
+                toggleGiftSelection(gift.getId());
+            }
+        });
 
         return slot;
     }

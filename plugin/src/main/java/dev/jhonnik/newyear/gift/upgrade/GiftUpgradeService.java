@@ -38,7 +38,7 @@ public final class GiftUpgradeService {
         gift.setDescription(source.getDescription());
         gift.setDisplay(source.getDisplay());
         gift.setRarity(source.getRarity());
-        gift.setPrice(source.getPrice().copy());
+        gift.setPrice(source.getPrice());
         gift.setPriceBonus(source.getPriceBonus());
         gift.setLevel(source.getLevel());
         gift.setToyCondition(source.getToyCondition());
@@ -136,7 +136,7 @@ public final class GiftUpgradeService {
 
         Gift source = copy(gift);
         Gift upgraded = copy(gift);
-        upgraded.setPrice(gift.getPrice().copy().multiply(GiftUpgradeMath.priceMultiplier(percent)));
+        upgraded.setPrice(gift.getPrice().multiply(GiftUpgradeMath.priceMultiplier(percent)));
 
         session.percent = percent;
         session.offer = new Offer(
@@ -209,7 +209,7 @@ public final class GiftUpgradeService {
         String message;
 
         if (success) {
-            gift.setPrice(offer.preview().getPrice().copy());
+            gift.setPrice(offer.preview().getPrice());
 
             result = Result.SUCCESS;
             message = "Цена повышена до §a" + gift.getFinalPrice().getFormatted();

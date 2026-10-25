@@ -24,14 +24,13 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
 public final class FortuneWheelPage extends InventoryPage {
-    private static final ResourceLocation RESULT_SOUND =
-            ResourceLocation.of("minecraft", "sounds/nye/upgrader_success.ogg");
+    private static final String RESULT_SOUND = "upgrader_success";
 
     private final FortuneWheelManager manager;
     private final Button hourly = button("Каждый час", 208);
@@ -198,7 +197,7 @@ public final class FortuneWheelPage extends InventoryPage {
 
         status.setValue("§bПолучено §f" + winner.getTitle());
         if (isVisiblePage()) {
-            SoundPlayer.play(RESULT_SOUND, 0.8f, 1.0f);
+            NewYearSounds.play(RESULT_SOUND, 0.8f, 1.0f);
         }
     }
 
@@ -269,8 +268,7 @@ public final class FortuneWheelPage extends InventoryPage {
         private static final int[] SECTOR_COLORS = {0xFF22364F, 0xFF293954, 0xFF243E58, 0xFF283650};
         private static final int DIVIDER = 0xFF46617C;
         private static final int WINNER_COLOR = 0xFF3F91AC;
-        private static final ResourceLocation TICK_SOUND =
-                ResourceLocation.of("minecraft", "sounds/nye/upgrader_tick.ogg");
+        private static final String TICK_SOUND = "upgrader_tick";
 
         private final BooleanSupplier visible;
         private final ResourceLocation faceLocation;
@@ -379,7 +377,7 @@ public final class FortuneWheelPage extends InventoryPage {
                         Collections.singletonList(
                                 "§7Шанс получения §b" + String.format(Locale.ROOT, "%.1f%%", chance)
                         ),
-                        NewYearTooltips.Style.CHRISTMAS_5
+                        NewYearTooltips.Style.CHRISTMAS_3
                 );
 
                 icons.add(icon);
@@ -490,7 +488,7 @@ public final class FortuneWheelPage extends InventoryPage {
                 for (long boundary = previousBoundary;
                      boundary < currentBoundary;
                      boundary++) {
-                    SoundPlayer.play(TICK_SOUND, 0.6f, 1.0f);
+                    NewYearSounds.play(TICK_SOUND, 0.6f, 1.0f);
                 }
             }
 

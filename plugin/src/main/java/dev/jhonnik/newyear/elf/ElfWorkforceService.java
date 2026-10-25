@@ -1,10 +1,12 @@
 package dev.jhonnik.newyear.elf;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.elf.config.*;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.config.TreeConfig;
 import dev.matswuuu.config.ConfigSupplier;
@@ -27,6 +29,7 @@ public class ElfWorkforceService {
     private final ElfStatsService statsService;
     private final GameObjectService gameObjectService;
     private final FlowerService flowerService;
+    private final NewYearStatService newYearStatService;
 
     public ElfWorkforceService(
             ConfigSupplier<ElfConfig> config,
@@ -34,7 +37,8 @@ public class ElfWorkforceService {
             SimulatorWorldService worldService,
             ElfStatsService statsService,
             GameObjectService gameObjectService,
-            FlowerService flowerService
+            FlowerService flowerService,
+            NewYearStatService newYearStatService
     ) {
         this.config = config;
         this.treeConfig = treeConfig;
@@ -42,6 +46,7 @@ public class ElfWorkforceService {
         this.statsService = statsService;
         this.gameObjectService = gameObjectService;
         this.flowerService = flowerService;
+        this.newYearStatService = newYearStatService;
 
         validateConfig(config.get());
 
@@ -97,13 +102,14 @@ public class ElfWorkforceService {
 
     public double getMaximumEnergy(NewYearPlayer player) {
         ElfConfig elfConfig = config.get();
+        ElfDonateConfig donate = elfConfig.getDonate();
 
         double maximum = elfConfig.getEnergy().getMaximum();
 
-        ElfDonateConfig donateConfig = elfConfig.getDonate();
+        maximum *= newYearStatService.getPositiveMultiplier(player, NewYearStat.ENERGY_CAPACITY);
 
-        if (player.hasPerk(donateConfig.getExtraEnergyPerkId())) {
-            maximum *= donateConfig.getEnergyCapacityMultiplier();
+        if (player.hasPerk(donate.getExtraEnergyPerkId())) {
+            maximum *= donate.getEnergyCapacityMultiplier();
         }
 
         return Math.max(0, maximum);
@@ -111,10 +117,11 @@ public class ElfWorkforceService {
 
     public double getEnergyRegenerationPerMinute(NewYearPlayer player) {
         ElfConfig elfConfig = config.get();
+        ElfDonateConfig donate = elfConfig.getDonate();
 
         double regeneration = elfConfig.getEnergy().getRegenerationPerMinute();
 
-        ElfDonateConfig donate = elfConfig.getDonate();
+        regeneration *= newYearStatService.getPositiveMultiplier(player, NewYearStat.ENERGY_RECOVERY);
 
         if (player.hasPerk(donate.getFastEnergyRecoveryPerkId())) {
             regeneration *= donate.getEnergyRecoveryMultiplier();
