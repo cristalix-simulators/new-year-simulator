@@ -50,10 +50,7 @@ public class TreeService {
 
             if (previous != null && previous != tree) {
                 throw new IllegalStateException(
-                        "Tree structures overlap at "
-                                + block.getX() + ", "
-                                + block.getY() + ", "
-                                + block.getZ()
+                        "Tree structures overlap at " + block.getX() + ", " + block.getY() + ", " + block.getZ()
                 );
             }
         }
@@ -104,6 +101,10 @@ public class TreeService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
+        return hit(player, worldId, blockKey, 1.0);
+    }
+
+    public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey, double multiplier) {
         Tree tree = treesByBlock.get(new TreeBlockKey(worldId, blockKey));
 
         if (tree == null) {
@@ -119,7 +120,8 @@ public class TreeService {
             );
         }
 
-        TreeHitResult result = tree.hit(strength, System.currentTimeMillis());
+        int damage = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Math.round(strength * multiplier)));
+        TreeHitResult result = tree.hit(damage, System.currentTimeMillis());
 
         if (result.destroyed()) {
             broadcastTreeState(tree);

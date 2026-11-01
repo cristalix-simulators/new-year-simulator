@@ -49,7 +49,7 @@ public class GiftCraftMenu {
     }
 
     public void open(NewYearPlayer player, int stationLevel) {
-        GiftCraftSession session = craftService.open(player, stationLevel);
+        GiftCraftSession session = craftService.open(player, stationLevel, craftConfig.get().getAssembly());
 
         messageService.send(
                 player.getPlayer(),
@@ -66,6 +66,7 @@ public class GiftCraftMenu {
         }
 
         try {
+            craftService.requireSession(player, payload.getSessionId()).setResponseRequestId(payload.getRequestId());
             switch (payload.getAction()) {
                 case SELECT_PAPER -> {
                     GiftCraftSession session = craftService.selectPaper(
@@ -87,6 +88,10 @@ public class GiftCraftMenu {
                     sendUpdate(player, session);
                 }
 
+                case SELECT_WRAPPING -> sendUpdate(player, craftService.selectWrapping(
+                        player, payload.getSessionId(), payload.getWrapping()
+                ));
+
                 case CONTINUE -> {
                     GiftCraftSession session = craftService.continueCraft(
                             player,
@@ -97,9 +102,7 @@ public class GiftCraftMenu {
 
                 case COMPLETE_WRAPPING_STEP -> {
                     GiftCraftSession session = craftService.completeWrappingStep(
-                            player,
-                            payload.getSessionId(),
-                            payload.getWrappingStep()
+                            player, payload
                     );
 
                     sendUpdate(player, session);
@@ -180,28 +183,30 @@ public class GiftCraftMenu {
         List<Toy> toys = getAvailableToys(player, session);
         GiftCraftConfig config = craftConfig.get();
 
-        return new GiftCraftMenuPayload(
-                session.getId(),
-                session.getStationLevel(),
-                session.getStage(),
-                papers,
-                toys,
-                session.getReservedPaper(),
-                session.getReservedToy(),
-                session.getPreviewGift(),
-                session.getCompletedWrappingSteps(),
-                GiftCraftService.WRAPPING_STEP_COUNT,
-                giftStorageService.getFreeSlots(player),
-                giftStorageService.getCapacity(player),
-                config.getAssetBaseUrl(),
-                config.getWrappingSpritesheets(),
-                config.getWrappingFrames().getFrameCount(),
-                config.getWrappingFrames().getLayout()
-        );
+        GiftCraftMenuPayload payload = new GiftCraftMenuPayload();
+        payload.setSessionId(session.getId());
+        payload.setRequestId(session.getResponseRequestId());
+        payload.setStationLevel(session.getStationLevel());
+        payload.setStage(session.getStage());
+        payload.setAvailablePapers(papers);
+        payload.setAvailableToys(toys);
+        payload.setSelectedPaper(session.getReservedPaper());
+        payload.setSelectedToy(session.getReservedToy());
+        payload.setSelectedWrapping(session.getWrapping());
+        payload.setCompletedWrappingSteps(session.getCompletedWrappingSteps());
+        payload.setAssemblyPage(session.getAssemblyPage());
+        payload.setPageComplete(craftService.isPageComplete(session));
+        payload.setStorageFreeSlots(giftStorageService.getFreeSlots(player));
+        payload.setStorageCapacity(giftStorageService.getCapacity(player));
+        payload.setAssetBaseUrl(config.getAssetBaseUrl());
+        payload.setAssembly(session.getSettings());
+        payload.setStampElapsedMillis(Math.max(0, System.currentTimeMillis() - session.getPageStartedAtMillis()));
+        payload.setFeedback(session.getFeedback());
+        return payload;
     }
 
     private List<WrappingPaper> getAvailablePapers(NewYearPlayer player, GiftCraftSession session) {
-        if (session.getStage() != GiftCraftStage.PAPER) {
+        if (session.getStage() != GiftCraftStage.COMPONENTS) {
             return List.of();
         }
 
@@ -217,7 +222,7 @@ public class GiftCraftMenu {
     private List<Toy> getAvailableToys(NewYearPlayer player, GiftCraftSession session) {
         WrappingPaper selectedPaper = session.getReservedPaper();
 
-        if (session.getStage() != GiftCraftStage.TOY || selectedPaper == null) {
+        if (session.getStage() != GiftCraftStage.COMPONENTS || selectedPaper == null) {
             return List.of();
         }
 

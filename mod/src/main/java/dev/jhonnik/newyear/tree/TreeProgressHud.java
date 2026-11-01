@@ -58,7 +58,9 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
                 .setOutline(2)
                 .setColor(Palette.BLACK_62);
 
-        cooldownBar.getBar().setColor(Palette.GRAY_LIGHT).setPosZ(-0.02);
+        cooldownBar.getBar()
+                .setColor(Palette.CYAN)
+                .setPosZ(-0.02);
     }
 
     @Override
@@ -89,10 +91,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
 
         nameText.setValue("§f" + payload.getDisplayName());
         durabilityText.setValue(
-                "§7Прочность: §f"
-                        + payload.getDurability()
-                        + " / "
-                        + payload.getMaxDurability()
+                "§7Прочность: §f" + payload.getDurability() + " / " + payload.getMaxDurability()
         );
 
         cooldownTotalMillis = payload.getTotalCooldownMillis();

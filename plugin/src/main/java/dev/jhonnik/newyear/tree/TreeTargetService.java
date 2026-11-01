@@ -22,13 +22,26 @@ public class TreeTargetService {
         this.treeService = treeService;
     }
 
-    @SuppressWarnings("deprecation")
     public TreeTarget findTarget(Player bukkitPlayer, NewYearPlayer player) {
+        Location eye = bukkitPlayer.getEyeLocation();
+
+        return findTarget(
+                bukkitPlayer,
+                player,
+                eye,
+                eye.getDirection().normalize()
+        );
+    }
+
+    @SuppressWarnings("deprecation")
+    public TreeTarget findTarget(
+            Player bukkitPlayer,
+            NewYearPlayer player,
+            Location eye,
+            Vector direction
+    ) {
         UUID worldId = bukkitPlayer.getWorld().getUID();
         CustomWorldData worldData = player.getWorldData(worldId).orElse(null);
-
-        Location eye = bukkitPlayer.getEyeLocation();
-        Vector direction = eye.getDirection().normalize();
 
         int previousX = Integer.MIN_VALUE;
         int previousY = Integer.MIN_VALUE;
@@ -63,15 +76,26 @@ public class TreeTargetService {
                         .getTypeId();
             }
 
-            if (typeId == Material.AIR.getId()) continue;
+            if (typeId == Material.AIR.getId()) {
+                continue;
+            }
 
             Material material = Material.getMaterial(typeId);
-            if (material == null || !material.isSolid()) continue;
+            if (material == null || !material.isSolid()) {
+                continue;
+            }
 
             Tree tree = treeService.getTree(worldId, blockKey).orElse(null);
-            if (tree == null || !tree.isSpawned()) return null;
+            if (tree == null || !tree.isSpawned()) {
+                return null;
+            }
 
-            return new TreeTarget(worldId, blockKey, tree);
+            TreeRayIntersection.Hit surface = TreeRayIntersection.intersect(
+                    eye.getX(), eye.getY(), eye.getZ(), direction.getX(), direction.getY(), direction.getZ(),
+                    x, y, z, MAX_DISTANCE
+            );
+            return surface == null ? null : new TreeTarget(worldId, blockKey, tree, surface,
+                    material == Material.LOG || material == Material.LOG_2);
         }
 
         return null;

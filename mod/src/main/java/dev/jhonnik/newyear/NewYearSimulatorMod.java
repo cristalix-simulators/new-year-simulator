@@ -1,13 +1,12 @@
 package dev.jhonnik.newyear;
 
-import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.admin.ModelPreviewer;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
+import dev.jhonnik.newyear.flower.visual.FlowerBloomVisual;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
 import dev.jhonnik.newyear.fortune.FortuneWheelManager;
 import dev.jhonnik.newyear.gift.Gift;
@@ -20,6 +19,7 @@ import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
 import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
+import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paper.Paper;
 import dev.jhonnik.newyear.patron.PatronManager;
@@ -30,18 +30,22 @@ import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
+import dev.jhonnik.newyear.resource.ResourcePickupHud;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
 import dev.jhonnik.newyear.santa.roll.SantaRollManager;
 import dev.jhonnik.newyear.santa.visual.SantaVisualData;
 import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.machine.ToyMachineMenuManager;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
+import dev.jhonnik.newyear.tree.TreeWeakSpotVisual;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -65,6 +69,7 @@ import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
 import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
+import dev.matswuuu.simulator.player.hud.StaticValueElement;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
@@ -135,6 +140,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new FortuneWheelManager());
         registerBean(new PatronManager());
         registerBean(new CatManager(getBean(HudService.class).getMainHud()));
+        registerBean(new ResourcePickupHud());
 
         WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager = registerBean(new WrappingPaperCraftButtonManager());
         visualObjectService.registerVisualType(
@@ -152,11 +158,14 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         registerBean(new TreeAttackInput());
         registerBean(new TreeProgressHud(visibility));
+        registerBean(new TreeWeakSpotVisual());
 
         FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager(visibility));
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
         visualObjectService.registerManager(flowerVisualManager);
+        registerBean(new FlowerBloomVisual(flowerVisualManager));
 
+        registerBean(new ToyMachineMenuManager());
         ToyMachineVisualManager toyMachineVisualManager = registerBean(new ToyMachineVisualManager(visibility));
         visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
         visualObjectService.registerManager(toyMachineVisualManager);
@@ -215,26 +224,27 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
                 .addValueElement(0, NewYearTooltips.text(
-                        new ValueElement<>("rebirth", "\uE0CE", "Перерождения"),
+                        new StaticValueElement<>("rebirth", "\uE0CE", "Перерождения"),
                         "Перерождения",
                         true
                 ))
                 .addValueElement(0, NewYearTooltips.text(
-                        new ValueElement<>("snowflakes", "\uE3C5", "Снежинки"),
+                        new StaticValueElement<>("snowflakes", "\uE3C5", "Снежинки"),
                         "Снежинки",
                         true
                 ))
                 .addValueElement(1, NewYearTooltips.text(
-                        new ValueElement<>("money", "\uE108", "Деньги"),
+                        new StaticValueElement<>("money", "\uE108", "Деньги"),
                         "Деньги",
                         true
                 ));
 
+        getBean(ResourcePickupHud.class).attach(mainHud);
 
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(
                         NewYearTooltips.text(
-                                new ValueElement<>(
+                                new StaticValueElement<>(
                                         "playtime",
                                         "\uE0C3",
                                         "Время, проведенное в игре",
@@ -244,7 +254,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                                 true
                         ),
                         NewYearTooltips.text(
-                                new ValueElement<>(
+                                new StaticValueElement<>(
                                         "top",
                                         "\uE120",
                                         "Ваше место в топе",
@@ -255,6 +265,17 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                         ),
                         dayNightHud.getElement()
                 );
+
+        hudService.registerHudUpdater(
+                "money",
+                BigNumber.class,
+                value -> mainHud.updateText(
+                        "money",
+                        value,
+                        ValueElement.NUMBER,
+                        ValueElement.NUMBER_DIFF
+                )
+        );
 
         hudService.registerHudUpdater(
                 "playtime",

@@ -83,7 +83,7 @@ public final class OrdersMenuService {
                         );
 
                         payload.setError("Не удалось загрузить историю");
-                    } else {
+            } else {
                         payload.setHistory(page.entries());
                         payload.setHistoryTotal(page.total());
                         payload.setHistoryCursor(page.cursor());
@@ -95,7 +95,7 @@ public final class OrdersMenuService {
                     }
 
                     deliver(player, payload);
-                }, MinecraftServer.SERVER::postToMainThread);
+        }, MinecraftServer.SERVER::postToMainThread);
     }
 
     private void fillActive(NewYearPlayer player, OrdersMenuPayload payload) {
@@ -147,6 +147,8 @@ public final class OrdersMenuService {
         view.setGiftDisplayName(order.getGiftDisplayName());
         view.setGiftDisplay(order.getGiftDisplay());
         view.setGiftRarity(order.getGiftRarity());
+        view.setGiftLevel(order.getGiftLevel());
+        view.setWrapping(order.getWrapping());
         view.setDistance(distance(bukkitPlayer, chimney));
         view.setTargetX(chimney.location().getBlockX());
         view.setTargetY(chimney.location().getBlockY());
@@ -182,7 +184,7 @@ public final class OrdersMenuService {
 
     private double distance(Player player, Chimney chimney) {
         if (!player.getWorld().equals(chimney.location().getWorld())) {
-            return -1;
+            return - 1;
         }
 
         return player.getLocation().distance(chimney.location());

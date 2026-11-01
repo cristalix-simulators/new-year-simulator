@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.fortune;
 
 import dev.jhonnik.newyear.NewYearTexture;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -16,6 +17,7 @@ import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.animation.easing.EasingFunc;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Text;
@@ -24,7 +26,6 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -265,7 +266,9 @@ public final class FortuneWheelPage extends InventoryPage {
         private static final double ICON_RADIUS = 94;
         private static final int PIXELS = 144;
         private static final double PIXEL_CENTER = PIXELS / 2.0;
-        private static final int[] SECTOR_COLORS = {0xFF22364F, 0xFF293954, 0xFF243E58, 0xFF283650};
+        private static final int[] SECTOR_COLORS = {
+            0xFF22364F, 0xFF293954, 0xFF243E58, 0xFF283650
+        };
         private static final int DIVIDER = 0xFF46617C;
         private static final int WINNER_COLOR = 0xFF3F91AC;
         private static final String TICK_SOUND = "upgrader_tick";
@@ -365,7 +368,7 @@ public final class FortuneWheelPage extends InventoryPage {
                 } else {
                     icon.addChild(new Text("?")
                             .setOriginAndAlign(Relative.CENTER)
-                            .setColor(new Color("#B5DDF0"))
+                            .setColor(Palette.CYAN_LIGHT)
                             .setScale(1.2)
                             .setInteractive(false));
                 }
@@ -459,7 +462,7 @@ public final class FortuneWheelPage extends InventoryPage {
 
         private int findIndex(String id) {
             if (id == null) {
-                return -1;
+                return - 1;
             }
 
             for (int i = 0; i < sections.size(); i++) {
@@ -468,7 +471,7 @@ public final class FortuneWheelPage extends InventoryPage {
                 }
             }
 
-            return -1;
+            return - 1;
         }
 
         private void setAngle(double updated, boolean playSound) {
@@ -486,8 +489,8 @@ public final class FortuneWheelPage extends InventoryPage {
                 long currentBoundary = (long) Math.floor(updated / sectorAngle);
 
                 for (long boundary = previousBoundary;
-                     boundary < currentBoundary;
-                     boundary++) {
+                    boundary < currentBoundary;
+                    boundary++) {
                     NewYearSounds.play(TICK_SOUND, 0.6f, 1.0f);
                 }
             }
@@ -633,8 +636,12 @@ public final class FortuneWheelPage extends InventoryPage {
                 put(pixels, centerX + offset, centerY - offset, color);
             }
 
-            for (int direction : new int[]{-1, 1}) {
-                for (int side : new int[]{-1, 1}) {
+            for (int direction : new int[]{
+                -1, 1
+            }) {
+                for (int side : new int[]{
+                    -1, 1
+                }) {
                     put(pixels, centerX + direction * 4, centerY + side, color);
                     put(pixels, centerX + side, centerY + direction * 4, color);
                 }

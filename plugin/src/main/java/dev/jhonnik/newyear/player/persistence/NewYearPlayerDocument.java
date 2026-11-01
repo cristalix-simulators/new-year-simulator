@@ -11,6 +11,7 @@ import dev.jhonnik.newyear.player.NewYearPlayerSettings;
 import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
+import dev.jhonnik.newyear.toy.machine.ToyMachinePlayerState;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
 import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
 import dev.matswuuu.simulator.player.persistence.SimulatorPlayerDocument;
@@ -32,6 +33,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private Map<Integer, RecyclerState> woodRecyclers = new LinkedHashMap<>();
 
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+    private ToyMachinePlayerState toyMachineState = new ToyMachinePlayerState();
 
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
 
@@ -76,6 +78,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setWoodRecyclers(new LinkedHashMap<>(player.getWoodRecyclers()));
 
         setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
+        setToyMachineState(player.getToyMachineState().copy());
 
         setWrappingPaperCraft(player.getWrappingPaperCraft());
 
@@ -97,6 +100,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+        player.setToyMachineState(toyMachineState == null ? new ToyMachinePlayerState() : toyMachineState.copy());
 
         player.setFortuneWheelAvailableAt(
                 fortuneWheelAvailableAt == null ? new HashMap<>() : new HashMap<>(fortuneWheelAvailableAt)

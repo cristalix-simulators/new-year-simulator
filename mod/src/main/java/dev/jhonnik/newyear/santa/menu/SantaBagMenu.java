@@ -9,6 +9,8 @@ import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.xdark.clientapi.gui.Screen;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
@@ -112,13 +114,17 @@ public final class SantaBagMenu extends AbstractMenu {
         getHeader().getBackgroundCarved()
                 .setCarveSize(2)
                 .setOutline(2);
+        TutorialSequence info = new TutorialSequence("new-year-santa-bag");
+        addTutorialSequence(info);
+        setInfoSequence(info);
 
-        init();
     }
 
     @Override
-    public String getTutorialId() {
-        return "new-year-santa-bag";
+    public void close(Screen screen) {
+        super.close(screen);
+        selected.clear();
+        updateSelection();
     }
 
     public void setPayload(SantaBagMenuPayload updated) {
@@ -267,9 +273,7 @@ public final class SantaBagMenu extends AbstractMenu {
         final Set<UUID> selection = new LinkedHashSet<>(selected);
 
         confirm(
-                "Сдать выбранные подарки в мешок Санты? "
-                        + "Подарки будут потрачены. "
-                        + "Лишние останутся в инвентаре.",
+                "Сдать выбранные подарки в мешок Санты? " + "Подарки будут потрачены. " + "Лишние останутся в инвентаре.",
                 confirmed -> {
                     if (!confirmed
                             || pendingRequest != null
@@ -281,8 +285,7 @@ public final class SantaBagMenu extends AbstractMenu {
                     }
 
                     submit(selection);
-                }
-        );
+                });
     }
 
     private void submit(Set<UUID> selection) {

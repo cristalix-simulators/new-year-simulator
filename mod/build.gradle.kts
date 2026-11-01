@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.advanced.bundler)
 }
 
-
 ext {
     set("sourcePath", "${name}-bundle-${version}.jar")
     set("outputPath", "game-server/mods/Simulator-mod.jar")
@@ -40,6 +39,18 @@ bundle {
     adaptClassStrings = true
     allowAccessModification = true
     overloadAggressively = true
+
+    annotateSerializedNames = true
+
+    keepFieldNames = false
+
+    proguardRules {
+        raw("""
+        -keepclassmembers,allowobfuscation class * {
+            @com.google.gson.annotations.SerializedName <fields>;
+        }
+    """.trimIndent())
+    }
 
     repackage = "m"
 
@@ -87,3 +98,8 @@ tasks {
     }
 }
 
+
+val localCompression = file("compression.local.gradle")
+if (localCompression.isFile) {
+    apply(from = localCompression)
+}

@@ -9,6 +9,10 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
@@ -152,7 +156,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private void hideHoverInfo() {
         hoverInfo.setEnabled(false);
-        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER,false);
+        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, false);
     }
 
     private void startHarvest(UUID flowerId) {
@@ -165,7 +169,9 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     }
 
     private void stopHarvest() {
-        if (harvestingFlowerId == null) return;
+        if (harvestingFlowerId == null) {
+            return;
+        }
 
         UUID flowerId = harvestingFlowerId;
         harvestingFlowerId = null;

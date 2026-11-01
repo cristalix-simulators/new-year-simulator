@@ -21,12 +21,16 @@ public class ToyMachineUsePayloadListener implements PayloadListener<ToyMachineU
 
     @Override
     public void onMessage(@NonNull Player player, @NonNull ToyMachineUsePayload payload) {
-        if (payload.getMachineId() == null) return;
+        if (payload.getMachineId() == null) {
+            return;
+        }
 
         NewYearPlayer simulatorPlayer = player.getBungeePlayer();
 
-        if (simulatorPlayer == null) return;
+        if (simulatorPlayer == null) {
+            return;
+        }
 
-        toyMachineService.claim(simulatorPlayer, payload.getMachineId());
+        toyMachineService.open(simulatorPlayer, payload.getMachineId());
     }
 }

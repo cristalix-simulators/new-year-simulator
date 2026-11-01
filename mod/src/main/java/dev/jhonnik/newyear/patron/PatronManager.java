@@ -8,15 +8,21 @@ import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.opengl.GlStateManager;
+import dev.xdark.clientapi.particle.Particle;
 import dev.xdark.clientapi.render.bedrock.BedrockRenderContext;
 import dev.xdark.clientapi.render.font.Font;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import dev.xdark.clientapi.texture.DynamicTexture;
+import dev.xdark.clientapi.texture.RenderEngine;
+import dev.xdark.clientapi.util.ParticleType;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
-import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
@@ -58,11 +64,11 @@ public final class PatronManager implements Bean {
             if (rarity.getColoredDisplayName().equals(value)) {
                 Color color = HasRarityElement.fromRarity(rarity);
 
-                return color == null ? new Color("#C8D5E5") : color.clone();
+                return color == null ? Palette.WHITE_86.clone() : color.clone();
             }
         }
 
-        return new Color("#C8D5E5");
+        return Palette.WHITE_86.clone();
     }
 
     @Override
@@ -356,11 +362,11 @@ public final class PatronManager implements Bean {
         private static final double WIDTH = 264;
         private static final double INSET = 14;
         private static final double CONTENT_WIDTH = WIDTH - INSET * 2;
-        private static final Color WHITE = new Color("#F1F3F6");
-        private static final Color MUTED = new Color("#98A6B7");
-        private static final Color GOLD = new Color("#E6BE7A");
-        private static final Color GREEN = new Color("#9BC7AE");
-        private static final Color RED = new Color("#EDA19A");
+        private static final Color WHITE = Palette.WHITE;
+        private static final Color MUTED = Palette.GRAY_LIGHT;
+        private static final Color GOLD = Palette.YELLOW_LIGHT;
+        private static final Color GREEN = Palette.GREEN_LIGHT;
+        private static final Color RED = Palette.RED_LIGHT;
 
         private final CarvedRectangle shadow = panel("#080C12").setAlpha(0.30);
         private final CarvedRectangle background = panel("#17202B")
@@ -378,7 +384,7 @@ public final class PatronManager implements Bean {
         private final Text description = text(0.86, WHITE);
         private final Text measure = new Text();
         private final Container footer = new Container().setInteractive(false);
-        private final Text rightClick = text(1, new Color("#80D5E8")).setValue("\uE3FF");
+        private final Text rightClick = text(1, Palette.CYAN_LIGHT).setValue("\uE3FF");
         private final Rectangle separator = new Rectangle()
                 .setColor(new Color("#344152"))
                 .setAlpha(0.7)
@@ -484,7 +490,7 @@ public final class PatronManager implements Bean {
 
             String slotName = data.getSlot() == 0 ? "Основной слот" : data.getSlot() == 1 ? "Квестовый слот" : "Донатный слот";
 
-            Color currentAccent = occupied ? rarityColor(data.getRarity()) : data.getSlot() == 2 ? GOLD : new Color("#97BDD4");
+            Color currentAccent = occupied ? rarityColor(data.getRarity()) : data.getSlot() == 2 ? GOLD : Palette.CYAN_LIGHT;
 
             accent.setColor(currentAccent);
 
@@ -656,6 +662,12 @@ public final class PatronManager implements Bean {
 
         private WorldBedrockModel model;
         private int modelIndex = -1;
+        private ResourceLocation placeholderTexture;
+        private DynamicTexture projectionTexture;
+        private final float[] projectionEdges = new float[256 * 64];
+        private final float[] projectionHeight = new float[256 * 64];
+        private long projectionFrame = -1;
+        private long particleFrame = -1;
 
         private boolean hovered;
 
@@ -686,17 +698,29 @@ public final class PatronManager implements Bean {
                 showModel(0);
             }
 
-            registerEvent(
-                    PreTransformEvent.class,
-                    event -> updateVisual()
-            );
         }
 
         private WorldBedrockModel createModel(final ModelDisplay display) {
+            final float[] tint = data.isEmpty()
+            ? data.getSlot() == 2 ? new float[]{
+                1f, 0.78f, 0.38f
+            }
+            : data.getSlot() == 1 ? new float[]{
+                0.38f, 0.82f, 1f
+            }
+            : new float[]{
+                0.70f, 0.80f, 0.92f
+            }
+                    : null;
             WorldBedrockModel result = new WorldBedrockModel(display.getPath()) {
                 @Override
                 public String getForceTexture() {
-                    return display.getTexturePath();
+                    return tint == null ? display.getTexturePath() : null;
+                }
+
+                @Override
+                public ResourceLocation getForcedSkinLocation() {
+                    return tint == null ? null : getPlaceholderTexture(tint);
                 }
 
                 @Override
@@ -707,21 +731,109 @@ public final class PatronManager implements Bean {
 
                 @Override
                 public void post(BedrockRenderContext context) {
-                    super.post(context);
-                    GlStateManager.resetColor();
+                    try {
+                        super.post(context);
+                    } finally {
+                        GlStateManager.resetColor();
+                    }
                 }
             };
 
             result.setAlign(new V3(0.5, 0, 0.5));
             result.setRotation(new V3(0, data.getYaw(), 0));
             result.setScale(display.getScale());
-            result.setAnimation(display.getAnimation());
+            result.setAnimation(data.isEmpty() ? "black.pose" + (data.getSlot() + 1) : display.getAnimation());
 
             result.setInteractive(false);
             result.setWorldRenderDistance(96);
             result.setEnableFrustumCulling(false);
 
             return result;
+        }
+
+        private ResourceLocation getPlaceholderTexture(float[] tint) {
+            if (placeholderTexture == null) {
+
+                projectionBox(0, 0, 8, 8, 8, 24);
+                projectionBox(16, 16, 8, 12, 4, 12);
+                projectionBox(40, 16, 3, 12, 4, 12);
+                projectionBox(32, 48, 3, 12, 4, 12);
+                projectionBox(0, 16, 4, 12, 4, 0);
+                projectionBox(16, 48, 4, 12, 4, 0);
+                RenderEngine engine = Enginex.getClientApi().renderEngine();
+                projectionTexture = engine.newDynamicTexture(256, 64, new int[256 * 64]);
+                placeholderTexture = engine.getDynamicTextureLocation("nye_patron_placeholder_" + data.getSlot(),
+                        projectionTexture);
+            }
+            updateProjection(tint);
+            return placeholderTexture;
+        }
+
+        private void projectionBox(int u, int v, int w, int h, int d, int bottom) {
+            projectionFace(u + d, v, w, d, bottom + h, 0);
+            projectionFace(u + d + w, v, w, d, bottom, 0);
+            projectionFace(u, v + d, d, h, bottom, h);
+            projectionFace(u + d, v + d, w, h, bottom, h);
+            projectionFace(u + d + w, v + d, d, h, bottom, h);
+            projectionFace(u + 2 * d + w, v + d, w, h, bottom, h);
+        }
+
+        private void projectionFace(int u, int v, int w, int h, int bottom, int bodyHeight) {
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int index = (v + y) * 256 + u + x;
+                    int edge = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
+                    projectionEdges[index] = edge == 0 ? 0.65f : edge == 1 ? 0.16f : 0;
+                    projectionHeight[index] = (bottom + bodyHeight * (1 - (y + 0.5f) / h)) / 32f;
+                }
+            }
+        }
+
+        private void updateProjection(float[] tint) {
+            long now = System.nanoTime();
+            long frame = now / 100_000_000L;
+            if (projectionFrame == frame) {
+                return;
+            }
+            projectionFrame = frame;
+            double time = now / 1_000_000_000.0;
+            double scan = (time / 3 + data.getSlot() * 0.23) % 1.4 - 0.2;
+            float pulse = (float) (0.88 + 0.12 * Math.sin(time * 2));
+            int[] pixels = projectionTexture.getTextureData();
+
+            for (int i = 0; i < Math.min(pixels.length, projectionHeight.length); i++) {
+                double distance = Math.abs(projectionHeight[i] - scan);
+                float beam = (float) Math.max(0, 1 - distance / 0.085);
+                float strength = Math.min(1, 0.12f + projectionEdges[i] * pulse + beam * 0.65f);
+                int red = Math.round(255 * Math.min(1, tint[0] * strength + beam * 0.12f));
+                int green = Math.round(255 * Math.min(1, tint[1] * strength + beam * 0.12f));
+                int blue = Math.round(255 * Math.min(1, tint[2] * strength + beam * 0.12f));
+                pixels[i] = 0xFF000000 | red << 16 | green << 8 | blue;
+            }
+            projectionTexture.updateDynamicTexture();
+
+            long particleTick = now / 350_000_000L;
+            if (particleFrame == particleTick || Enginex.getMinecraft().getPlayer() == null) {
+                return;
+            }
+            particleFrame = particleTick;
+            MutableV3 player = Enginex.getGameSettings().getInterpolatedPlayerPos();
+            double dx = player.getX() - data.getX();
+            double dz = player.getZ() - data.getZ();
+            if (dx * dx + dz * dz > 256) {
+                return;
+            }
+            double angle = time * 1.3 + data.getSlot() * 2;
+            Particle particle = Enginex.getMinecraft().getParticleManager().spawnEffectParticle(
+                    ParticleType.END_ROD,
+                    data.getX() + Math.cos(angle) * 0.48,
+                    data.getY() + 0.3 + (Math.sin(time * 0.7) + 1) * 0.7,
+                    data.getZ() + Math.sin(angle) * 0.48, 0, 0.015, 0);
+            if (particle != null) {
+                particle.setColor(tint[0], tint[1], tint[2], 0.7f);
+                particle.multiplyScaleBy(0.55f);
+                particle.setMaxAge(18);
+            }
         }
 
         private void showModel(int index) {
@@ -739,27 +851,6 @@ public final class PatronManager implements Bean {
             addChild(model);
         }
 
-        private void updateVisual() {
-            if (models.isEmpty()) {
-                return;
-            }
-
-            double yaw = data.getYaw();
-
-            if (Enginex.getMinecraft().getPlayer() != null) {
-                MutableV3 playerPosition = Enginex.getGameSettings().getInterpolatedPlayerPos();
-
-                double dx = playerPosition.getX() - data.getX();
-                double dz = playerPosition.getZ() - data.getZ();
-
-                if (dx * dx + dz * dz > 0.0001) {
-                    yaw = Math.toDegrees(Math.atan2(-dx, dz)) + 180;
-                }
-            }
-
-            model.setRotation(new V3(0, yaw, 0));
-        }
-
         private void dispose() {
             if (model != null) {
                 removeChild(model);
@@ -772,6 +863,11 @@ public final class PatronManager implements Bean {
                 }
             }
 
+            if (placeholderTexture != null) {
+                Enginex.getClientApi().renderEngine().deleteTexture(placeholderTexture);
+                placeholderTexture = null;
+                projectionTexture = null;
+            }
             models.clear();
             displays.clear();
             modelIndex = -1;

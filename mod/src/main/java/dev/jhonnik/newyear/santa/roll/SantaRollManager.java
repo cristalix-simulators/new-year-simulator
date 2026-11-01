@@ -6,6 +6,7 @@ import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
@@ -44,7 +45,7 @@ public final class SantaRollManager implements Bean {
 
     private final Text queued = new Text()
             .setScale(0.7)
-            .setColor(new Color("#9DBDD0"))
+            .setColor(Palette.WHITE_86)
             .setOriginAndAlign(Relative.TOP_RIGHT)
             .setPos(new V3(-8, 0))
             .setInteractive(false)

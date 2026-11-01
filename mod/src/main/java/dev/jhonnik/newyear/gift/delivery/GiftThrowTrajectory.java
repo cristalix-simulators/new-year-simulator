@@ -8,6 +8,7 @@ import dev.xdark.clientapi.math.Vec3d;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
@@ -27,10 +28,10 @@ public final class GiftThrowTrajectory extends Container implements Bean {
     private static final double MIN_DISTANCE = 1.1;
     private static final double TRACE_DISTANCE = 0.18;
 
-    private static final Color ARC_COLOR = new Color("#A9DDF2");
-    private static final Color HIT_COLOR = new Color("#79DCA0");
-    private static final Color PERFECT_COLOR = new Color("#E4BE6A");
-    private static final Color BLOCKED_COLOR = new Color("#DA7272");
+    private static final Color ARC_COLOR = Palette.CYAN_LIGHT;
+    private static final Color HIT_COLOR = Palette.GREEN_LIGHT;
+    private static final Color PERFECT_COLOR = Palette.YELLOW_LIGHT;
+    private static final Color BLOCKED_COLOR = Palette.RED_LIGHT;
 
     private final GiftThrowManager throwManager;
 
@@ -223,8 +224,7 @@ public final class GiftThrowTrajectory extends Container implements Bean {
             double distanceSquared =
                     GiftThrowMath.horizontalDistanceSquared(x, z, target.getX(), target.getZ());
 
-            if (distanceSquared
-                    > target.getHitRadius() * target.getHitRadius()) {
+            if (distanceSquared > target.getHitRadius() * target.getHitRadius()) {
                 continue;
             }
 

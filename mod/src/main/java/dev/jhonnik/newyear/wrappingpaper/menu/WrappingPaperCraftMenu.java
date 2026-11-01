@@ -9,7 +9,8 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
-import dev.matswuuu.simulator.tutorial.TutorialHintElement;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
@@ -203,20 +204,20 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 .setSize(new V3(LEFT_CONTENT_WIDTH, RECIPE_BUTTON_SIZE.getY()))
                 .addChild(recipeButtons);
 
-        TutorialHintElement recipeHint = new TutorialHintElement(recipeArea)
-                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на бумагу, которую хотите изготовить")
+        UIHintElement recipeHint = new UIHintElement("recipe", recipeArea)
+                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ на бумагу, которую хотите изготовить")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
-        TutorialHintElement amountHint = new TutorialHintElement(amountSection)
-                .setText("%color%Укажите размер партии в поле или используйте кнопки количества")
+        UIHintElement amountHint = new UIHintElement("amount", amountSection)
+                .setText("@color@Укажите размер партии в поле или используйте кнопки количества")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
-        TutorialHintElement ingredientsHint = new TutorialHintElement(ingredientsSection)
-                .setText("%color%Здесь показано, сколько краски и обычной бумаги потребуется для партии")
+        UIHintElement ingredientsHint = new UIHintElement("ingredients", ingredientsSection)
+                .setText("@color@Здесь показано, сколько краски и обычной бумаги потребуется для партии")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
-        TutorialHintElement enqueueHint = new TutorialHintElement(enqueueButton)
-                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ, чтобы добавить выбранную партию в очередь")
+        UIHintElement enqueueHint = new UIHintElement("enqueue", enqueueButton)
+                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ, чтобы добавить выбранную партию в очередь")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout leftContent = new VerticalLayout().setSpacing(12).setPos(new V3(INSET, INSET))
@@ -231,6 +232,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 );
 
         enqueueHint
+                .setOverrideOrigin(Relative.BOTTOM)
+                .setOverrideAlign(Relative.BOTTOM)
                 .setPos(new V3(0, -INSET))
                 .setOriginAndAlign(Relative.BOTTOM);
 
@@ -244,9 +247,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         VerticalLayout queueMetrics = new VerticalLayout().setSpacing(4)
                 .addChild(queueCountText, queueTimeText);
 
-        TutorialHintElement queueHint = new TutorialHintElement(new Wrapper(queueScroll))
-                .setText("%color%Здесь показана очередь изготовления. "
-                        + "Выше можно посмотреть текущую работу и время до завершения")
+        UIHintElement queueHint = new UIHintElement("queue", new Wrapper(queueScroll))
+                .setText("@color@Здесь показана очередь изготовления. " + "Выше можно посмотреть текущую работу и время до завершения")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout rightContent = new VerticalLayout().setSpacing(12).setPos(new V3(INSET, INSET))
@@ -256,7 +258,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                         queueMetrics,
                         activeCraft,
                         getTitleElement("Очередь создания", RIGHT_WIDTH - INSET * 2),
-                        new Wrapper(queueScroll)
+                        queueHint
                 );
 
         CarvedRectangle rightPanel = new CarvedRectangle().setSize(new V3(RIGHT_WIDTH, CONTENT_HEIGHT)).setCarveSize(2)
@@ -270,19 +272,16 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         registerEvent(PreTickEvent.class, event -> updateTimers());
         renderEmptyState();
 
-        getTutorialSequence().addHint(
+        TutorialSequence sequence = new TutorialSequence("new-year-wrapping-paper");
+        sequence.addHint(
                 recipeHint,
                 amountHint,
                 ingredientsHint,
                 enqueueHint,
                 queueHint
         );
-        init();
-    }
-
-    @Override
-    public String getTutorialId() {
-        return "new-year-wrapping-paper";
+        addTutorialSequence(sequence);
+        setInfoSequence(sequence);
     }
 
     private void setAmountFromInput(BigNumber amount) {
@@ -444,7 +443,9 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private void setMaxAmount() {
-        if (selectedRecipe == null) return;
+        if (selectedRecipe == null) {
+            return;
+        }
 
         BigNumber byPaint = selectedRecipe.getPaintInInventory().divide(selectedRecipe.getPaintPerUnit()).floor();
         BigNumber byPaper = selectedRecipe.getPaperInInventory().divide(selectedRecipe.getPaperPerUnit()).floor();
@@ -478,19 +479,11 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         amountInput.setFocusedTextColor(canCraft ? Palette.GREEN_LIGHT : Palette.RED_LIGHT);
 
         paintRequirementText.setValue(
-                selectedRecipe.getPaint().getDisplayName()
-                        + (enoughPaint ? " §a" : " §c")
-                        + selectedRecipe.getPaintInInventory().getFormatted()
-                        + "§7 / "
-                        + requiredPaint.getFormatted()
+                selectedRecipe.getPaint().getDisplayName() + (enoughPaint ? " §a" : " §c") + selectedRecipe.getPaintInInventory().getFormatted() + "§7 / " + requiredPaint.getFormatted()
         );
 
         paperRequirementText.setValue(
-                selectedRecipe.getPaper().getDisplayName()
-                        + (enoughPaper ? " §a" : " §c")
-                        + selectedRecipe.getPaperInInventory().getFormatted()
-                        + "§7 / "
-                        + requiredPaper.getFormatted()
+                selectedRecipe.getPaper().getDisplayName() + (enoughPaper ? " §a" : " §c") + selectedRecipe.getPaperInInventory().getFormatted() + "§7 / " + requiredPaper.getFormatted()
         );
 
         unitDurationText.setValue(formatTime(selectedRecipe.getUnitDurationMillis()));
@@ -511,7 +504,9 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private void enqueue() {
-        if (selectedRecipe == null || !enqueueButton.isActive()) return;
+        if (selectedRecipe == null || !enqueueButton.isActive()) {
+            return;
+        }
 
         enqueueButton.setActiveInstant(false);
         enqueueButton.setText("Добавляем...");
@@ -523,7 +518,9 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private String getEnqueueTooltip() {
-        if (selectedRecipe == null) return "Нет доступной бумаги";
+        if (selectedRecipe == null) {
+            return "Нет доступной бумаги";
+        }
         boolean enoughPaint = selectedRecipe.getPaintInInventory()
                 .greaterThanOrEqual(selectedAmount.multiply(selectedRecipe.getPaintPerUnit()));
         boolean enoughPaper = selectedRecipe.getPaperInInventory()
@@ -676,10 +673,14 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private void updateTimers() {
-        if (payload == null) return;
+        if (payload == null) {
+            return;
+        }
 
         long now = System.currentTimeMillis();
-        if (now < nextClockUpdateAt) return;
+        if (now < nextClockUpdateAt) {
+            return;
+        }
 
         nextClockUpdateAt = now + 1_000L;
         long elapsed = Math.max(0L, now - payloadReceivedAt);
@@ -715,13 +716,19 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     }
 
     private long saturatingMultiply(long first, long second) {
-        if (first <= 0 || second <= 0) return 0;
-        if (first > Long.MAX_VALUE / second) return Long.MAX_VALUE;
+        if (first <= 0 || second <= 0) {
+            return 0;
+        }
+        if (first > Long.MAX_VALUE / second) {
+            return Long.MAX_VALUE;
+        }
         return first * second;
     }
 
     private String formatTime(long millis) {
-        if (millis <= 0) return "00:00";
+        if (millis <= 0) {
+            return "00:00";
+        }
         return TimeUtils.formatDuration(TimeUnit.MILLISECONDS, millis);
     }
 }

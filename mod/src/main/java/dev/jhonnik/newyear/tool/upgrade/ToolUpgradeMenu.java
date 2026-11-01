@@ -10,7 +10,8 @@ import dev.matswuuu.simulator.element.ResourceLayout;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.requirement.RequirementDescription;
-import dev.matswuuu.simulator.tutorial.TutorialHintElement;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
 import dev.xdark.clientapi.item.ItemStack;
@@ -128,13 +129,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         Wrapper requirementsWrapper = new Wrapper(requirementsScroll);
 
-        TutorialHintElement upgradesHint = new TutorialHintElement(upgradesWrapper)
-                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на улучшение, чтобы выбрать его")
+        UIHintElement upgradesHint = new UIHintElement("upgrades", upgradesWrapper)
+                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ на улучшение, чтобы выбрать его")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
-        TutorialHintElement requirementsHint = new TutorialHintElement(requirementsWrapper)
-                .setText("%color%Здесь показаны требования для выбранного улучшения. "
-                        + "Проверьте ресурсы и необходимые условия")
+        UIHintElement requirementsHint = new UIHintElement("requirements", requirementsWrapper)
+                .setText("@color@Здесь показаны требования для выбранного улучшения. " + "Проверьте ресурсы и необходимые условия")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         this.upgradeButton = new Button("Выберите улучшение")
@@ -149,8 +149,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 event -> purchaseSelectedUpgrade()
         );
 
-        TutorialHintElement purchaseHint = new TutorialHintElement(upgradeButton)
-                .setText("%color%Когда требования выполнены, нажмите §r\uE3FE %color%ЛКМ, чтобы купить улучшение")
+        UIHintElement purchaseHint = new UIHintElement("purchase", upgradeButton)
+                .setText("@color@Когда требования выполнены, нажмите §r\uE3FE @color@ЛКМ, чтобы купить улучшение")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout content = new VerticalLayout()
@@ -166,6 +166,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 );
 
         purchaseHint
+                .setOverrideOrigin(Relative.BOTTOM)
+                .setOverrideAlign(Relative.BOTTOM)
                 .setPos(new V3(0, -INSET))
                 .setOriginAndAlign(Relative.BOTTOM);
 
@@ -189,11 +191,13 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         header.getBackgroundCarved().addChild(balanceLayout);
 
-        getTutorialSequence().addHint(upgradesHint, requirementsHint, purchaseHint);
+        TutorialSequence sequence = new TutorialSequence("new-year-tool-upgrade");
+        sequence.addHint(upgradesHint, requirementsHint, purchaseHint);
         NewYearTooltips.item(toolNameText, () -> payload == null ? null : payload.getTool());
         NewYearTooltips.item(toolDisplay, () -> payload == null ? null : payload.getTool());
         NewYearTooltips.text(upgradeButton, this::getUpgradeTooltip);
-        init();
+        addTutorialSequence(sequence);
+        setInfoSequence(sequence);
     }
 
     private static Rectangle createSeparator() {
@@ -250,11 +254,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private static double clamp(double progress) {
         return Math.max(0.0, Math.min(1.0, progress));
-    }
-
-    @Override
-    public String getTutorialId() {
-        return "new-year-tool-upgrade";
     }
 
     public void setPayload(ToolUpgradeMenuPayload payload) {
@@ -380,8 +379,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 element,
-                upgrade.getDisplayName() + "\n§7"
-                        + (upgrade.getDescription() == null ? "" : upgrade.getDescription())
+                upgrade.getDisplayName() + "\n§7" + (upgrade.getDescription() == null ? "" : upgrade.getDescription())
         );
 
         element.registerEvent(
@@ -485,10 +483,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .addChild(layout);
 
         String tooltip =
-                description.getDisplayName()
-                        + "\n§7Прогресс §f" + condition.getProgressText()
-                        + "\n"
-                        + (completed
+                description.getDisplayName() + "\n§7Прогресс §f" + condition.getProgressText() + "\n" + (completed
                         ? "§aТребование выполнено"
                         : "§cТребование не выполнено");
 
@@ -555,8 +550,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
     }
 
     private String getUpgradeTooltip() {
-        if (payload == null || payload.getTool() == null) return "Инструмент не найден";
-        if (selectedUpgrade == null) return "Нет доступных улучшений";
+        if (payload == null || payload.getTool() == null) {
+            return "Инструмент не найден";
+        }
+        if (selectedUpgrade == null) {
+            return "Нет доступных улучшений";
+        }
         if (selectedUpgrade.isMaximumLevel()) {
             return "Максимальный уровень\n§7Это улучшение больше нельзя повысить.";
         }

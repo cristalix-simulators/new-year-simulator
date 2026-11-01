@@ -5,6 +5,8 @@ import java.util.UUID;
 public record TreeTarget(
         UUID worldId,
         long blockKey,
-        Tree tree
+        Tree tree,
+        TreeRayIntersection.Hit surface,
+        boolean trunk
 ) {
 }

@@ -35,6 +35,7 @@ dependencies {
     }
 
     compileOnly(rootProject.libs.diamondpaper)
+
 }
 
 configurations.runtimeClasspath {

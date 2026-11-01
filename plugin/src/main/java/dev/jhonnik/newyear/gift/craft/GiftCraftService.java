@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.craft;
 
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
+import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
 import dev.jhonnik.newyear.gift.storage.GiftStorageService;
@@ -13,14 +14,13 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public class GiftCraftService {
-
-    public static final int WRAPPING_STEP_COUNT = 5;
 
     private final ConfigSupplier<GiftConfig> giftConfig;
     private final GameObjectService gameObjectService;
@@ -44,7 +44,7 @@ public class GiftCraftService {
         this.giftFactory = giftFactory;
     }
 
-    public GiftCraftSession open(NewYearPlayer player, int stationLevel) {
+    public GiftCraftSession open(NewYearPlayer player, int stationLevel, GiftAssemblySettings settings) {
         if (stationLevel < 1) {
             throw new IllegalArgumentException("Уровень стана должен быть больше нуля");
         }
@@ -55,6 +55,7 @@ public class GiftCraftService {
         session.setId(UUID.randomUUID());
         session.setPlayerId(player.getId());
         session.setStationLevel(stationLevel);
+        session.setSettings(settings);
 
         sessions.put(player.getId(), session);
         return session;
@@ -81,7 +82,7 @@ public class GiftCraftService {
     public GiftCraftSession selectPaper(NewYearPlayer player, UUID sessionId, String paperName) {
         GiftCraftSession session = requireSession(player, sessionId);
 
-        if (session.getStage() != GiftCraftStage.PAPER || session.getReservedPaper() != null) {
+        if (session.getStage() != GiftCraftStage.COMPONENTS || session.getReservedPaper() != null) {
             throw new IllegalStateException("Сейчас нельзя выбрать бумагу");
         }
 
@@ -116,7 +117,7 @@ public class GiftCraftService {
     public GiftCraftSession selectToy(NewYearPlayer player, UUID sessionId, UUID toyId) {
         GiftCraftSession session = requireSession(player, sessionId);
 
-        if (session.getStage() != GiftCraftStage.TOY || session.getReservedToy() != null) {
+        if (session.getStage() != GiftCraftStage.COMPONENTS || session.getReservedToy() != null) {
             throw new IllegalStateException("Сейчас нельзя выбрать игрушку");
         }
 
@@ -157,81 +158,132 @@ public class GiftCraftService {
         return session;
     }
 
+    public GiftCraftSession selectWrapping(NewYearPlayer player, UUID sessionId, GiftWrapping wrapping) {
+        GiftCraftSession session = requireSession(player, sessionId);
+        if (session.getStage() != GiftCraftStage.COMPONENTS) {
+            throw new IllegalStateException("Выберите упаковку до начала оборачивания подарка");
+        }
+        if (wrapping == null || wrapping != wrapping.canonical()) {
+            throw new IllegalArgumentException("Не выбран вид упаковки");
+        }
+        session.setWrapping(wrapping);
+        session.setPreviewGift(null);
+        return session;
+    }
+
     public GiftCraftSession continueCraft(NewYearPlayer player, UUID sessionId) {
         GiftCraftSession session = requireSession(player, sessionId);
 
         switch (session.getStage()) {
-            case PAPER -> {
-                if (session.getReservedPaper() == null) {
-                    throw new IllegalStateException("Сначала перетащите бумагу на стол");
-                }
-                session.setStage(GiftCraftStage.TOY);
+            case COMPONENTS -> {
+                if (session.getReservedPaper() == null || session.getReservedToy() == null)
+                    throw new IllegalStateException("Выберите бумагу и игрушку");
+                session.setStage(GiftCraftStage.ASSEMBLY);
+                session.setCompletedWrappingSteps(0);
+                session.setAssemblyPage(0);
+                startPage(session);
             }
-            case TOY -> {
-                if (session.getReservedToy() == null) {
-                    throw new IllegalStateException("Сначала перетащите игрушку на стол");
+            case ASSEMBLY -> {
+                if (!isPageComplete(session)) {
+                    throw new IllegalStateException("Сначала завершите действия этого этапа");
                 }
-                session.setStage(GiftCraftStage.WRAPPING);
+                if (System.currentTimeMillis() < session.getActionAvailableAtMillis())
+                    throw new IllegalStateException("Дождитесь завершения анимации");
+                if (session.getAssemblyPage() == 2) {
+                    throw new IllegalStateException("Подарок уже можно создать");
+                }
+                session.setAssemblyPage(session.getAssemblyPage() + 1);
+                startPage(session);
             }
-            default -> throw new IllegalStateException("На этом этапе продолжить нельзя");
         }
 
         return session;
     }
 
-    public GiftCraftSession completeWrappingStep(NewYearPlayer player, UUID sessionId, int step) {
-        GiftCraftSession session = requireSession(player, sessionId);
-
-        if (session.getStage() != GiftCraftStage.WRAPPING) {
-            throw new IllegalStateException("Сейчас подарок не упаковывается");
+    public GiftCraftSession completeWrappingStep(NewYearPlayer player, GiftCraftActionPayload input) {
+        GiftCraftSession session = requireAction(player, input);
+        GiftAssemblyStep step = currentStep(session);
+        long now = System.currentTimeMillis();
+        session.setFeedback(null);
+        if (now < session.getActionAvailableAtMillis()) {
+            throw new IllegalStateException("Дождитесь завершения анимации");
         }
-
-        if (step != session.getCompletedWrappingSteps()) {
-            throw new IllegalArgumentException("Этап упаковки уже изменился");
+        if (step == GiftAssemblyStep.PRESS_FORCE) {
+            GiftAssemblySettings settings = session.getSettings();
+            double minimumSeconds = settings.getPressureMin() / settings.getPressureRise() + settings.getPressureWorkSeconds();
+            if (now - session.getPageStartedAtMillis() < Math.ceil(minimumSeconds * 1000)
+                    || !Double.isFinite(input.getProgress()) || input.getProgress() < settings.getPressureWorkSeconds()
+                    || !Double.isFinite(input.getPressure()) || input.getPressure() < settings.getPressureMin()
+                    || input.getPressure() > settings.getPressureMax())
+                throw new IllegalArgumentException("Удержите усилие пресса в зеленой зоне");
         }
-
-        if (step < 0 || step >= WRAPPING_STEP_COUNT) {
-            throw new IllegalArgumentException("Некорректный этап упаковки");
+        if (step == GiftAssemblyStep.ALIGN_BOX && !GiftAssemblyRecipe.isBoxAligned(
+                input.getInputX(), input.getInputZ(), session.getSettings().getAlignTolerance())) {
+            session.setFeedback("Перенесите коробку в отмеченную область");
+            return session;
         }
-
-        session.setCompletedWrappingSteps(step + 1);
-
-        if (session.getCompletedWrappingSteps() == WRAPPING_STEP_COUNT) {
-            session.setStage(GiftCraftStage.READY);
+        if ((step == GiftAssemblyStep.TWIST_LEFT || step == GiftAssemblyStep.TWIST_RIGHT)
+                && (!Double.isFinite(input.getProgress()) || input.getProgress() < session.getSettings().getTwistTurns()))
+            throw new IllegalArgumentException("Закрутите край полностью");
+        if (step == GiftAssemblyStep.STAMP) {
+            double phase = ((now - session.getPageStartedAtMillis()) / 1000.0 / session.getSettings().getStampPeriodSeconds()) % 1;
+            double pointer = (phase < .5 ? phase * 2 : (1 - phase) * 2) * 100;
+            if (pointer < session.getSettings().getStampMin() || pointer > session.getSettings().getStampMax()) {
+                session.setFeedback("Поймайте зеленую зону");
+                return session;
+            }
         }
-
+        session.setCompletedWrappingSteps(session.getCompletedWrappingSteps() + 1);
+        session.setActionAvailableAtMillis(now + (step == GiftAssemblyStep.STAMP ? 1000 : 450));
         return session;
+    }
+
+    private GiftCraftSession requireAction(NewYearPlayer player, GiftCraftActionPayload input) {
+        GiftCraftSession session = requireSession(player, input.getSessionId());
+        if (session.getStage() != GiftCraftStage.ASSEMBLY || isPageComplete(session)
+                || input.getWrappingStep() != session.getCompletedWrappingSteps())
+            throw new IllegalStateException("Этап сборки уже изменился");
+        return session;
+    }
+
+    public boolean isPageComplete(GiftCraftSession session) {
+        return session.getStage() != GiftCraftStage.COMPONENTS
+                && session.getCompletedWrappingSteps() >= GiftAssemblyRecipe.pageEnd(session.getWrapping(), session.getAssemblyPage());
+    }
+
+    private GiftAssemblyStep currentStep(GiftCraftSession session) {
+        return GiftAssemblyRecipe.steps(session.getWrapping())[session.getCompletedWrappingSteps()];
+    }
+
+    private void startPage(GiftCraftSession session) {
+        long now = System.currentTimeMillis();
+        session.setPageStartedAtMillis(now);
+        session.setFeedback(null);
+        session.setActionAvailableAtMillis(now + 450);
     }
 
     public GiftCraftSession goBack(NewYearPlayer player, UUID sessionId) {
         GiftCraftSession session = requireSession(player, sessionId);
 
         switch (session.getStage()) {
-            case PAPER -> {
-                if (session.getReservedPaper() == null) {
-                    throw new IllegalStateException("Вы ещё не выбрали бумагу");
-                }
-                restorePaper(player, session.getReservedPaper());
-                session.setReservedPaper(null);
-            }
-            case TOY -> {
+            case COMPONENTS -> {
                 if (session.getReservedToy() != null) {
                     returnReservedToy(player, session);
                 } else if (session.getReservedPaper() != null) {
                     restorePaper(player, session.getReservedPaper());
                     session.setReservedPaper(null);
-                    session.setStage(GiftCraftStage.PAPER);
                 } else {
                     throw new IllegalStateException("Нет выбранного предмета для возврата");
                 }
             }
-            case WRAPPING, READY -> {
+            case ASSEMBLY -> {
                 if (session.getReservedToy() == null) {
                     throw new IllegalStateException("В сессии не найдена выбранная игрушка");
                 }
                 returnReservedToy(player, session);
-                session.setStage(GiftCraftStage.TOY);
+                session.setStage(GiftCraftStage.COMPONENTS);
                 session.setCompletedWrappingSteps(0);
+                session.setAssemblyPage(0);
             }
         }
 
@@ -241,10 +293,12 @@ public class GiftCraftService {
     public Gift finish(NewYearPlayer player, UUID sessionId) {
         GiftCraftSession session = requireSession(player, sessionId);
 
-        if (session.getStage() != GiftCraftStage.READY) {
+        if (session.getStage() != GiftCraftStage.ASSEMBLY || session.getAssemblyPage() != 2 || !isPageComplete(session)) {
             throw new IllegalStateException("Упаковка подарка ещё не завершена");
         }
 
+        if (System.currentTimeMillis() < session.getActionAvailableAtMillis())
+            throw new IllegalStateException("Дождитесь завершения анимации");
         WrappingPaper paper = session.getReservedPaper();
         Toy toy = session.getReservedToy();
         if (paper == null || toy == null) {
@@ -256,6 +310,8 @@ public class GiftCraftService {
             GiftDefinition definition = requireGiftDefinition(paper.getRarity());
             definition.requireLevel(session.getStationLevel());
             gift = giftFactory.create(definition, session.getStationLevel(), toy);
+            gift.setWrapping(session.getWrapping());
+            giftFactory.normalize(definition, gift);
             session.setPreviewGift(gift);
         }
 
@@ -302,6 +358,10 @@ public class GiftCraftService {
         session.setPreviewGift(null);
         session.setCompletedWrappingSteps(0);
         giftStorageService.releaseSlot(player, session.getId());
+    }
+
+    public Map<GiftWrapping, ModelDisplay> getWrappingModels() {
+        return giftConfig.get().getWrappingModels();
     }
 
     private GiftDefinition requireGiftDefinition(Rarity rarity) {

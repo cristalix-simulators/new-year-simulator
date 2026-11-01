@@ -20,7 +20,9 @@ public class ToyMachineVisualObject extends WorldVisualObject {
         this.donateProductId = definition.getDonateProductId();
         data.setId(getId());
         data.setPosition(MessageUtils.toArray(location));
-        data.setRotation(new double[] {location.getPitch(), location.getYaw(), 0});
+        data.setRotation(new double[] {
+            location.getPitch(), location.getYaw(), 0
+        });
 
         applyDefinition(definition);
     }
@@ -34,7 +36,9 @@ public class ToyMachineVisualObject extends WorldVisualObject {
 
         data.setSize(
                 modelDisplay.getSize() == null || modelDisplay.getSize().length == 0
-                        ? new double[]{1, 1, 1}
+        ? new double[]{
+            1, 1, 1
+        }
                         : modelDisplay.getSize()
         );
     }
@@ -51,10 +55,6 @@ public class ToyMachineVisualObject extends WorldVisualObject {
         result.setPosition(data.getPosition().clone());
         result.setRotation(data.getRotation().clone());
         result.setSize(data.getSize().clone());
-        result.setCooldownEndsAt(
-                player.getToyMachineCooldownEndsAt().getOrDefault(data.getMachineName(), 0L)
-        );
-
         result.setDonateProductId(donateProductId);
         result.setPurchaseRequired(
                 donateProductId != null

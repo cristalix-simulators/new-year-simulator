@@ -107,7 +107,8 @@ public final class PatronService {
                     case ROLL -> result = roll(player, request.getRequestId());
                     case EQUIP -> equip(player, request.getSlot(), request.getPatronId());
                     case UNEQUIP -> unequip(player, request.getSlot());
-                    default -> {}
+                    default -> {
+                    }
                 }
             }
         } catch (MenuException exception) {
@@ -205,26 +206,14 @@ public final class PatronService {
     }
 
     private ModelDisplay createEmptyPodiumDisplay(int slot) {
-        String animation;
-
-        switch (slot) {
-            case 0:
-                animation = "black.pose1";
-                break;
-            case 1:
-                animation = "blue.pose1";
-                break;
-            case 2:
-                animation = "gold.pose1";
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown patron slot: " + slot);
+        if (slot < 0 || slot > 2) {
+            throw new IllegalArgumentException("Unknown patron slot: " + slot);
         }
 
         ModelDisplay display = new ModelDisplay();
         display.setPath("bedrock/npcs/npc_alex_poses.model");
         display.setTexturePath("texture");
-        display.setAnimation(animation);
+        display.setAnimation("black.pose1");
         display.setScale(1);
         display.setBaseSize(32);
 
@@ -601,5 +590,6 @@ public final class PatronService {
         }
     }
 
-    private record Session(UUID id, Location anchor, long expiresAt) {}
+    private record Session(UUID id, Location anchor, long expiresAt) {
+    }
 }

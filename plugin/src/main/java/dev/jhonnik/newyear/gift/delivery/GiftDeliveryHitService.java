@@ -41,7 +41,7 @@ public final class GiftDeliveryHitService {
             );
 
             if (chimney != null) {
-                targets.add(new Target(chimney, order.getId(), order.getGiftName()));
+                targets.add(new Target(chimney, order.getId(), order));
             }
         }
 
@@ -55,7 +55,7 @@ public final class GiftDeliveryHitService {
             double perfectRadius
     ) {
         return getTargets(player).stream()
-                .filter(target -> target.giftName() == null || target.giftName().equals(gift.getName()))
+                .filter(target -> target.order() == null || target.order().matches(gift))
                 .map(target -> {
                     Location location = target.chimney().location();
 
@@ -66,7 +66,7 @@ public final class GiftDeliveryHitService {
                             hitRadius,
                             perfectRadius
                     );
-                })
+        })
                 .toList();
     }
 
@@ -118,7 +118,7 @@ public final class GiftDeliveryHitService {
     public record Target(
             Chimney chimney,
             UUID orderId,
-            String giftName
+            GiftOrder order
     ) {
     }
 

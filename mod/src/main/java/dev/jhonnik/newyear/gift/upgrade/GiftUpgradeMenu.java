@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Action;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
@@ -12,6 +13,7 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.BufferBuilder;
 import dev.xdark.clientapi.render.DefaultVertexFormats;
@@ -34,15 +36,17 @@ import gg.cristalix.enginex.event.element.InputTextUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 import org.lwjgl.opengl.GL11;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 public final class GiftUpgradeMenu extends AbstractMenu {
 
-    private static final int[] PRESETS = {10, 25, 50, 75};
+    private static final int[] PRESETS = {
+        10, 25, 50, 75
+    };
 
     private static final double WHEEL_SIZE = 296;
     private static final double WHEEL_CENTER = WHEEL_SIZE / 2;
@@ -150,9 +154,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private final GiftUpgradeResultModal resultModal = new GiftUpgradeResultModal(this::resumeAfterResult);
 
-    private static final Color CHANCE_RED = new Color("#FF4141");
-    private static final Color CHANCE_YELLOW = new Color("#FFD32A");
-    private static final Color CHANCE_GREEN = new Color("#65ED43");
+    private static final Color CHANCE_RED = Palette.RED_LIGHT;
+    private static final Color CHANCE_YELLOW = Palette.YELLOW_LIGHT;
+    private static final Color CHANCE_GREEN = Palette.GREEN_LIGHT;
 
     private String percentInputValue = "50";
 
@@ -306,13 +310,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         addModal(resultModal);
 
-        init();
         renderState();
-    }
-
-    @Override
-    public String getTutorialId() {
-        return "new-year-gift-upgrade";
+        TutorialSequence info = new TutorialSequence("new-year-gift-upgrade");
+        addTutorialSequence(info);
+        setInfoSequence(info);
     }
 
     private void buildWheel() {
@@ -517,9 +518,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         percentInput.setFocused(false, null);
 
         confirm(
-                "Улучшить выбранный подарок?"
-                        + "\nШанс успеха " + formatPercent(percent) + "%"
-                        + "\n§cПри неудаче подарок исчезает.",
+                "Улучшить выбранный подарок?" + "\nШанс успеха " + formatPercent(percent) + "%" + "\n§cПри неудаче подарок исчезает.",
                 confirmed -> {
                     if (!confirmed
                             || Enginex.getCurrentScreen() != this
@@ -539,8 +538,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                     }
 
                     startUpgrade();
-                }
-        );
+                });
     }
 
     private void startUpgrade() {
@@ -804,7 +802,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static String formatPercent(double percent) {
         return BigDecimal.valueOf(percent)
-                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .setScale(2, RoundingMode.HALF_UP)
                 .stripTrailingZeros()
                 .toPlainString();
     }
@@ -1389,8 +1387,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             }
 
             for (double corner = (Math.floor(start / 30) + 1) * 30;
-                 corner < end;
-                 corner += 30) {
+                corner < end;
+                corner += 30) {
                 points.add(corner);
             }
 

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
@@ -7,6 +8,7 @@ import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.animation.easing.EasingFunc;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
@@ -17,7 +19,6 @@ import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.event.input.MouseWheelEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +44,6 @@ public final class SantaRollHud extends VerticalLayout {
         setSkipRenderWhenPlayerListOpen(true);
         setEnabled(false);
 
-
         CarvedRectangle background = new CarvedRectangle().setSize(new V3(WIDTH, CARD_HEIGHT + 8))
                 .setPos(new V3(0, 8))
                 .setCarveSize(2)
@@ -59,7 +59,7 @@ public final class SantaRollHud extends VerticalLayout {
         marker.addChild(new Rectangle()
                 .setSize(new V3(2, CARD_HEIGHT + 8))
                 .setPos(new V3(WIDTH / 2 - 1, 8))
-                .setColor(new Color("#B9EDFF"))
+                .setColor(Palette.CYAN_LIGHT)
                 .setInteractive(false));
 
         for (int row = 0; row < 4; row++) {
@@ -69,13 +69,13 @@ public final class SantaRollHud extends VerticalLayout {
             marker.addChild(new Rectangle()
                     .setSize(new V3(markerWidth, 2))
                     .setPos(new V3(x, row * 2))
-                    .setColor(new Color("#D6F7FF"))
+                    .setColor(Palette.WHITE)
                     .setInteractive(false));
 
             marker.addChild(new Rectangle()
                     .setSize(new V3(markerWidth, 2))
                     .setPos(new V3(x, STAGE_HEIGHT - 2 - row * 2))
-                    .setColor(new Color("#D6F7FF"))
+                    .setColor(Palette.WHITE)
                     .setInteractive(false));
         }
 
@@ -324,7 +324,7 @@ public final class SantaRollHud extends VerticalLayout {
                 .setPos(new V3(0, -15));
         private final Rectangle flash = new Rectangle().setSize(new V3(76, 84))
                 .setSize(new V3(76, CARD_HEIGHT - 4))
-                .setColor(new Color("#D9F6FF"))
+                .setColor(Palette.WHITE)
                 .setInteractive(false)
                 .setEnabled(false);
         private final List<Rectangle> sparks = new ArrayList<>();
@@ -346,7 +346,7 @@ public final class SantaRollHud extends VerticalLayout {
                 if (part.getDisplay() != null) {
                     item.addChild(new CompoundDisplay().setSize(new V3(iconSize, iconSize)).setOriginAndAlign(Relative.CENTER).setInteractive(false).apply(part.getDisplay()));
                 } else {
-                    item.addChild(new Text("?").setScale(1).setColor(new Color("#B4D5E5")).setOriginAndAlign(Relative.CENTER).setInteractive(false));
+                    item.addChild(new Text("?").setScale(1).setColor(Palette.WHITE_86).setOriginAndAlign(Relative.CENTER).setInteractive(false));
                 }
 
                 icons.addChild(item);
@@ -363,7 +363,7 @@ public final class SantaRollHud extends VerticalLayout {
             }
 
             Text quantity = new Text(quantityText)
-                    .setColor(new Color("#F0F8FF"))
+                    .setColor(Palette.WHITE)
                     .setOriginAndAlign(Relative.TOP)
                     .setPos(new V3(0, CARD_HEIGHT - 32))
                     .setInteractive(false);
@@ -372,7 +372,7 @@ public final class SantaRollHud extends VerticalLayout {
 
             String chanceText = String.format(Locale.ROOT, chance == Math.rint(chance) ? "%.0f%%" : "%.1f%%", chance);
             CarvedRectangle chanceBadge = new CarvedRectangle().setSize(new V3(70, 16)).setCarveSize(2).setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -4)).setColor(new Color("#142435")).setOutlineColor(new Color("#304C63")).setInteractive(false);
-            chanceBadge.addChild(new Text(chanceText).setScale(0.52).setColor(new Color("#8DAFC4")).setOriginAndAlign(Relative.CENTER).setInteractive(false));
+            chanceBadge.addChild(new Text(chanceText).setScale(0.52).setColor(Palette.WHITE_86).setOriginAndAlign(Relative.CENTER).setInteractive(false));
             addChild(chanceBadge);
 
             if (entry.getParts().size() > visibleParts) {
@@ -401,7 +401,7 @@ public final class SantaRollHud extends VerticalLayout {
                 Rectangle spark = new Rectangle()
                         .setSize(new V3(2, 2))
                         .setOrigin(Relative.CENTER)
-                        .setColor(new Color(i % 2 == 0 ? "#E5FAFF" : "#75CBEA"))
+                        .setColor((i % 2 == 0 ? Palette.WHITE : Palette.CYAN_LIGHT))
                         .setInteractive(false)
                         .setEnabled(false);
 
@@ -420,7 +420,7 @@ public final class SantaRollHud extends VerticalLayout {
             ensureSparks();
             setInteractive(true);
             setColor(new Color("#31566D"));
-            setOutlineColor(new Color("#E3F9FF"));
+            setOutlineColor(Palette.WHITE);
 
             flash.setEnabled(true);
             flash.setAlpha(0);

@@ -27,9 +27,9 @@ public final class GiftThrowHud extends Container implements Bean {
     private static final double FEEDBACK_Y_WITHOUT_GIFT = -72;
 
     private static final long FEEDBACK_DURATION = 2_200_000_000L;
-    private static final Color SUCCESS = new Color("#79DCA0");
-    private static final Color PERFECT = new Color("#E4BE6A");
-    private static final Color ERROR = new Color("#DA7272");
+    private static final Color SUCCESS = Palette.GREEN_LIGHT;
+    private static final Color PERFECT = Palette.YELLOW_LIGHT;
+    private static final Color ERROR = Palette.RED_LIGHT;
 
     private final GiftSelectionManager selectionManager;
     private final GiftThrowManager throwManager;
@@ -226,7 +226,7 @@ public final class GiftThrowHud extends Container implements Bean {
                         combo = 0;
                         comboBonus = 0;
                     }
-                })
+        })
         );
     }
 
@@ -391,8 +391,7 @@ public final class GiftThrowHud extends Container implements Bean {
                 showNotice(
                         "Идеально",
                         combo > 0
-                                ? "Серия " + combo
-                                + "  Бонус +" + Math.round(comboBonus * 100) + "%"
+                                ? "Серия " + combo + "  Бонус +" + Math.round(comboBonus * 100) + "%"
                                 : "Точное попадание",
                         reward,
                         PERFECT

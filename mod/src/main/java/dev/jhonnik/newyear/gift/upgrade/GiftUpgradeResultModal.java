@@ -1,7 +1,5 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
-import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenu.fitText;
-
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -21,6 +19,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenu.fitText;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +121,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
         giftDisplay.reset();
 
         Color rarityColor = gift == null ? null : HasRarityElement.fromRarity(gift.getRarity());
-        wrappingColor = rarityColor == null ? new Color("#C8D5E5") : rarityColor.clone();
+        wrappingColor = rarityColor == null ? Palette.WHITE_86.clone() : rarityColor.clone();
 
         giftDisplay.setRotation(new V3(0, 0, 0));
         giftDisplay.setPos(new V3(300, 210));
@@ -243,7 +242,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             particle.setColor(index % 3 == 0
                     ? Palette.WHITE
                     : index % 3 == 1
-                    ? new Color("#FFD76B")
+                    ? Palette.YELLOW_LIGHT
                     : wrappingColor.lerpRGB(Palette.WHITE, 0.45));
 
             particle.setPos(new V3(300 + Math.sin(angle) * radius, 210 - Math.cos(angle) * radius + age * age * 30));
@@ -373,6 +372,5 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                 .setOrigin(Relative.CENTER)
                 .setPos(new V3(x, y));
     }
-
 
 }

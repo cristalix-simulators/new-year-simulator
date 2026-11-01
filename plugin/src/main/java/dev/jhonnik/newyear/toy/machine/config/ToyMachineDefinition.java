@@ -6,8 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.Duration;
-
 @Data
 public class ToyMachineDefinition {
 
@@ -19,9 +17,6 @@ public class ToyMachineDefinition {
 
     @NotBlank
     private String displayName;
-
-    @NotNull
-    private Duration cooldown;
 
     @NotNull
     private ModelDisplay modelDisplay;

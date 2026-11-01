@@ -16,14 +16,14 @@ public class ToyMachineVisualData implements VisualObjectData {
     private String displayName;
     private ModelDisplay modelDisplay;
 
-    private long cooldownEndsAt;
-
     private boolean purchaseRequired;
     private String donateProductId;
 
     private double[] position;
-    private double[] rotation = {};
-    private double[] size = {};
+    private double[] rotation = {
+    };
+    private double[] size = {
+    };
 
     @Override
     public String getType() {

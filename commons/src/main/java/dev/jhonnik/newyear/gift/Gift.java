@@ -32,6 +32,22 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     private int level = 1;
     private ToyCondition toyCondition;
     private double toyWeight;
+    private String toyName;
+    private String toyDisplayName;
+    private Rarity toyRarity;
+    private GiftWrapping wrapping = GiftWrapping.CLASSIC;
+
+    public GiftWrapping getWrapping() {
+        return wrapping == null ? GiftWrapping.CLASSIC : wrapping.canonical();
+    }
+
+    private void describeContents(List<String> description) {
+        description.add("Игрушка §f" + (toyDisplayName == null ? "Неизвестна" : toyDisplayName));
+        if (toyRarity != null) {
+            description.add("Редкость игрушки " + toyRarity.getColoredDisplayName());
+        }
+        description.add("Упаковка §f" + getWrapping().getDisplayName());
+    }
 
     public BigNumber getFinalPrice() {
         return price.multiply(1 + priceBonus);
@@ -48,6 +64,7 @@ public class Gift implements IdentifiableGameObject, HasRarity {
         description.addAll(HasRarity.super.getExtraDescription());
 
         description.add("Уровень §a" + level);
+        describeContents(description);
 
         if (toyCondition != null) {
             description.add("Состояние игрушки " + toyCondition.getColor() + toyCondition.getDisplayName());
@@ -69,6 +86,7 @@ public class Gift implements IdentifiableGameObject, HasRarity {
 
         description.addAll(HasRarity.super.getExtraDescription());
         description.add("Уровень §a" + level);
+        describeContents(description);
 
         if (toyCondition != null) {
             description.add("Состояние игрушки " + toyCondition.getColor() + toyCondition.getDisplayName());

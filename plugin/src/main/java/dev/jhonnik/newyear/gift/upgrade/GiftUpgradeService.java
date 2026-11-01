@@ -43,6 +43,10 @@ public final class GiftUpgradeService {
         gift.setLevel(source.getLevel());
         gift.setToyCondition(source.getToyCondition());
         gift.setToyWeight(source.getToyWeight());
+        gift.setToyName(source.getToyName());
+        gift.setToyDisplayName(source.getToyDisplayName());
+        gift.setToyRarity(source.getToyRarity());
+        gift.setWrapping(source.getWrapping());
         return gift;
     }
 
@@ -118,8 +122,7 @@ public final class GiftUpgradeService {
                     session,
                     request,
                     Result.ERROR,
-                    "Укажите шанс от 0.01 до 99.99% "
-                            + "с точностью до двух знаков."
+                    "Укажите шанс от 0.01 до 99.99% " + "с точностью до двух знаков."
             );
             return;
         }

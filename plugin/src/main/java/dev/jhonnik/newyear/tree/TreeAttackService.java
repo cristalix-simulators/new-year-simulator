@@ -1,7 +1,7 @@
 package dev.jhonnik.newyear.tree;
 
-import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.util.WorldUtils;
@@ -14,6 +14,7 @@ import java.util.*;
 public class TreeAttackService {
 
     private final NewYearSoundService sounds;
+    private final TreeWeakSpotService weakSpots;
 
     private final TreeTargetService targetService;
     private final TreeHitService hitService;
@@ -30,13 +31,15 @@ public class TreeAttackService {
             TreeHitService hitService,
             TreeToolStatsService toolStatsService,
             MessageService messageService,
-            NewYearSoundService sounds
+            NewYearSoundService sounds,
+            TreeWeakSpotService weakSpots
     ) {
         this.targetService = targetService;
         this.hitService = hitService;
         this.toolStatsService = toolStatsService;
         this.messageService = messageService;
         this.sounds = sounds;
+        this.weakSpots = weakSpots;
     }
 
     public void setAttacking(UUID playerId, boolean value) {
@@ -52,24 +55,33 @@ public class TreeAttackService {
 
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-            if (player == null) continue;
+            if (player == null) {
+                continue;
+            }
 
             UUID playerId = bukkitPlayer.getUniqueId();
             TreeTarget target = targetService.findTarget(bukkitPlayer, player);
+            weakSpots.focus(bukkitPlayer, toolStatsService.canHit(player) ? target : null);
 
             if (attacking.contains(playerId)
                     && target != null
                     && toolStatsService.canHit(player)
                     && now >= nextHitAt.getOrDefault(playerId, 0L)) {
 
-                TreeHitResult result = hitService.hit(player, target.worldId(), target.blockKey());
+                boolean precise = weakSpots.matches(bukkitPlayer, target);
+                TreeHitResult result = hitService.hit(
+                        player,
+                        target.worldId(),
+                        target.blockKey(),
+                        precise ? weakSpots.getDamageMultiplier() : 1.0
+                );
 
                 if (result != null && result.wasApplied()) {
                     long cooldown = toolStatsService.getCooldownMillis(player);
                     nextHitAt.put(playerId, now + cooldown);
                     lastCooldownMillis.put(playerId, cooldown);
 
-                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, "hit");
+                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, precise ? "precise" : "hit");
 
                     Location hitLocation = new Location(
                             bukkitPlayer.getWorld(),
@@ -82,11 +94,14 @@ public class TreeAttackService {
                             hitLocation,
                             "wood_hit",
                             1.0F,
-                            1.0F
+                            precise ? 1.5F : 1.0F
                     );
 
                     if (result.destroyed()) {
+                        weakSpots.clear(bukkitPlayer);
                         target = null;
+                    } else if (precise) {
+                        weakSpots.move(bukkitPlayer, target);
                     }
                 }
             }
@@ -114,7 +129,9 @@ public class TreeAttackService {
 
         FocusState current = new FocusState(tree, tree.getDurability(), next, total);
 
-        if (current.equals(sentFocus.get(playerId))) return;
+        if (current.equals(sentFocus.get(playerId))) {
+            return;
+        }
         sentFocus.put(playerId, current);
 
         messageService.send(
@@ -132,6 +149,7 @@ public class TreeAttackService {
     }
 
     public void destroy(UUID playerId) {
+        weakSpots.destroy(playerId);
         attacking.remove(playerId);
         nextHitAt.remove(playerId);
         lastCooldownMillis.remove(playerId);

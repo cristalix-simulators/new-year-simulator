@@ -1,25 +1,22 @@
 package dev.jhonnik.newyear.gift.craft;
 
-import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
-import dev.matswuuu.simulator.rare.Rarity;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class GiftCraftMenuPayload {
 
     private UUID sessionId;
+    private UUID requestId;
 
     private int stationLevel;
     private GiftCraftStage stage;
@@ -29,17 +26,18 @@ public class GiftCraftMenuPayload {
 
     private WrappingPaper selectedPaper;
     private Toy selectedToy;
-    private Gift previewGift;
 
     private int completedWrappingSteps;
-    private int wrappingStepCount;
+    private int assemblyPage;
+    private boolean pageComplete;
 
     private int storageFreeSlots;
     private int storageCapacity;
 
     private String assetBaseUrl;
 
-    private Map<Rarity, String> wrappingSpritesheets;
-    private int wrappingFrameCount;
-    private String wrappingFrameLayout;
+    private GiftWrapping selectedWrapping;
+    private GiftAssemblySettings assembly;
+    private long stampElapsedMillis;
+    private String feedback;
 }

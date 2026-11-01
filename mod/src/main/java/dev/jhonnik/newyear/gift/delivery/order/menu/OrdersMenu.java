@@ -6,10 +6,12 @@ import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.visual.display.Display;
 import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
@@ -48,10 +50,10 @@ public final class OrdersMenu extends AbstractMenu {
     private static final double HISTORY_WIDTH = 666;
     private static final double HISTORY_HEIGHT = 284;
 
-    private static final Color URGENT_BORDER = new Color("#A58A4E");
-    private static final Color URGENT_ACCENT = new Color("#E4BE6A");
+    private static final Color URGENT_BORDER = Palette.YELLOW;
+    private static final Color URGENT_ACCENT = Palette.YELLOW_LIGHT;
 
-    private static final Color EXPIRED = new Color("#DA7272");
+    private static final Color EXPIRED = Palette.RED_LIGHT;
 
     private static final ResourceLocation GENERIC_GIFT =
             SimulatorTexture.register(
@@ -218,12 +220,9 @@ public final class OrdersMenu extends AbstractMenu {
         );
 
         selectTab(false);
-        init();
-    }
-
-    @Override
-    public String getTutorialId() {
-        return "new-year-orders";
+        TutorialSequence info = new TutorialSequence("new-year-orders");
+        addTutorialSequence(info);
+        setInfoSequence(info);
     }
 
     public void prepareOpen() {
@@ -507,8 +506,7 @@ public final class OrdersMenu extends AbstractMenu {
 
         if (hasMoreHistory
                 && !elements.isEmpty()
-                && historyScroll.getLayout().getSizeY()
-                <= historyScroll.getSizeY()) {
+                && historyScroll.getLayout().getSizeY() <= historyScroll.getSizeY()) {
             historyScroll.loadNextBatch();
         }
     }
@@ -603,6 +601,26 @@ public final class OrdersMenu extends AbstractMenu {
         );
     }
 
+    private static List<String> requirementLines(DeliveryOrderView view) {
+        List<String> lines = new ArrayList<>();
+        if (view.getGiftRarity() != null) {
+            lines.add("§7Редкость " + view.getGiftRarity().getColoredDisplayName());
+        }
+        if (view.getGiftLevel() > 0) {
+            lines.add("§7Уровень §f" + view.getGiftLevel());
+        }
+        if (view.getWrapping() != null) {
+            lines.add("§7Упаковка §f" + view.getWrapping().getDisplayName());
+        }
+        return lines;
+    }
+
+    private static List<String> historyDetails(DeliveryOrderView entry) {
+        List<String> lines = requirementLines(entry);
+        lines.add(entry.getKind() == DeliveryOrderView.Kind.URGENT ? "§eСрочная доставка" : "§7Обычная доставка");
+        return lines;
+    }
+
     private static String giftName(DeliveryOrderView view) {
         String name = plain(view.getGiftDisplayName());
         return name.isEmpty() ? "Подарок" : name;
@@ -638,6 +656,8 @@ public final class OrdersMenu extends AbstractMenu {
                 label("", 88, 82, 0.7)
                         .setColor(NewYearMenuTheme.MUTED);
 
+        private final Text requirements = label("", 88, 70, 0.64).setLineHeight(16);
+
         private final Text payment =
                 rightText(16, 54, 0.78);
 
@@ -649,7 +669,7 @@ public final class OrdersMenu extends AbstractMenu {
                 new Rectangle()
                         .setPos(new V3(16, 124))
                         .setSize(new V3(CARD_WIDTH - 32, 2))
-                        .setColor(new Color("#3D4144"))
+                        .setColor(Palette.GRAY_DARK)
                         .setInteractive(false);
 
         private final Rectangle progress =
@@ -688,6 +708,7 @@ public final class OrdersMenu extends AbstractMenu {
                     timer,
                     iconBox,
                     gift,
+                    requirements,
                     distance,
                     payment,
                     waiting,
@@ -716,11 +737,8 @@ public final class OrdersMenu extends AbstractMenu {
             NewYearTooltips.text(
                     payment,
                     urgent
-                            ? "Доплата к обычной награде за доставку.\n"
-                            + "Чем быстрее выполнен заказ, "
-                            + "тем выше процент."
-                            : "Награда зависит от стоимости "
-                            + "доставленного подарка.",
+                            ? "Доплата к обычной награде за доставку.\n" + "Чем быстрее выполнен заказ, " + "тем выше процент."
+                            : "Награда зависит от стоимости " + "доставленного подарка.",
                     NewYearTooltips.Style.CHRISTMAS_3
             );
 
@@ -734,7 +752,7 @@ public final class OrdersMenu extends AbstractMenu {
 
             setSize(new V3(
                     CARD_WIDTH,
-                    available ? (urgent ? 136 : 120) : 64
+                    available ? (urgent ? 166 : 120) : 64
             ));
 
             setOutlineColor(
@@ -743,6 +761,7 @@ public final class OrdersMenu extends AbstractMenu {
 
             iconBox.setEnabled(available);
             gift.setEnabled(available);
+            requirements.setEnabled(available && urgent);
             distance.setEnabled(available);
             payment.setEnabled(available);
 
@@ -768,9 +787,7 @@ public final class OrdersMenu extends AbstractMenu {
                 return;
             }
 
-            expiresAtNanos = System.nanoTime()
-                    + Math.max(0L, view.getRemainingMillis())
-                    * 1_000_000L;
+            expiresAtNanos = System.nanoTime() + Math.max(0L, view.getRemainingMillis()) * 1_000_000L;
 
             updateDisplay(view);
 
@@ -785,12 +802,15 @@ public final class OrdersMenu extends AbstractMenu {
                     CARD_WIDTH - 88 - 220
             );
 
+            requirements.setValue(String.join("\n", requirementLines(view)));
+            distance.setPos(new V3(88, urgent ? 132 : 82));
+            progressTrack.setPos(new V3(16, 154));
+            progress.setPos(new V3(16, 154));
+
             distance.setValue(
                     view.getDistance() < 0
                             ? "На другой локации"
-                            : "До цели §f"
-                            + Math.round(view.getDistance())
-                            + " §7м"
+                            : "До цели §f" + Math.round(view.getDistance()) + " §7м"
             );
 
             if (!urgent) {
@@ -852,12 +872,10 @@ public final class OrdersMenu extends AbstractMenu {
             }
 
             if (!urgent) {
-                return "Любой подарок\n"
-                        + "Подходит любой подарок из вашего инвентаря";
+                return "Любой подарок\n" + "Подходит любой подарок из вашего инвентаря";
             }
 
-            return giftName(view)
-                    + "\nДоставьте этот подарок до окончания времени";
+            return giftName(view) + "\n" + String.join("\n", requirementLines(view)) + "\n§7Создайте подарок или возьмите готовый с нужным содержимым" + "\n§7Доставьте его до окончания времени";
         }
 
         private String destinationTooltip() {
@@ -865,11 +883,7 @@ public final class OrdersMenu extends AbstractMenu {
                 return null;
             }
 
-            return "Цель доставки\n"
-                    + "X: " + view.getTargetX()
-                    + "  Y: " + view.getTargetY()
-                    + "  Z: " + view.getTargetZ()
-                    + (view.getDistance() < 0
+            return "Цель доставки\n" + "X: " + view.getTargetX() + "  Y: " + view.getTargetY() + "  Z: " + view.getTargetZ() + (view.getDistance() < 0
                     ? "\nЛокация " + plain(view.getWorldId())
                     : "");
         }
@@ -881,8 +895,7 @@ public final class OrdersMenu extends AbstractMenu {
 
             long remaining = Math.max(
                     0L,
-                    (expiresAtNanos - System.nanoTime())
-                            / 1_000_000L
+                    (expiresAtNanos - System.nanoTime()) / 1_000_000L
             );
 
             long seconds = (remaining + 999L) / 1000L;
@@ -916,14 +929,10 @@ public final class OrdersMenu extends AbstractMenu {
                 return;
             }
 
-            double bonus = view.getMinBonus()
-                    + (view.getMaxBonus() - view.getMinBonus())
-                    * fraction;
+            double bonus = view.getMinBonus() + (view.getMaxBonus() - view.getMinBonus()) * fraction;
 
             payment.setValue(
-                    "§7Доплата §e+"
-                            + Math.round(bonus * 100)
-                            + "%"
+                    "§7Доплата §e+" + Math.round(bonus * 100) + "%"
             );
         }
     }
@@ -958,8 +967,7 @@ public final class OrdersMenu extends AbstractMenu {
                     : "Обычная доставка";
 
             if (urgent && completed) {
-                detailsValue += " · "
-                        + time(Math.max(0, entry.getElapsedMillis()) / 1000);
+                detailsValue += " · " + time(Math.max(0, entry.getElapsedMillis()) / 1000);
             }
 
             fit(
@@ -1009,11 +1017,7 @@ public final class OrdersMenu extends AbstractMenu {
             NewYearTooltips.content(
                     gift,
                     giftName(entry),
-                    Collections.singletonList(
-                            urgent
-                                    ? "§eСрочная доставка"
-                                    : "§7Обычная доставка"
-                    ),
+                    historyDetails(entry),
                     NewYearTooltips.Style.CHRISTMAS_3
             );
 
@@ -1026,8 +1030,7 @@ public final class OrdersMenu extends AbstractMenu {
                         && entry.getExtraReward() != null
                         && !plain(entry.getExtraReward()).isEmpty()) {
                     lines.add(
-                            "§7Доплата §e+"
-                                    + plain(entry.getExtraReward())
+                            "§7Доплата §e+" + plain(entry.getExtraReward())
                     );
                 }
 

@@ -217,7 +217,6 @@ public final class ElfMenu extends AbstractMenu {
         donateModal.setOnEscapeClose(donateModal::close);
 
         renderEmptyDetails();
-        init();
     }
 
     @Override
@@ -465,9 +464,7 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     button,
-                    donateButtonName(productId)
-                            + "\n§7"
-                            + donateButtonDescription(productId)
+                    donateButtonName(productId) + "\n§7" + donateButtonDescription(productId)
             );
 
             CompoundDisplay icon = new CompoundDisplay()
@@ -502,7 +499,7 @@ public final class ElfMenu extends AbstractMenu {
 
                                 if (error != null || response == null) {
                                     price.setValue("Недоступно");
-                                } else {
+                } else {
                                     if (response.getDisplay() != null) {
                                         icon.apply(response.getDisplay());
                                     }
@@ -514,7 +511,7 @@ public final class ElfMenu extends AbstractMenu {
 
                                     button.setActive(true);
                                 }
-                            })
+            })
                     );
         }
     }
@@ -537,14 +534,11 @@ public final class ElfMenu extends AbstractMenu {
     private String donateButtonDescription(String productId) {
         switch (productId) {
             case "offline-elf-income":
-                return "Эльфы работают без вас с половиной обычной скорости."
-                        + "\nПри входе вы получите отчёт о добыче.";
+                return "Эльфы работают без вас с половиной обычной скорости." + "\nПри входе вы получите отчёт о добыче.";
             case "extra-energy":
-                return "Удваивает максимальную энергию эльфов"
-                        + "\nс учётом обычных улучшений.";
+                return "Удваивает максимальную энергию эльфов" + "\nс учётом обычных улучшений.";
             case "fast-energy-recovery":
-                return "Удваивает скорость восстановления энергии"
-                        + "\nс учётом обычных улучшений.";
+                return "Удваивает скорость восстановления энергии" + "\nс учётом обычных улучшений.";
             default:
                 throw new IllegalArgumentException(
                         "Unknown elf donate product: " + productId
@@ -648,8 +642,7 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     button,
-                    location.getDisplayName()
-                            + (location.isAvailable()
+                    location.getDisplayName() + (location.isAvailable()
                             ? "\n§7Открыть рабочие места этой локации."
                             : "\n§cЛокация пока недоступна.")
             );
@@ -939,8 +932,7 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     purchase,
-                    "Дополнительные места\n§7Открывает место в каждой секции каждой локации."
-                            + "\n§7Эльфа нужно нанять отдельно."
+                    "Дополнительные места\n§7Открывает место в каждой секции каждой локации." + "\n§7Эльфа нужно нанять отдельно."
             );
 
             purchase.setPos(new V3(0, PANEL_HEIGHT - DETAILS_INSET * 2 - 36));
@@ -1103,8 +1095,7 @@ public final class ElfMenu extends AbstractMenu {
                         sectionTitle("Работа"),
                         actionTimerText,
                         detailsCargoText = workMetric(
-                                "Груз: §f" + formatted(slot.getStoredAmount())
-                                        + "§7 / §f" + formatNumber(slot.getCapacity()),
+                                "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity()),
                                 "Накопленные ресурсы и максимальная вместимость груза эльфа."
                         ),
                         workMetric(
@@ -1269,8 +1260,7 @@ public final class ElfMenu extends AbstractMenu {
         if (actionType == ElfMenuAction.PURCHASE_ELF) {
             message = "Нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
         } else {
-            message = heading + "?\n"
-                    + "Здесь можно будет нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
+            message = heading + "?\n" + "Здесь можно будет нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
         }
 
         confirm(message, confirmed -> {
@@ -1310,12 +1300,7 @@ public final class ElfMenu extends AbstractMenu {
         int slotIndex = slot.getIndex();
         ElfUpgradeType type = shownUpgrade.getType();
 
-        String message = "Улучшить «" + shownUpgrade.getDisplayName() + "»?\n"
-                + formatUpgradeValue(type, shownUpgrade.getCurrentValue())
-                + " → "
-                + formatUpgradeValue(type, shownUpgrade.getNextValue())
-                + "\nЦена \uE3C5 "
-                + formatted(shownUpgrade.getNextCost());
+        String message = "Улучшить «" + shownUpgrade.getDisplayName() + "»?\n" + formatUpgradeValue(type, shownUpgrade.getCurrentValue()) + " → " + formatUpgradeValue(type, shownUpgrade.getNextValue()) + "\nЦена \uE3C5 " + formatted(shownUpgrade.getNextCost());
 
         confirm(message, confirmed -> {
             if (!confirmed
@@ -1807,8 +1792,7 @@ public final class ElfMenu extends AbstractMenu {
                 indicator.setColor(indicatorColor);
             }
 
-            tooltip = section.getDisplayName()
-                    + "\n§7Рабочее место " + (slot.getIndex() + 1);
+            tooltip = section.getDisplayName() + "\n§7Рабочее место " + (slot.getIndex() + 1);
 
             if (donate) {
                 tooltip += "\n§dДополнительное место";

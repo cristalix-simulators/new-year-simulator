@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.flower;
 
-import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
@@ -9,11 +8,13 @@ import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
+import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.game.GameObjectService;
-import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
 import dev.matswuuu.simulator.visual.VisualObjectService;
@@ -46,6 +47,7 @@ public class FlowerService {
     private final FlowerToolStatsService flowerToolStatsService;
     private final SnowflakeService snowflakeService;
     private final NewYearStatService newYearStatService;
+    private final MessageService messageService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
 
@@ -58,9 +60,11 @@ public class FlowerService {
             FlowerToolStatsService flowerToolStatsService,
             SnowflakeService snowflakeService,
             NewYearStatService newYearStatService,
-            NewYearSoundService sounds
+            NewYearSoundService sounds,
+            MessageService messageService
     ) {
         this.worldService = worldService;
+        this.messageService = messageService;
         this.flowerConfig = flowerConfig;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
@@ -270,7 +274,16 @@ public class FlowerService {
         visualObjectService.updateViewers(player, visualObjects);
     }
 
-    public void completeHarvest(NewYearPlayer simulatorPlayer, SpawnedFlower spawnedFlower) {
+    public void completeHarvest(NewYearPlayer player, SpawnedFlower flower) {
+        completeHarvest(player, flower, 1, 1.0);
+    }
+
+    public void completeHarvest(
+            NewYearPlayer simulatorPlayer,
+            SpawnedFlower spawnedFlower,
+            int quantityMultiplier,
+            double snowflakeMultiplier
+    ) {
         if (!spawnedFlower.isSpawned()) {
             return;
         }
@@ -288,6 +301,7 @@ public class FlowerService {
                 NewYearStat.PRODUCTION_BONUS
         );
         int amount = flowerToolStatsService.shouldDoubleDrop(simulatorPlayer) ? baseAmount * 2 : baseAmount;
+        amount *= quantityMultiplier;
         flower.setQuantity(flower.getQuantity().add(amount));
 
         boolean added = playerService.addItem(simulatorPlayer, flower);
@@ -310,16 +324,15 @@ public class FlowerService {
         BigNumber snowflakeAmount = snowflakeService.giveForFlower(
                 simulatorPlayer,
                 flower,
-                flowerToolStatsService.getSnowflakeMultiplier(simulatorPlayer)
+                flowerToolStatsService.getSnowflakeMultiplier(simulatorPlayer) * snowflakeMultiplier
         );
 
-        NotificationService.send(
-                simulatorPlayer,
-                "§aВы получили: " + "§7%s%s §7×%d, " + "§7§b\uE3C5 §f%s",
-                flower.getDisplayNameColor(),
-                flower.getDisplayName(),
-                amount,
-                snowflakeAmount.getFormatted()
+        messageService.send(
+                bukkitPlayer,
+                ResourcePickupPayload.CHANNEL,
+                new ResourcePickupPayload(
+                        "flower:" + flower.getName() + ":" + flower.getLevel(), flower, amount, snowflakeAmount
+                )
         );
 
         despawnFlower(simulatorPlayer, spawnedFlower);
@@ -329,8 +342,7 @@ public class FlowerService {
         flower.setSpawned(false);
 
         flower.setRespawnAt(
-                System.currentTimeMillis()
-                        + flowerConfig.get().getRespawnInterval().toMillis()
+                System.currentTimeMillis() + flowerConfig.get().getRespawnInterval().toMillis()
         );
 
         flower.resetHarvestProgress();

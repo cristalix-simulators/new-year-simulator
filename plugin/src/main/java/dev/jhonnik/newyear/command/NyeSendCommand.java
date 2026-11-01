@@ -5,6 +5,7 @@ import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.argument.AsyncUserArgument;
 import ru.cristalix.core.commander.argument.StringArgument;
 import ru.cristalix.core.commander.execution.BukkitCommandExecution;
+import ru.cristalix.core.realm.IRealmService;
 import ru.cristalix.core.realm.RealmId;
 import ru.cristalix.core.transfer.ITransferService;
 
@@ -14,6 +15,7 @@ import java.util.UUID;
 @Slf4j
 public final class NyeSendCommand extends BukkitCommand {
 
+    private final IRealmService realmService;
     private final ITransferService transferService;
 
     private final AsyncUserArgument targetArgument =
@@ -26,9 +28,10 @@ public final class NyeSendCommand extends BukkitCommand {
                     .name("realm")
                     .build();
 
-    public NyeSendCommand(ITransferService transferService) {
+    public NyeSendCommand(IRealmService realmService, ITransferService transferService) {
         super("nyesend");
 
+        this.realmService = realmService;
         this.transferService = transferService;
 
         setPermission("newyear.send");
@@ -46,8 +49,8 @@ public final class NyeSendCommand extends BukkitCommand {
             return;
         }
 
-        if (!realmInput.matches("[A-Z0-9_]+-[0-9]+")) {
-            execution.getSender().sendMessage("§cУкажите реалм в формате NYE-1.");
+        if (realmService == null || transferService == null) {
+            execution.getSender().sendMessage("§cСервис перевода игроков недоступен.");
             return;
         }
 
@@ -60,8 +63,8 @@ public final class NyeSendCommand extends BukkitCommand {
             return;
         }
 
-        if (transferService == null) {
-            execution.getSender().sendMessage("§cСервис перевода игроков недоступен.");
+        if (realmService.getRealmById(targetRealm) == null) {
+            execution.getSender().sendMessage("§cРеалм " + realmInput + " не найден.");
             return;
         }
 

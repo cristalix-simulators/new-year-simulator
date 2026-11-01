@@ -12,7 +12,9 @@ import dev.matswuuu.simulator.element.confirmation.ConfirmEvent;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationElement;
 import dev.matswuuu.simulator.element.confirmation.ConfirmationModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.matswuuu.simulator.tutorial.TutorialHintElement;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
+import dev.xdark.clientapi.gui.Screen;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
@@ -76,7 +78,6 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setColumns(8)
                 .setSpacing(8);
 
-
         ConfirmationElement confirmation = new ConfirmationElement();
         confirmation.setMessage("Удалить выбранные подарки безвозвратно?");
 
@@ -114,10 +115,8 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setSize(SCROLL_SIZE)
                 .addChild(new Wrapper(giftScroll), emptyText);
 
-        TutorialHintElement giftsHint = new TutorialHintElement(scrollArea)
-                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ на подарок, чтобы выбрать его для переноса в инвентарь.\n\n"
-                        + "%color%Нажмите §r\uE3FF %color%ПКМ, чтобы выбрать подарок для удаления. "
-                        + "Для переноса нужны свободные места в инвентаре")
+        UIHintElement giftsHint = new UIHintElement("gifts", scrollArea)
+                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ на подарок, чтобы выбрать его для переноса в инвентарь.\n\n" + "@color@Нажмите §r\uE3FF @color@ПКМ, чтобы выбрать подарок для удаления. " + "Для переноса нужны свободные места в инвентаре")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout content = new VerticalLayout()
@@ -127,12 +126,13 @@ public class GiftStorageMenu extends AbstractMenu {
 
         takeButton.setOriginAndAlign(Relative.BOTTOM);
 
-        TutorialHintElement actionHint = new TutorialHintElement(takeButton)
-                .setText("%color%Нажмите §r\uE3FE %color%ЛКМ, чтобы забрать выбранные подарки. "
-                        + "Если выбраны подарки для удаления, кнопка предложит подтвердить удаление")
+        UIHintElement actionHint = new UIHintElement("action", takeButton)
+                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ, чтобы забрать выбранные подарки. " + "Если выбраны подарки для удаления, кнопка предложит подтвердить удаление")
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         actionHint
+                .setOverrideOrigin(Relative.BOTTOM)
+                .setOverrideAlign(Relative.BOTTOM)
                 .setPos(new V3(0, -INSET))
                 .setOriginAndAlign(Relative.BOTTOM);
 
@@ -149,7 +149,8 @@ public class GiftStorageMenu extends AbstractMenu {
                 .setCarveSize(2)
                 .setOutline(2);
 
-        getTutorialSequence().addHint(giftsHint, actionHint);
+        TutorialSequence sequence = new TutorialSequence("new-year-gift-storage");
+        sequence.addHint(giftsHint, actionHint);
         NewYearTooltips.text(takeButton,
                 () -> getActionTooltip(deletionGiftIds.size(), getFreeInventorySlots(), selectedGiftIds.size()));
 
@@ -173,12 +174,17 @@ public class GiftStorageMenu extends AbstractMenu {
                 "Удаление подарков\n§7\uE3FF — отметить подарок для удаления."
         );
 
-        init();
+        addTutorialSequence(sequence);
+        setInfoSequence(sequence);
     }
 
     @Override
-    public String getTutorialId() {
-        return "new-year-gift-storage";
+    public void close(Screen screen) {
+        super.close(screen);
+        selectedGiftIds.clear();
+        deletionGiftIds.clear();
+        giftButtons.keySet().forEach(this::updateGiftButton);
+        updateTakeButton();
     }
 
     public void setPayload(GiftStoragePayload payload) {
@@ -214,13 +220,11 @@ public class GiftStorageMenu extends AbstractMenu {
                 : payload.getGifts();
 
         storageCountText.setValue(
-                "Склад: §f" + gifts.size()
-                        + "§7 / §f" + payload.getStorageCapacity()
+                "Склад: §f" + gifts.size() + "§7 / §f" + payload.getStorageCapacity()
         );
 
         inventoryCountText.setValue(
-                "Инвентарь: §f" + payload.getInventoryCount()
-                        + "§7 / §f" + payload.getInventoryLimit()
+                "Инвентарь: §f" + payload.getInventoryCount() + "§7 / §f" + payload.getInventoryLimit()
         );
 
         emptyText.setEnabled(gifts.isEmpty());
@@ -271,7 +275,9 @@ public class GiftStorageMenu extends AbstractMenu {
         );
 
         slot.registerEvent(HoverEvent.class, event -> {
-            if (!event.isHover()) return;
+            if (!event.isHover()) {
+                return;
+            }
             if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) && !Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)) {
                 return;
             }
@@ -371,15 +377,13 @@ public class GiftStorageMenu extends AbstractMenu {
         int deletionCount = deletionGiftIds.size();
         int freeInventorySlots = getFreeInventorySlots();
         selectedText.setValue(
-                "\uE3FE §7Выбрать"
-                        + (selectedCount == 0
+                "\uE3FE §7Выбрать" + (selectedCount == 0
                         ? ""
                         : ": §b" + selectedCount)
         );
 
         deletionText.setValue(
-                "\uE3FF §7Удалить"
-                        + (deletionCount == 0
+                "\uE3FF §7Удалить" + (deletionCount == 0
                         ? ""
                         : ": §c" + deletionCount)
         );
@@ -423,15 +427,13 @@ public class GiftStorageMenu extends AbstractMenu {
         if (payload == null) {
             actionTooltip = "Склад подарков\n§7Данные загружаются.";
         } else if (deletionCount > 0) {
-            actionTooltip = "Удалить подарки\n§7Выбрано: §f" + deletionCount
-                    + "\n§cУдаление безвозвратное; потребуется подтверждение.";
+            actionTooltip = "Удалить подарки\n§7Выбрано: §f" + deletionCount + "\n§cУдаление безвозвратное; потребуется подтверждение.";
         } else if (freeInventorySlots == 0) {
             actionTooltip = "Инвентарь заполнен\n§7Освободите место для подарков.";
         } else if (selectedCount == 0) {
             actionTooltip = "Забрать подарки\n§7Сначала выберите подарки левой кнопкой мыши.";
         } else {
-            actionTooltip = "Забрать подарки\n§7Выбрано: §f" + selectedCount
-                    + "\n§7Свободных мест: §f" + freeInventorySlots;
+            actionTooltip = "Забрать подарки\n§7Выбрано: §f" + selectedCount + "\n§7Свободных мест: §f" + freeInventorySlots;
         }
         return actionTooltip;
     }

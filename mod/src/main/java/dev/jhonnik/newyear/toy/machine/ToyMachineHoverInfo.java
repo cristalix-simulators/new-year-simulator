@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.toy.machine;
 
-import dev.matswuuu.simulator.util.TimeUtils;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
@@ -8,11 +7,9 @@ import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
-import java.util.concurrent.TimeUnit;
-
 public class ToyMachineHoverInfo extends VerticalLayout {
 
-    private static final String ACTION_TEXT = "\uE3FF §7Получить игрушку";
+    private static final String ACTION_TEXT = "\uE3FF §7Открыть автомат";
 
     private final Text nameText;
     private final Text stateText;
@@ -55,20 +52,7 @@ public class ToyMachineHoverInfo extends VerticalLayout {
             return;
         }
 
-        long remainingMillis = Math.max(
-                0L,
-                data.getCooldownEndsAt() - System.currentTimeMillis()
-        );
-
-        stateText.setValue(
-                remainingMillis == 0
-                        ? "§aДоступно"
-                        : "§7Будет доступно через §f"
-                        + TimeUtils.formatDuration(
-                        TimeUnit.MILLISECONDS,
-                        remainingMillis
-                )
-        );
+        stateText.setValue("§aВыбор игрушки за один жетон");
 
         actionText.setValue(ACTION_TEXT);
     }

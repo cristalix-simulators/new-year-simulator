@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.patron;
 
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -8,6 +9,7 @@ import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.opengl.GlStateManager;
@@ -31,7 +33,6 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -62,9 +63,9 @@ public final class PatronMenu extends AbstractMenu {
     private static final long KEY_RESULT_TIME = 2_500_000_000L;
     private static final long BALANCE_INTERVAL = 15_000_000_000L;
 
-    private static final Color FROST = new Color("#B9E9FF");
-    private static final Color ACTIVE = new Color("#91D9AA");
-    private static final Color GOLD = new Color("#FFD98A");
+    private static final Color FROST = Palette.CYAN_LIGHT;
+    private static final Color ACTIVE = Palette.GREEN_LIGHT;
+    private static final Color GOLD = Palette.YELLOW_LIGHT;
 
     private static final String TICK_SOUND = "upgrader_tick";
     private static final String RESULT_SOUND = "upgrader_success";
@@ -245,13 +246,10 @@ public final class PatronMenu extends AbstractMenu {
 
         registerEvent(PreTransformEvent.class, event -> tick());
 
-        init();
         resetState();
-    }
-
-    @Override
-    public String getTutorialId() {
-        return "new-year-patrons";
+        TutorialSequence info = new TutorialSequence("new-year-patrons");
+        addTutorialSequence(info);
+        setInfoSequence(info);
     }
 
     private void createLeftPanel() {
@@ -1326,7 +1324,7 @@ public final class PatronMenu extends AbstractMenu {
         for (Rarity rarity : Rarity.values()) {
             if (rarity.getColoredDisplayName().equals(patron.getRarity())) {
                 Color color = HasRarityElement.fromRarity(rarity);
-                return color == null ? new Color("#C8D5E5") : color.clone();
+                return color == null ? Palette.WHITE_86.clone() : color.clone();
             }
         }
 

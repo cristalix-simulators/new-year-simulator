@@ -17,6 +17,10 @@ import java.util.Set;
 public class FlowerConfig implements GameObjectConfig {
 
     @Valid
+    @NotNull
+    private FlowerBloomConfig bloom = new FlowerBloomConfig();
+
+    @Valid
     @NotEmpty
     private List<FlowerSpawnPointDefinition> spawnPoints;
 

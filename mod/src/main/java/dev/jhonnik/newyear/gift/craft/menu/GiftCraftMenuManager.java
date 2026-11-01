@@ -16,19 +16,19 @@ public final class GiftCraftMenuManager implements Bean {
         MessageService.registerListener(
                 GiftCraftMenuPayload.class,
                 NewYearChannel.OPEN_GIFT_CRAFT_MENU,
-                this::open
+                payload -> Enginex.getMinecraft().execute(() -> open(payload))
         );
 
         MessageService.registerListener(
                 GiftCraftMenuPayload.class,
                 NewYearChannel.UPDATE_GIFT_CRAFT_MENU,
-                this::update
+                payload -> Enginex.getMinecraft().execute(() -> update(payload))
         );
 
         MessageService.registerListener(
                 GiftCraftFinishedPayload.class,
                 NewYearChannel.GIFT_CRAFT_FINISHED,
-                this::finish
+                payload -> Enginex.getMinecraft().execute(() -> finish(payload))
         );
     }
 

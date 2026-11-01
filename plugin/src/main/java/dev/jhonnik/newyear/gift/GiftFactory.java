@@ -7,6 +7,7 @@ import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectFactory;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -39,6 +40,9 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
         gift.setPrice(randomPrice(priceRange.getMinPrice(), priceRange.getMaxPrice()));
 
         if (toy != null) {
+            gift.setToyName(toy.getName());
+            gift.setToyDisplayName(toy.getDisplayName());
+            gift.setToyRarity(toy.getRarity());
             gift.setToyCondition(toy.getCondition());
             gift.setToyWeight(toy.getWeight());
             gift.setPriceBonus(calculatePriceBonus(toy));
@@ -70,7 +74,9 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
 
         gift.setDisplayName(definition.getDisplayName());
         gift.setDescription(definition.getDescription());
-        gift.setDisplay(definition.getModelDisplay().copy());
+        ModelDisplay wrappingDisplay =
+                giftConfig.get().getWrappingModels().get(gift.getWrapping());
+        gift.setDisplay((wrappingDisplay == null ? definition.getModelDisplay() : wrappingDisplay).copy());
         gift.setRarity(definition.getRarity());
     }
 

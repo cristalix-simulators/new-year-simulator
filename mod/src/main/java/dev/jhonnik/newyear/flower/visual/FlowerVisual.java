@@ -8,11 +8,14 @@ import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.MutableV3;
+import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import lombok.Getter;
 
@@ -71,6 +74,10 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
         double deltaZ = pos.getZ() - playerPos.getZ();
 
         return deltaX * deltaX + deltaZ * deltaZ <= FlowerHarvestConstants.MAX_DISTANCE_SQUARED;
+    }
+
+    public boolean isHarvesting() {
+        return harvesting;
     }
 
     public void applyHarvestState(FlowerHarvestStatePayload payload) {

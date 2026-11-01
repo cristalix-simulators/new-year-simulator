@@ -19,7 +19,6 @@ import org.bukkit.entity.Player;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public class GiftOrderService {
 
@@ -28,6 +27,7 @@ public class GiftOrderService {
     private final ConfigSupplier<GiftDeliveryConfig> config;
     private final MessageService messageService;
     private final DeliveryHistoryService historyService;
+    private final GiftOrderCatalog catalog;
 
     private final Function<NewYearPlayer, List<Chimney>> orderTargetsProvider;
 
@@ -39,7 +39,8 @@ public class GiftOrderService {
             Function<NewYearPlayer, List<Chimney>> orderTargetsProvider,
             ConfigSupplier<GiftDeliveryConfig> config,
             MessageService messageService,
-            DeliveryHistoryService historyService
+            DeliveryHistoryService historyService,
+            GiftOrderCatalog catalog
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
@@ -47,6 +48,7 @@ public class GiftOrderService {
         this.config = config;
         this.messageService = messageService;
         this.historyService = historyService;
+        this.catalog = catalog;
     }
 
     public void tick() {
@@ -138,21 +140,12 @@ public class GiftOrderService {
     }
 
     private void createOrder(NewYearPlayer player, Session session, long now) {
-        Map<String, Gift> giftsByName = player.getInventory().getItems(Gift.class).stream()
-                .collect(Collectors.toMap(
-                        Gift::getName,
-                        Function.identity(),
-                        (first, second) -> first
-                ));
-
-        List<Gift> candidates = new ArrayList<>(giftsByName.values());
-
-        if (candidates.isEmpty()) {
+        Gift gift = catalog.choose(player);
+        if (gift == null) {
             scheduleNext(session, now);
             return;
         }
 
-        Gift gift = candidates.get(ThreadLocalRandom.current().nextInt(giftsByName.size()));
         GiftOrderDefinition settings = config.get().getOrders();
 
         List<Chimney> targets = orderTargetsProvider.apply(player);
@@ -177,10 +170,11 @@ public class GiftOrderService {
 
         NotificationService.send(
                 player,
-                "§6Новый заказ! §f%s\n"
-                        + "§7Время §f%d сек. §7· Доплата до §a+%d%%\n"
-                        + "§7Все доставки §f/orders",
+                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Упаковка §f%s\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%\n" + "§7Все доставки §f/orders",
                 order.getGiftDisplayName(),
+                order.getGiftRarity().getColoredDisplayName(),
+                order.getGiftLevel(),
+                order.getWrapping().getDisplayName(),
                 settings.getDurationSeconds(),
                 Math.round(order.getMaxBonus() * 100.0)
         );
