@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.daynight.DayNightService;
@@ -36,6 +37,7 @@ public class GiftDeliveryService {
     private final NewYearStatService newYearStatService;
     private final GiftOrderService orderService;
     private final DeliveryHistoryService historyService;
+    private final GuideGiftService guideGiftService;
 
     private Map<String, List<Chimney>> chimneysByWorld = Map.of();
 
@@ -50,6 +52,7 @@ public class GiftDeliveryService {
             NewYearStatService newYearStatService,
             GiftOrderService orderService,
             DeliveryHistoryService historyService,
+            GuideGiftService guideGiftService,
             NewYearSoundService sounds
     ) {
         this.dayNightService = dayNightService;
@@ -58,6 +61,7 @@ public class GiftDeliveryService {
         this.newYearStatService = Objects.requireNonNull(newYearStatService);
         this.orderService = Objects.requireNonNull(orderService);
         this.historyService = historyService;
+        this.guideGiftService = guideGiftService;
         this.sounds = sounds;
 
         Objects.requireNonNull(config);
@@ -89,6 +93,16 @@ public class GiftDeliveryService {
             return null;
         }
 
+        if (guideGiftService.hasPendingDelivery(player)) {
+            var guideGift = player.getGuideGift();
+
+            if (!worldId.equals(guideGift.getWorldId())) {
+                return null;
+            }
+
+            return findInWorld(chimneys, guideGift.getChimneyId());
+        }
+
         PlayerDeliveryState state = statesByPlayer.computeIfAbsent(
                 player.getId(),
                 ignored -> new PlayerDeliveryState()
@@ -117,7 +131,11 @@ public class GiftDeliveryService {
             double comboBonus,
             UUID orderId
     ) {
-        if (!dayNightService.isNight()) {
+        boolean tutorialDelivery = orderId == null
+                && chimney != null
+                && guideGiftService.matchesDelivery(player, giftId, chimney.worldId(), chimney.id());
+
+        if (!dayNightService.isNight() && !tutorialDelivery) {
             return DeliveryResult.rejected("§cДоставка доступна только ночью.");
         }
 
@@ -154,7 +172,7 @@ public class GiftDeliveryService {
         List<Chimney> chimneys = chimneysByWorld.get(worldId);
         PlayerDeliveryState state = statesByPlayer.get(player.getId());
 
-        if (chimneys == null || state == null) {
+        if (chimneys == null || (state == null && !tutorialDelivery)) {
             return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
         }
 
@@ -178,6 +196,10 @@ public class GiftDeliveryService {
 
         playerService.takeItem(player, gift);
         player.addResource("money", reward);
+
+        if (tutorialDelivery) {
+            player.getGuideGift().setDelivered(true);
+        }
 
         if (order != null) {
             orderService.complete(player, order, reward, extraReward);
@@ -203,6 +225,17 @@ public class GiftDeliveryService {
                     "gift_delivery_success",
                     1.0f,
                     1.0f
+            );
+        }
+
+        if (tutorialDelivery) {
+            historyService.recordNormal(player, chimney, gift, reward);
+
+            return new DeliveryResult(
+                    true,
+                    "§aПервый подарок доставлен! Получено §f" + reward.getFormatted(),
+                    getTarget(player),
+                    reward
             );
         }
 
@@ -232,6 +265,10 @@ public class GiftDeliveryService {
     }
 
     public List<Chimney> getOrderCandidates(NewYearPlayer player) {
+        if (guideGiftService.hasPendingDelivery(player)) {
+            return List.of();
+        }
+
         Chimney normal = getTarget(player);
 
         if (normal == null) {
@@ -247,6 +284,10 @@ public class GiftDeliveryService {
         SimulatorWorld world = getUsableWorld(player);
 
         if (world == null) {
+            return null;
+        }
+
+        if (orderId != null && guideGiftService.hasPendingDelivery(player)) {
             return null;
         }
 
@@ -283,7 +324,7 @@ public class GiftDeliveryService {
     }
 
     private SimulatorWorld getUsableWorld(NewYearPlayer player) {
-        if (player == null || !dayNightService.isNight()) {
+        if (player == null || (!dayNightService.isNight() && !guideGiftService.hasPendingDelivery(player))) {
             return null;
         }
 

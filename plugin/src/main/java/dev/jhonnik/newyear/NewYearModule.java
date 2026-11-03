@@ -15,6 +15,7 @@ import dev.jhonnik.newyear.command.GiveArtifactCommand;
 import dev.jhonnik.newyear.command.GiveResourceCommand;
 import dev.jhonnik.newyear.command.NyeCdnCommand;
 import dev.jhonnik.newyear.command.NyeOnlineCommand;
+import dev.jhonnik.newyear.command.NyeStaffCommand;
 import dev.jhonnik.newyear.command.NyeSendCommand;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.daynight.DayNightPhase;
@@ -66,6 +67,11 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.glossary.listener.ToyGlossaryItemsPayloadListener;
+import dev.jhonnik.newyear.guide.GuideGiftConfigValidator;
+import dev.jhonnik.newyear.guide.GuideGiftService;
+import dev.jhonnik.newyear.guide.GuideGiftStageHandler;
+import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirementHandler;
+import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirementHandler;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.PaintFactory;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
@@ -310,6 +316,23 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             coreApi.registerService(ICdnCacheService.class, new CdnCacheService(coreApi.getSocketClient()));
         }
 
+        GuideGiftConfigValidator.validate(configModule.getGuideConfig().get(), configModule.getGiftDeliveryConfig().get());
+
+        configModule.getGuideConfig().onReload(guideConfig ->
+                GuideGiftConfigValidator.validate(guideConfig, configModule.getGiftDeliveryConfig().get())
+        );
+
+        configModule.getGiftDeliveryConfig().onReload(deliveryConfig ->
+                GuideGiftConfigValidator.validate(configModule.getGuideConfig().get(), deliveryConfig)
+        );
+
+        GuideGiftService guideGiftService = new GuideGiftService(guideService);
+
+        guideService.registerStageHandler(new GuideGiftStageHandler(guideGiftService));
+
+        requirementService.registerHandler(new HaveGuideItemRequirementHandler());
+        requirementService.registerHandler(new DeliverGuideGiftRequirementHandler());
+
         this.menuThemeSyncService = new MenuThemeSyncService(configModule.getMenuThemeConfig(), messageService);
         configModule.getMenuThemeConfig().onReload(ignored ->
                 Bukkit.getScheduler().runTask(plugin, menuThemeSyncService::sendToAll)
@@ -418,6 +441,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearStatService,
                 giftOrderService,
                 deliveryHistoryService,
+                guideGiftService,
                 soundService
         );
 
@@ -445,7 +469,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.giftSelectionService = new GiftSelectionService(
                 messageService,
                 dayNightService,
-                player -> zoneToolService != null && zoneToolService.isInToolZone(player)
+                player -> zoneToolService != null && zoneToolService.isInToolZone(player),
+                guideGiftService
         );
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
@@ -464,7 +489,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 dayNightService,
                 giftDeliveryHitService,
                 configModule.getGiftDeliveryConfig(),
-                messageService
+                messageService,
+                guideGiftService
         );
 
         Bukkit.getScheduler().runTaskTimer(
@@ -1224,6 +1250,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             CoreApi.get().registerService(IOnlineService.class, new OnlineService(CoreApi.get().getSocketClient()));
         }
         commanderService.registerCommand(new NyeOnlineCommand(IOnlineService.get()));
+        commanderService.registerCommand(new NyeStaffCommand(IOnlineService.get()));
     }
 
     @Override

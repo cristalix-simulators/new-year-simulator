@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.MessageService;
 import org.bukkit.Bukkit;
@@ -17,17 +18,20 @@ public class GiftSelectionService {
     private final MessageService messageService;
     private final DayNightService dayNightService;
     private final Predicate<NewYearPlayer> selectionBlocked;
+    private final GuideGiftService guideGiftService;
 
     private final Map<UUID, UUID> selectedGifts = new HashMap<>();
 
     public GiftSelectionService(
             MessageService messageService,
             DayNightService dayNightService,
-            Predicate<NewYearPlayer> selectionBlocked
+            Predicate<NewYearPlayer> selectionBlocked,
+            GuideGiftService guideGiftService
     ) {
         this.messageService = messageService;
         this.dayNightService = dayNightService;
         this.selectionBlocked = selectionBlocked;
+        this.guideGiftService = guideGiftService;
     }
 
     public void select(NewYearPlayer player, SelectDeliveryGiftPayload request) {
@@ -52,7 +56,7 @@ public class GiftSelectionService {
             return;
         }
 
-        if (!dayNightService.isNight()) {
+        if (!isSelectionAllowed(player, giftId)) {
             clear(player);
 
             send(
@@ -89,6 +93,10 @@ public class GiftSelectionService {
         );
     }
 
+    private boolean isSelectionAllowed(NewYearPlayer player, UUID giftId) {
+        return dayNightService.isNight() || guideGiftService.canDeliverAnytime(player, giftId);
+    }
+
     public Gift getSelectedGift(NewYearPlayer player) {
         if (selectionBlocked.test(player)) {
             clear(player);
@@ -98,6 +106,11 @@ public class GiftSelectionService {
         UUID giftId = selectedGifts.get(player.getId());
 
         if (giftId == null) return null;
+
+        if (!isSelectionAllowed(player, giftId)) {
+            clear(player);
+            return null;
+        }
 
         Gift gift = findGift(player, giftId);
 
@@ -120,11 +133,7 @@ public class GiftSelectionService {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
 
             if (player != null) {
-                if (dayNightService.isNight()) {
-                    getSelectedGift(player);
-                } else {
-                    clear(player);
-                }
+                getSelectedGift(player);
             }
         }
     }
