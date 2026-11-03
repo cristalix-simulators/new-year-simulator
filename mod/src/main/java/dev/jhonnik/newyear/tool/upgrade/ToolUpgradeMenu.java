@@ -54,7 +54,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private final ResourceLayout balanceLayout;
     private final CompoundDisplay toolDisplay;
     private final Text toolNameText;
-    private final Text toolDescriptionText;
     private final Text selectedLevelText;
     private final Text selectedValueText;
 
@@ -79,11 +78,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setFont(Font.MINECRAFT_FIVE)
                 .setScale(1.16);
 
-        this.toolDescriptionText = new Text()
-                .setScale(1)
-                .setColor(NewYearMenuTheme.MUTED)
-                .setClientAutoSkip(190);
-
         this.selectedLevelText = new Text("Уровень —")
                 .setScale(1)
                 .setColor(NewYearMenuTheme.TITLE);
@@ -96,7 +90,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setPos(new V3(140, 0))
                 .addChild(
                         toolNameText,
-                        toolDescriptionText,
                         selectedLevelText,
                         selectedValueText
                 );
@@ -112,8 +105,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 LayoutRescaleEvent.class,
                 event -> toolPreview.setSizeY(Math.max(128, toolInfoLayout.getSizeY()))
         );
-
-        Rectangle previewSeparator = createSeparator();
 
         this.upgradesScroll = new VerticalScrollView<>(VerticalLayout.class)
                 .setSize(UPGRADES_SCROLL_SIZE);
@@ -141,9 +132,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setSize(new V3(CONTENT_WIDTH, 38))
                 .setButtonColor(NewYearMenuTheme.PRIMARY);
 
-        upgradeButton.getTextElement().setScale(1.16);
         upgradeButton.setActiveInstant(false);
-
         upgradeButton.registerEvent(
                 ButtonLeftActionEvent.class,
                 event -> purchaseSelectedUpgrade()
@@ -158,7 +147,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setPos(new V3(INSET, INSET))
                 .addChild(
                         toolPreview,
-                        previewSeparator,
                         getTitleElement("Улучшения", CONTENT_WIDTH),
                         upgradesHint,
                         getTitleElement("Требования", CONTENT_WIDTH),
@@ -200,12 +188,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
         setInfoSequence(sequence);
     }
 
-    private static Rectangle createSeparator() {
-        return new Rectangle()
-                .setSize(new V3(CONTENT_WIDTH, 2))
-                .setColor(NewYearMenuTheme.BORDER);
-    }
-
     private static void removeEnchantmentGlint(ItemStack item) {
         NBTTagCompound tag = item.getTagCompound();
         if (tag != null) {
@@ -217,7 +199,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         if (upgrade.isMaximumLevel()) {
             return upgrade.getCurrentValue() + " · MAX";
         }
-        return upgrade.getCurrentValue() + "  →  §a" + upgrade.getNextValue();
+        return upgrade.getCurrentValue() + "  \uE430  §a" + upgrade.getNextValue();
     }
 
     private static String getLevelTransition(ToolUpgradeView upgrade) {
@@ -237,11 +219,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
             return "Нет данных";
         }
         return value;
-    }
-
-    private static String getProgressPercent(double progress) {
-        int percent = (int) Math.round(clamp(progress) * 100);
-        return percent + "%";
     }
 
     private static Color getProgressColor(boolean completed) {
@@ -279,7 +256,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
         Tool tool = payload.getTool();
 
         toolNameText.setValue(tool.getDisplayName());
-        toolDescriptionText.setValue(tool.getDescription() == null ? "" : tool.getDescription());
 
         renderTool(tool);
 
@@ -313,7 +289,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private void renderMissingTool() {
         toolDisplay.reset();
         toolNameText.setValue("Инструмент не найден");
-        toolDescriptionText.setValue("");
         selectedLevelText.setValue("");
         selectedValueText.setValue("");
 
@@ -464,9 +439,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setSize(new V3(CONDITION_SIZE.getX(), 26))
                 .setCarveSize(2)
                 .setInset(2)
-                .setText(getProgressPercent(condition.getProgress()));
+                .setText(NumberUtils.formatPercent(condition.getProgress()) + "%");
 
-        progressBar.getTextElement().setScale(1);
         progressBar.setColor(NewYearMenuTheme.CARD);
         progressBar.getBar().setColor(getProgressColor(completed));
         progressBar.setProgressInstant(clamp(condition.getProgress()));

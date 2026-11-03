@@ -39,10 +39,10 @@ public final class SantaService {
         this.worldService = worldService;
         this.playerService = playerService;
 
-        requireMainThread();
-        load(configSupplier.get());
-
-        configSupplier.onReload(pendingConfig::set);
+//        requireMainThread();
+//        load(configSupplier.get());
+//
+//        configSupplier.onReload(pendingConfig::set);
     }
 
     public Collection<SantaBag> getBags() {

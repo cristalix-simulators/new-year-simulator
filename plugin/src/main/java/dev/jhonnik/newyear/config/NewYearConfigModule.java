@@ -37,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 @Getter
@@ -112,7 +113,18 @@ public final class NewYearConfigModule extends ConfigModule {
         giftDeliveryConfig = service.registerConfig(GiftDeliveryConfig.class, "newYear.giftDelivery");
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
         elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
-        santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
+//        santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
+        santaEventConfig = new ConfigSupplier<SantaEventConfig>() {
+            @Override
+            public SantaEventConfig get() {
+                return new SantaEventConfig();
+            }
+
+            @Override
+            public void onReload(Consumer<SantaEventConfig> oldConfig, Consumer<SantaEventConfig> newConfig) {
+
+            }
+        };
         friendBoostConfig = service.registerConfig(FriendBoostConfig.class, "newYear.friendBoost");
         fortuneWheelConfig = service.registerConfig(FortuneWheelConfig.class, "newYear.fortuneWheel");
         menuThemeConfig = service.registerConfig(MenuThemeConfig.class, "newYear.menuTheme");

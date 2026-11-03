@@ -20,7 +20,7 @@ java {
 bundle {
     modName = "NewYearSimulator"
     mainClass = "dev.jhonnik.newyear.NewYearSimulatorMod"
-    author = "jhonnik"
+    author = "matswuuu, jhonnik"
     asyncModLoad = true
     modVersion = version.toString()
 
