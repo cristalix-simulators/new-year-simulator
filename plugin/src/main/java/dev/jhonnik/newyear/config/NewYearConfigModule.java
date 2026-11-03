@@ -42,11 +42,12 @@ import java.util.function.Predicate;
 @Getter
 public final class NewYearConfigModule extends ConfigModule {
 
-    private static final PathMatcher ROOT_CONFIG_MATCHER =
-            FileSystems.getDefault().getPathMatcher("glob:git/*/*.{yml,yaml,json}");
-
-    private static final PathMatcher NEW_YEAR_CONFIG_MATCHER =
-            FileSystems.getDefault().getPathMatcher("glob:**/new-year/**");
+    private static final PathMatcher ROOT_MATCHER =
+            FileSystems.getDefault().getPathMatcher("glob:git/*/*");
+    private static final PathMatcher PATH_MATCHER =
+            FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/**");
+    private static final PathMatcher EVENT_MATCHER =
+            FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/event/**");
 
     private ConfigSupplier<ArtifactConfig> artifactConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
@@ -83,7 +84,8 @@ public final class NewYearConfigModule extends ConfigModule {
 
     @Override
     public Predicate<Path> getConfigFilter() {
-        return path -> ROOT_CONFIG_MATCHER.matches(path) || NEW_YEAR_CONFIG_MATCHER.matches(path);
+        return path -> ROOT_MATCHER.matches(path)
+                || (PATH_MATCHER.matches(path) && !EVENT_MATCHER.matches(path));
     }
 
     @Override
