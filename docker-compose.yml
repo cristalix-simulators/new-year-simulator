@@ -1,0 +1,48 @@
+x-defaults: &defaults
+  stdin_open: true
+  tty: true
+  dns:
+    - 8.8.8.8
+    - 1.1.1.1
+  environment:
+    TOWER_IP: tower.c7x.dev
+    TOWER_PORT: 8587
+
+services:
+  queue-server:
+    <<: *defaults
+    image: registry.gitlab.com/matswuuu_cristalix/simulators/core/queue:latest
+    secrets:
+      - app_secrets
+    volumes:
+      - ${HOME}/maps_cache:/home/root/maps_cache
+      - ./queue-server/dumps:/server/dumps
+      - ./queue-server/crash_logs:/server/crash_logs
+    cap_add:
+      - SYS_PTRACE
+
+  game-server:
+    <<: *defaults
+    image: registry.gitlab.com/matswuuu_cristalix/simulators/new-year-simulator/game-server:latest
+    secrets:
+      - app_secrets
+    volumes:
+      - ${HOME}/maps_cache:/home/root/maps_cache
+      - ./game-server/dumps:/server/dumps
+      - ./game-server/crash_logs:/server/crash_logs
+    cap_add:
+      - SYS_PTRACE
+
+  core-service:
+    <<: *defaults
+    image: registry.gitlab.com/matswuuu_cristalix/simulators/core/simulator-service:latest
+    secrets:
+      - app_secrets
+    volumes:
+      - ./simulator-service/dumps:/dumps
+    cap_add:
+      - SYS_PTRACE
+
+secrets:
+  app_secrets:
+    file: app_secrets.env

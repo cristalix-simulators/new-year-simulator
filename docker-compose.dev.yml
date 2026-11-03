@@ -1,0 +1,102 @@
+name: new-year-simulator-dev
+
+services:
+  game-server-1:
+    extends:
+      file: docker-compose.yml
+      service: game-server
+    container_name: new-year-dev-game-1
+    restart: unless-stopped
+    ports:
+      - "${PORT_1}:${PORT_1}"
+    networks:
+      - new-year-simulator-dev-network
+    environment:
+      SERVER_PORT: "${PORT_1}"
+      REALM_TYPE: NYS
+      REALM_ID: 1
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: dev
+      MONGO_PLAYER_COLLECTION: new-year-players-dev
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-dev
+      PROFILE: dev
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev
+      LOKI_APP: new-year-simulator-dev
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx1024M
+    volumes:
+      - ./game-server/plugins/app-plugin.jar:/server/plugins/app-plugin.jar
+      - ./game-server/mods:/server/mods
+      - ./game-server-1/dumps:/server/dumps
+      - ./game-server-1/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  game-server-2:
+    extends:
+      file: docker-compose.yml
+      service: game-server
+    container_name: new-year-dev-game-2
+    restart: unless-stopped
+    ports:
+      - "${PORT_2}:${PORT_2}"
+    networks:
+      - new-year-simulator-dev-network
+    environment:
+      SERVER_PORT: "${PORT_2}"
+      REALM_TYPE: NYS
+      REALM_ID: 2
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: dev
+      MONGO_PLAYER_COLLECTION: new-year-players-dev
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-dev
+      PROFILE: dev
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev
+      LOKI_APP: new-year-simulator-dev
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx1024M
+    volumes:
+      - ./game-server/plugins/app-plugin.jar:/server/plugins/app-plugin.jar
+      - ./game-server/mods:/server/mods
+      - ./game-server-2/dumps:/server/dumps
+      - ./game-server-2/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  core-service:
+    extends:
+      file: docker-compose.yml
+      service: core-service
+    container_name: new-year-dev-core-service
+    restart: unless-stopped
+    networks:
+      - new-year-simulator-dev-network
+    environment:
+      REALM_TYPE: NYSS
+      REALM_ID: 1000
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: dev
+      MONGO_PLAYER_COLLECTION: new-year-players-dev
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-dev
+      PROFILE: dev
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev
+      LOKI_APP: new-year-simulator-dev
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx512M
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+networks:
+  new-year-simulator-dev-network:
+    driver: bridge

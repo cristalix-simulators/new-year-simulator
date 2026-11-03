@@ -1,0 +1,29 @@
+name: new-year-simulator-prod
+
+services:
+  game-server:
+    container_name: new-year-prod-game
+    restart: unless-stopped
+    ports:
+      - "52000:52000"
+    environment:
+      SERVER_PORT: 52000
+      REALM_TYPE: NYSP
+      REALM_ID: -1
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: prod
+      MONGO_PLAYER_COLLECTION: new-year-players-prod
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-prod
+      PROFILE: prod
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-prod
+      LOKI_APP: new-year-simulator-prod
+      JVM_OPTS: >
+        -Xms1G
+        -Xmx1G
+    volumes:
+      - ./game-server/dumps:/server/dumps
+      - ./game-server/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 1280M

@@ -7,7 +7,7 @@ plugins {
 
 ext {
     set("sourcePath", "${project.name}-${project.version}.jar")
-    set("outputPath", "game-server/plugins/NewYear.jar")
+    set("outputPath", "game-server/plugins/app-plugin.jar")
 }
 
 java {

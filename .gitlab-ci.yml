@@ -1,0 +1,157 @@
+stages:
+  - build
+  - push
+  - sync
+
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  TARGET_REPO_GIT_URL: "https://github.com/username/target-repo.git"
+  TARGET_REPO_TOKEN: ""
+  CI_DEPLOY_KEY: ""
+
+.gradle-cache:
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - gradle/libs.versions.toml
+      prefix: gradle-v1
+    fallback_keys:
+      - gradle-v1-
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+      - .gradle/jdks
+      - .m2/
+    policy: pull-push
+
+build:
+  stage: build
+  image: gradle:9-jdk25
+  extends: .gradle-cache
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew :plugin:shadowJar :mod:bundle --no-daemon --parallel
+  artifacts:
+    paths:
+      - plugin/build/libs/plugin-*.jar
+      - mod/build/libs/mod-bundle-*.jar
+    expire_in: 1 day
+
+pull-dependencies:
+  stage: build
+  image: maven:3.9-eclipse-temurin-25-alpine
+  extends: .gradle-cache
+  script:
+    - |
+      set -eu
+
+      : "${C7X_USERNAME:?FATAL: C7X_USERNAME is missing}"
+      : "${C7X_PASSWORD:?FATAL: C7X_PASSWORD is missing}"
+
+      mkdir -p /root/.m2 "$CI_PROJECT_DIR/libs"
+
+      # Escape XML special characters in credentials.
+      xml_escape() {
+        printf '%s' "$1" |
+          sed \
+            -e 's/\&/\&amp;/g' \
+            -e 's/</\&lt;/g' \
+            -e 's/>/\&gt;/g' \
+            -e 's/"/\&quot;/g' \
+            -e "s/'/\&apos;/g"
+      }
+
+      username=$(xml_escape "$C7X_USERNAME")
+      password=$(xml_escape "$C7X_PASSWORD")
+
+      umask 077
+      cat > /root/.m2/settings.xml <<EOF
+      <settings>
+        <servers>
+          <server>
+            <id>c7x-repo</id>
+            <username>${username}</username>
+            <password>${password}</password>
+          </server>
+        </servers>
+      </settings>
+      EOF
+
+      for attempt in 1 2 3; do
+        echo "==> Resolving and copying Maven dependencies (attempt ${attempt}/3)"
+
+        if mvn \
+          -B \
+          -ntp \
+          -f docker/plugin/runtime-dependencies.pom \
+          dependency:resolve \
+          dependency:copy-dependencies \
+          -DoutputDirectory="$CI_PROJECT_DIR/libs" \
+          -DstripVersion=true; then
+          echo "==> Dependencies downloaded successfully"
+          exit 0
+        fi
+
+        if [ "$attempt" -lt 3 ]; then
+          echo "==> Attempt ${attempt} failed; retrying in 10 seconds"
+          sleep 10
+        fi
+      done
+
+      echo "FATAL: Maven dependency resolution failed after 3 attempts" >&2
+      exit 1
+
+  artifacts:
+    paths:
+      - libs/
+    expire_in: 1 day
+
+.docker-build: &docker-build
+  stage: push
+  image: docker:28
+  services:
+    - name: docker:28-dind
+      command: [ "--tls=false" ]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+push-game-server:
+  <<: *docker-build
+  needs:
+    - job: build
+      artifacts: true
+    - job: pull-dependencies
+      artifacts: true
+  script:
+    - docker build
+        -t $CI_REGISTRY_IMAGE/game-server:latest
+        -t $CI_REGISTRY_IMAGE/$CI_COMMIT_SHORT_SHA:latest
+        -f docker/plugin/Dockerfile
+        --build-arg MODULE=plugin
+        --build-arg MOD=mod
+        .
+    - docker push $CI_REGISTRY_IMAGE/$CI_COMMIT_SHORT_SHA:latest
+    - docker push $CI_REGISTRY_IMAGE/game-server:latest
+
+sync:
+  stage: sync
+  image: alpine:latest
+  interruptible: false
+  variables:
+    GIT_STRATEGY: none
+  before_script:
+    - apk add --no-cache git
+  script:
+    - git clone --branch main --single-branch "$CI_REPOSITORY_URL" source
+    - cd source
+    - git remote add destination "https://oauth2:${SYNC_DESTINATION_TOKEN}@${SYNC_DESTINATION_URL#https://}"
+    - git fetch destination main/remotes/destination/main
+    - EXPECTED_COMMIT=$(git rev-parse refs/remotes/destination/main)
+    - git push --force-with-lease="refs/heads/main:${EXPECTED_COMMIT}" destination HEAD
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "merge_request_event"'

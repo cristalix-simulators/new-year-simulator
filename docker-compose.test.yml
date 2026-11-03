@@ -1,0 +1,128 @@
+name: new-year-simulator-test
+
+services:
+  queue-server:
+    extends:
+      file: docker-compose.yml
+      service: queue-server
+    container_name: new-year-test-queue
+    restart: unless-stopped
+    ports:
+      - "52188:52188"
+    networks:
+      - new-year-simulator-test-network
+    environment:
+      SERVER_PORT: 52188
+      REALM_TYPE: TEST
+      REALM_ID: 1300
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: test
+      MONGO_PLAYER_COLLECTION: new-year-players-test
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
+      PROFILE: test
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
+      LOKI_APP: new-year-simulator-test
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx1536M
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+
+  game-server-1:
+    extends:
+      file: docker-compose.yml
+      service: game-server
+    container_name: new-year-test-game-1
+    restart: unless-stopped
+    ports:
+      - "52100:52100"
+    networks:
+      - new-year-simulator-test-network
+    environment:
+      SERVER_PORT: 52100
+      REALM_TYPE: NYST
+      REALM_ID: 201
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: test
+      MONGO_PLAYER_COLLECTION: new-year-players-test
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
+      PROFILE: test
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
+      LOKI_APP: new-year-simulator-test
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx2048M
+    volumes:
+      - ./game-server-1/dumps:/server/dumps
+      - ./game-server-1/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 2560M
+
+  game-server-2:
+    extends:
+      file: docker-compose.yml
+      service: game-server
+    container_name: new-year-test-game-2
+    restart: unless-stopped
+    ports:
+      - "52101:52101"
+    networks:
+      - new-year-simulator-test-network
+    environment:
+      SERVER_PORT: 52101
+      REALM_TYPE: NYST
+      REALM_ID: 202
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: test
+      MONGO_PLAYER_COLLECTION: new-year-players-test
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
+      PROFILE: test
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
+      LOKI_APP: new-year-simulator-test
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx2048M
+    volumes:
+      - ./game-server-2/dumps:/server/dumps
+      - ./game-server-2/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 2560M
+
+  core-service:
+    extends:
+      file: docker-compose.yml
+      service: core-service
+    container_name: new-year-test-core-service
+    restart: unless-stopped
+    networks:
+      - new-year-simulator-test-network
+    environment:
+      REALM_TYPE: NYSS
+      REALM_ID: 1100
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: test
+      MONGO_PLAYER_COLLECTION: new-year-players-test
+      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
+      PROFILE: test
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
+      LOKI_APP: new-year-simulator-test
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx512M
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+networks:
+  new-year-simulator-test-network:
+    driver: bridge
