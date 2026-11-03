@@ -18,7 +18,6 @@ services:
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: test
       MONGO_PLAYER_COLLECTION: new-year-players-test
-      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
       PROFILE: test
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
       LOKI_APP: new-year-simulator-test
@@ -48,7 +47,6 @@ services:
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: test
       MONGO_PLAYER_COLLECTION: new-year-players-test
-      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
       PROFILE: test
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
       LOKI_APP: new-year-simulator-test
@@ -81,7 +79,6 @@ services:
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: test
       MONGO_PLAYER_COLLECTION: new-year-players-test
-      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
       PROFILE: test
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
       LOKI_APP: new-year-simulator-test
@@ -111,7 +108,6 @@ services:
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: test
       MONGO_PLAYER_COLLECTION: new-year-players-test
-      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-test
       PROFILE: test
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
       LOKI_APP: new-year-simulator-test

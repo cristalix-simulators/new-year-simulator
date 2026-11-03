@@ -13,7 +13,6 @@ services:
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: prod
       MONGO_PLAYER_COLLECTION: new-year-players-prod
-      MONGO_PRODUCTION_STATS_COLLECTION: new-year-stats-prod
       PROFILE: prod
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-prod
       LOKI_APP: new-year-simulator-prod
