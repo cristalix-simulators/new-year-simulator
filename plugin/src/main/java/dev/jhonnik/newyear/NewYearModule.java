@@ -1,10 +1,20 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.ArtifactFactory;
+import dev.jhonnik.newyear.artifact.ArtifactService;
+import dev.jhonnik.newyear.artifact.inventory.ArtifactSelectableItemUpdateListener;
+import dev.jhonnik.newyear.artifact.inventory.DeleteArtifactsListener;
+import dev.jhonnik.newyear.artifact.inventory.RequestLoadArtifactsListener;
+import dev.jhonnik.newyear.artifact.inventory.RequestSortingStatsArtifactsListener;
+import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.cat.CatService;
 import dev.jhonnik.newyear.cat.donate.CatDonateProcessor;
 import dev.jhonnik.newyear.cat.listener.CatPayloadListener;
+import dev.jhonnik.newyear.command.GiveArtifactCommand;
 import dev.jhonnik.newyear.command.GiveResourceCommand;
 import dev.jhonnik.newyear.command.NyeCdnCommand;
+import dev.jhonnik.newyear.command.NyeOnlineCommand;
 import dev.jhonnik.newyear.command.NyeSendCommand;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.daynight.DayNightPhase;
@@ -24,10 +34,8 @@ import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerBloomService;
 import dev.jhonnik.newyear.flower.FlowerFactory;
 import dev.jhonnik.newyear.flower.FlowerService;
-import dev.jhonnik.newyear.flower.harvest.EquipmentFlowerHarvestSpeedProvider;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayloadListener;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedService;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackPayloadListener;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.flower.persistent.FlowerDocument;
 import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.fortune.FortuneWheelService;
@@ -135,6 +143,8 @@ import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.player.statistics.StatisticsKey;
 import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdatePayloadListener;
+import dev.matswuuu.simulator.stat.EnrichingStatsProvider;
+import dev.matswuuu.simulator.stat.range.StatRangeSet;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import lombok.Getter;
@@ -147,10 +157,13 @@ import ru.cristalix.core.cdncache.CdnCacheService;
 import ru.cristalix.core.cdncache.ICdnCacheService;
 import ru.cristalix.core.commander.IBukkitCommanderService;
 import ru.cristalix.core.database.nosql.mongo.MongoDatabase;
+import ru.cristalix.core.online.IOnlineService;
+import ru.cristalix.core.online.OnlineService;
 import ru.cristalix.core.realm.IRealmService;
 import ru.cristalix.core.transfer.ITransferService;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Collection;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -164,8 +177,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private MenuThemeSyncService menuThemeSyncService;
 
     private FlowerService flowerService;
-    private FlowerHarvestService flowerHarvestService;
-    private FlowerHarvestSpeedService flowerHarvestSpeedService;
+    private ArtifactService artifactService;
+    private FlowerAttackService flowerAttackService;
     private ToolService toolService;
     private ZoneToolService zoneToolService;
     private ToolUpgradeViewFactory toolUpgradeViewFactory;
@@ -264,7 +277,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 chatService,
                 leaderboardService,
                 flowerService,
-                flowerHarvestService,
+                flowerAttackService,
                 toolService,
                 zoneToolService,
                 treeService,
@@ -277,7 +290,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 giftUpgradeService,
                 giftSelectionService,
                 giftThrowService,
-                patronService
+                patronService,
+                artifactService
         );
     }
 
@@ -491,7 +505,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                     }
 
                     dayNightStateSender.sendToAll();
-        },
+                },
                 1L,
                 20L
         );
@@ -564,7 +578,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 () -> {
                     wrappingPaperCraftService.tick();
                     wrappingPaperCraftMenu.refreshOpenedMenus();
-        },
+                },
                 20,
                 20
         );
@@ -626,7 +640,47 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         FlowerToolStatsService flowerToolStatsService = new FlowerToolStatsService(
                 zoneToolService,
                 toolService,
+                newYearStatService,
+                configModule.getFlowerToolConfig()
+        );
+
+        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Artifact.TYPE, ArtifactDocument.class);
+        gameObjectService.registerConfig(configModule.getArtifactConfig());
+        gameObjectService.registerFactory(new ArtifactFactory(
+                configModule.getArtifactConfig(),
+                statService,
                 newYearStatService
+        ));
+
+        statService.registerEnrichingProvider(new EnrichingStatsProvider() {
+            @Override
+            public Collection<StatRangeSet> getStatRanges() {
+                return configModule.getArtifactConfig().get().getRarityStats().values();
+            }
+        });
+
+        configModule.getArtifactConfig().onReload(settings -> {
+            settings.getRarityStats().values().forEach(statService::enrich);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+                    NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+                    if (player == null) {
+                        continue;
+                    }
+                    gameObjectService.normalize(player.getInventory().getItems(Artifact.class));
+                    player.invalidateStatCache();
+                }
+            });
+        });
+        this.artifactService = new ArtifactService(
+                configModule.getArtifactConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                newYearStatService,
+                toolService,
+                zoneToolService,
+                messageService
         );
 
         this.flowerService = new FlowerService(
@@ -639,7 +693,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 snowflakeService,
                 newYearStatService,
                 soundService,
-                messageService
+                messageService,
+                artifactService
         );
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(
@@ -657,31 +712,28 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 zoneToolService
         ));
 
-        this.flowerHarvestSpeedService = new FlowerHarvestSpeedService();
-        flowerHarvestSpeedService.registerProvider(flowerToolStatsService);
-        flowerHarvestSpeedService.registerProvider(new EquipmentFlowerHarvestSpeedProvider(newYearStatService));
-
         FlowerBloomService flowerBloomService = new FlowerBloomService(
                 messageService,
-                flowerHarvestSpeedService,
+                flowerToolStatsService,
                 configModule.getFlowerConfig()
         );
 
-        this.flowerHarvestService = new FlowerHarvestService(
-                flowerHarvestSpeedService,
+        this.flowerAttackService = new FlowerAttackService(
+                flowerToolStatsService,
                 messageService,
                 (player, flower) -> {
-                    FlowerBloomService.HarvestBonus bonus = flowerBloomService.getBonus(player, flower);
+                    FlowerBloomService.CollectionBonus bonus = flowerBloomService.getBonus(player, flower);
 
-                    flowerService.completeHarvest(
+                    flowerService.collectFlower(
                             player,
                             flower,
                             bonus.quantityMultiplier(),
-                            bonus.snowflakeMultiplier()
+                            bonus.snowflakeMultiplier(),
+                            bonus.blooming()
                     );
 
                     if (!flower.isSpawned()) {
-                        flowerBloomService.onHarvested(player, flower);
+                        flowerBloomService.onCollected(player, flower);
                     }
                 });
 
@@ -694,17 +746,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                flowerHarvestService::tick,
+                flowerAttackService::tick,
                 0,
                 1
         );
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                () -> {
-                    flowerService.tickRespawns();
-                    flowerService.tickHarvestSpeedVisuals();
-        },
+                flowerService::tickRespawns,
                 0,
                 20
         );
@@ -740,7 +789,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getTreeConfig(),
                 treeSnowflakeContributionService,
                 newYearStatService,
-                messageService
+                messageService,
+                artifactService
         );
 
         TreeTargetService treeTargetService = new TreeTargetService(treeService);
@@ -997,7 +1047,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         toolService,
                         zoneToolService,
                         treeAttackService,
-                        flowerHarvestService,
+                        flowerAttackService,
                         flowerService,
                         giftCraftService,
                         giftDeliveryService,
@@ -1051,7 +1101,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new ContributeSantaBagRequestListener(santaBagMenuService));
 
-        messageService.registerListener(new FlowerHarvestPayloadListener(flowerService, flowerHarvestService));
+        messageService.registerListener(new FlowerAttackPayloadListener(flowerService, flowerAttackService));
 
         messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
 
@@ -1059,6 +1109,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
+        messageService.registerListener(new RequestLoadArtifactsListener(inventoryMenu, artifactService));
+        messageService.registerListener(new RequestSortingStatsArtifactsListener(
+                configModule.getArtifactConfig(),
+                messageService
+        ));
+        messageService.registerListener(new ArtifactSelectableItemUpdateListener(artifactService, messageService));
+        messageService.registerListener(new DeleteArtifactsListener((NewYearPlayerService) playerService));
         messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new GiftStorageUsePayloadListener(giftStorageStationService));
@@ -1154,6 +1211,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
         commanderService.registerCommand(new GiveResourceCommand(gameObjectService, (NewYearPlayerService) playerService));
+        commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, (NewYearPlayerService) playerService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
 
@@ -1162,6 +1220,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         commanderService.registerCommand(new NyeSendCommand(IRealmService.get(), ITransferService.get()));
         commanderService.registerCommand(new NyeCdnCommand(ICdnCacheService.get()));
+        if (IOnlineService.get() == null) {
+            CoreApi.get().registerService(IOnlineService.class, new OnlineService(CoreApi.get().getSocketClient()));
+        }
+        commanderService.registerCommand(new NyeOnlineCommand(IOnlineService.get()));
     }
 
     @Override

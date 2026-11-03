@@ -4,7 +4,7 @@ import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerService;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
@@ -34,7 +34,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private final ToolService toolService;
     private final ZoneToolService zoneToolService;
     private final TreeAttackService treeAttackService;
-    private final FlowerHarvestService flowerHarvestService;
+    private final FlowerAttackService flowerAttackService;
     private final FlowerService flowerService;
     private final GiftCraftService giftCraftService;
     private final GiftDeliveryService giftDeliveryService;
@@ -49,7 +49,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
             ToolService toolService,
             ZoneToolService zoneToolService,
             TreeAttackService treeAttackService,
-            FlowerHarvestService flowerHarvestService,
+            FlowerAttackService flowerAttackService,
             FlowerService flowerService,
             GiftCraftService giftCraftService,
             GiftDeliveryService giftDeliveryService,
@@ -64,7 +64,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         this.toolService = toolService;
         this.zoneToolService = zoneToolService;
         this.treeAttackService = treeAttackService;
-        this.flowerHarvestService = flowerHarvestService;
+        this.flowerAttackService = flowerAttackService;
         this.flowerService = flowerService;
         this.giftCraftService = giftCraftService;
         this.giftDeliveryService = giftDeliveryService;
@@ -88,7 +88,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private void stopActions(NewYearPlayer player) {
         elfVisualService.disable(player);
         treeAttackService.destroy(player.getId());
-        flowerHarvestService.stopHarvest(player);
+        flowerAttackService.stopAttack(player);
         zoneToolService.destroy(player);
 
         giftCraftService.cancel(player);

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
@@ -43,6 +45,9 @@ public final class NewYearPlugin extends SimulatorPlugin {
                         .configure(builder -> builder.registerSubtypes(
                                 new NamedType(NewYearEventProperties.class, "new-year"),
                                 new NamedType(NewYearPlayerSettingsDocument.class, NewYearPlayerSettingsDocument.TYPE),
+
+                                new NamedType(Artifact.class, Artifact.TYPE),
+                                new NamedType(ArtifactDocument.class, Artifact.TYPE),
 
                                 new NamedType(Flower.class, Flower.TYPE),
                                 new NamedType(FlowerDocument.class, Flower.TYPE),

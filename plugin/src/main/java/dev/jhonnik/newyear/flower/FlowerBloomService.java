@@ -2,7 +2,7 @@ package dev.jhonnik.newyear.flower;
 
 import dev.jhonnik.newyear.flower.config.FlowerBloomConfig;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestSpeedProvider;
+import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
@@ -19,18 +19,21 @@ import java.util.UUID;
 public final class FlowerBloomService {
 
     private final MessageService messages;
-    private final FlowerHarvestSpeedProvider speeds;
+    private final FlowerToolStatsService tools;
     private final ConfigSupplier<FlowerConfig> config;
     private final Map<UUID, State> states = new HashMap<>();
 
-    public FlowerBloomService(MessageService messages, FlowerHarvestSpeedProvider speeds,
-                            ConfigSupplier<FlowerConfig> config) {
+    public FlowerBloomService(
+            MessageService messages,
+            FlowerToolStatsService tools,
+            ConfigSupplier<FlowerConfig> config
+    ) {
         this.messages = messages;
-        this.speeds = speeds;
+        this.tools = tools;
         this.config = config;
     }
 
-    public HarvestBonus getBonus(NewYearPlayer player, SpawnedFlower flower) {
+    public CollectionBonus getBonus(NewYearPlayer player, SpawnedFlower flower) {
         State state = states.get(player.getId());
         Player bukkitPlayer = player.getPlayer();
         boolean active = config.get().getBloom().isEnabled()
@@ -38,10 +41,10 @@ public final class FlowerBloomService {
                 && System.currentTimeMillis() < state.expiresAt
                 && bukkitPlayer != null && matchesContext(player, bukkitPlayer, state)
                 && isNearby(player, bukkitPlayer.getLocation(), flower);
-        return active ? new HarvestBonus(2, 2.0) : new HarvestBonus(1, 1.0);
+        return active ? new CollectionBonus(2, 2.0, true) : new CollectionBonus(1, 1.0, false);
     }
 
-    public void onHarvested(NewYearPlayer player, SpawnedFlower flower) {
+    public void onCollected(NewYearPlayer player, SpawnedFlower flower) {
         State state = states.get(player.getId());
         if (state != null && state.flower == flower) {
             clear(player, state, System.currentTimeMillis());
@@ -96,8 +99,7 @@ public final class FlowerBloomService {
                 if (!isNearby(player, location, flower)) {
                     continue;
                 }
-                double speed = speeds.getSpeedMultiplier(player, flower);
-                if (!Double.isFinite(speed) || speed <= 0) {
+                if (!tools.canHit(player)) {
                     continue;
                 }
                 FlowerPoint point = flower.getPoint();
@@ -155,10 +157,11 @@ public final class FlowerBloomService {
         messages.send(player.getPlayer(), FlowerBloomPayload.CHANNEL, FlowerBloomPayload.hidden());
     }
 
-    public record HarvestBonus(int quantityMultiplier, double snowflakeMultiplier) {
+    public record CollectionBonus(int quantityMultiplier, double snowflakeMultiplier, boolean blooming) {
     }
 
     private static final class State {
+
         private final UUID worldId;
         private final String locationId;
         private final int rebirth;

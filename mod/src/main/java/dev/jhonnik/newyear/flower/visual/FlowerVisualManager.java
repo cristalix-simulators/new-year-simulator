@@ -1,18 +1,15 @@
 package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestPayload;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestStatePayload;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackPayload;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackStatePayload;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
+import dev.jhonnik.newyear.tool.ToolCooldownBar;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.palette.Palette;
-import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.math.Relative;
-import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
@@ -28,7 +25,8 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     private final Map<UUID, FlowerVisual> flowers = new HashMap<>();
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
 
-    private UUID harvestingFlowerId;
+    private UUID attackingFlowerId;
+    private final ToolCooldownBar cooldownBar = new ToolCooldownBar(true);
 
     private final TopHudVisibility topHudVisibility;
 
@@ -39,16 +37,20 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     @Override
     public void init() {
         Overlay.add(hoverInfo);
+        Overlay.add(cooldownBar);
 
         Enginex.registerEvent(
                 GameTickPre.class,
-                event -> updateHarvestInput()
+                event -> {
+                    updateAttackInput();
+                    cooldownBar.updateVisibility(hoverInfo.isEnabled());
+                }
         );
 
         MessageService.registerListener(
-                FlowerHarvestStatePayload.class,
-                FlowerHarvestStatePayload.CHANNEL,
-                this::handleHarvestState
+                FlowerAttackStatePayload.class,
+                FlowerAttackStatePayload.CHANNEL,
+                this::handleAttackState
         );
     }
 
@@ -74,8 +76,8 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     public void remove(FlowerVisual flower) {
         UUID flowerId = flower.getObjectId();
 
-        if (Objects.equals(harvestingFlowerId, flowerId)) {
-            harvestingFlowerId = null;
+        if (Objects.equals(attackingFlowerId, flowerId)) {
+            attackingFlowerId = null;
         }
 
         flowers.remove(flowerId);
@@ -91,28 +93,29 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         return (FlowerVisual) BoundingBoxUtil.getClosestVisibleElement(flowers.values());
     }
 
-    private void handleHarvestState(FlowerHarvestStatePayload payload) {
+    private void handleAttackState(FlowerAttackStatePayload payload) {
+        cooldownBar.updateState(payload.getTotalCooldownMillis(), payload.getRemainingCooldownMillis());
         FlowerVisual flower = flowers.get(payload.getFlowerId());
 
         if (flower == null) {
             return;
         }
 
-        if (payload.isHarvesting() && !Objects.equals(harvestingFlowerId, payload.getFlowerId())) {
+        if (payload.isAttacking() && !Objects.equals(attackingFlowerId, payload.getFlowerId())) {
             return;
         }
 
-        flower.applyHarvestState(payload);
+        flower.applyAttackState(payload);
 
-        if (!payload.isHarvesting() && Objects.equals(harvestingFlowerId, payload.getFlowerId())) {
-            harvestingFlowerId = null;
+        if (!payload.isAttacking() && Objects.equals(attackingFlowerId, payload.getFlowerId())) {
+            attackingFlowerId = null;
         }
     }
 
-    private void updateHarvestInput() {
+    private void updateAttackInput() {
         if (Enginex.getScreen() != null) {
             hideHoverInfo();
-            stopHarvest();
+            stopAttack();
             return;
         }
 
@@ -120,36 +123,36 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
         if (hoveredFlower == null) {
             hideHoverInfo();
-            stopHarvest();
+            stopAttack();
             return;
         }
 
-        if (!hoveredFlower.isWithinHarvestDistance()) {
+        if (!hoveredFlower.isWithinAttackDistance()) {
             hideHoverInfo();
-            stopHarvest();
+            stopAttack();
             return;
         }
 
         UUID hoveredFlowerId = hoveredFlower.getObjectId();
         boolean rightButtonDown = Mouse.isButtonDown(1);
-        boolean harvesting = Objects.equals(harvestingFlowerId, hoveredFlowerId);
+        boolean attacking = Objects.equals(attackingFlowerId, hoveredFlowerId);
 
-        hoverInfo.update(hoveredFlower.getData(), rightButtonDown && harvesting);
+        hoverInfo.update(hoveredFlower.getData(), rightButtonDown && attacking);
 
         hoverInfo.setEnabled(true);
         topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, true);
 
         if (!rightButtonDown) {
-            stopHarvest();
+            stopAttack();
             return;
         }
 
-        if (harvesting) {
+        if (attacking) {
             return;
         }
 
-        stopHarvest();
-        startHarvest(hoveredFlowerId);
+        stopAttack();
+        startAttack(hoveredFlowerId);
 
         hoverInfo.update(hoveredFlower.getData(), true);
     }
@@ -159,26 +162,26 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, false);
     }
 
-    private void startHarvest(UUID flowerId) {
-        harvestingFlowerId = flowerId;
+    private void startAttack(UUID flowerId) {
+        attackingFlowerId = flowerId;
 
         MessageService.get().sendJson(
-                FlowerHarvestPayload.CHANNEL,
-                new FlowerHarvestPayload(flowerId, true)
+                FlowerAttackPayload.CHANNEL,
+                new FlowerAttackPayload(flowerId, true)
         );
     }
 
-    private void stopHarvest() {
-        if (harvestingFlowerId == null) {
+    private void stopAttack() {
+        if (attackingFlowerId == null) {
             return;
         }
 
-        UUID flowerId = harvestingFlowerId;
-        harvestingFlowerId = null;
+        UUID flowerId = attackingFlowerId;
+        attackingFlowerId = null;
 
         MessageService.get().sendJson(
-                FlowerHarvestPayload.CHANNEL,
-                new FlowerHarvestPayload(flowerId, false)
+                FlowerAttackPayload.CHANNEL,
+                new FlowerAttackPayload(flowerId, false)
         );
     }
 }

@@ -1,9 +1,9 @@
-package dev.jhonnik.newyear.flower.harvest;
+package dev.jhonnik.newyear.flower.attack;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.Setter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.UUID;
 
@@ -11,10 +11,10 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class FlowerHarvestPayload {
+public class FlowerAttackPayload {
 
-    public static final String CHANNEL = "sim:flower-harvest";
+    public static final String CHANNEL = "sim:flower-attack";
 
     private UUID flowerId;
-    private boolean harvesting;
+    private boolean attacking;
 }

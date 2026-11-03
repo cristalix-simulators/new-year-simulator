@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower.config;
 
 import dev.jhonnik.newyear.flower.Flower;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.HasRarityDefinition;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
@@ -39,8 +40,7 @@ public class FlowerDefinition implements GameObjectDefinition<Flower>, HasRarity
     private double spawnWeight;
 
     @NotNull
-    @DurationMin(millis = 100)
-    private Duration harvestDuration;
+    private BigNumber maxHealth;
 
     @NotNull
     @DurationMin(millis = 100)

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
@@ -17,6 +18,11 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
 
     public NewYearPlayerInventory(NewYearPlayer player) {
         this.player = player;
+    }
+
+    @Override
+    public String getSection(String itemType) {
+        return Artifact.TYPE.equals(itemType) ? Artifact.SECTION : super.getSection(itemType);
     }
 
     @Override
@@ -42,7 +48,8 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
 
         if ((Toy.TYPE.equals(itemType)
                 || Pet.TYPE.equals(itemType)
-                || Aura.TYPE.equals(itemType))
+                || Aura.TYPE.equals(itemType)
+                || Artifact.TYPE.equals(itemType))
                 && player.hasPerk(InventoryExpansionDonateProcessor.ID)) {
             return baseLimit + InventoryExpansionDonateProcessor.BONUS_SLOTS;
         }
@@ -55,14 +62,13 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
         return baseLimit;
     }
 
-
     @Override
     public boolean isLimitReached(String section, GameObject item) {
         if (item instanceof NewYearResourceObject) {
             return false;
         }
 
-        if (item instanceof GameResource && ("money".equals(item.getName()) || "snowflakes".equals(item.getName()))) {
+        if (item instanceof GameResource) {
             return false;
         }
 

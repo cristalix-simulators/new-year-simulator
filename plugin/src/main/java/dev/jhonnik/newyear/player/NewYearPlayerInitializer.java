@@ -1,8 +1,9 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestService;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
 import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
@@ -52,8 +53,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     public static final String BIND_CATEGORY = "New Year Simulator";
 
+    private final ArtifactService artifactService;
     private final FlowerService flowerService;
-    private final FlowerHarvestService flowerHarvestService;
+    private final FlowerAttackService flowerAttackService;
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
     private final TreeService treeService;
@@ -92,7 +94,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             ChatService chatService,
             LeaderboardService leaderboardService,
             FlowerService flowerService,
-            FlowerHarvestService flowerHarvestService,
+            FlowerAttackService flowerAttackService,
             ToolService toolService,
             ZoneToolService zoneToolService,
             TreeService treeService,
@@ -105,7 +107,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             GiftUpgradeService giftUpgradeService,
             GiftSelectionService giftSelectionService,
             GiftThrowService giftThrowService,
-            PatronService patronService
+            PatronService patronService,
+            ArtifactService artifactService
     ) {
         super(
                 BIND_CATEGORY,
@@ -133,8 +136,9 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 leaderboardService
         );
 
+        this.artifactService = artifactService;
         this.flowerService = flowerService;
-        this.flowerHarvestService = flowerHarvestService;
+        this.flowerAttackService = flowerAttackService;
         this.toolService = toolService;
         this.zoneToolService = zoneToolService;
         this.treeService = treeService;
@@ -174,6 +178,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
+        artifactService.initialize(simulatorPlayer);
 
         registerRebirthStats(simulatorPlayer);
 
@@ -238,7 +243,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());
         zoneToolService.destroy(simulatorPlayer);
-        flowerHarvestService.destroy(simulatorPlayer);
+        flowerAttackService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);
         giftUpgradeService.destroy(simulatorPlayer.getId());
         giftSelectionService.destroy(simulatorPlayer.getId());

@@ -40,6 +40,16 @@ public class ToolService {
     public void initialize(NewYearPlayer player) {
         gameObjectService.normalize(player.getTools().values());
 
+        for (Tool tool : player.getTools().values()) {
+            if (!"shears".equals(tool.getCategory())) {
+                continue;
+            }
+            Integer previousLevel = tool.getUpgradeLevels().remove("efficiency");
+            if (previousLevel != null) {
+                tool.setUpgradeLevel("damage", Math.max(tool.getUpgradeLevel("damage"), previousLevel));
+            }
+        }
+
         for (Map.Entry<String, String> entry : config.get().getDefaultTools().entrySet()) {
             String category = entry.getKey();
             String defaultToolName = entry.getValue();
@@ -79,12 +89,16 @@ public class ToolService {
     public boolean canPurchaseUpgrade(NewYearPlayer player, Tool tool, String upgradeId) {
         ToolUpgradeDefinition upgradeDefinition = getUpgradeDefinition(tool, upgradeId).orElse(null);
 
-        if (upgradeDefinition == null) return false;
+        if (upgradeDefinition == null) {
+            return false;
+        }
 
         ToolUpgradeLevelDefinition nextLevel =
                 upgradeDefinition.getNextLevel(tool.getUpgradeLevel(upgradeId)).orElse(null);
 
-        if (nextLevel == null) return false;
+        if (nextLevel == null) {
+            return false;
+        }
 
         return hasEnoughCost(player, nextLevel) && areRequirementsCompleted(player, nextLevel);
     }
@@ -96,20 +110,30 @@ public class ToolService {
 
         synchronized (player) {
             Tool tool = player.getTool(toolName).orElse(null);
-            if (tool == null) return false;
+            if (tool == null) {
+                return false;
+            }
 
             ToolUpgradeDefinition upgradeDefinition = getUpgradeDefinition(tool, upgradeId).orElse(null);
 
-            if (upgradeDefinition == null) return false;
+            if (upgradeDefinition == null) {
+                return false;
+            }
 
             ToolUpgradeLevelDefinition nextLevel =
                     upgradeDefinition.getNextLevel(tool.getUpgradeLevel(upgradeId)).orElse(null);
 
-            if (nextLevel == null) return false;
+            if (nextLevel == null) {
+                return false;
+            }
 
-            if (!hasEnoughCost(player, nextLevel)) return false;
+            if (!hasEnoughCost(player, nextLevel)) {
+                return false;
+            }
 
-            if (!areRequirementsCompleted(player, nextLevel)) return false;
+            if (!areRequirementsCompleted(player, nextLevel)) {
+                return false;
+            }
 
             playerService.takeItems(
                     player,

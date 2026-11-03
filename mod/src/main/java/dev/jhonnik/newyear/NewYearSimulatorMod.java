@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.admin.ModelPreviewer;
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
@@ -110,6 +112,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObjectDefinition.REGISTRY.registerSubtype(Pet.TYPE, PetDefinition.class);
         GameObjectDefinition.REGISTRY.registerSubtype(Aura.TYPE, AuraDefinition.class);
 
+        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
@@ -203,6 +206,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftSelectionManager.class)));
         inventoryMenu.addPage(new ResourcePage(inventoryMenu));
+        inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));

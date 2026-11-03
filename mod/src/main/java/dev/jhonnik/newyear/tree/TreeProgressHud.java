@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
+import dev.jhonnik.newyear.tool.ToolCooldownBar;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
@@ -9,9 +10,7 @@ import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.Overlay;
@@ -22,11 +21,9 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
     private final Text nameText;
     private final Text durabilityText;
     private final Text actionText;
-    private final ProgressBar cooldownBar;
+    private final ToolCooldownBar cooldownBar = new ToolCooldownBar(false);
 
     private boolean visible;
-    private long cooldownEndsAt;
-    private long cooldownTotalMillis;
 
     public TreeProgressHud(TopHudVisibility topHudVisibility) {
         this.topHudVisibility = topHudVisibility;
@@ -49,18 +46,6 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
         setEnabled(false);
 
         addChild(nameText, durabilityText, actionText);
-
-        cooldownBar = new ProgressBar()
-                .setSize(new V3(70, 5))
-                .setPos(new V3(0, 18))
-                .setOriginAndAlign(Relative.CENTER)
-                .setCarveSize(1)
-                .setOutline(2)
-                .setColor(Palette.BLACK_62);
-
-        cooldownBar.getBar()
-                .setColor(Palette.CYAN)
-                .setPosZ(-0.02);
     }
 
     @Override
@@ -73,7 +58,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
                 this::update
         );
 
-        Enginex.registerEvent(GameTickPre.class, event -> updateCooldownBar());
+        Enginex.registerEvent(GameTickPre.class, event -> cooldownBar.updateVisibility(visible));
 
         Overlay.add(cooldownBar);
     }
@@ -94,23 +79,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
                 "§7Прочность: §f" + payload.getDurability() + " / " + payload.getMaxDurability()
         );
 
-        cooldownTotalMillis = payload.getTotalCooldownMillis();
-        cooldownEndsAt = System.currentTimeMillis() + payload.getRemainingCooldownMillis();
-
-        updateCooldownBar();
-    }
-
-    private void updateCooldownBar() {
-        if (!visible || cooldownTotalMillis <= 0 || Enginex.getGameSettings().getThirdPersonView() != 0) {
-            cooldownBar.setEnabled(false);
-            return;
-        }
-
-        long remaining = Math.max(0L, cooldownEndsAt - System.currentTimeMillis());
-
-        double progress = 1.0 - Math.min(1.0, (double) remaining / cooldownTotalMillis);
-
-        cooldownBar.setProgressInstant(progress);
-        cooldownBar.setEnabled(true);
+        cooldownBar.updateState(payload.getTotalCooldownMillis(), payload.getRemainingCooldownMillis());
+        cooldownBar.updateVisibility(visible);
     }
 }

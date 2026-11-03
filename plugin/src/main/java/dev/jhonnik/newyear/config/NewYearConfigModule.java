@@ -1,6 +1,6 @@
 package dev.jhonnik.newyear.config;
 
-import dev.jhonnik.newyear.sound.config.NewYearSoundConfig;
+import dev.jhonnik.newyear.artifact.config.ArtifactConfig;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
@@ -18,6 +18,7 @@ import dev.jhonnik.newyear.patron.config.PatronConfig;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.santa.config.SantaEventConfig;
 import dev.jhonnik.newyear.snowflake.config.SnowflakesConfig;
+import dev.jhonnik.newyear.sound.config.NewYearSoundConfig;
 import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.toy.config.ToyConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
@@ -47,6 +48,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private static final PathMatcher NEW_YEAR_CONFIG_MATCHER =
             FileSystems.getDefault().getPathMatcher("glob:**/new-year/**");
 
+    private ConfigSupplier<ArtifactConfig> artifactConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
     private ConfigSupplier<GiftConfig> giftConfig;
     private ConfigSupplier<ToolConfig> toolConfig;
@@ -87,6 +89,7 @@ public final class NewYearConfigModule extends ConfigModule {
     @Override
     protected void registerConfigs(ConfigurationService service) {
         super.registerConfigs(service);
+        artifactConfig = service.registerConfig(ArtifactConfig.class, "newYear.artifact");
         flowerConfig = service.registerConfig(FlowerConfig.class, "newYear.flower");
         giftConfig = service.registerConfig(GiftConfig.class, "newYear.gift");
         toolConfig = service.registerConfig(ToolConfig.class, "newYear.tool");

@@ -1,21 +1,19 @@
 package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestConstants;
-import dev.jhonnik.newyear.flower.harvest.FlowerHarvestStatePayload;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackConstants;
+import dev.jhonnik.newyear.flower.attack.FlowerAttackStatePayload;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
-import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.MutableV3;
-import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import lombok.Getter;
 
@@ -32,11 +30,7 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
 
     private final ProgressBar progressBar;
 
-    private boolean harvesting;
-    private double authoritativeProgress;
-
-    private long harvestStartedAt;
-    private long remainingHarvestMillis;
+    private boolean attacking;
 
     public FlowerVisual(FlowerVisualData data) {
         setOrigin(new V3(0.5, 0, 0.5));
@@ -67,82 +61,39 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
         addChild(progressBar);
     }
 
-    public boolean isWithinHarvestDistance() {
+    public boolean isWithinAttackDistance() {
         MutableV3 playerPos = Enginex.getGameSettings().getInterpolatedPlayerPos();
 
-        double deltaX = pos.getX() - playerPos.getX();
-        double deltaZ = pos.getZ() - playerPos.getZ();
-
-        return deltaX * deltaX + deltaZ * deltaZ <= FlowerHarvestConstants.MAX_DISTANCE_SQUARED;
+        return pos.squaredDistance(playerPos) <= FlowerAttackConstants.MAX_DISTANCE_SQUARED;
     }
 
-    public boolean isHarvesting() {
-        return harvesting;
+    public boolean isAttacking() {
+        return attacking;
     }
 
-    public void applyHarvestState(FlowerHarvestStatePayload payload) {
-        authoritativeProgress = Math.max(0.0, Math.min(1.0, payload.getHarvestProgress()));
-
-        if (!payload.isHarvesting()) {
-            harvesting = false;
-            updateProgressBar();
-            return;
-        }
-
-        harvesting = true;
-        harvestStartedAt = System.currentTimeMillis();
-        remainingHarvestMillis = Math.max(1L, payload.getRemainingMillis());
-
+    public void applyAttackState(FlowerAttackStatePayload payload) {
+        attacking = payload.isAttacking();
+        data.setHealth(payload.getHealth());
+        data.setMaxHealth(payload.getMaxHealth());
         updateProgressBar();
     }
 
     private void updateProgressBar() {
-        if (data == null) {
+        if (data == null || data.getMaxHealth() == null
+                || data.getMaxHealth().lessThanOrEqual(BigNumber.ZERO)) {
             progressBar.setEnabled(false);
             return;
         }
-
-        double harvestProgress = getDisplayedProgress();
-        double health = 1.0 - harvestProgress;
-
-        progressBar.setProgressInstant(health);
-
-        long remainingMillis = getRemainingMillis(harvestProgress);
-        progressBar.setText(String.format("%.1f сек.", remainingMillis / 1000.0));
+        BigNumber health = data.getHealth().clamp(BigNumber.ZERO, data.getMaxHealth());
+        double ratio = health.divide(data.getMaxHealth()).toDouble();
+        progressBar.setProgressInstant(Math.max(0.0, Math.min(1.0, ratio)));
+        progressBar.setText(health.getFormatted() + " / " + data.getMaxHealth().getFormatted() + " HP");
 
         MutableV3 playerPos = Enginex.getGameSettings().getInterpolatedPlayerPos();
         double renderDistance = progressBar.getWorldRenderDistance();
-
         boolean tooFar = pos.squaredDistance(playerPos) >= renderDistance * renderDistance;
-
-        boolean shouldShow = harvesting || (harvestProgress > 0.0 && harvestProgress < 1.0);
-
+        boolean shouldShow = attacking || health.lessThan(data.getMaxHealth());
         progressBar.setEnabled(shouldShow && !tooFar);
-    }
-
-    private double getDisplayedProgress() {
-        if (!harvesting) {
-            return authoritativeProgress;
-        }
-
-        long elapsedMillis = Math.max(0L, System.currentTimeMillis() - harvestStartedAt);
-
-        double completedPart = Math.min(1.0, (double) elapsedMillis / remainingHarvestMillis);
-
-        return Math.max(0.0, Math.min(1.0, authoritativeProgress + (1.0 - authoritativeProgress) * completedPart));
-    }
-
-    private long getRemainingMillis(double harvestProgress) {
-        if (harvesting) {
-            long elapsedMillis = Math.max(
-                    0L,
-                    System.currentTimeMillis() - harvestStartedAt
-            );
-
-            return Math.max(0L, remainingHarvestMillis - elapsedMillis);
-        }
-
-        return Math.max(0L, Math.round(data.getHarvestDurationMillis() * (1.0 - harvestProgress)));
     }
 
     public void applyData(FlowerVisualData data) {
@@ -154,10 +105,6 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
 
         this.data = data;
         this.objectId = data.getId();
-
-        if (!harvesting) {
-            authoritativeProgress = Math.max(0.0, Math.min(1.0, data.getHarvestProgress()));
-        }
 
         setPos(MessageUtils.from(data.getPosition()));
         setRotation(new V3(0, 0, 0));

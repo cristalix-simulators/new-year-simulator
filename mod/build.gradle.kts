@@ -33,16 +33,12 @@ bundle {
     keepEntryPoint = true
     keepSyntheticMembers = false
     repairBrokenMembers = true
-    keepFieldNames = true
+    keepFieldNames = false
     keepParameterNames = false
 
     adaptClassStrings = true
     allowAccessModification = true
     overloadAggressively = true
-
-    annotateSerializedNames = true
-
-    keepFieldNames = false
 
     proguardRules {
         raw("""
@@ -97,7 +93,6 @@ tasks {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 }
-
 
 val localCompression = file("compression.local.gradle")
 if (localCompression.isFile) {

@@ -2,8 +2,7 @@ package dev.jhonnik.newyear.flower.visual;
 
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
-import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
-import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualObjectData;
 import dev.matswuuu.simulator.visual.VisualViewer;
@@ -18,16 +17,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public class FlowerVisualObject extends WorldVisualObject {
 
     private final FlowerVisualData data;
-    private final FlowerToolStatsService flowerToolStatsService;
 
     public FlowerVisualObject(
             Location location,
-            FlowerDefinition definition,
-            FlowerToolStatsService flowerToolStatsService
+            FlowerDefinition definition
     ) {
         super(location);
-
-        this.flowerToolStatsService = flowerToolStatsService;
 
         this.data = new FlowerVisualData();
         data.setId(getId());
@@ -35,7 +30,6 @@ public class FlowerVisualObject extends WorldVisualObject {
         randomizeYaw();
 
         setDefinition(definition);
-        setHarvestProgress(0);
     }
 
     public void setDefinition(FlowerDefinition definition) {
@@ -46,7 +40,6 @@ public class FlowerVisualObject extends WorldVisualObject {
         data.setDescription(definition.getDescription());
         data.setRarity(definition.getRarity());
         data.setModelDisplay(modelDisplay);
-        data.setHarvestDurationMillis(definition.getHarvestDuration().toMillis());
 
         data.setSize(orDefault(modelDisplay.getSize(), new double[]{1, 1, 1}));
     }
@@ -56,20 +49,14 @@ public class FlowerVisualObject extends WorldVisualObject {
         data.setRotation(new double[]{0, yaw, 0});
     }
 
-    public void setHarvestProgress(double progress) {
-        data.setHarvestProgress(Math.max(0, Math.min(1, progress)));
+    public void setHealth(BigNumber health, BigNumber maxHealth) {
+        data.setHealth(health);
+        data.setMaxHealth(maxHealth);
     }
 
     @Override
     public VisualObjectData serialize(VisualViewer viewer) {
-        NewYearPlayer player = (NewYearPlayer) viewer;
-
-        FlowerVisualData result = data.copy();
-        result.setEffectiveHarvestDurationMillis(
-                flowerToolStatsService.getEffectiveHarvestDurationMillis(player, data.getHarvestDurationMillis())
-        );
-
-        return result;
+        return data.copy();
     }
 
     public void setLevel(int level) {

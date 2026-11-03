@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.VisualObjectData;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
@@ -26,9 +27,8 @@ public class FlowerVisualData implements VisualObjectData {
     private double[] rotation = {};
     private double[] size = {};
 
-    private double harvestProgress;
-    private long harvestDurationMillis;
-    private long effectiveHarvestDurationMillis;
+    private BigNumber health = BigNumber.ZERO;
+    private BigNumber maxHealth = BigNumber.ZERO;
 
     @Override
     public String getType() {
@@ -55,9 +55,8 @@ public class FlowerVisualData implements VisualObjectData {
         copy.setRotation(rotation == null ? null : rotation.clone());
         copy.setSize(size == null ? null : size.clone());
 
-        copy.setHarvestProgress(harvestProgress);
-        copy.setHarvestDurationMillis(harvestDurationMillis);
-        copy.setEffectiveHarvestDurationMillis(effectiveHarvestDurationMillis);
+        copy.setHealth(health);
+        copy.setMaxHealth(maxHealth);
 
         return copy;
     }

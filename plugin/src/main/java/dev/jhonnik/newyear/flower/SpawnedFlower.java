@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.flower;
 
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
+import dev.matswuuu.simulator.number.BigNumber;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,8 +11,6 @@ public class SpawnedFlower {
 
     private final FlowerPoint point;
     private final FlowerVisualObject visualObject;
-
-    @Setter
     private FlowerDefinition definition;
 
     @Setter
@@ -20,65 +19,48 @@ public class SpawnedFlower {
     @Setter
     private long respawnAt;
 
-    private double harvestProgressMillis;
+    private BigNumber health = BigNumber.ZERO;
+    private BigNumber maxHealth = BigNumber.ZERO;
 
-    public SpawnedFlower(FlowerPoint point, FlowerVisualObject visualObject) {
+    public SpawnedFlower(
+            FlowerPoint point,
+            FlowerVisualObject visualObject
+    ) {
         this.point = point;
         this.visualObject = visualObject;
     }
 
-    public void addHarvestProgress(long elapsedMillis, double speedMultiplier) {
-        if (elapsedMillis <= 0 || speedMultiplier <= 0) {
-            return;
+    public void setDefinition(FlowerDefinition definition) {
+        BigNumber configuredHealth = definition.getMaxHealth();
+        if (configuredHealth == null || !Double.isFinite(configuredHealth.getMantissa())
+                || configuredHealth.lessThanOrEqual(BigNumber.ZERO)) {
+            throw new IllegalArgumentException("Flower health must be finite and positive: " + definition.getName());
         }
-
-        double requiredProgress = getRequiredHarvestProgressMillis();
-        double addedProgress = elapsedMillis * speedMultiplier;
-
-        harvestProgressMillis = Math.min(
-                harvestProgressMillis + addedProgress,
-                requiredProgress
-        );
-
-        updateVisualProgress();
+        this.definition = definition;
+        maxHealth = configuredHealth;
+        resetHealth();
     }
 
-    public boolean isHarvestCompleted() {
-        return harvestProgressMillis >= getRequiredHarvestProgressMillis();
-    }
-
-    public double getHarvestProgressRatio() {
-        double requiredProgress = getRequiredHarvestProgressMillis();
-
-        if (requiredProgress <= 0) {
-            return 1;
+    public BigNumber damage(BigNumber amount) {
+        if (!spawned || isDestroyed()) {
+            return BigNumber.ZERO;
         }
-
-        return Math.min(1, harvestProgressMillis / requiredProgress);
-    }
-
-    public void resetHarvestProgress() {
-        harvestProgressMillis = 0;
-        updateVisualProgress();
-    }
-
-    private void updateVisualProgress() {
-        visualObject.setHarvestProgress(getHarvestProgressRatio());
-    }
-
-    private long getRequiredHarvestProgressMillis() {
-        if (definition == null || definition.getHarvestDuration() == null) {
-            return 0;
+        if (amount == null || !Double.isFinite(amount.getMantissa())
+                || amount.lessThanOrEqual(BigNumber.ZERO)) {
+            throw new IllegalArgumentException("Flower damage must be finite and positive");
         }
-
-        return definition.getHarvestDuration().toMillis();
+        BigNumber removed = amount.atMost(health);
+        health = health.subtract(removed).atLeast(BigNumber.ZERO);
+        visualObject.setHealth(health, maxHealth);
+        return removed;
     }
 
-    public long getHarvestDurationMillis() {
-        if (definition == null || definition.getHarvestDuration() == null) {
-            return 0L;
-        }
+    public boolean isDestroyed() {
+        return health.lessThanOrEqual(BigNumber.ZERO);
+    }
 
-        return definition.getHarvestDuration().toMillis();
+    public void resetHealth() {
+        health = maxHealth;
+        visualObject.setHealth(health, maxHealth);
     }
 }

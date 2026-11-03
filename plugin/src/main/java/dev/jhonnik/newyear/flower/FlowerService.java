@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.flower;
 
 import dev.jhonnik.newyear.NewYearStat;
+import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
 import dev.jhonnik.newyear.flower.config.FlowerSpawnPointDefinition;
@@ -34,10 +35,10 @@ import java.util.*;
 @Slf4j
 public class FlowerService {
 
+    private final ArtifactService artifactService;
     private final NewYearSoundService sounds;
 
     private final Map<FlowerPosition, FlowerPoint> points;
-    private final Map<UUID, Double> visualHarvestMultipliers = new HashMap<>();
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<FlowerConfig> flowerConfig;
@@ -61,8 +62,10 @@ public class FlowerService {
             SnowflakeService snowflakeService,
             NewYearStatService newYearStatService,
             NewYearSoundService sounds,
-            MessageService messageService
+            MessageService messageService,
+            ArtifactService artifactService
     ) {
+        this.artifactService = artifactService;
         this.worldService = worldService;
         this.messageService = messageService;
         this.flowerConfig = flowerConfig;
@@ -178,7 +181,7 @@ public class FlowerService {
                 point.z() + 0.5
         );
 
-        FlowerVisualObject visualObject = new FlowerVisualObject(location, definition, flowerToolStatsService);
+        FlowerVisualObject visualObject = new FlowerVisualObject(location, definition);
 
         visualObject.setLevel(point.level());
         visualObject.setWhoCanView(Collections.singleton(playerId));
@@ -190,36 +193,6 @@ public class FlowerService {
         flower.setSpawned(true);
 
         return flower;
-    }
-
-    public void tickHarvestSpeedVisuals() {
-        Set<UUID> onlinePlayerIds = new HashSet<>();
-
-        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
-            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-
-            if (player == null) {
-                continue;
-            }
-
-            UUID playerId = player.getId();
-            onlinePlayerIds.add(playerId);
-
-            if (player.getFlowers().isEmpty()) {
-                visualHarvestMultipliers.remove(playerId);
-                continue;
-            }
-
-            double multiplier = newYearStatService.getMultiplierAsDouble(player, NewYearStat.HARVEST_SPEED);
-
-            Double previous = visualHarvestMultipliers.put(playerId, multiplier);
-
-            if (previous == null || Double.compare(previous, multiplier) != 0) {
-                refreshFlowerVisuals(player);
-            }
-        }
-
-        visualHarvestMultipliers.keySet().retainAll(onlinePlayerIds);
     }
 
     public void showFlowers(NewYearPlayer simulatorPlayer) {
@@ -274,21 +247,22 @@ public class FlowerService {
         visualObjectService.updateViewers(player, visualObjects);
     }
 
-    public void completeHarvest(NewYearPlayer player, SpawnedFlower flower) {
-        completeHarvest(player, flower, 1, 1.0);
+    public void collectFlower(NewYearPlayer player, SpawnedFlower flower) {
+        collectFlower(player, flower, 1, 1.0, false);
     }
 
-    public void completeHarvest(
+    public void collectFlower(
             NewYearPlayer simulatorPlayer,
             SpawnedFlower spawnedFlower,
             int quantityMultiplier,
-            double snowflakeMultiplier
+            double snowflakeMultiplier,
+            boolean blooming
     ) {
         if (!spawnedFlower.isSpawned()) {
             return;
         }
 
-        if (!spawnedFlower.isHarvestCompleted()) {
+        if (!spawnedFlower.isDestroyed()) {
             return;
         }
 
@@ -336,6 +310,7 @@ public class FlowerService {
         );
 
         despawnFlower(simulatorPlayer, spawnedFlower);
+        artifactService.tryDropFromFlower(simulatorPlayer, spawnedFlower.getDefinition().getRarity(), blooming);
     }
 
     private void despawnFlower(NewYearPlayer simulatorPlayer, SpawnedFlower flower) {
@@ -345,7 +320,7 @@ public class FlowerService {
                 System.currentTimeMillis() + flowerConfig.get().getRespawnInterval().toMillis()
         );
 
-        flower.resetHarvestProgress();
+        flower.resetHealth();
 
         visualObjectService.removeViewers(
                 simulatorPlayer,
@@ -384,7 +359,7 @@ public class FlowerService {
         flower.setDefinition(definition);
         flower.setSpawned(true);
         flower.setRespawnAt(0);
-        flower.resetHarvestProgress();
+        flower.resetHealth();
 
         FlowerVisualObject visualObject = flower.getVisualObject();
         visualObject.setDefinition(definition);
@@ -411,9 +386,8 @@ public class FlowerService {
     public void resetForRebirth(NewYearPlayer player) {
         for (SpawnedFlower flower : player.getFlowers().values()) {
             if (flower.isSpawned()) {
-                flower.resetHarvestProgress();
+                flower.resetHealth();
                 flower.setRespawnAt(0);
-                flower.getVisualObject().setHarvestProgress(0);
             } else {
                 respawnFlower(player, flower);
             }
