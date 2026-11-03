@@ -17,9 +17,6 @@ import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
 import dev.jhonnik.newyear.gift.delivery.*;
 import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersMenuManager;
-import dev.jhonnik.newyear.gift.storage.GiftStorageMenuManager;
-import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
-import dev.jhonnik.newyear.gift.storage.visual.GiftStorageVisualManager;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
 import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
 import dev.jhonnik.newyear.paint.Paint;
@@ -126,17 +123,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(RecyclerBarData.TYPE, RecyclerBarData.class);
         visualObjectService.registerManager(recyclerBarManager);
 
-        GiftStorageVisualManager giftStorageVisualManager = registerBean(new GiftStorageVisualManager(visibility));
-        visualObjectService.registerVisualType(
-                GiftStorageVisualData.TYPE,
-                GiftStorageVisualData.class
-        );
-
-        visualObjectService.registerManager(giftStorageVisualManager);
-
         registerBean(new ToolUpgradeMenuManager());
         registerBean(new WrappingPaperCraftMenuManager());
-        registerBean(new GiftStorageMenuManager());
         registerBean(new GiftCraftMenuManager());
         registerBean(new ElfMenuManager());
         registerBean(new GiftUpgradeMenuManager());

@@ -9,7 +9,6 @@ import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftSession;
 import dev.jhonnik.newyear.gift.craft.GiftCraftStage;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
-import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -26,18 +25,15 @@ import java.util.UUID;
 public class GiftCraftMenu {
 
     private final GiftCraftService craftService;
-    private final GiftStorageService giftStorageService;
     private final MessageService messageService;
     private final ConfigSupplier<GiftCraftConfig> craftConfig;
 
     public GiftCraftMenu(
             GiftCraftService craftService,
-            GiftStorageService giftStorageService,
             MessageService messageService,
             ConfigSupplier<GiftCraftConfig> craftConfig
     ) {
         this.craftService = craftService;
-        this.giftStorageService = giftStorageService;
         this.messageService = messageService;
         this.craftConfig = craftConfig;
 
@@ -141,11 +137,7 @@ public class GiftCraftMenu {
         messageService.send(
                 player.getPlayer(),
                 NewYearChannel.GIFT_CRAFT_FINISHED,
-                new GiftCraftFinishedPayload(
-                        sessionId,
-                        gift,
-                        giftStorageService.getFreeSlots(player)
-                )
+                new GiftCraftFinishedPayload(sessionId, gift)
         );
 
         String stats = String.join("\n", gift.getReceiveDescription());
@@ -196,8 +188,6 @@ public class GiftCraftMenu {
         payload.setCompletedWrappingSteps(session.getCompletedWrappingSteps());
         payload.setAssemblyPage(session.getAssemblyPage());
         payload.setPageComplete(craftService.isPageComplete(session));
-        payload.setStorageFreeSlots(giftStorageService.getFreeSlots(player));
-        payload.setStorageCapacity(giftStorageService.getCapacity(player));
         payload.setAssetBaseUrl(config.getAssetBaseUrl());
         payload.setAssembly(session.getSettings());
         payload.setStampElapsedMillis(Math.max(0, System.currentTimeMillis() - session.getPageStartedAtMillis()));

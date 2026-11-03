@@ -2,8 +2,6 @@ package dev.jhonnik.newyear.player.persistence;
 
 import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
-import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
@@ -37,10 +35,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private ToyMachinePlayerState toyMachineState = new ToyMachinePlayerState();
 
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
-
-    private List<GiftDocument> giftStorage = new ArrayList<>();
-
-    private int giftStorageCapacity = NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY;
 
     private ElfWorkforceState elfWorkforce = new ElfWorkforceState();
 
@@ -87,12 +81,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
         setWrappingPaperCraft(player.getWrappingPaperCraft());
 
-        setGiftStorage(player.getGiftStorage().stream()
-                .map(gift -> GameObjectDocument.<Gift, GiftDocument>from(gift))
-                .toList()
-        );
-        setGiftStorageCapacity(player.getGiftStorageCapacity());
-
         setElfWorkforce(player.getElfWorkforce());
 
         setPendingDeliveryHistory(new ArrayList<>(player.getPendingDeliveryHistory()));
@@ -138,20 +126,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                 wrappingPaperCraft == null
                         ? new WrappingPaperCraftState()
                         : wrappingPaperCraft
-        );
-
-        player.setGiftStorage(
-                giftStorage == null
-                        ? new ArrayList<>()
-                        : giftStorage.stream()
-                        .map(GiftDocument::to)
-                        .collect(Collectors.toCollection(ArrayList::new))
-        );
-
-        player.setGiftStorageCapacity(
-                giftStorageCapacity > 0
-                        ? giftStorageCapacity
-                        : NewYearPlayer.INITIAL_GIFT_STORAGE_CAPACITY
         );
 
         player.setElfWorkforce(elfWorkforce == null ? new ElfWorkforceState() : elfWorkforce);

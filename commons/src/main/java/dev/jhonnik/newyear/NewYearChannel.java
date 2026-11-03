@@ -18,10 +18,6 @@ public class NewYearChannel {
     public static final String CLICK_WRAPPING_PAPER_CRAFT_BUTTON = "sim:wr-craft-click";
     public final String UPDATE_WRAPPING_PAPER_CRAFT_MENU = "sim:update-wr-craft";
 
-    public final String OPEN_GIFT_STORAGE = "sim:open-gift-storage";
-    public final String WITHDRAW_GIFTS_FROM_STORAGE = "sim:withdraw-gifts";
-    public final String DELETE_GIFTS_FROM_STORAGE = "sim:del-gifts-stor";
-
     public static final String CLICK_GIFT_CRAFT_BUTTON = "sim:gift-craft-click";
     public static final String OPEN_GIFT_CRAFT_MENU = "sim:gift-craft-open";
     public static final String UPDATE_GIFT_CRAFT_MENU = "sim:gift-craft-upd";

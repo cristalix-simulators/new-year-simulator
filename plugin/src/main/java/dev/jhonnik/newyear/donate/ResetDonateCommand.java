@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.donate;
 import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfWorkforceService;
 import dev.jhonnik.newyear.elf.menu.ElfMenuUpdateService;
-import dev.jhonnik.newyear.gift.storage.GiftStorageStationService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
@@ -27,7 +26,6 @@ public class ResetDonateCommand extends BukkitCommand {
     private final ElfSimulationService simulationService;
     private final ElfWorkforceService workforceService;
     private final ElfMenuUpdateService menuUpdateService;
-    private final GiftStorageStationService storageStationService;
     private final ToyMachineService machineService;
     private final ToolService toolService;
     private final ZoneToolService zoneToolService;
@@ -38,7 +36,6 @@ public class ResetDonateCommand extends BukkitCommand {
             ElfSimulationService simulationService,
             ElfWorkforceService workforceService,
             ElfMenuUpdateService menuUpdateService,
-            GiftStorageStationService storageStationService,
             ToyMachineService machineService,
             ToolService toolService,
             ZoneToolService zoneToolService
@@ -50,7 +47,6 @@ public class ResetDonateCommand extends BukkitCommand {
         this.simulationService = simulationService;
         this.workforceService = workforceService;
         this.menuUpdateService = menuUpdateService;
-        this.storageStationService = storageStationService;
         this.machineService = machineService;
         this.toolService = toolService;
         this.zoneToolService = zoneToolService;
@@ -112,7 +108,6 @@ public class ResetDonateCommand extends BukkitCommand {
         perkService.initializePerks(player);
         workforceService.normalize(player);
 
-        storageStationService.refreshViews(player);
         machineService.refreshViews(player);
 
         menuUpdateService.sendActionResult(

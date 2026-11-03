@@ -4,7 +4,6 @@ import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
-import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
@@ -32,10 +31,6 @@ public class NewYearPlayer extends SimulatorPlayer {
         }
         super.setSettings(settings);
     }
-
-    public static final int INITIAL_GIFT_STORAGE_CAPACITY = 100;
-    public static final String GIFT_STORAGE_DONATE_ID = "gift-storage-donate-slots";
-    public static final int GIFT_STORAGE_DONATE_BONUS = 100;
 
     @Getter
     @Setter
@@ -66,14 +61,6 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
-
-    @Getter
-    @Setter
-    private List<Gift> giftStorage = new ArrayList<>();
-
-    @Getter
-    @Setter
-    private int giftStorageCapacity = INITIAL_GIFT_STORAGE_CAPACITY;
 
     @Getter
     @Setter
@@ -126,10 +113,6 @@ public class NewYearPlayer extends SimulatorPlayer {
         NewYearPlayerDocument document = new NewYearPlayerDocument();
         document.write(this);
         return document;
-    }
-
-    public int getEffectiveGiftStorageCapacity() {
-        return giftStorageCapacity + (hasPerk(GIFT_STORAGE_DONATE_ID) ? GIFT_STORAGE_DONATE_BONUS : 0);
     }
 
     public void addTool(Tool tool) {

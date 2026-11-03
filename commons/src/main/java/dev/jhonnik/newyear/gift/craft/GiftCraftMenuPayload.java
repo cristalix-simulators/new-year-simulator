@@ -31,9 +31,6 @@ public class GiftCraftMenuPayload {
     private int assemblyPage;
     private boolean pageComplete;
 
-    private int storageFreeSlots;
-    private int storageCapacity;
-
     private String assetBaseUrl;
 
     private GiftWrapping selectedWrapping;

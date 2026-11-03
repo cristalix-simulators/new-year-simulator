@@ -76,22 +76,12 @@ public final class GuideGiftService {
     }
 
     private Optional<Gift> findAvailableGift(NewYearPlayer player) {
-        Comparator<Gift> byId = Comparator.comparing(Gift::getId);
-
-        Optional<Gift> inventoryGift = player.getInventory().getItems(Gift.class).stream()
+        return getAvailableGifts(player)
                 .filter(gift -> gift.getId() != null)
-                .min(byId);
-
-        if (inventoryGift.isPresent()) {
-            return inventoryGift;
-        }
-
-        return player.getGiftStorage().stream()
-                .filter(gift -> gift.getId() != null)
-                .min(byId);
+                .min(Comparator.comparing(Gift::getId));
     }
 
     private Stream<Gift> getAvailableGifts(NewYearPlayer player) {
-        return Stream.concat(player.getInventory().getItems(Gift.class).stream(), player.getGiftStorage().stream());
+        return player.getInventory().getItems(Gift.class).stream();
     }
 }

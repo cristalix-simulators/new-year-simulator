@@ -43,6 +43,7 @@ import dev.jhonnik.newyear.fortune.FortuneWheelService;
 import dev.jhonnik.newyear.friend.FriendBoostService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
+import dev.jhonnik.newyear.gift.GiveRandomGiftCommand;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.button.ClickGiftCraftButtonPayloadListener;
@@ -61,8 +62,6 @@ import dev.jhonnik.newyear.gift.delivery.order.menu.listener.OrdersMenuRequestLi
 import dev.jhonnik.newyear.gift.inventory.DeleteGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
-import dev.jhonnik.newyear.gift.storage.*;
-import dev.jhonnik.newyear.gift.storage.donate.GiftStorageDonateProcessor;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
@@ -198,11 +197,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private RecyclerService recyclerService;
     private ToyMachineService toyMachineService;
     private WrappingPaperCraftService wrappingPaperCraftService;
-    private GiftStorageService giftStorageService;
     private WrappingPaperCraftMenu wrappingPaperCraftMenu;
     private WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager;
-    private GiftStorageMenu giftStorageMenu;
-    private GiftStorageStationService giftStorageStationService;
     private GiftFactory giftFactory;
     private GiftCraftService giftCraftService;
     private GiftCraftButtonManager giftCraftButtonManager;
@@ -289,7 +285,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeService,
                 treeAttackService,
                 wrappingPaperCraftService,
-                giftStorageService,
                 giftCraftService,
                 new NewYearOfflineSimulationService(elfSimulationService, recyclerService),
                 elfVisualService,
@@ -536,24 +531,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 20L
         );
 
-        this.giftStorageService = new GiftStorageService(
-                newYearPlayerService,
-                gameObjectService
-        );
-
-        this.giftStorageMenu = new GiftStorageMenu(
-                giftStorageService,
-                messageService
-        );
-
-        this.giftStorageStationService = new GiftStorageStationService(
-                worldService,
-                visualObjectService,
-                giftStorageMenu,
-                configModule.getGiftStorageConfig()
-        );
-        giftStorageStationService.register();
-        donateService.registerProcessor(new GiftStorageDonateProcessor(perkService, giftStorageStationService));
         donateService.registerProcessor(new InventoryExpansionDonateProcessor(perkService));
         donateService.registerProcessor(new GiftInventoryDonateProcessor(perkService));
 
@@ -971,13 +948,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getGiftConfig(),
                 gameObjectService,
                 newYearPlayerService,
-                giftStorageService,
                 giftFactory
         );
 
         this.giftCraftMenu = new GiftCraftMenu(
                 giftCraftService,
-                giftStorageService,
                 messageService,
                 configModule.getGiftCraftConfig()
         );
@@ -1077,7 +1052,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         flowerService,
                         giftCraftService,
                         giftDeliveryService,
-                        giftStorageService,
                         elfSimulationService,
                         elfVisualService,
                         recyclerService
@@ -1143,8 +1117,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new ArtifactSelectableItemUpdateListener(artifactService, messageService));
         messageService.registerListener(new DeleteArtifactsListener((NewYearPlayerService) playerService));
         messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
-
-        messageService.registerListener(new GiftStorageUsePayloadListener(giftStorageStationService));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
 
@@ -1229,13 +1201,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfSimulationService,
                 elfWorkforceService,
                 elfMenuUpdateService,
-                giftStorageStationService,
                 toyMachineService,
                 toolService,
                 zoneToolService
         ));
 
-        commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, giftStorageService));
+        commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, (NewYearPlayerService) playerService));
         commanderService.registerCommand(new GiveResourceCommand(gameObjectService, (NewYearPlayerService) playerService));
         commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, (NewYearPlayerService) playerService));
 

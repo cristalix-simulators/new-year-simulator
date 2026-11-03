@@ -16,5 +16,4 @@ public class GiftCraftFinishedPayload {
 
     private UUID sessionId;
     private Gift gift;
-    private int storageFreeSlots;
 }

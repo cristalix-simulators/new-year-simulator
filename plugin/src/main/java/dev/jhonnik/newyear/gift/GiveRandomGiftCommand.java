@@ -1,8 +1,8 @@
-package dev.jhonnik.newyear.gift.storage;
+package dev.jhonnik.newyear.gift;
 
-import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.simulator.game.GameObjectService;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
@@ -16,13 +16,13 @@ import java.util.concurrent.ThreadLocalRandom;
 public class GiveRandomGiftCommand extends BukkitCommand {
 
     private final GameObjectService gameObjectService;
-    private final GiftStorageService giftStorageService;
+    private final NewYearPlayerService playerService;
 
-    public GiveRandomGiftCommand(GameObjectService gameObjectService, GiftStorageService giftStorageService) {
+    public GiveRandomGiftCommand(GameObjectService gameObjectService, NewYearPlayerService playerService) {
         super("givegift");
 
         this.gameObjectService = gameObjectService;
-        this.giftStorageService = giftStorageService;
+        this.playerService = playerService;
 
         setPermission("simulator.gift.give");
         setAllowedExecutors(CommandExecutorType.PLAYER);
@@ -48,13 +48,13 @@ public class GiveRandomGiftCommand extends BukkitCommand {
 
         Gift gift = gameObjectService.create(definition);
 
-        if (!giftStorageService.store(player, gift)) {
-            bukkitPlayer.sendMessage("§cСклад подарков заполнен.");
+        if (!playerService.addItem(player, gift)) {
+            bukkitPlayer.sendMessage("§cИнвентарь подарков заполнен.");
             return;
         }
 
         bukkitPlayer.sendMessage(
-                "§aНа склад добавлен подарок: "
+                "§aВ инвентарь добавлен подарок: "
                         + gift.getDisplayNameColor()
                         + gift.getDisplayName()
         );

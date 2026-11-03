@@ -5,7 +5,6 @@ import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
-import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.toy.Toy;
@@ -25,7 +24,6 @@ public class GiftCraftService {
     private final ConfigSupplier<GiftConfig> giftConfig;
     private final GameObjectService gameObjectService;
     private final NewYearPlayerService playerService;
-    private final GiftStorageService giftStorageService;
     private final GiftFactory giftFactory;
 
     private final Map<UUID, GiftCraftSession> sessions = new HashMap<>();
@@ -34,13 +32,11 @@ public class GiftCraftService {
             ConfigSupplier<GiftConfig> giftConfig,
             GameObjectService gameObjectService,
             NewYearPlayerService playerService,
-            GiftStorageService giftStorageService,
             GiftFactory giftFactory
     ) {
         this.giftConfig = giftConfig;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
-        this.giftStorageService = giftStorageService;
         this.giftFactory = giftFactory;
     }
 
@@ -148,9 +144,7 @@ public class GiftCraftService {
         GiftDefinition definition = requireGiftDefinition(paper.getRarity());
         definition.requireLevel(session.getStationLevel());
 
-        if (!giftStorageService.reserveSlot(player, session.getId())) {
-            throw new IllegalStateException("На складе нет места для подарка");
-        }
+        requireGiftSlot(player);
 
         playerService.takeItem(player, toy);
         session.setReservedToy(toy);
@@ -315,8 +309,10 @@ public class GiftCraftService {
             session.setPreviewGift(gift);
         }
 
-        if (!giftStorageService.storeReserved(player, session.getId(), gift)) {
-            throw new IllegalStateException("Не удалось поместить подарок на склад");
+        requireGiftSlot(player);
+
+        if (!playerService.addItem(player, gift)) {
+            throw new IllegalStateException("Не удалось поместить подарок в инвентарь");
         }
 
         sessions.remove(player.getId());
@@ -339,7 +335,6 @@ public class GiftCraftService {
             session.setReservedPaper(null);
         }
 
-        giftStorageService.releaseSlot(player, session.getId());
         sessions.remove(player.getId(), session);
     }
 
@@ -357,7 +352,12 @@ public class GiftCraftService {
         session.setReservedToy(null);
         session.setPreviewGift(null);
         session.setCompletedWrappingSteps(0);
-        giftStorageService.releaseSlot(player, session.getId());
+    }
+
+    private void requireGiftSlot(NewYearPlayer player) {
+        if (player.getInventory().getItems(Gift.class).size() >= player.getInventory().getLimit(Gift.TYPE)) {
+            throw new IllegalStateException("В инвентаре нет места для подарка");
+        }
     }
 
     public Map<GiftWrapping, ModelDisplay> getWrappingModels() {

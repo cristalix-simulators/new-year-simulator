@@ -8,7 +8,6 @@ import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
-import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.RecyclerService;
@@ -38,7 +37,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private final FlowerService flowerService;
     private final GiftCraftService giftCraftService;
     private final GiftDeliveryService giftDeliveryService;
-    private final GiftStorageService giftStorageService;
     private final ElfSimulationService elfSimulationService;
     private final ElfVisualService elfVisualService;
     private final RecyclerService recyclerService;
@@ -53,7 +51,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
             FlowerService flowerService,
             GiftCraftService giftCraftService,
             GiftDeliveryService giftDeliveryService,
-            GiftStorageService giftStorageService,
             ElfSimulationService elfSimulationService,
             ElfVisualService elfVisualService,
             RecyclerService recyclerService
@@ -68,7 +65,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         this.flowerService = flowerService;
         this.giftCraftService = giftCraftService;
         this.giftDeliveryService = giftDeliveryService;
-        this.giftStorageService = giftStorageService;
         this.elfSimulationService = elfSimulationService;
         this.elfVisualService = elfVisualService;
         this.recyclerService = recyclerService;
@@ -113,7 +109,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         player.setWrappingPaperCraft(new WrappingPaperCraftState());
         player.getToyMachineCooldownEndsAt().clear();
 
-        giftStorageService.resetPlayer(player);
 
         player.setElfWorkforce(new ElfWorkforceState());
         player.setPendingElfOfflineReport(null);

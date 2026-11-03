@@ -11,7 +11,6 @@ import dev.jhonnik.newyear.friend.config.FriendBoostConfig;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
-import dev.jhonnik.newyear.gift.storage.config.GiftStorageConfig;
 import dev.jhonnik.newyear.paint.config.PaintConfig;
 import dev.jhonnik.newyear.paper.config.PaperConfig;
 import dev.jhonnik.newyear.patron.config.PatronConfig;
@@ -65,7 +64,6 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<ToyConfig> toyConfig;
     private ConfigSupplier<ToyMachineConfig> toyMachineConfig;
     private ConfigSupplier<WrappingPaperCraftConfig> wrappingPaperCraftConfig;
-    private ConfigSupplier<GiftStorageConfig> giftStorageConfig;
     private ConfigSupplier<GiftCraftConfig> giftCraftConfig;
     private ConfigSupplier<DayNightConfig> dayNightConfig;
     private ConfigSupplier<GiftDeliveryConfig> giftDeliveryConfig;
@@ -107,7 +105,6 @@ public final class NewYearConfigModule extends ConfigModule {
         toyConfig = service.registerConfig(ToyConfig.class, "newYear.toy");
         toyMachineConfig = service.registerConfig(ToyMachineConfig.class, "newYear.toyMachine");
         wrappingPaperCraftConfig = service.registerConfig(WrappingPaperCraftConfig.class, "newYear.wrappingPaperCraft");
-        giftStorageConfig = service.registerConfig(GiftStorageConfig.class, "newYear.giftStorage");
         giftCraftConfig = service.registerConfig(GiftCraftConfig.class, "newYear.giftCraft");
         dayNightConfig = service.registerConfig(DayNightConfig.class, "newYear.dayNight");
         giftDeliveryConfig = service.registerConfig(GiftDeliveryConfig.class, "newYear.giftDelivery");

@@ -7,7 +7,6 @@ import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
 import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
-import dev.jhonnik.newyear.gift.storage.GiftStorageService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -61,7 +60,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final TreeService treeService;
     private final TreeAttackService treeAttackService;
     private final WrappingPaperCraftService wrappingPaperCraftService;
-    private final GiftStorageService giftStorageService;
     private final GiftCraftService giftCraftService;
     private final NewYearOfflineSimulationService offlineSimulationService;
     private final ElfVisualService elfVisualService;
@@ -100,7 +98,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             TreeService treeService,
             TreeAttackService treeAttackService,
             WrappingPaperCraftService wrappingPaperCraftService,
-            GiftStorageService giftStorageService,
             GiftCraftService giftCraftService,
             NewYearOfflineSimulationService offlineSimulationService,
             ElfVisualService elfVisualService,
@@ -144,7 +141,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.treeService = treeService;
         this.treeAttackService = treeAttackService;
         this.wrappingPaperCraftService = wrappingPaperCraftService;
-        this.giftStorageService = giftStorageService;
         this.giftCraftService = giftCraftService;
         this.offlineSimulationService = offlineSimulationService;
         this.elfVisualService = elfVisualService;
@@ -184,7 +180,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         patronService.initialize(simulatorPlayer);
         offlineSimulationService.initialize(simulatorPlayer);
-        giftStorageService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);
         treeService.initializePlayer(simulatorPlayer);
         long blockCount = simulatorPlayer.getWorldDataMap().values().stream()

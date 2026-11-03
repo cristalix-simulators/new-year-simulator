@@ -57,7 +57,6 @@ public final class GiftCraftMenu extends AbstractMenu {
     private final Text instruction = text("", 772, 155, .62).setLineHeight(24);
     private final Text feedback = text("", 772, 370, .56).setLineHeight(24).setColor(Palette.GREEN_LIGHT);
     private final Text progress = text("", 772, 267, .60).setLineHeight(24);
-    private final Text storage = text("", 772, 435, .56);
     private final Text selectedPaper = text("", 76, 390, .52).setLineHeight(24);
     private final Text selectedToy = text("", 76, 432, .52).setLineHeight(24);
     private final Text selectedPaperTitle = text("Бумага", 36, 376, .46).setColor(NewYearMenuTheme.MUTED);
@@ -110,7 +109,7 @@ public final class GiftCraftMenu extends AbstractMenu {
                 scene, stages, inventoryWrapper, leftHeading, rightHeading, selectionStep,
                 new Rectangle().setPos(new V3(36, 365)).setSize(new V3(194, 1)).setColor(NewYearMenuTheme.BORDER.alpha(.45)).setInteractive(false),
                 selectedPaperPreview, selectedToyPreview, selectedPaper, selectedToy,
-                selectedPaperTitle, selectedToyTitle, instruction, feedback, progress, storage, paperPreview,
+                selectedPaperTitle, selectedToyTitle, instruction, feedback, progress, paperPreview,
                 meterTrack, meterZone, meterPin, pressButton, gestureLabel, from, target, next, back);
         GiftWrapping[] values = GiftWrapping.assemblyTypes();
         for (int i = 0; i < values.length; i++) {
@@ -324,13 +323,12 @@ public final class GiftCraftMenu extends AbstractMenu {
         if (hasToy) {
             selectedToyPreview.apply(payload.getSelectedToy());
         }
-        storage.setValue("На складе: " + payload.getStorageFreeSlots() + " / " + payload.getStorageCapacity());
         next.setText(components ? "Начать сборку" : isFinalPageComplete() ? "Создать подарок" : "Продолжить");
         pressButton.setText(step() == GiftAssemblyStep.STAMP ? "Печать" : "Удерживать пресс");
         String description = components ? (payload.getSelectedPaper() == null ? "Выберите бумагу в списке слева. После этого появятся подходящие игрушки."
                 : payload.getSelectedToy() == null ? "Выберите игрушку для подарка. В списке показаны только подходящие варианты."
                 :"Все компоненты на месте. Нажмите «Начать сборку», чтобы перейти к упаковке.")
-                : isFinalPageComplete() ? "Упаковка закончена. Нажмите «Создать подарок», чтобы сохранить его на складе."
+                : isFinalPageComplete() ? "Упаковка закончена. Нажмите «Создать подарок», чтобы положить его в инвентарь."
                 : payload.isPageComplete() ? "Готово. Нажмите «Продолжить», чтобы перейти к следующему действию."
                 :GiftAssemblyVisuals.instruction(step()).replace('\n', ' ');
         setWrapped(instruction, description, 216, 5);
