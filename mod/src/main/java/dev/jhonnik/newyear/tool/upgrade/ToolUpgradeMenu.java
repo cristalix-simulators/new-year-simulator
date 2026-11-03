@@ -8,6 +8,7 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.ResourceLayout;
 import dev.matswuuu.simulator.element.Wrapper;
+import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.requirement.RequirementDescription;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
@@ -32,7 +33,10 @@ import gg.cristalix.enginex.event.element.LayoutRescaleEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.DoubleConsumer;
 
 public class ToolUpgradeMenu extends AbstractMenu {
 
@@ -42,11 +46,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private static final double SCROLL_BAR_WIDTH = 14;
     private static final double SCROLL_CONTENT_WIDTH = CONTENT_WIDTH - SCROLL_BAR_WIDTH;
 
+    private static final double CONTENT_SPACING = 8;
+    private static final double UPGRADE_BUTTON_HEIGHT = 38;
+
     private static final V3 UPGRADES_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 90);
     private static final V3 REQUIREMENTS_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 120);
-    private static final V3 OPTION_SIZE = new V3(SCROLL_CONTENT_WIDTH, 40);
-    private static final V3 CONDITION_SIZE = new V3(SCROLL_CONTENT_WIDTH, 50);
-    private static final V3 STATUS_SIZE = new V3(SCROLL_CONTENT_WIDTH, 34);
+    private static final double OPTION_HEIGHT = 40;
+    private static final double CONDITION_HEIGHT = 50;
+    private static final double STATUS_HEIGHT = 34;
 
     private static final String COMPLETED_ICON = "\uE0EB";
     private static final String UNCOMPLETED_ICON = "\uE0EC";
@@ -59,6 +66,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private final VerticalScrollView<VerticalLayout> upgradesScroll;
     private final VerticalScrollView<VerticalLayout> requirementsScroll;
+    private final Wrapper upgradesWrapper;
+    private final Wrapper requirementsWrapper;
+    private final List<DoubleConsumer> upgradeResizers = new ArrayList<>();
+    private final List<DoubleConsumer> requirementResizers = new ArrayList<>();
+
+    private final Container toolPreview;
+    private final TitleElement upgradesTitle;
+    private final TitleElement requirementsTitle;
 
     private final Button upgradeButton;
 
@@ -76,11 +91,11 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         this.toolNameText = new Text()
                 .setFont(Font.MINECRAFT_FIVE)
-                .setScale(1.16);
+                .setScale(1.55)
+                .setColor(NewYearMenuTheme.TITLE);
 
         this.selectedLevelText = new Text("Уровень —")
-                .setScale(1)
-                .setColor(NewYearMenuTheme.TITLE);
+                .setScale(1);
 
         this.selectedValueText = new Text("Выберите улучшение")
                 .setScale(1);
@@ -94,7 +109,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                         selectedValueText
                 );
 
-        Container toolPreview = new Container()
+        this.toolPreview = new Container()
                 .setSize(new V3(CONTENT_WIDTH, 128))
                 .addChild(
                         toolDisplay,
@@ -103,22 +118,30 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         toolInfoLayout.registerEvent(
                 LayoutRescaleEvent.class,
-                event -> toolPreview.setSizeY(Math.max(128, toolInfoLayout.getSizeY()))
+                event -> {
+                    toolPreview.setSizeY(Math.max(128, toolInfoLayout.getSizeY()));
+                    updateScrollHeights();
+                }
         );
+
+        this.upgradesTitle = getTitleElement("Улучшения", CONTENT_WIDTH);
+        this.requirementsTitle = getTitleElement("Требования", CONTENT_WIDTH);
 
         this.upgradesScroll = new VerticalScrollView<>(VerticalLayout.class)
                 .setSize(UPGRADES_SCROLL_SIZE);
 
+        upgradesScroll.setDisableBarOnInactive(true);
         upgradesScroll.getLayout().setSpacing(8);
 
-        Wrapper upgradesWrapper = new Wrapper(upgradesScroll);
+        this.upgradesWrapper = new Wrapper(upgradesScroll);
 
         this.requirementsScroll = new VerticalScrollView<>(VerticalLayout.class)
                 .setSize(REQUIREMENTS_SCROLL_SIZE);
 
+        requirementsScroll.setDisableBarOnInactive(true);
         requirementsScroll.getLayout().setSpacing(10);
 
-        Wrapper requirementsWrapper = new Wrapper(requirementsScroll);
+        this.requirementsWrapper = new Wrapper(requirementsScroll);
 
         UIHintElement upgradesHint = new UIHintElement("upgrades", upgradesWrapper)
                 .setText("@color@Нажмите §r\uE3FE @color@ЛКМ на улучшение, чтобы выбрать его")
@@ -129,7 +152,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         this.upgradeButton = new Button("Выберите улучшение")
-                .setSize(new V3(CONTENT_WIDTH, 38))
+                .setSize(new V3(CONTENT_WIDTH, UPGRADE_BUTTON_HEIGHT))
                 .setButtonColor(NewYearMenuTheme.PRIMARY);
 
         upgradeButton.setActiveInstant(false);
@@ -143,13 +166,13 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout content = new VerticalLayout()
-                .setSpacing(8)
+                .setSpacing(CONTENT_SPACING)
                 .setPos(new V3(INSET, INSET))
                 .addChild(
                         toolPreview,
-                        getTitleElement("Улучшения", CONTENT_WIDTH),
+                        upgradesTitle,
                         upgradesHint,
-                        getTitleElement("Требования", CONTENT_WIDTH),
+                        requirementsTitle,
                         requirementsHint
                 );
 
@@ -206,7 +229,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         if (upgrade.isMaximumLevel()) {
             return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " · MAX";
         }
-        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b→§r " + formatLevel(upgrade.getNextLevel());
+        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b§r " + formatLevel(upgrade.getNextLevel());
     }
 
     private static String formatLevel(int level) {
@@ -241,7 +264,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
         this.payload = payload;
 
         upgradesScroll.clearChildren();
-        requirementsScroll.clearChildren();
+        upgradeResizers.clear();
+        clearRequirements();
 
         selectedElement = null;
         selectedUpgrade = null;
@@ -265,7 +289,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
         if (payload.getUpgrades() != null) {
             for (ToolUpgradeView upgrade : payload.getUpgrades()) {
                 Button element = createUpgradeElement(upgrade);
-                upgradesScroll.addChild(element);
 
                 if (Objects.equals(upgrade.getId(), selectedUpgradeId)) {
                     elementToSelect = element;
@@ -291,6 +314,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         toolNameText.setValue("Инструмент не найден");
         selectedLevelText.setValue("");
         selectedValueText.setValue("");
+        updateScrollHeights();
 
         upgradeButton.setText("Недоступно");
         upgradeButton.setActiveInstant(false);
@@ -300,7 +324,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
         selectedLevelText.setValue("Уровень —");
         selectedValueText.setValue("Нет доступных улучшений");
 
-        requirementsScroll.addChild(createStatusElement("Нет доступных улучшений", false));
+        addStatusElement("Нет доступных улучшений", false);
+        updateScrollHeights();
 
         upgradeButton.setText("Нет доступных улучшений");
         upgradeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
@@ -341,16 +366,22 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.RIGHT);
 
         Container content = new Container()
-                .setSize(OPTION_SIZE)
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, OPTION_HEIGHT))
                 .addChild(
                         nameText,
                         valueText
                 );
 
         Button element = new Button()
-                .setSize(OPTION_SIZE)
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, OPTION_HEIGHT))
                 .setButtonColor(AbstractMenu.SELECTABLE_BUTTON)
                 .addChild(content);
+
+        upgradesScroll.addChild(element);
+        upgradeResizers.add(width -> {
+            element.setSizeX(width);
+            content.setSizeX(width);
+        });
 
         NewYearTooltips.text(
                 element,
@@ -381,7 +412,73 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         updateSelectedPreview(upgrade);
         renderRequirements(upgrade);
+        updateScrollHeights();
         updateUpgradeButton(upgrade);
+    }
+
+    private double getAvailableScrollsHeight() {
+        double fixedContentHeight = toolPreview.getSizeY()
+                + upgradesTitle.getSizeY()
+                + requirementsTitle.getSizeY()
+                + CONTENT_SPACING * 4;
+        return PANEL_SIZE.getY() - INSET * 2 - fixedContentHeight - CONTENT_SPACING - UPGRADE_BUTTON_HEIGHT;
+    }
+
+    private void updateScrollHeights() {
+        // The tool preview can rescale while the constructor is still building the scrolls
+        if (upgradesWrapper == null || requirementsWrapper == null) {
+            return;
+        }
+
+        double upgradesContentHeight = upgradesScroll.getLayout().getSizeY();
+        double requirementsContentHeight = requirementsScroll.getLayout().getSizeY();
+        double available = Math.max(0, getAvailableScrollsHeight());
+        double half = available / 2;
+
+        double upgradesHeight = upgradesContentHeight;
+        double requirementsHeight = requirementsContentHeight;
+
+        if (upgradesContentHeight + requirementsContentHeight > available) {
+            if (upgradesContentHeight <= half) {
+                requirementsHeight = available - upgradesContentHeight;
+            } else if (requirementsContentHeight <= half) {
+                upgradesHeight = available - requirementsContentHeight;
+            } else {
+                upgradesHeight = half;
+                requirementsHeight = half;
+            }
+        }
+
+        resizeScroll(upgradesScroll, upgradesWrapper, upgradeResizers, upgradesContentHeight, upgradesHeight);
+        resizeScroll(requirementsScroll, requirementsWrapper, requirementResizers, requirementsContentHeight, requirementsHeight);
+    }
+
+    private static void resizeScroll(
+            VerticalScrollView<VerticalLayout> scroll,
+            Wrapper wrapper,
+            List<DoubleConsumer> resizers,
+            double contentHeight,
+            double height
+    ) {
+        double width = contentHeight > height ? SCROLL_CONTENT_WIDTH : CONTENT_WIDTH;
+
+        for (DoubleConsumer resizer : resizers) {
+            resizer.accept(width);
+        }
+
+        scroll.setSize(new V3(width, height));
+        wrapper.setSizeY(height);
+    }
+
+    private void clearRequirements() {
+        requirementsScroll.clearChildren();
+        requirementResizers.clear();
+    }
+
+    private void addStatusElement(String message, boolean completed) {
+        CarvedRectangle element = createStatusElement(message, completed);
+        requirementsScroll.addChild(element);
+        requirementResizers.add(element::setSizeX);
     }
 
     private void updateSelectedPreview(ToolUpgradeView upgrade) {
@@ -392,28 +489,28 @@ public class ToolUpgradeMenu extends AbstractMenu {
             return;
         }
 
-        selectedValueText.setValue(upgrade.getDisplayName() + ": " + upgrade.getCurrentValue() + " §b→§r " + upgrade.getNextValue());
+        selectedValueText.setValue(upgrade.getDisplayName() + ": " + upgrade.getCurrentValue() + " §b§r " + upgrade.getNextValue());
     }
 
     private void renderRequirements(ToolUpgradeView upgrade) {
-        requirementsScroll.clearChildren();
+        clearRequirements();
 
         if (upgrade.isMaximumLevel()) {
-            requirementsScroll.addChild(createStatusElement("Достигнут максимальный уровень", true));
+            addStatusElement("Достигнут максимальный уровень", true);
             return;
         }
 
         if (upgrade.getConditions() == null || upgrade.getConditions().isEmpty()) {
-            requirementsScroll.addChild(createStatusElement("Дополнительных требований нет", true));
+            addStatusElement("Дополнительных требований нет", true);
             return;
         }
 
         for (ToolUpgradeConditionView condition : upgrade.getConditions()) {
-            requirementsScroll.addChild(createConditionElement(condition));
+            addConditionElement(condition);
         }
     }
 
-    private Container createConditionElement(ToolUpgradeConditionView condition) {
+    private void addConditionElement(ToolUpgradeConditionView condition) {
         RequirementDescription description = condition.getDescription();
         boolean completed = condition.isCompleted();
 
@@ -429,14 +526,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.RIGHT);
 
         Container textRow = new Container()
-                .setSize(new V3(CONDITION_SIZE.getX(), 16))
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, 16))
                 .addChild(
                         nameText,
                         progressText
                 );
 
         ProgressBar progressBar = new ProgressBar()
-                .setSize(new V3(CONDITION_SIZE.getX(), 26))
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, 26))
                 .setCarveSize(2)
                 .setInset(2)
                 .setText(NumberUtils.formatPercent(condition.getProgress()) + "%");
@@ -453,7 +550,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 );
 
         Container element = new Container()
-                .setSize(CONDITION_SIZE)
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, CONDITION_HEIGHT))
                 .addChild(layout);
 
         String tooltip =
@@ -466,7 +563,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 tooltip
         );
 
-        return element;
+        requirementsScroll.addChild(element);
+        requirementResizers.add(width -> {
+            element.setSizeX(width);
+            textRow.setSizeX(width);
+            progressBar.setSizeX(width);
+        });
     }
 
     private CarvedRectangle createStatusElement(String message, boolean completed) {
@@ -476,7 +578,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setOriginAndAlign(Relative.LEFT);
 
         return new CarvedRectangle()
-                .setSize(STATUS_SIZE)
+                .setSize(new V3(SCROLL_CONTENT_WIDTH, STATUS_HEIGHT))
                 .setCarveSize(2)
                 .setColor(completed ? Palette.GREEN_62 : Palette.RED_62)
                 .addChild(text);
