@@ -12,6 +12,8 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.gift.storage.GiftStorageVisualData;
+import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
+import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
@@ -85,7 +87,10 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
                                 new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE),
 
-                                new NamedType(SantaVisualData.class, SantaVisualData.TYPE)
+                                new NamedType(SantaVisualData.class, SantaVisualData.TYPE),
+
+                                new NamedType(HaveGuideItemRequirement.class, HaveGuideItemRequirement.TYPE),
+                                new NamedType(DeliverGuideGiftRequirement.class, DeliverGuideGiftRequirement.TYPE)
                         ))
         );
 

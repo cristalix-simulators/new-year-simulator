@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
+import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
@@ -51,6 +52,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
     private CatPlayerState cats = new CatPlayerState();
 
+    private GuideGiftState guideGift = new GuideGiftState();
+
     @Override
     protected NewYearPlayer createPlayer(UUID playerId) {
         return new NewYearPlayer(playerId);
@@ -64,6 +67,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public void write(NewYearPlayer player) {
         super.write(player);
+
+        setGuideGift(player.getGuideGift().copy());
 
         setFortuneWheelAvailableAt(new HashMap<>(player.getFortuneWheelAvailableAt()));
 
@@ -100,6 +105,9 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+
+        player.setGuideGift(guideGift == null ? new GuideGiftState() : guideGift.copy());
+
         player.setToyMachineState(toyMachineState == null ? new ToyMachinePlayerState() : toyMachineState.copy());
 
         player.setFortuneWheelAvailableAt(

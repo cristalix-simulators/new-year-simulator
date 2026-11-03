@@ -24,8 +24,7 @@ public class ToyMachineVisual extends AbstractElement<ToyMachineVisual> implemen
     }
 
     public void applyData(ToyMachineVisualData data) {
-        boolean modelChanged = this.data == null ||
-                !Objects.equals(this.data.getModelDisplay(), data.getModelDisplay());
+        boolean modelChanged = this.data == null || !Objects.equals(this.data.getModelDisplay(), data.getModelDisplay());
 
         this.data = data;
         this.objectId = data.getId();

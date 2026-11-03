@@ -42,5 +42,3 @@ bin/
 
 ### Deploy ###
 deploy.ps1
-/mod/src/bundleTools/
-/mod/compression.local.gradle

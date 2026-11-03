@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.delivery.config.GiftThrowDefinition;
+import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
@@ -27,9 +28,10 @@ public final class GiftThrowService {
     private final GiftDeliveryHitService hitService;
     private final ConfigSupplier<GiftDeliveryConfig> config;
     private final MessageService messageService;
+    private final GuideGiftService guideGiftService;
+    private final GiftVisualService visualService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
-    private final GiftVisualService visualService;
 
     private long currentTick;
     private long observedNight = -1;
@@ -42,7 +44,8 @@ public final class GiftThrowService {
             DayNightService dayNightService,
             GiftDeliveryHitService hitService,
             ConfigSupplier<GiftDeliveryConfig> config,
-            MessageService messageService
+            MessageService messageService,
+            GuideGiftService guideGiftService
     ) {
         this.selectionService = selectionService;
         this.deliveryService = deliveryService;
@@ -52,6 +55,7 @@ public final class GiftThrowService {
         this.hitService = hitService;
         this.config = config;
         this.messageService = messageService;
+        this.guideGiftService = guideGiftService;
         this.visualService = new GiftVisualService(messageService, this::visualState);
     }
 
@@ -59,20 +63,6 @@ public final class GiftThrowService {
         syncNight();
 
         if (request == null || request.getAttemptId() == null || request.getAction() == null) {
-            return;
-        }
-
-        if (!dayNightService.isNight()) {
-            sendState(
-                    player,
-                    request.getAttemptId(),
-                    GiftThrowStatePayload.State.REJECTED,
-                    "Доставка доступна только ночью.",
-                    null,
-                    null,
-                    null,
-                    null
-            );
             return;
         }
 
@@ -111,6 +101,11 @@ public final class GiftThrowService {
 
         if (bukkitPlayer == null || gift == null || hitService.getTargets(player).isEmpty()) {
             reject(player, attemptId, "Выберите подарок и доступную доставку.");
+            return;
+        }
+
+        if (!isThrowAllowed(player, gift.getId())) {
+            reject(player, attemptId, "Доставка доступна только ночью.");
             return;
         }
 
@@ -174,6 +169,7 @@ public final class GiftThrowService {
 
         if (bukkitPlayer == null
                 || gift == null
+                || !isThrowAllowed(player, gift.getId())
                 || !charge.giftId().equals(gift.getId())
                 || !charge.worldId().equals(bukkitPlayer.getWorld().getUID())) {
             cancelCharge(player, session);
@@ -282,6 +278,7 @@ public final class GiftThrowService {
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer == null
+                || !isThrowAllowed(player, flight.getGiftId())
                 || !flight.getWorldId().equals(bukkitPlayer.getWorld().getUID())
                 || findGift(player, flight.getGiftId()) == null) {
             finish(
@@ -448,30 +445,49 @@ public final class GiftThrowService {
 
         observedNight = night;
 
-        for (Map.Entry<UUID, Session> entry : sessions.entrySet()) {
+        Iterator<Map.Entry<UUID, Session>> iterator = sessions.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Session> entry = iterator.next();
             Player bukkitPlayer = Bukkit.getPlayer(entry.getKey());
 
             if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+                iterator.remove();
                 continue;
             }
 
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
 
             if (player == null) {
+                iterator.remove();
                 continue;
             }
 
             Session session = entry.getValue();
-            session.combo = 0;
 
+            UUID giftId = session.flight != null
+                    ? session.flight.getGiftId() : session.charge != null
+                    ? session.charge.giftId() : null;
+
+            if (giftId != null && guideGiftService.canDeliverAnytime(player, giftId)) {
+                continue;
+            }
+
+            session.combo = 0;
             cancelCharge(player, session);
 
             if (session.flight != null) {
-                finish(player, session, GiftThrowResultPayload.Result.CANCELLED, session.flight.getAgeTicks(), "");
+                finish(
+                        player,
+                        session,
+                        GiftThrowResultPayload.Result.CANCELLED,
+                        session.flight.getAgeTicks(),
+                        ""
+                );
             }
-        }
 
-        sessions.clear();
+            iterator.remove();
+        }
     }
 
     private Gift findGift(NewYearPlayer player, UUID giftId) {
@@ -482,14 +498,14 @@ public final class GiftThrowService {
     }
 
     private GiftVisualPayload.View visualState(NewYearPlayer player) {
-        if (!dayNightService.isNight() || player.getPlayer().isDead()) {
+        if (player.getPlayer() == null || player.getPlayer().isDead()) {
             return null;
         }
         Session session = sessions.get(player.getId());
         GiftFlight flight = session == null ? null : session.flight;
         if (flight != null && !flight.getWorldId().equals(player.getPlayer().getWorld().getUID())) return null;
         Gift gift = flight == null ? selectionService.getSelectedGift(player) : findGift(player, flight.getGiftId());
-        if (gift == null || gift.getDisplay() == null || !gift.getDisplay().isValid()) {
+        if (gift == null || !isThrowAllowed(player, gift.getId()) || gift.getDisplay() == null || !gift.getDisplay().isValid()) {
             return null;
         }
         GiftVisualPayload.View view = new GiftVisualPayload.View();
@@ -513,6 +529,10 @@ public final class GiftThrowService {
             view.setCharge(GiftThrowMath.charge(currentTick - charge.startedTick(), charge.snapshot().settings().getChargeTicks()));
         }
         return view;
+    }
+
+    private boolean isThrowAllowed(NewYearPlayer player, UUID giftId) {
+        return dayNightService.isNight() || guideGiftService.canDeliverAnytime(player, giftId);
     }
 
     private void reject(NewYearPlayer player, UUID attemptId, String message) {

@@ -6,6 +6,7 @@ import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
+import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
 import dev.jhonnik.newyear.recycler.RecyclerState;
@@ -101,6 +102,10 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private CatPlayerState cats = new CatPlayerState();
+
+    @Getter
+    @Setter
+    private GuideGiftState guideGift = new GuideGiftState();
 
     public NewYearPlayer(UUID id) {
         super(id);

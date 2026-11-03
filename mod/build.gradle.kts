@@ -94,7 +94,3 @@ tasks {
     }
 }
 
-val localCompression = file("compression.local.gradle")
-if (localCompression.isFile) {
-    apply(from = localCompression)
-}
