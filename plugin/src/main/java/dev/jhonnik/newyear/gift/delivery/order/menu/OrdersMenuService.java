@@ -148,7 +148,6 @@ public final class OrdersMenuService {
         view.setGiftDisplay(order.getGiftDisplay());
         view.setGiftRarity(order.getGiftRarity());
         view.setGiftLevel(order.getGiftLevel());
-        view.setWrapping(order.getWrapping());
         view.setDistance(distance(bukkitPlayer, chimney));
         view.setTargetX(chimney.location().getBlockX());
         view.setTargetY(chimney.location().getBlockY());

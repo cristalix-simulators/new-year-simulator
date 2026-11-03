@@ -609,9 +609,6 @@ public final class OrdersMenu extends AbstractMenu {
         if (view.getGiftLevel() > 0) {
             lines.add("§7Уровень §f" + view.getGiftLevel());
         }
-        if (view.getWrapping() != null) {
-            lines.add("§7Упаковка §f" + view.getWrapping().getDisplayName());
-        }
         return lines;
     }
 

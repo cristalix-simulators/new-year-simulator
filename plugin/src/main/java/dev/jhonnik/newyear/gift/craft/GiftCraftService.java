@@ -18,6 +18,7 @@ import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class GiftCraftService {
 
@@ -52,6 +53,8 @@ public class GiftCraftService {
         session.setPlayerId(player.getId());
         session.setStationLevel(stationLevel);
         session.setSettings(settings);
+        GiftWrapping[] wrappings = GiftWrapping.assemblyTypes();
+        session.setWrapping(wrappings[ThreadLocalRandom.current().nextInt(wrappings.length)]);
 
         sessions.put(player.getId(), session);
         return session;
@@ -148,19 +151,6 @@ public class GiftCraftService {
 
         playerService.takeItem(player, toy);
         session.setReservedToy(toy);
-        session.setPreviewGift(null);
-        return session;
-    }
-
-    public GiftCraftSession selectWrapping(NewYearPlayer player, UUID sessionId, GiftWrapping wrapping) {
-        GiftCraftSession session = requireSession(player, sessionId);
-        if (session.getStage() != GiftCraftStage.COMPONENTS) {
-            throw new IllegalStateException("Выберите упаковку до начала оборачивания подарка");
-        }
-        if (wrapping == null || wrapping != wrapping.canonical()) {
-            throw new IllegalArgumentException("Не выбран вид упаковки");
-        }
-        session.setWrapping(wrapping);
         session.setPreviewGift(null);
         return session;
     }

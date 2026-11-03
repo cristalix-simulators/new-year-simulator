@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery.order;
 
 import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
@@ -102,10 +101,6 @@ public final class GiftOrderCatalog {
         requirement.setRarity(rarity);
         requirement.setToyRarity(rarity);
         requirement.setLevel(giftLevels.get(ThreadLocalRandom.current().nextInt(giftLevels.size())));
-        GiftWrapping[] wrappings = GiftWrapping.assemblyTypes();
-        requirement.setWrapping(wrappings[ThreadLocalRandom.current().nextInt(wrappings.length)]);
-        if (gifts.get().getWrappingModels().get(requirement.getWrapping()) != null)
-            requirement.setDisplay(gifts.get().getWrappingModels().get(requirement.getWrapping()).copy());
         return requirement;
     }
 }

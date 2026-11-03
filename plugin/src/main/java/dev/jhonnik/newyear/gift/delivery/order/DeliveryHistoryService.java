@@ -42,7 +42,6 @@ public final class DeliveryHistoryService {
         entry.setToyName(gift.getToyName());
         entry.setGiftLevel(gift.getLevel());
         entry.setGiftRarity(gift.getToyRarity());
-        entry.setWrapping(gift.getWrapping());
 
         entry.setFinishedAtMillis(System.currentTimeMillis());
         entry.setReward(reward.getFormatted());
@@ -70,7 +69,6 @@ public final class DeliveryHistoryService {
         entry.setGiftDisplayName(order.getGiftDisplayName());
         entry.setGiftLevel(order.getGiftLevel());
         entry.setGiftRarity(order.getGiftRarity());
-        entry.setWrapping(order.getWrapping());
 
         entry.setFinishedAtMillis(now);
         entry.setElapsedMillis(Math.max(

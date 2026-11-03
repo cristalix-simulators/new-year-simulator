@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
-import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
 import lombok.Getter;
@@ -27,7 +26,6 @@ public class DeliveryOrderView {
     private Rarity giftRarity;
     private int giftLevel;
     private String toyName;
-    private GiftWrapping wrapping;
 
     private double distance;
 

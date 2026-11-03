@@ -170,11 +170,10 @@ public class GiftOrderService {
 
         NotificationService.send(
                 player,
-                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Упаковка §f%s\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%\n" + "§7Все доставки §f/orders",
+                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%\n" + "§7Все доставки §f/orders",
                 order.getGiftDisplayName(),
                 order.getGiftRarity().getColoredDisplayName(),
                 order.getGiftLevel(),
-                order.getWrapping().getDisplayName(),
                 settings.getDurationSeconds(),
                 Math.round(order.getMaxBonus() * 100.0)
         );

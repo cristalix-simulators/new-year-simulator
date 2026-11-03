@@ -84,10 +84,6 @@ public class GiftCraftMenu {
                     sendUpdate(player, session);
                 }
 
-                case SELECT_WRAPPING -> sendUpdate(player, craftService.selectWrapping(
-                        player, payload.getSessionId(), payload.getWrapping()
-                ));
-
                 case CONTINUE -> {
                     GiftCraftSession session = craftService.continueCraft(
                             player,

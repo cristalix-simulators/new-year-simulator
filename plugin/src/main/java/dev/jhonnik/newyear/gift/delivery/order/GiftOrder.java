@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery.order;
 
 import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.Display;
@@ -24,7 +23,6 @@ public class GiftOrder {
     private final Display giftDisplay;
     private final Rarity giftRarity;
     private final int giftLevel;
-    private final GiftWrapping wrapping;
 
     private final long startedAtMillis;
     private final long expiresAtMillis;
@@ -48,7 +46,6 @@ public class GiftOrder {
         this.giftDisplay = gift.getDisplay() == null ? null : gift.getDisplay().copy();
         this.giftRarity = gift.getRarity();
         this.giftLevel = gift.getLevel();
-        this.wrapping = gift.getWrapping();
 
         this.startedAtMillis = startedAtMillis;
         this.expiresAtMillis = startedAtMillis + durationSeconds * 1000L;
@@ -65,8 +62,7 @@ public class GiftOrder {
         return gift != null
                 && giftRarity == gift.getRarity()
                 && giftRarity == gift.getToyRarity()
-                && giftLevel == gift.getLevel()
-                && wrapping == gift.getWrapping();
+                && giftLevel == gift.getLevel();
     }
 
     public double getBonus(long nowMillis) {
