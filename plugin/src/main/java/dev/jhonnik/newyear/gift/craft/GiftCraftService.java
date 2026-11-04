@@ -29,6 +29,7 @@ public class GiftCraftService {
     private final GiftFactory giftFactory;
 
     private final Map<UUID, GiftCraftSession> sessions = new HashMap<>();
+    private final Map<UUID, GiftCraftSession> finishedSessions = new HashMap<>();
 
     public GiftCraftService(
             ConfigSupplier<GiftConfig> giftConfig,
@@ -274,10 +275,23 @@ public class GiftCraftService {
         }
 
         sessions.remove(player.getId());
+        finishedSessions.put(player.getId(), session);
         return gift;
     }
 
+    public GiftCraftSession restart(NewYearPlayer player, UUID finishedSessionId, GiftAssemblySettings settings) {
+        GiftCraftSession finished = finishedSessions.get(player.getId());
+
+        if (finished == null || !finished.getId().equals(finishedSessionId)) {
+            throw new IllegalStateException("Сессия упаковки подарка не завершена");
+        }
+
+        finishedSessions.remove(player.getId());
+        return open(player, finished.getStationLevel(), settings);
+    }
+
     public void cancel(NewYearPlayer player) {
+        finishedSessions.remove(player.getId());
         GiftCraftSession session = sessions.get(player.getId());
 
         if (session == null) {

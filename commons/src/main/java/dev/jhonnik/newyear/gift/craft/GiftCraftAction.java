@@ -4,5 +4,6 @@ public enum GiftCraftAction {
     CONTINUE,
     COMPLETE_WRAPPING_STEP,
     FINISH,
-    CANCEL
+    CANCEL,
+    RESTART
 }

@@ -6,6 +6,7 @@ import dev.jhonnik.newyear.gift.craft.*;
 import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.ui.ItemSpinModal;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
@@ -142,6 +143,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setPos(new V3(-48, -48))
             .setSize(new V3(contentWidth + 24, 42))
             .setOriginAndAlign(Relative.BOTTOM_RIGHT);
+    private final ItemSpinModal craftedModal = new ItemSpinModal();
 
     private final List<GameObject> catalogItems = new ArrayList<>();
     private GiftCraftItemsPayload.Category category = GiftCraftItemsPayload.Category.PAPER;
@@ -295,6 +297,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         setSpacingY(0);
         setUseVanillaBackgroundFormat(false);
         getRootElement().addChild(ui);
+        craftedModal.setOnDismiss(this::restart);
+        addModal(craftedModal);
         registerEvent(PreRenderEvent.class, e -> tick());
         registerTutorial(ui);
     }
@@ -405,6 +409,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             cooldownUntil = 0;
             chosenPaper = null;
             chosenToy = null;
+            if (craftedModal.isActive()) {
+                craftedModal.closeInstant();
+            }
         }
         if (!fresh && changed) {
             cooldownUntil = now() + 500;
@@ -1203,7 +1210,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         finished = true;
         requestPending = false;
         NewYearSounds.play("success", 1.0f);
-        close();
+        pressureHeld = dragging = false;
+        controls();
+        craftedModal.show("Подарок создан", p.getGift());
     }
 
     @Override
@@ -1226,6 +1235,13 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     protected void animationOpen() {
         Animation.stop(getRootElement(), CLOSE_ANIMATION);
         super.animationOpen();
+    }
+
+    private void restart() {
+        if (payload == null || !finished) {
+            return;
+        }
+        MessageService.get().sendJson(NewYearChannel.GIFT_CRAFT_ACTION, input(GiftCraftAction.RESTART));
     }
 
     private void cancel() {

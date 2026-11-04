@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.craft.menu;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.craft.GiftCraftAction;
 import dev.jhonnik.newyear.gift.craft.GiftCraftActionPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftFinishedPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftItemsPayload;
@@ -16,7 +17,6 @@ import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.menu.payload.ShowMenuErrorPayload;
-import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.util.LazyLoadingUtils;
 import org.bukkit.entity.Player;
 
@@ -71,6 +71,18 @@ public class GiftCraftMenu {
         }
 
         try {
+            if (payload.getAction() == GiftCraftAction.RESTART) {
+                GiftCraftSession session = craftService.restart(
+                        player, payload.getSessionId(), craftConfig.get().getAssembly()
+                );
+                messageService.send(
+                        player.getPlayer(),
+                        NewYearChannel.OPEN_GIFT_CRAFT_MENU,
+                        createPayload(player, session)
+                );
+                return;
+            }
+
             craftService.requireSession(player, payload.getSessionId()).setResponseRequestId(payload.getRequestId());
             switch (payload.getAction()) {
                 case CONTINUE -> {
@@ -111,15 +123,6 @@ public class GiftCraftMenu {
                 player.getPlayer(),
                 NewYearChannel.GIFT_CRAFT_FINISHED,
                 new GiftCraftFinishedPayload(sessionId, gift)
-        );
-
-        String stats = String.join("\n", gift.getReceiveDescription());
-        String coloredName = gift.getDisplayNameColor() + gift.getDisplayName() + "§r";
-        NotificationService.success(
-                player,
-                "§aПодарок создан: %s\n§7%s",
-                coloredName,
-                stats
         );
     }
 
