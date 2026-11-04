@@ -52,7 +52,7 @@ public class ToyMachineHoverInfo extends VerticalLayout {
             return;
         }
 
-        stateText.setValue("§aВыбор игрушки за один жетон");
+        stateText.setValue("§aСлучайная игрушка за монеты");
 
         actionText.setValue(ACTION_TEXT);
     }

@@ -10,6 +10,7 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.visual.VisualObjectService;
@@ -21,13 +22,10 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -44,8 +42,6 @@ public class ToyMachineService
 
     private final Map<UUID, ToyMachine> machinesById = new HashMap<>();
     private final Map<UUID, Session> sessions = new HashMap<>();
-
-    private long previousTick = System.nanoTime();
 
     public ToyMachineService(
             SimulatorWorldService worldService,
@@ -95,7 +91,7 @@ public class ToyMachineService
             requireAccess(player, machine);
 
             Session session = new Session(machine);
-            ensureBoard(player, session);
+            requirePool(session);
 
             sessions.put(player.getId(), session);
 
@@ -169,24 +165,21 @@ public class ToyMachineService
                 );
             }
 
-            List<Toy> results = Collections.emptyList();
+            List<Toy> results;
 
-            switch (input.getAction()) {
-                case BUY_TOKEN -> buyTokens(player, session, input);
-                case CLAIM_FREE_TOKEN -> claimFree(player, session);
-                case TAKE -> results = take(player, session, input);
-                default -> throw new IllegalArgumentException(
+            if (input.getAction() != ToyMachineMenuPayload.Action.TAKE) {
+                throw new IllegalArgumentException(
                         "Неизвестное действие"
                 );
             }
+
+            results = take(player, session, input);
 
             response = view(player, session, input.getRequestId());
 
             if (!results.isEmpty()) {
                 response.setResults(results);
-                response.setClaimedSlots(
-                        new ArrayList<>(input.getSlots())
-                );
+                response.setClaimedSlots(claimedSlots(session, results));
             }
         } catch (IllegalArgumentException | IllegalStateException exception) {
             response = view(player, session, input.getRequestId());
@@ -221,24 +214,23 @@ public class ToyMachineService
         );
     }
 
-    private void buyTokens(
+    private List<Toy> take(
             NewYearPlayer player,
             Session session,
             ToyMachineMenuPayload.Request input
     ) {
-        ToyMachinePlayerState state = state(player);
-
-        int level = session.machine.definition().getLevel();
-        int paid = state.getPaidTokensByLevel().getOrDefault(level, 0);
         int amount = input.getAmount();
 
-        if (amount < 1 || (long) paid + amount > Integer.MAX_VALUE) {
+        if (amount < 1) {
             throw new IllegalArgumentException(
-                    "Укажите корректное количество жетонов"
+                    "Укажите корректное количество игрушек"
             );
         }
 
-        BigNumber price = config.get().tokenPrice(level);
+        List<ToyDefinition> pool = requirePool(session);
+
+        int level = session.machine.definition().getLevel();
+        BigNumber price = config.get().toyPrice(level);
 
         if (input.getUnitPrice() == null
                 || price.compareTo(input.getUnitPrice()) != 0) {
@@ -251,99 +243,36 @@ public class ToyMachineService
 
         if (player.requireResource("money").getValue().lessThan(total)) {
             throw new IllegalStateException(
-                    "Недостаточно денег для покупки жетонов"
+                    "Недостаточно монет для покупки " + amount + " игрушек"
             );
-        }
-
-        player.subtractResource("money", total);
-        state.getPaidTokensByLevel().put(level, paid + amount);
-    }
-
-    private List<Toy> take(
-            NewYearPlayer player,
-            Session session,
-            ToyMachineMenuPayload.Request input
-    ) {
-        int amount = input.getAmount();
-        List<Integer> selected = input.getSlots();
-
-        if (amount != 1 && amount != 3 && amount != 5) {
-            throw new IllegalArgumentException(
-                    "Можно получить 1, 3 или 5 игрушек"
-            );
-        }
-
-        if (selected == null
-                || selected.size() != amount
-                || selected.stream().anyMatch(index -> index == null)
-                || new HashSet<>(selected).size() != amount) {
-            throw new IllegalArgumentException(
-                    "Выберите нужное количество разных ячеек"
-            );
-        }
-
-        List<String> board = ensureBoard(player, session);
-
-        if (input.getRevision() != session.revision) {
-            throw new IllegalStateException(
-                    "Содержимое автомата изменилось. Выберите игрушки заново"
-            );
-        }
-
-        for (int index : selected) {
-            if (index < 0 || index >= board.size()) {
-                throw new IllegalArgumentException(
-                        "Одна из выбранных игрушек недоступна"
-                );
-            }
-        }
-
-        ToyMachinePlayerState state = state(player);
-        int level = session.machine.definition().getLevel();
-        int paid = state.getPaidTokensByLevel().getOrDefault(level, 0);
-
-        if ((long) state.getFreeTokens() + paid < amount) {
-            throw new IllegalStateException(
-                    "Недостаточно жетонов для получения " + amount + " игрушек"
-            );
-        }
-
-        List<ToyDefinition> pool = definitions(session);
-        Map<String, ToyDefinition> definitionsByName = new HashMap<>();
-
-        for (ToyDefinition definition : pool) {
-            definitionsByName.put(definition.getName(), definition);
-        }
-
-        List<Toy> results = new ArrayList<>(amount);
-        List<String> replacements = new ArrayList<>(amount);
-
-        for (int index : selected) {
-            ToyDefinition definition =
-                    definitionsByName.get(board.get(index));
-
-            if (definition == null) {
-                throw new IllegalStateException(
-                        "Эта игрушка больше недоступна"
-                );
-            }
-
-            Toy toy = gameObjectService.create(definition, player);
-            toy.setLevel(level);
-
-            results.add(toy);
-            replacements.add(randomDefinition(pool).getName());
         }
 
         var inventory = player.getInventory();
+        long existing = inventory.countItem(Toy.SECTION, Toy.TYPE);
+        long limit = inventory.getLimit(Toy.TYPE);
+        boolean poolLimited = pool.stream()
+                .noneMatch(definition -> inventory.getUnlimitedItems()
+                        .contains(definition.getName()));
+
+        if (poolLimited && existing + amount > limit) {
+            throw new IllegalStateException(
+                    "Освободите место в инвентаре игрушек. " + "Не хватает ячеек: " + (existing + amount - limit)
+            );
+        }
+
+        List<Toy> results = new ArrayList<>(amount);
+
+        for (int i = 0; i < amount; i++) {
+            Toy toy = gameObjectService.create(randomDefinition(pool), player);
+            toy.setLevel(level);
+
+            results.add(toy);
+        }
 
         long limitedCount = results.stream()
                 .filter(toy -> !inventory.getUnlimitedItems()
                         .contains(toy.getName()))
                 .count();
-
-        long existing = inventory.countItem(Toy.SECTION, Toy.TYPE);
-        long limit = inventory.getLimit(Toy.TYPE);
 
         if (limitedCount > 0 && existing + limitedCount > limit) {
             long missing = existing + limitedCount - limit;
@@ -373,18 +302,7 @@ public class ToyMachineService
             throw exception;
         }
 
-        int freeUsed = Math.min(state.getFreeTokens(), amount);
-        int paidUsed = amount - freeUsed;
-
-        state.setFreeTokens(state.getFreeTokens() - freeUsed);
-
-        if (paidUsed > 0) {
-            state.getPaidTokensByLevel().put(level, paid - paidUsed);
-        }
-
-        for (int i = 0; i < selected.size(); i++) {
-            board.set(selected.get(i), replacements.get(i));
-        }
+        player.subtractResource("money", total);
 
         session.revision++;
         session.availableAt =
@@ -402,123 +320,6 @@ public class ToyMachineService
                         config.get().getAnimationDuration().toMillis()
                 )
         );
-    }
-
-    private ToyMachinePlayerState state(NewYearPlayer player) {
-        ToyMachinePlayerState state = player.getToyMachineState();
-
-        if (state == null) {
-            state = new ToyMachinePlayerState();
-            player.setToyMachineState(state);
-        }
-
-        if (state.getFreeByMachine() == null) {
-            state.setFreeByMachine(new HashMap<>());
-        }
-
-        if (!state.isSharedFreeTokensInitialized()) {
-            long total = Math.max(0, state.getFreeTokens());
-
-            if (state.getFreeTokens() < 0
-                    && state.getFreeByMachine().isEmpty()) {
-                total = config.get().getInitialFreeTokens();
-            }
-
-            for (ToyMachinePlayerState.FreeTokens free
-                    : state.getFreeByMachine().values()) {
-                total += Math.max(0, free.getTokens());
-                free.setTokens(0);
-            }
-
-            state.setFreeTokens(
-                    (int) Math.min(Integer.MAX_VALUE, total)
-            );
-
-            state.setSharedFreeTokensInitialized(true);
-        }
-
-        if (state.getPaidTokensByLevel() == null) {
-            state.setPaidTokensByLevel(new HashMap<>());
-        }
-
-        if (state.getPaidTokens() > 0) {
-            state.getPaidTokensByLevel().merge(
-                    1,
-                    state.getPaidTokens(),
-                    (left, right) -> (int) Math.min(
-                            Integer.MAX_VALUE,
-                            (long) left + right
-                    )
-            );
-
-            state.setPaidTokens(0);
-        }
-
-        if (state.getBoards() == null) {
-            state.setBoards(new HashMap<>());
-        }
-
-        return state;
-    }
-
-    private ToyMachinePlayerState.FreeTokens freeState(
-            ToyMachinePlayerState state,
-            ToyMachineDefinition machine
-    ) {
-        ToyMachinePlayerState.FreeTokens free =
-                state.getFreeByMachine().get(machine.getName());
-
-        if (free == null) {
-            free = new ToyMachinePlayerState.FreeTokens();
-
-            if (state.getFreeProgressMillis() > 0) {
-                free.setProgressMillis(state.getFreeProgressMillis());
-                state.setFreeProgressMillis(0);
-            }
-
-            state.getFreeByMachine().put(machine.getName(), free);
-        }
-
-        free.setProgressMillis(
-                Math.max(
-                        0,
-                        Math.min(
-                                config.get().freeTokenInterval(machine),
-                                free.getProgressMillis()
-                        )
-                )
-        );
-
-        return free;
-    }
-
-    private void claimFree(
-            NewYearPlayer player,
-            Session session
-    ) {
-        ToyMachinePlayerState state = state(player);
-
-        ToyMachinePlayerState.FreeTokens free = freeState(
-                state,
-                session.machine.definition()
-        );
-
-        if (state.getFreeTokens() == Integer.MAX_VALUE) {
-            throw new IllegalStateException(
-                    "Не удалось зачислить жетон"
-            );
-        }
-
-        if (free.getProgressMillis() < config.get().freeTokenInterval(
-                session.machine.definition()
-        )) {
-            throw new IllegalStateException(
-                    "Бесплатный жетон ещё не готов"
-            );
-        }
-
-        state.setFreeTokens(state.getFreeTokens() + 1);
-        free.setProgressMillis(0);
     }
 
     private List<ToyDefinition> definitions(Session session) {
@@ -540,10 +341,7 @@ public class ToyMachineService
         );
     }
 
-    private List<String> ensureBoard(
-            NewYearPlayer player,
-            Session session
-    ) {
+    private List<ToyDefinition> requirePool(Session session) {
         List<ToyDefinition> pool = definitions(session);
 
         if (pool.isEmpty()) {
@@ -552,44 +350,23 @@ public class ToyMachineService
             );
         }
 
-        List<String> board = state(player)
-                .getBoards()
-                .computeIfAbsent(
-                        session.machine.definition().getName(),
-                        ignored -> new ArrayList<>()
-                );
+        return pool;
+    }
 
-        Set<String> valid = new HashSet<>();
+    private List<Integer> claimedSlots(Session session, List<Toy> results) {
+        List<ToyDefinition> pool = definitions(session);
+        List<Integer> slots = new ArrayList<>(results.size());
 
-        for (ToyDefinition definition : pool) {
-            valid.add(definition.getName());
-        }
-
-        boolean changed = false;
-        int displayed = config.get().getDisplayedToys();
-
-        while (board.size() > displayed) {
-            board.remove(board.size() - 1);
-            changed = true;
-        }
-
-        for (int i = 0; i < board.size(); i++) {
-            if (!valid.contains(board.get(i))) {
-                board.set(i, randomDefinition(pool).getName());
-                changed = true;
+        for (Toy toy : results) {
+            for (int i = 0; i < pool.size(); i++) {
+                if (pool.get(i).getName().equals(toy.getName())) {
+                    slots.add(i);
+                    break;
+                }
             }
         }
 
-        while (board.size() < displayed) {
-            board.add(randomDefinition(pool).getName());
-            changed = true;
-        }
-
-        if (changed) {
-            session.revision++;
-        }
-
-        return board;
+        return slots;
     }
 
     private ToyMachineMenuPayload.View view(
@@ -608,35 +385,20 @@ public class ToyMachineService
 
         List<ToyDefinition> pool = definitions(session);
 
-        List<String> board = pool.isEmpty()
-                ? Collections.emptyList()
-                : ensureBoard(player, session);
-
         if (pool.isEmpty()) {
             view.setError(
                     "В этой локации нет доступных игрушек"
             );
         }
 
-        Map<String, ToyDefinition> definitionsByName = new HashMap<>();
-
-        for (ToyDefinition definition : pool) {
-            definitionsByName.put(definition.getName(), definition);
-        }
-
-        for (int i = 0; i < board.size(); i++) {
-            String name = board.get(i);
-            ToyDefinition definition = definitionsByName.get(name);
-
-            if (definition == null) {
-                continue;
-            }
+        for (int i = 0; i < pool.size(); i++) {
+            ToyDefinition definition = pool.get(i);
 
             ToyMachineMenuPayload.Slot slot =
                     new ToyMachineMenuPayload.Slot();
 
             slot.setIndex(i);
-            slot.setName(name);
+            slot.setName(definition.getName());
             slot.setDisplayName(definition.getDisplayName());
             slot.setDisplay(definition.getModelDisplay());
 
@@ -645,35 +407,14 @@ public class ToyMachineService
 
         view.setRevision(session.revision);
 
-        ToyMachinePlayerState state = state(player);
-        ToyMachinePlayerState.FreeTokens free = freeState(
-                state,
-                session.machine.definition()
-        );
+        GameResource money = player.requireResource("money");
 
-        int level = session.machine.definition().getLevel();
+        view.setMoney(money.getValue());
+        view.getBalances().add(money);
 
-        view.setLevel(level);
-        view.setFreeTokens(state.getFreeTokens());
-        view.setPaidTokens(
-                state.getPaidTokensByLevel().getOrDefault(level, 0)
-        );
-
-        long remaining = Math.max(
-                0,
-                config.get().freeTokenInterval(
-                        session.machine.definition()
-                ) - free.getProgressMillis()
-        );
-
-        view.setFreeRemainingMillis(remaining);
-        view.setFreeTokenReady(remaining == 0);
-
-        view.setMoney(
-                player.requireResource("money").getValue()
-        );
-
-        view.setTokenPrice(config.get().tokenPrice(level));
+        view.setToyPrice(config.get().toyPrice(
+                session.machine.definition().getLevel()
+        ));
         view.setAnimationMillis(animationMillis());
 
         view.setBusyRemainingMillis(
@@ -687,11 +428,6 @@ public class ToyMachineService
     }
 
     public void tick() {
-        long now = System.nanoTime();
-        long dt = Math.max(0, (now - previousTick) / 1_000_000);
-
-        previousTick = now;
-
         sessions.entrySet().removeIf(entry ->
                 Bukkit.getPlayer(entry.getKey()) == null
         );
@@ -701,29 +437,6 @@ public class ToyMachineService
 
             if (player == null || !player.isModsLoaded()) {
                 continue;
-            }
-
-            ToyMachinePlayerState state = state(player);
-
-            for (ToyMachineDefinition machine
-                    : config.get().getToyMachines()) {
-                String perk = machine.getDonateProductId();
-
-                if (perk != null
-                        && !perk.isBlank()
-                        && !player.hasPerk(perk)) {
-                    continue;
-                }
-
-                ToyMachinePlayerState.FreeTokens free =
-                        freeState(state, machine);
-
-                free.setProgressMillis(
-                        Math.min(
-                                config.get().freeTokenInterval(machine),
-                                free.getProgressMillis() + dt
-                        )
-                );
             }
 
             Session session = sessions.get(player.getId());

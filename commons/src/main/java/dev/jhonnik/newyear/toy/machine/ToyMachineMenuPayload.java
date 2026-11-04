@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
 import dev.jhonnik.newyear.toy.Toy;
+import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Data;
@@ -20,8 +21,6 @@ public final class ToyMachineMenuPayload {
 
     public enum Action {
         TAKE,
-        BUY_TOKEN,
-        CLAIM_FREE_TOKEN,
         CLOSE
     }
 
@@ -33,7 +32,6 @@ public final class ToyMachineMenuPayload {
         private int revision;
 
         private int amount = 1;
-        private List<Integer> slots = new ArrayList<>();
 
         private BigNumber unitPrice;
     }
@@ -56,15 +54,9 @@ public final class ToyMachineMenuPayload {
 
         private List<Slot> slots = new ArrayList<>();
 
-        private int freeTokens;
-        private int paidTokens;
-        private int level;
-
-        private long freeRemainingMillis;
-        private boolean freeTokenReady;
-
         private BigNumber money;
-        private BigNumber tokenPrice;
+        private BigNumber toyPrice;
+        private List<GameResource> balances = new ArrayList<>();
 
         private long animationMillis;
         private long busyRemainingMillis;

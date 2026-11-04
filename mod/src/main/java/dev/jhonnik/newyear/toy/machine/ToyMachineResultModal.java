@@ -6,6 +6,8 @@ import dev.matswuuu.simulator.element.menu.AbstractModal;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.V3;
@@ -20,8 +22,12 @@ final class ToyMachineResultModal extends AbstractModal {
             .setSize(new V3(340, 436)).setCarveSize(2)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER).setInteractive(false);
-    private final ToyMachineScene scene = new ToyMachineScene(312, index -> {
-    });
+    private static final double VIEWPORT_HEIGHT =
+            ToyMachineScene.TOP + ToyMachineScene.ROW_HEIGHT + ToyMachineScene.BOTTOM;
+    private final ToyMachineScene scene = new ToyMachineScene(312);
+    private final VerticalScrollView<VerticalLayout> scroll =
+            new VerticalScrollView<>(VerticalLayout.class)
+                    .setSize(new V3(312, VIEWPORT_HEIGHT));
     private final Button next = new Button("Продолжить")
             .setSize(new V3(248, 38)).setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private boolean showing;
@@ -29,8 +35,9 @@ final class ToyMachineResultModal extends AbstractModal {
     ToyMachineResultModal(Runnable onDismiss) {
         this.onDismiss = onDismiss;
         disableCloseAnimation();
-        scene.setPos(new V3(14, 14));
-        content.addChild(background, scene, next);
+        scroll.setDisableBarOnInactive(true);
+        scroll.setPos(new V3(14, 14));
+        content.addChild(background, scroll, next);
         root.addChild(content);
         setHeader("Ваши игрушки");
         next.getTextElement().setScale(1.1);
@@ -46,11 +53,16 @@ final class ToyMachineResultModal extends AbstractModal {
         if (toys == null || toys.isEmpty()) {
             return;
         }
-        double width = Math.max(340, Math.min(980, toys.size() * 190 + 28));
+        int columns = Math.min(ToyMachineScene.COLUMNS, toys.size());
+        boolean scrollable = toys.size() > ToyMachineScene.COLUMNS;
+        double width = Math.max(340, Math.min(980, columns * 190 + 28 + (scrollable ? 14 : 0)));
         content.setSizeX(width);
         background.setSizeX(width);
-        scene.setSizeX(width - 28);
+        scroll.setSizeX(width - 28);
+        scene.setSizeX(width - 28 - (scrollable ? 14 : 0));
         scene.showResults(toys);
+        scroll.clearChildren();
+        scroll.addChild(scene);
         next.setPos(new V3((width - 248) / 2, 384));
         header.setSizeX(width);
         showing = true;

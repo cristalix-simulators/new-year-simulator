@@ -10,7 +10,6 @@ import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
 import dev.jhonnik.newyear.recycler.RecyclerState;
 import dev.jhonnik.newyear.tool.Tool;
-import dev.jhonnik.newyear.toy.machine.ToyMachinePlayerState;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.player.SimulatorPlayerInventory;
@@ -54,9 +53,6 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
-
-    @Getter @Setter
-    private ToyMachinePlayerState toyMachineState = new ToyMachinePlayerState();
 
     @Getter
     @Setter

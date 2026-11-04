@@ -1,0 +1,125 @@
+package dev.jhonnik.newyear.toy.machine;
+
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.Wrapper;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.button.Button;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.GridLayout;
+import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.math.V3;
+
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+final class ToyMachinePossibleToys extends Container {
+
+    static final int COLUMNS = 5;
+    static final int ROWS = 2;
+    static final V3 ELEMENT_SIZE = new V3(108, 138);
+    private static final double SPACING = 10;
+    private static final DecimalFormat CHANCE_FORMAT = new DecimalFormat("#.##");
+    private final VerticalScrollView<GridLayout> scroll = new VerticalScrollView<>(GridLayout.class)
+            .setSize(new V3(
+                    COLUMNS * ELEMENT_SIZE.getX() + SPACING * (COLUMNS - 1),
+                    ROWS * ELEMENT_SIZE.getY() + SPACING * (ROWS - 1)
+            ));
+    private final Text empty = new Text("В автомате пока нет игрушек")
+            .setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
+    private final Map<Integer, CompoundDisplay> models = new HashMap<>();
+    private final List<Integer> animated = new ArrayList<>();
+    private boolean running;
+    private long startedAt;
+    private long durationMillis;
+    private Runnable completed;
+
+    ToyMachinePossibleToys() {
+        scroll.setDisableBarOnInactive(true);
+        scroll.getLayout().setColumns(COLUMNS).setSpacing(SPACING);
+        Wrapper wrapper = new Wrapper(scroll);
+        setSize(wrapper.getSize());
+        addChild(wrapper, empty);
+    }
+
+    void setSlots(List<ToyMachineMenuPayload.Slot> slots) {
+        reset();
+        scroll.clearChildren();
+        models.clear();
+        String chance = slots.isEmpty() ? "" : CHANCE_FORMAT.format(100.0 / slots.size()) + "%";
+        for (ToyMachineMenuPayload.Slot slot : slots) {
+            CompoundDisplay model = new CompoundDisplay()
+                    .setSize(new V3(64, 64))
+                    .setPosY(36)
+                    .setOriginAndAlign(Relative.TOP)
+                    .setInteractive(false)
+                    .apply(slot.getDisplay());
+            CarvedRectangle chanceCarved = new CarvedRectangle()
+                    .setCarveCorners(false, false, true, true)
+                    .setCarveOutlines(false, false, false, false)
+                    .setColor(Palette.BLACK_28)
+                    .setSize(new V3(ELEMENT_SIZE.getX() - 4, 30))
+                    .setPosY(-2)
+                    .setOriginAndAlign(Relative.BOTTOM)
+                    .setInteractive(false)
+                    .addChild(new Text(chance).setOriginAndAlign(Relative.CENTER));
+            Button element = new Button()
+                    .setButtonColorInstant(NewYearMenuTheme.ITEM)
+                    .setSize(ELEMENT_SIZE)
+                    .addChild(model, chanceCarved);
+            NewYearTooltips.text(element, slot.getDisplayName()
+                    + "\n§7Шанс: " + chance
+                    + "\n§7Редкость, вес и состояние откроются после получения");
+            models.put(slot.getIndex(), model);
+            scroll.addChild(element);
+        }
+        empty.setEnabled(slots.isEmpty());
+    }
+
+    void animate(List<Integer> indices, long millis, Runnable completed) {
+        reset();
+        animated.addAll(indices);
+        this.completed = completed;
+        durationMillis = Math.max(1, millis);
+        startedAt = System.nanoTime();
+        running = true;
+    }
+
+    void tick() {
+        if (!running) {
+            return;
+        }
+        double elapsed = (System.nanoTime() - startedAt) / 1_000_000.0;
+        double progress = Math.min(1, elapsed / durationMillis);
+        for (Map.Entry<Integer, CompoundDisplay> entry : models.entrySet()) {
+            int order = animated.indexOf(entry.getKey());
+            if (order >= 0) {
+                double local = Math.max(0, Math.min(1, (progress - Math.min(order, 5) * .06) / .65));
+                entry.getValue().setScale(1 + Math.sin(local * Math.PI) * .15);
+            }
+        }
+        if (progress >= 1) {
+            Runnable callback = completed;
+            reset();
+            if (callback != null) {
+                callback.run();
+            }
+        }
+    }
+
+    void reset() {
+        running = false;
+        completed = null;
+        animated.clear();
+        for (CompoundDisplay model : models.values()) {
+            model.setScale(1);
+        }
+    }
+}

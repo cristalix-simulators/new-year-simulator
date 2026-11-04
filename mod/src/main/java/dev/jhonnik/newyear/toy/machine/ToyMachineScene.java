@@ -7,105 +7,47 @@ import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import gg.cristalix.enginex.color.Color;
-import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.button.Button;
-import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.IntConsumer;
 import java.util.function.ToDoubleFunction;
 
 final class ToyMachineScene extends Container {
 
+    static final int COLUMNS = 5;
+    static final double ROW_HEIGHT = 288;
+    static final double TOP = 28;
+    static final double BOTTOM = 40;
     private static final double GAP = 12;
-    private static final double CARD_HEIGHT = 172;
-    private final IntConsumer onSelect;
     private final List<Card> cards = new ArrayList<>();
-    private final List<Integer> selected = new ArrayList<>();
-    private final List<Integer> animated = new ArrayList<>();
-    private boolean selectable;
-    private boolean running;
-    private boolean results;
     private long startedAt;
-    private long durationMillis;
-    private Runnable completed;
 
-    ToyMachineScene(IntConsumer onSelect) {
-        this(678, onSelect);
-    }
-
-    ToyMachineScene(double width, IntConsumer onSelect) {
-        this.onSelect = onSelect;
+    ToyMachineScene(double width) {
         setSize(new V3(width, 356));
-    }
-
-    void setSlots(List<ToyMachineMenuPayload.Slot> slots) {
-        reset();
-        results = false;
-        clearChildren();
-        cards.clear();
-        int columns = 4;
-        double width = (getSizeX() - (columns - 1) * GAP) / columns;
-        int rows = Math.max(1, (slots.size() + columns - 1) / columns);
-        setSizeY(rows * CARD_HEIGHT + (rows - 1) * GAP);
-
-        for (int i = 0; i < slots.size(); i++) {
-            final ToyMachineMenuPayload.Slot slot = slots.get(i);
-            Button button = new Button()
-                    .setSize(new V3(width, CARD_HEIGHT))
-                    .setPos(new V3((i % columns) * (width + GAP),
-                            (i / columns) * (CARD_HEIGHT + GAP)))
-                    .setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
-            CompoundDisplay model = new CompoundDisplay()
-                    .setSize(new V3(112, 108))
-                    .setPos(new V3((width - 112) / 2, 6))
-                    .setInteractive(false)
-                    .apply(slot.getDisplay());
-            Text name = centered("", width / 2, 116, .9);
-            setWrappedName(name, slot.getDisplayName(), width - 24, .9);
-            Text check = centered("\uE0EB", width - 18, 10, .85)
-                    .setColor(NewYearMenuTheme.TITLE)
-                    .setEnabled(false);
-            button.addChild(model, name, check);
-            Card card = new Card(button, model, check, slot.getIndex());
-            cards.add(card);
-            addChild(button);
-            button.registerEvent(ButtonLeftActionEvent.class, event -> {
-                if (selectable && !running && !results) {
-                    onSelect.accept(slot.getIndex());
-                }
-            });
-            NewYearTooltips.text(button, slot.getDisplayName() + "\n§7Редкость, вес и состояние откроются после получения");
-        }
-        if (slots.isEmpty()) {
-            addChild(centered("В автомате пока нет игрушек", getSizeX() / 2, 70, 1));
-        }
-        updateSelection();
     }
 
     void showResults(List<Toy> toys) {
         reset();
-        results = true;
         clearChildren();
         cards.clear();
-        int columns = Math.max(1, Math.min(5, toys.size()));
+        int columns = Math.max(1, Math.min(COLUMNS, toys.size()));
+        int rows = (toys.size() + columns - 1) / columns;
         double width = (getSizeX() - (columns - 1) * GAP) / columns;
-        setSizeY(356);
+        setSizeY(TOP + rows * ROW_HEIGHT + (rows - 1) * GAP + BOTTOM);
 
         for (int i = 0; i < toys.size(); i++) {
             Toy toy = toys.get(i);
             Container column = new Container()
-                    .setSize(new V3(width, 288))
-                    .setPos(new V3(i * (width + GAP), 28));
+                    .setSize(new V3(width, ROW_HEIGHT))
+                    .setPos(new V3(i % columns * (width + GAP),
+                            TOP + i / columns * (ROW_HEIGHT + GAP)));
             Color rarityColor = HasRarityElement.fromRarity(toy.getRarity());
             Color accent = rarityColor == null
                     ? NewYearMenuTheme.TITLE.clone() : rarityColor.clone();
@@ -129,11 +71,11 @@ final class ToyMachineScene extends Container {
                             width / 2, 28, .9),
                     centered(toy.getCondition().getColor() + toy.getCondition().getDisplayName(), width / 2, 56, .85)
             );
-            Card card = new Card(column, model, null, -1);
+            Card card = new Card(model);
             card.rays = rays;
             card.name = name;
             card.details = details;
-            card.delay = i * 90;
+            card.delay = Math.min(i * 90L, 1500L);
             card.modelX = (width - 120) / 2;
             card.modelY = 4;
             card.centerX = width / 2;
@@ -154,78 +96,18 @@ final class ToyMachineScene extends Container {
         startedAt = System.nanoTime();
     }
 
-    void setSelection(Collection<Integer> indices) {
-        selected.clear();
-        selected.addAll(indices);
-        if (!results) {
-            updateSelection();
-        }
-    }
-
-    void setSelectable(boolean value) {
-        selectable = value;
-        for (Card card : cards) {
-            if (card.root instanceof Button) {
-                card.root.setInteractive(value && !running && !results);
-            }
-        }
-    }
-
-    void animate(List<Integer> indices, long millis, Runnable completed) {
-        reset();
-        animated.addAll(indices);
-        this.completed = completed;
-        durationMillis = Math.max(1, millis);
-        startedAt = System.nanoTime();
-        running = true;
-        setSelectable(false);
-    }
-
     void tick() {
         double elapsed = (System.nanoTime() - startedAt) / 1_000_000.0;
-        if (results) {
-            for (Card card : cards) {
-                if (!card.revealed) {
-                    reveal(card, elapsed - card.delay);
-                }
-            }
-            return;
-        }
-        if (!running) {
-            return;
-        }
-        double progress = Math.min(1, elapsed / durationMillis);
         for (Card card : cards) {
-            int order = animated.indexOf(card.slot);
-            if (order >= 0) {
-                double local = clamp((progress - order * .06) / .65);
-                card.model.setScale(1 + Math.sin(local * Math.PI) * .12);
-            }
-        }
-        if (progress >= 1) {
-            Runnable callback = completed;
-            reset();
-            if (callback != null) {
-                callback.run();
+            if (!card.revealed) {
+                reveal(card, elapsed - card.delay);
             }
         }
     }
 
     void reset() {
-        running = false;
-        completed = null;
-        animated.clear();
         for (Card card : cards) {
             card.model.setScale(1);
-        }
-    }
-
-    private void updateSelection() {
-        for (Card card : cards) {
-            boolean chosen = selected.contains(card.slot);
-            ((Button) card.root).setButtonColorInstant(
-                    chosen ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
-            card.check.setEnabled(chosen);
         }
     }
 
@@ -314,10 +196,7 @@ final class ToyMachineScene extends Container {
     }
 
     private static final class Card {
-        private final AbstractElement<?> root;
         private final CompoundDisplay model;
-        private final Text check;
-        private final int slot;
         private Image rays;
         private Text name;
         private Container details;
@@ -326,11 +205,8 @@ final class ToyMachineScene extends Container {
         private double modelX, modelY, centerX;
         private boolean revealed;
 
-        private Card(AbstractElement<?> root, CompoundDisplay model, Text check, int slot) {
-            this.root = root;
+        private Card(CompoundDisplay model) {
             this.model = model;
-            this.check = check;
-            this.slot = slot;
         }
     }
 }
