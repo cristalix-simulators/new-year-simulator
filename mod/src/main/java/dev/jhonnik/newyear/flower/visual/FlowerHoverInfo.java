@@ -10,28 +10,22 @@ import gg.cristalix.enginex.math.V3;
 
 public class FlowerHoverInfo extends VerticalLayout {
 
+    private static final String ACTION_TEXT = "\uE3FF Удерживайте для добычи";
+    private static final String ATTACKING_TEXT = "Идёт добыча...";
     private final Text nameText;
-    private final Text rarityText;
-    private final Text healthText;
     private final Text actionText;
 
-    private static final String ACTION_TEXT = "\uE3FF §7Удерживайте для добычи";
-    private static final String ATTACKING_TEXT = "§fИдёт добыча...";
-
     public FlowerHoverInfo() {
-        nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24).setOriginAndAlign(Relative.CENTER);
-
-        rarityText = new Text().setScale(1.16).setOriginAndAlign(Relative.CENTER);
-
-        healthText = new Text().setScale(1.16).setOriginAndAlign(Relative.CENTER);
-
-        actionText = new Text(ACTION_TEXT)
-                .setScale(1)
-                .setPos(new V3(0, 4))
+        nameText = new Text()
+                .setFont(Font.MINECRAFT_FIVE)
+                .setScale(1.24)
                 .setOriginAndAlign(Relative.CENTER);
 
-        setInset(12);
-        setSpacing(6);
+        actionText = new Text(ACTION_TEXT)
+                .setOriginAndAlign(Relative.CENTER);
+
+        setInset(14);
+        setSpacing(8);
         setColor(Palette.BLACK_62);
         setCarveSize(2);
         setPos(new V3(0, 16));
@@ -40,27 +34,12 @@ public class FlowerHoverInfo extends VerticalLayout {
         setSkipRenderWhenDebugInfoOpen(true);
         setEnabled(false);
 
-        addChild(nameText, rarityText, healthText, actionText);
+        addChild(nameText, actionText);
     }
 
     public void update(FlowerVisualData data, boolean attacking) {
-        nameText.setValue(
-                data.getRarity().getTextColor()
-                        + data.getDisplayName()
-                        + " §7(Ур. "
-                        + data.getLevel()
-                        + ")"
-        );
-
-        rarityText.setValue("§7Редкость " + data.getRarity().getColoredDisplayName());
-
-        healthText.setValue("§7Здоровье §f" + data.getHealth().getFormatted()
-                + " / " + data.getMaxHealth().getFormatted() + " HP");
-
-        actionText.setValue(
-                attacking
-                        ? ATTACKING_TEXT
-                        : ACTION_TEXT
-        );
+        nameText.setValue(data.getRarity().getTextColor() + data.getDisplayName());
+        actionText.setValue(attacking ? ATTACKING_TEXT : ACTION_TEXT);
     }
+
 }
