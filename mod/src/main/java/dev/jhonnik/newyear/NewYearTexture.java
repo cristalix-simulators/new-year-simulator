@@ -9,8 +9,6 @@ import static dev.matswuuu.simulator.SimulatorTexture.register;
 @UtilityClass
 public class NewYearTexture {
 
-    public final ResourceLocation WORLD_BIND = register(BASE + "hotbar/hotbar_swap.png");
-    public final ResourceLocation INVENTORY_BIND = register(BASE + "hotbar/hotbar_bag.png");
     public final ResourceLocation INVENTORY_GIFT = register(BASE + "menu/menu_gift.png");
     public final ResourceLocation INVENTORY_TOYS = register(BASE + "menu/menu_toys.png");
     public final ResourceLocation INVENTORY_RESOURCES = register(BASE + "menu/menu_resource.png");

@@ -52,6 +52,7 @@ import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonManager;
 import dev.jhonnik.newyear.wrappingpaper.menu.WrappingPaperCraftMenuManager;
 import dev.matswuuu.simulator.SimulatorMod;
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.aura.Aura;
 import dev.matswuuu.simulator.aura.AuraDefinition;
 import dev.matswuuu.simulator.aura.AuraPage;
@@ -213,8 +214,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         HudService hudService = getBean(HudService.class);
 
         MainHud mainHud = hudService.getMainHud()
-                .addBindElement(OPEN_WORLD_TELEPORT, NewYearTexture.WORLD_BIND)
-                .addBindElement(OPEN_INVENTORY, NewYearTexture.INVENTORY_BIND)
+                .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
+                .addBindElement(OPEN_INVENTORY, SimulatorTexture.INVENTORY_BIND)
                 .addValueElement(0, NewYearTooltips.text(
                         new StaticValueElement<>("rebirth", "\uE0CE", "Перерождения"),
                         "Перерождения",

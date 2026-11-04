@@ -15,10 +15,10 @@ import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractCanvasMenu;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.matswuuu.simulator.element.menu.MenuManager;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
+import dev.xdark.clientapi.game.Minecraft;
 import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.render.ScaledResolution;
 import gg.cristalix.enginex.Enginex;
@@ -35,7 +35,7 @@ import gg.cristalix.enginex.event.input.MouseClickEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import org.lwjgl.input.Keyboard;
+import gg.cristalix.enginex.util.TextUtil;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 
@@ -43,134 +43,105 @@ import java.util.*;
 
 public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
-    private static final double WIDTH = 1024, HEIGHT = 556, SX = 282, SY = 146;
     private final Container ui = new Container()
-            .setSize(new V3(WIDTH, HEIGHT))
+            .setSize(new V3(1920, 1080))
             .setOriginAndAlign(Relative.CENTER);
-    private final GiftAssemblyScene scene = new GiftAssemblyScene();
-    private final Text pageTitle = new Text("")
-            .setPos(new V3(512, 111))
-            .setColor(Palette.WHITE)
-            .setOrigin(Relative.TOP);
-    private final TitleElement leftHeading = sectionTitle("Компоненты",
-            36,
-            116,
-            194);
-    private final TitleElement rightHeading = sectionTitle("Текущее действие",
-            772,
-            116,
-            216);
-    private final Text selectionStep;
-    private final Text instruction;
-    private final Text feedback;
-    private final Text progress;
-    private final Text selectedPaper;
-    private final Text selectedToy;
-    private final Text selectedPaperTitle;
-    private final Text selectedToyTitle;
-    private final Text gestureLabel;
 
-    {
-        selectionStep = new Text("")
-                .setPos(new V3(36, 147))
-                .setColor(Palette.WHITE)
-                .setColor(
-                NewYearMenuTheme.MUTED);
-        instruction = new Text("")
-                .setPos(new V3(772, 155))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24);
-        feedback = new Text("")
-                .setPos(new V3(772, 370))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24)
-                .setColor(Palette.GREEN_LIGHT);
-        progress = new Text("")
-                .setPos(new V3(772, 267))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24);
-        selectedPaper = new Text("")
-                .setPos(new V3(76, 390))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24);
-        selectedToy = new Text("")
-                .setPos(new V3(76, 432))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24);
-        selectedPaperTitle = new Text("Бумага")
-                .setPos(new V3(36, 376))
-                .setColor(Palette.WHITE)
-                .setColor(NewYearMenuTheme.MUTED);
-        selectedToyTitle = new Text("Игрушка")
-                .setPos(new V3(36, 418))
-                .setColor(Palette.WHITE)
-                .setColor(NewYearMenuTheme.MUTED);
-        gestureLabel = new Text("")
-                .setPos(new V3(512, 465))
-                .setColor(Palette.WHITE)
-                .setOrigin(Relative.TOP)
-                .setColor(NewYearMenuTheme.TITLE);
-    }
-
-    private final CompoundDisplay selectedPaperPreview = new CompoundDisplay()
-            .setSize(new V3(30, 30))
-            .setPos(new V3(36, 377));
-    private final CompoundDisplay selectedToyPreview = new CompoundDisplay()
-            .setSize(new V3(30, 30))
-            .setPos(new V3(36, 419));
+    private final Container leftColumn = new Container()
+            .setPos(new V3(48, 0))
+            .setSize(new V3(220, 362))
+            .setOriginAndAlign(Relative.LEFT);
+    private final TitleElement leftHeading = sectionTitle("Компоненты", 12, 16, 194);
+    private final Text selectionStep = new Text("")
+            .setPos(new V3(12, 47))
+            .setColor(NewYearMenuTheme.MUTED);
     private final VerticalLayout stages = new VerticalLayout()
             .setSpacing(10)
-            .setPos(new V3(36, 154));
-    private final VerticalScrollView<VerticalLayout> inventory = new VerticalScrollView<VerticalLayout>(
+            .setPos(new V3(12, 54));
+    private final VerticalScrollView<VerticalLayout> inventory = new VerticalScrollView<>(
             VerticalLayout.class).setSize(new V3(184, 186));
     private final Wrapper inventoryWrapper = new Wrapper(inventory);
-    private final Button next;
-    private final Button back;
-    private final Button pressButton;
+    private final CompoundDisplay selectedPaperPreview = selectionPreview();
+    private final Text selectedPaperTitle = selectionTitle("Бумага");
+    private final Text selectedPaper = selectionValue();
+    private final CompoundDisplay selectedToyPreview = selectionPreview();
+    private final Text selectedToyTitle = selectionTitle("Игрушка");
+    private final Text selectedToy = selectionValue();
+    private final Button back = new Button("Назад")
+            .setPos(new V3(12, 379))
+            .setSize(new V3(194, 32));
 
-    {
-        next = new Button("Начать сборку")
-                .setPos(new V3(772, 479))
-                .setSize(new V3(216, 32));
-        back = new Button("Назад")
-                .setPos(new V3(36, 479))
-                .setSize(new V3(194, 32));
-        pressButton = new Button("Удерживать пресс")
-                .setPos(new V3(772, 318))
-                .setSize(new V3(216, 42));
-    }
-
-    private final CarvedRectangle from = new CarvedRectangle();
-    private final CarvedRectangle target = new CarvedRectangle()
-            .setInteractive(false);
+    private final Container sceneArea = new Container()
+            .setPos(new V3(282, 146))
+            .setSize(new V3(460, 310));
+    private final GiftAssemblyScene scene = new GiftAssemblyScene();
+    private final Text pageTitle = new Text("")
+            .setPos(new V3(0, -35))
+            .setColor(Palette.WHITE)
+            .setOrigin(Relative.TOP)
+            .setAlign(Relative.TOP);
+    private final Text gestureLabel = new Text("")
+            .setPos(new V3(0, 9))
+            .setColor(NewYearMenuTheme.TITLE)
+            .setOrigin(Relative.TOP)
+            .setAlign(Relative.BOTTOM);
+    private final Container gestureLayer = new Container()
+            .setSize(new V3(460, 310));
     private final CompoundDisplay paperPreview = new CompoundDisplay()
             .setSize(new V3(42, 42))
             .setInteractive(false);
+    private final CarvedRectangle from = new CarvedRectangle();
+    private final CarvedRectangle target = new CarvedRectangle()
+            .setInteractive(false);
+    private final Rectangle[] line = new Rectangle[22], ring = new Rectangle[32];
+
+    private final Container rightColumn = new Container()
+            .setPos(new V3(758, 100))
+            .setSize(new V3(244, 362));
+    private final TitleElement rightHeading = sectionTitle("Текущее действие", 14, 16, 216);
+    private final Text instruction = new Text("")
+            .setPos(new V3(14, 55))
+            .setColor(Palette.WHITE)
+            .setLineHeight(24);
+    private final Container meter = new Container()
+            .setPos(new V3(14, 138))
+            .setSize(new V3(216, 16));
     private final Rectangle meterTrack = new Rectangle()
             .setSize(new V3(216, 12))
-            .setPos(new V3(772, 240))
+            .setPos(new V3(0, 2))
             .setColor(Palette.GRAY_DARK)
             .setInteractive(false);
     private final Rectangle meterZone = new Rectangle()
             .setSize(new V3(64.8, 12))
-            .setPos(new V3(858.4, 240))
+            .setPos(new V3(86.4, 2))
             .setColor(Palette.GREEN.alpha(.7))
             .setInteractive(false);
     private final Rectangle meterPin = new Rectangle()
             .setSize(new V3(3, 16))
-            .setPos(new V3(772, 238))
             .setColor(Palette.YELLOW_LIGHT)
             .setInteractive(false);
-    private final Rectangle[] line = new Rectangle[22], ring = new Rectangle[32];
+    private final Text progress = new Text("")
+            .setPos(new V3(14, 167))
+            .setColor(Palette.WHITE)
+            .setLineHeight(24);
+    private final Button pressButton = new Button("Удерживать пресс")
+            .setPos(new V3(14, 218))
+            .setSize(new V3(216, 42));
+    private final Text feedback = new Text("")
+            .setPos(new V3(14, 270))
+            .setLineHeight(24)
+            .setColor(Palette.GREEN_LIGHT);
+    private final Button next = new Button("Начать сборку")
+            .setPos(new V3(14, 379))
+            .setSize(new V3(216, 32));
+
     private final List<Button> inventoryCards = new ArrayList<>();
-    private Image background = new Image()
-            .setOriginAndAlign(Relative.CENTER)
-            .setPos(new V3(0, 0, -2));
     private GiftCraftMenuPayload payload;
     private boolean requestPending, finished, cancelSent, toysTab, dragging, pressureHeld;
     private int dragIndex = -1;
-    private double screenWidth = -1, screenHeight = -1;
-    private double uiScale = 1, turns, angle = -Math.PI / 2, lastAngle;
+    private double turns;
+    private double angle = -Math.PI / 2;
+    private double lastAngle;
     private long receivedAt, cooldownUntil, pressureFrame;
     private double localPressure, localPressureWork;
     private String backgroundPath;
@@ -181,8 +152,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     public GiftCraftMenu() {
         super(new Container());
         enableStack = false;
-        setSpacingX(0);
-        setSpacingY(0);
+
         inventory
                 .getLayout()
                 .setSpacing(6);
@@ -195,10 +165,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         inventory
                 .getHandle()
                 .setColor(NewYearMenuTheme.BORDER);
-        inventoryWrapper.setPos(new V3(36, 171));
-        scene
-                .setPos(new V3(SX, SY))
-                .setSize(new V3(460, 310));
+        inventoryWrapper.setPos(new V3(12, 71));
+        scene.setSize(sceneArea.getSize());
         next.setButtonColorInstant(AbstractMenu.SUCCESS_BUTTON);
         back.setButtonColorInstant(AbstractMenu.DANGER_BUTTON);
         pressButton
@@ -212,46 +180,29 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setSize(new V3(32, 32))
                 .setColor(Palette.YELLOW_LIGHT.alpha(.12))
                 .setOutlineColor(Palette.YELLOW_LIGHT);
-        ui.addChild(panel(24, 100, 220, 362),
-                panel(758, 100, 244, 362),
-                pageTitle,
-                scene,
+
+        leftColumn.addChild(panel(leftColumn),
+                leftHeading,
+                selectionStep,
                 stages,
                 inventoryWrapper,
-                leftHeading,
-                rightHeading,
-                selectionStep,
                 new Rectangle()
-                        .setPos(new V3(36, 365))
+                        .setPos(new V3(12, 265))
                         .setSize(new V3(194, 1))
                         .setColor(NewYearMenuTheme.BORDER.alpha(.45))
                         .setInteractive(false),
-                selectedPaperPreview,
-                selectedToyPreview,
-                selectedPaper,
-                selectedToy,
-                selectedPaperTitle,
-                selectedToyTitle,
-                instruction,
-                feedback,
-                progress,
-                paperPreview,
-                meterTrack,
-                meterZone,
-                meterPin,
-                pressButton,
-                gestureLabel,
-                from,
-                target,
-                next,
+                selectionRow(276, selectedPaperPreview, selectedPaperTitle, selectedPaper),
+                selectionRow(318, selectedToyPreview, selectedToyTitle, selectedToy),
                 back);
+
+        gestureLayer.addChild(paperPreview, from, target);
         for (int i = 0; i < line.length; i++) {
             line[i] = new Rectangle()
                     .setSize(new V3(3, 3))
                     .setColor(Palette.YELLOW_LIGHT.alpha(.7))
                     .setEnabled(false)
                     .setInteractive(false);
-            ui.addChild(line[i]);
+            gestureLayer.addChild(line[i]);
         }
         for (int i = 0; i < ring.length; i++) {
             ring[i] = new Rectangle()
@@ -259,8 +210,22 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                     .setColor(Palette.GRAY_LIGHT)
                     .setEnabled(false)
                     .setInteractive(false);
-            ui.addChild(ring[i]);
+            gestureLayer.addChild(ring[i]);
         }
+        sceneArea.addChild(scene, pageTitle, gestureLabel, gestureLayer);
+
+        meter.addChild(meterTrack, meterZone, meterPin);
+        rightColumn.addChild(panel(rightColumn),
+                rightHeading,
+                instruction,
+                meter,
+                progress,
+                pressButton,
+                feedback,
+                next);
+
+        ui.addChild(leftColumn, sceneArea, rightColumn);
+
         from.registerEvent(MouseClickEvent.class, e -> {
             if (e.getMouse() == 0) {
                 startDrag();
@@ -298,30 +263,64 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 () -> payload == null ? null : payload.getSelectedToy());
         NewYearTooltips.item(selectedToy,
                 () -> payload == null ? null : payload.getSelectedToy());
-        getRootElement().addChild(background, ui);
+
+        setOpenAnimation(false);
+        setCloseAnimation(false);
+        setSpacingX(0);
+        setSpacingY(0);
+        setUseVanillaBackgroundFormat(false);
+        getRootElement().addChild(ui);
         registerEvent(PreRenderEvent.class, e -> tick());
-        resize();
         registerTutorial();
+    }
+
+    private static CarvedRectangle panel(Container column) {
+        return new CarvedRectangle()
+                .setSize(column.getSize())
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER);
+    }
+
+    private static Container selectionRow(double y, CompoundDisplay preview,
+                                          Text title, Text value) {
+        return new Container()
+                .setPos(new V3(12, y))
+                .setSize(new V3(194, 42))
+                .addChild(preview, title, value);
+    }
+
+    private static CompoundDisplay selectionPreview() {
+        return new CompoundDisplay()
+                .setSize(new V3(30, 30))
+                .setPos(new V3(0, 1));
+    }
+
+    private static Text selectionTitle(String value) {
+        return new Text(value).setColor(NewYearMenuTheme.MUTED);
+    }
+
+    private static Text selectionValue() {
+        return new Text("")
+                .setPos(new V3(40, 14))
+                .setColor(Palette.WHITE)
+                .setLineHeight(24);
+    }
+
+    private static void placeSelection(Text title, Text value,
+                                       boolean hasPreview) {
+        double x = hasPreview ? 40 : 0;
+        title.setPos(new V3(x, 0));
+        value.setPos(new V3(x, 14));
     }
 
     private static TitleElement sectionTitle(String title, double x, double y,
                                              double width) {
         TitleElement heading = AbstractMenu.getTitleElement(title, width / .72);
-        heading.setScale(.72);
         heading.setPos(new V3(x, y));
         heading
                 .getText()
                 .setColor(NewYearMenuTheme.TITLE);
         return heading;
-    }
-
-    private static CarvedRectangle panel(double x, double y, double w,
-                                         double h) {
-        return new CarvedRectangle()
-                .setPos(new V3(x, y))
-                .setSize(new V3(w, h))
-                .setColor(NewYearMenuTheme.PANEL.alpha(.90))
-                .setOutlineColor(NewYearMenuTheme.BORDER);
     }
 
     private static String paperName(WrappingPaper paper) {
@@ -332,50 +331,16 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     private static void setWrapped(Text text, String value, double width,
                                    int maxLines) {
-        double scale = text
+        int fontWidth = (int) (width / (2 * text
                 .getScale()
-                .getX();
-        List<String> lines = new ArrayList<>();
-        StringBuilder line = new StringBuilder();
-        for (String word : value.split("\\s+")) {
-            String candidate = line.length() == 0 ? word : line + " " + word;
-            if (textWidth(candidate, scale) > width && line.length() > 0) {
-                lines.add(line.toString());
-                line.setLength(0);
-            }
-            if (line.length() > 0) {
-                line.append(' ');
-            }
-            line.append(word);
+                .getX()));
+        List<String> lines = TextUtil.wrapMessageIntoLines(value, fontWidth);
+        if (lines.size() > maxLines) {
+            lines = new ArrayList<>(lines.subList(0, maxLines));
+            int last = maxLines - 1;
+            lines.set(last, TextUtil.truncateMessage(lines.get(last) + "...", fontWidth, false));
         }
-        if (line.length() > 0) {
-            lines.add(line.toString());
-        }
-        boolean overflow = lines.size() > maxLines;
-        StringBuilder result = new StringBuilder();
-        for (int i = 0; i < Math.min(lines.size(), maxLines); i++) {
-            String row = lines.get(i);
-            if (textWidth(row, scale) > width ||
-                    overflow && i == maxLines - 1) {
-                while (!row.isEmpty() &&
-                        textWidth(row + "...", scale) > width) {
-                    row = row.substring(0, row.length() - 1);
-                }
-                row += "...";
-            }
-            if (i > 0) {
-                result.append('\n');
-            }
-            result.append(row);
-        }
-        text.setValue(result.toString());
-    }
-
-    private static double textWidth(String value, double scale) {
-        return Enginex
-                .getClientApi()
-                .fontRenderer()
-                .getStringWidth(value) * 2 * scale;
+        text.setValue(String.join("\n", lines));
     }
 
     private static long now() {
@@ -406,13 +371,14 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     private UIHintElement wrapTutorialHint(String key,
                                            AbstractElement<?> element) {
-        int index = new ArrayList<>(ui.getChildren()).indexOf(element);
+        AbstractElement<?> parent = element.getLastParent();
+        int index = parent.getChildren().indexOf(element);
         V3 position = element.getPos();
-        ui.removeChild(element);
+        parent.removeChild(element);
         element.setPos(new V3(0, 0));
         UIHintElement hint = new UIHintElement(key, element);
         hint.setPos(position);
-        ui.addChild(index, hint);
+        parent.addChild(index, hint);
         return hint;
     }
 
@@ -483,16 +449,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (value.getAssetBaseUrl() != null && !value
                 .getAssetBaseUrl()
                 .equals(backgroundPath)) {
-            getRootElement().removeChild(background);
-            background = SimulatorTexture
-                    .image(SimulatorTexture.register(value.getAssetBaseUrl()))
-                    .setOriginAndAlign(Relative.CENTER)
-                    .setPos(new V3(0, 0, -2));
             backgroundPath = value.getAssetBaseUrl();
-            getRootElement().removeChild(ui);
-            getRootElement().addChild(background, ui);
-            screenWidth = -1;
-            resize();
+            setBackgroundImageResource(SimulatorTexture.resolve(backgroundPath));
+            setHasImageBackground(true);
         }
         if (changed || value.getStage() == GiftCraftStage.COMPONENTS) {
             render();
@@ -528,11 +487,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         stages.setEnabled(!components);
         boolean hasPaper = payload.getSelectedPaper() != null, hasToy =
                 payload.getSelectedToy() != null;
-        double paperX = hasPaper ? 76 : 36, toyX = hasToy ? 76 : 36;
-        selectedPaper.setPos(new V3(paperX, 390));
-        selectedToy.setPos(new V3(toyX, 432));
-        selectedPaperTitle.setPos(new V3(paperX, 376));
-        selectedToyTitle.setPos(new V3(toyX, 418));
+        placeSelection(selectedPaperTitle, selectedPaper, hasPaper);
+        placeSelection(selectedToyTitle, selectedToy, hasToy);
         setWrapped(selectedPaper,
                 hasPaper ? paperName(payload.getSelectedPaper()) : "Не выбрана",
                 hasPaper ? 154 : 194,
@@ -723,8 +679,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     }
 
     private V3 point(double x, double y, double z) {
-        V3 p = scene.project(x, y, z);
-        return new V3(SX + p.getX(), SY + p.getY());
+        return scene.project(x, y, z);
     }
 
     private void configureGesture() {
@@ -797,9 +752,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 V3 p = point(action == GiftAssemblyStep.TWIST_LEFT ? -12 : 12,
                         5,
                         0);
-                rotationCenter = new V3(Math.max(SX + 56,
-                        Math.min(SX + 404, p.getX())),
-                        Math.max(SY + 58, Math.min(SY + 250, p.getY())));
+                rotationCenter = new V3(Math.max(56, Math.min(404, p.getX())),
+                        Math.max(58, Math.min(250, p.getY())));
                 dragFrom = new V3(rotationCenter.getX() + Math.cos(angle) * 48,
                         rotationCenter.getY() + Math.sin(angle) * 48);
                 break;
@@ -868,7 +822,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                     m.getX() - rotationCenter.getX());
         }
         if (step() == GiftAssemblyStep.ALIGN_BOX) {
-            V3 ground = scene.ground(m.getX() - SX, m.getY() - SY, 5);
+            V3 ground = scene.ground(m.getX(), m.getY(), 5);
             boxGrabX = ground.getX() - scene.boxX();
             boxGrabZ = ground.getZ() - scene.boxZ();
         }
@@ -883,14 +837,13 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         double y = resolution.getScaledHeight_double() -
                 Mouse.getY() * resolution.getScaledHeight_double() /
                         Math.max(1, Display.getHeight());
-        V3 topLeft = ui.getAbsolutePos2d();
-        V3 scale = ui.getAbsoluteScale();
+        V3 topLeft = gestureLayer.getAbsolutePos2d();
+        V3 scale = gestureLayer.getAbsoluteScale();
         return new V3((x - topLeft.getX()) / scale.getX(),
                 (y - topLeft.getY()) / scale.getY());
     }
 
     private void tick() {
-        resize();
         if (payload == null || finished || Enginex.getCurrentScreen() != this) {
             return;
         }
@@ -975,7 +928,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     private void dragPart(V3 mouse, GiftAssemblyStep action) {
         boolean align = action == GiftAssemblyStep.ALIGN_BOX;
         if (align) {
-            V3 ground = scene.ground(mouse.getX() - SX, mouse.getY() - SY, 5);
+            V3 ground = scene.ground(mouse.getX(), mouse.getY(), 5);
             scene.moveBox(Math.max(-15, Math.min(15, ground.getX() - boxGrabX)),
                     Math.max(-10, Math.min(10, ground.getZ() - boxGrabZ)));
             positionBoxHandle();
@@ -983,9 +936,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (action == GiftAssemblyStep.PLACE_TOY ||
                 action == GiftAssemblyStep.FILL_SACK) {
             double height = action == GiftAssemblyStep.FILL_SACK ? 14 : 3;
-            V3 ground = scene.ground(mouse.getX() - SX,
-                    mouse.getY() - SY,
-                    height);
+            V3 ground = scene.ground(mouse.getX(), mouse.getY(), height);
             scene.moveToy(ground.getX(), height, ground.getZ());
         }
         boolean hit = align ? GiftAssemblyRecipe.isBoxAligned(scene.boxX(),
@@ -1097,9 +1048,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 payload.getSelectedWrapping() == GiftWrapping.PRESS
                 && payload.getAssemblyPage() == 1;
         boolean stamp = action == GiftAssemblyStep.STAMP;
-        meterTrack.setEnabled(pressure || stamp);
-        meterZone.setEnabled(pressure || stamp);
-        meterPin.setEnabled(pressure || stamp);
+        meter.setEnabled(pressure || stamp);
         if (pressure || stamp) {
             GiftAssemblySettings settings = payload.getAssembly();
             double value = localPressure, min = settings.getPressureMin(), max = settings.getPressureMax();
@@ -1112,10 +1061,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 max = settings.getStampMax();
             }
             meterZone
-                    .setPos(new V3(772 + 216 * min / 100, 240))
+                    .setPos(new V3(216 * min / 100, 2))
                     .setSize(new V3(216 * (max - min) / 100, 12));
-            meterPin.setPos(new V3(772 + 216 * Math.min(100, value) / 100,
-                    238));
+            meterPin.setPos(new V3(216 * Math.min(100, value) / 100, 0));
             progress.setValue(pressure ? String.format(Locale.US,
                     "Усилие: %.0f%%\nВ зоне: %.1f / %.1f с",
                     value,
@@ -1220,36 +1168,14 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         close();
     }
 
-    private static V3 designSize() {
-        ScaledResolution resolution = Enginex
-                .getClientApi()
-                .resolution();
-        return new V3(Math.max(1,
-                resolution.getScaledWidth_double() * resolution.getScaleFactor()),
-                Math.max(1, resolution.getScaledHeight_double() *
-                        resolution.getScaleFactor()));
-    }
-
-    private void resize() {
-        V3 design = designSize();
-        double w = design.getX(), h = design.getY();
-        if (w == screenWidth && h == screenHeight) {
-            return;
-        }
-        screenWidth = w;
-        screenHeight = h;
-        uiScale = Math.min(w / WIDTH, h / HEIGHT);
-        getRootElement().setSize(design);
-        background.setSize(design);
-        ui.setScale(new V3(uiScale, uiScale, 1));
-    }
-
     @Override
-    public void updateResize(AbstractElement<?> element, boolean modal) {
-        if (!modal && element == getRootElement()) {
-            resize();
+    public void resize(Screen screen, Minecraft mc, int w, int h) {
+        if (getRootElement() != null) {
+            ScaledResolution resolution = Enginex.getClientApi().resolution();
+            getRootElement().setSize(new V3(resolution.getScaledWidth_double(), resolution.getScaledHeight_double())
+                    .multiply(resolution.getScaleFactor()));
         }
-        super.updateResize(element, modal);
+        super.resize(screen, mc, w, h);
     }
 
     @Override
@@ -1268,10 +1194,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (payload != null && !finished && !cancelSent) {
             cancelSent = true;
             pressureHeld = dragging = false;
-            MessageService
-                    .get()
-                    .sendJson(NewYearChannel.GIFT_CRAFT_ACTION,
-                            input(GiftCraftAction.CANCEL));
+            MessageService.get().sendJson(NewYearChannel.GIFT_CRAFT_ACTION, input(GiftCraftAction.CANCEL));
         }
     }
 
@@ -1285,18 +1208,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     public void close(Screen s) {
         cancel();
         super.close(s);
-    }
-
-    @Override
-    public void keyTyped(Screen s, char c, int key) {
-        if (key == Keyboard.KEY_ESCAPE) {
-            MenuManager
-                    .get()
-                    .clearMenuStack();
-            close();
-            return;
-        }
-        super.keyTyped(s, c, key);
     }
 
 }

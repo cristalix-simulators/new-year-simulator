@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 
 final class GiftAssemblyScene extends Container {
+
     static final double TOY_SOURCE_X = -14;
     private final Part table = new Part();
     private final Part gift = new Part();
@@ -125,30 +126,35 @@ final class GiftAssemblyScene extends Container {
     boolean busy() {
         return now() < clipUntil || now() < releaseAt;
     }
+
     void moveToy(double x, double y, double z) {
         toyDragging = true;
         toyX = x;
         toyY = y;
         toyZ = z;
     }
+
     void resetToy() {
         toyDragging = false;
         toyX = TOY_SOURCE_X;
         toyY = toyZ = 0;
     }
+
     void moveBox(double x, double z) {
         boxX = x;
         boxZ = z;
     }
+
     double boxX() {
         return boxX;
     }
+
     double boxZ() {
         return boxZ;
     }
 
     void twist(boolean left, double progress) {
-        int percent = Math.max(0, Math.min(100, (int)Math.round(progress * 20) * 5));
+        int percent = Math.max(0, Math.min(100, (int) Math.round(progress * 20) * 5));
         gift.clip(String.format(Locale.ROOT, left ? "twist_left_%03d" : "twist_right_%03d", percent));
     }
 
@@ -221,8 +227,8 @@ final class GiftAssemblyScene extends Container {
             GlStateManager.color(1, 1, 1, 1);
             GlStateManager.translate(getSizeX() / 2, tableY(), 0);
             GlStateManager.scale(sceneScale(), sceneScale(), sceneScale());
-            GlStateManager.rotate((float)s.getPitch(), 1, 0, 0);
-            GlStateManager.rotate((float)s.getYaw(), 0, 1, 0);
+            GlStateManager.rotate((float) s.getPitch(), 1, 0, 0);
+            GlStateManager.rotate((float) s.getYaw(), 0, 1, 0);
             table.clip("hold_ready");
             draw(table, 0, 0, 0, 1);
             boolean components = payload.getStage() == GiftCraftStage.COMPONENTS;
@@ -260,7 +266,7 @@ final class GiftAssemblyScene extends Container {
                 double[] rotation = display.getRotation();
 
                 if (rotation != null && rotation.length == 3) {
-                    GlStateManager.rotate((float)rotation[1], 0, 1, 0);
+                    GlStateManager.rotate((float) rotation[1], 0, 1, 0);
                 }
                 draw(toy, 0, 0, 0, scale);
                 GlStateManager.popMatrix();
@@ -329,6 +335,7 @@ final class GiftAssemblyScene extends Container {
     }
 
     private static final class Part implements BedrockRenderController {
+
         private BedrockModel model;
         private String path, texture, animation = "hold_ready";
         private final UUID renderId = UUID.randomUUID();
@@ -384,5 +391,7 @@ final class GiftAssemblyScene extends Container {
         public String getForceTexture() {
             return texture;
         }
+
     }
+
 }

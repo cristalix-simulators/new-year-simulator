@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.resource;
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.visual.display.Display;
@@ -64,8 +65,7 @@ public final class ResourcePickupHud implements Bean {
     }
 
     private boolean matchesInventoryTexture(Image image) {
-
-        String inventoryPath = NewYearTexture.INVENTORY_BIND.toString();
+        String inventoryPath = SimulatorTexture.INVENTORY_BIND.toString();
         String imagePath = image.getTexture();
         return inventoryPath.equals(imagePath);
     }
