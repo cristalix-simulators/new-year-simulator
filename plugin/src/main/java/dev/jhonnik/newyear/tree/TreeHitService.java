@@ -46,17 +46,13 @@ public class TreeHitService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
-        return hit(player, worldId, blockKey, 1.0);
-    }
-
-    public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey, double multiplier) {
         Tree tree = treeService.getTree(worldId, blockKey).orElse(null);
 
         if (tree == null) {
             return null;
         }
 
-        TreeHitResult result = treeService.hit(player, worldId, blockKey, multiplier);
+        TreeHitResult result = treeService.hit(player, worldId, blockKey);
 
         if (result == null || !result.wasApplied()) {
             return result;

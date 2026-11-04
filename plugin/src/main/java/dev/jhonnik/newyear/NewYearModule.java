@@ -803,8 +803,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeHitService,
                 treeToolStatsService,
                 messageService,
-                soundService,
-                new TreeWeakSpotService(configModule.getTreeConfig(), messageService, treeTargetService)
+                soundService
         );
 
         Bukkit.getScheduler().runTaskTimer(

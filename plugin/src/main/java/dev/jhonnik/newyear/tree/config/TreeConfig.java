@@ -1,8 +1,6 @@
 package dev.jhonnik.newyear.tree.config;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -22,14 +20,6 @@ public class TreeConfig {
 
     @NotBlank
     private String resourceName = "wood";
-
-    @DecimalMin("1.0")
-    @DecimalMax("10.0")
-    private double weakSpotDamageMultiplier = 2.0;
-
-    @DecimalMin("0.08")
-    @DecimalMax("0.22")
-    private double weakSpotHalfSize = 0.18;
 
     @Valid
     @NotEmpty

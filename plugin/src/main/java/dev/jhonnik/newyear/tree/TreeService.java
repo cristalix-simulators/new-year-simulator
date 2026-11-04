@@ -101,10 +101,6 @@ public class TreeService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
-        return hit(player, worldId, blockKey, 1.0);
-    }
-
-    public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey, double multiplier) {
         Tree tree = treesByBlock.get(new TreeBlockKey(worldId, blockKey));
 
         if (tree == null) {
@@ -120,8 +116,7 @@ public class TreeService {
             );
         }
 
-        int damage = (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Math.round(strength * multiplier)));
-        TreeHitResult result = tree.hit(damage, System.currentTimeMillis());
+        TreeHitResult result = tree.hit(strength, System.currentTimeMillis());
 
         if (result.destroyed()) {
             broadcastTreeState(tree);

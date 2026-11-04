@@ -14,7 +14,6 @@ import java.util.*;
 public class TreeAttackService {
 
     private final NewYearSoundService sounds;
-    private final TreeWeakSpotService weakSpots;
 
     private final TreeTargetService targetService;
     private final TreeHitService hitService;
@@ -31,15 +30,13 @@ public class TreeAttackService {
             TreeHitService hitService,
             TreeToolStatsService toolStatsService,
             MessageService messageService,
-            NewYearSoundService sounds,
-            TreeWeakSpotService weakSpots
+            NewYearSoundService sounds
     ) {
         this.targetService = targetService;
         this.hitService = hitService;
         this.toolStatsService = toolStatsService;
         this.messageService = messageService;
         this.sounds = sounds;
-        this.weakSpots = weakSpots;
     }
 
     public void setAttacking(UUID playerId, boolean value) {
@@ -61,19 +58,16 @@ public class TreeAttackService {
 
             UUID playerId = bukkitPlayer.getUniqueId();
             TreeTarget target = targetService.findTarget(bukkitPlayer, player);
-            weakSpots.focus(bukkitPlayer, toolStatsService.canHit(player) ? target : null);
 
             if (attacking.contains(playerId)
                     && target != null
                     && toolStatsService.canHit(player)
                     && now >= nextHitAt.getOrDefault(playerId, 0L)) {
 
-                boolean precise = weakSpots.matches(bukkitPlayer, target);
                 TreeHitResult result = hitService.hit(
                         player,
                         target.worldId(),
-                        target.blockKey(),
-                        precise ? weakSpots.getDamageMultiplier() : 1.0
+                        target.blockKey()
                 );
 
                 if (result != null && result.wasApplied()) {
@@ -81,7 +75,7 @@ public class TreeAttackService {
                     nextHitAt.put(playerId, now + cooldown);
                     lastCooldownMillis.put(playerId, cooldown);
 
-                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, precise ? "precise" : "hit");
+                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, "hit");
 
                     Location hitLocation = new Location(
                             bukkitPlayer.getWorld(),
@@ -94,14 +88,11 @@ public class TreeAttackService {
                             hitLocation,
                             "wood_hit",
                             1.0F,
-                            precise ? 1.5F : 1.0F
+                            1.0F
                     );
 
                     if (result.destroyed()) {
-                        weakSpots.clear(bukkitPlayer);
                         target = null;
-                    } else if (precise) {
-                        weakSpots.move(bukkitPlayer, target);
                     }
                 }
             }
@@ -149,7 +140,6 @@ public class TreeAttackService {
     }
 
     public void destroy(UUID playerId) {
-        weakSpots.destroy(playerId);
         attacking.remove(playerId);
         nextHitAt.remove(playerId);
         lastCooldownMillis.remove(playerId);

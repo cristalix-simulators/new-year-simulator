@@ -44,7 +44,6 @@ import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
-import dev.jhonnik.newyear.tree.TreeWeakSpotVisual;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -150,7 +149,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         registerBean(new TreeAttackInput());
         registerBean(new TreeProgressHud(visibility));
-        registerBean(new TreeWeakSpotVisual());
 
         FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager(visibility));
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
