@@ -17,23 +17,23 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
     private final TopHudVisibility topHudVisibility;
     private final Text nameText;
     private final Text durabilityText;
-    private final Text actionText;
 
     public TreeProgressHud(TopHudVisibility topHudVisibility) {
         this.topHudVisibility = topHudVisibility;
 
-        nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24).setOriginAndAlign(Relative.CENTER);
-        durabilityText = new Text().setScale(1).setOriginAndAlign(Relative.CENTER);
-        actionText = new Text("\uE3FE §7Для добычи")
-                .setScale(1)
-                .setPos(new V3(0, 4))
+        nameText = new Text()
+                .setFont(Font.MINECRAFT_FIVE)
+                .setScale(1.24)
                 .setOriginAndAlign(Relative.CENTER);
+        durabilityText = new Text()
+                .setOriginAndAlign(Relative.CENTER);
+        Text actionText = new Text("\uE3FE Для добычи").setOriginAndAlign(Relative.CENTER);
 
-        setInset(12);
-        setSpacing(6);
+        setInset(14);
+        setSpacing(8);
         setColor(Palette.BLACK_62);
         setCarveSize(2);
-        setPos(new V3(0, 18));
+        setPos(new V3(0, 16));
         setOriginAndAlign(Relative.TOP);
         setSkipRenderWhenPlayerListOpen(true);
         setSkipRenderWhenDebugInfoOpen(true);
@@ -46,11 +46,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
     public void init() {
         Overlay.add(this);
 
-        MessageService.registerListener(
-                TreeFocusPayload.class,
-                TreeFocusPayload.CHANNEL,
-                this::update
-        );
+        MessageService.registerListener(TreeFocusPayload.class, TreeFocusPayload.CHANNEL, this::update);
     }
 
     private void update(TreeFocusPayload payload) {
@@ -65,7 +61,8 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
 
         nameText.setValue("§f" + payload.getDisplayName());
         durabilityText.setValue(
-                "§7Прочность: §f" + payload.getDurability() + " / " + payload.getMaxDurability()
-        );
+                "§7Прочность §f" + payload.getDurability() + " / " +
+                        payload.getMaxDurability());
     }
+
 }
