@@ -23,4 +23,6 @@ public class NewYearChannel {
     public static final String UPDATE_GIFT_CRAFT_MENU = "sim:gift-craft-upd";
     public static final String GIFT_CRAFT_ACTION = "sim:gift-craft-act";
     public static final String GIFT_CRAFT_FINISHED = "sim:gift-craft-done";
+    public static final String GIFT_CRAFT_ITEMS_REQUEST = "sim:gift-craft-items";
+    public static final String GIFT_CRAFT_ITEMS = "sim:gift-craft-list";
 }

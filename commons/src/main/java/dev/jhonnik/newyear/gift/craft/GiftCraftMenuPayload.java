@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -20,9 +19,6 @@ public class GiftCraftMenuPayload {
 
     private int stationLevel;
     private GiftCraftStage stage;
-
-    private List<WrappingPaper> availablePapers;
-    private List<Toy> availableToys;
 
     private WrappingPaper selectedPaper;
     private Toy selectedToy;

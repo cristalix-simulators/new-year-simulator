@@ -11,27 +11,36 @@ import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
-import dev.matswuuu.simulator.element.Wrapper;
+import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractCanvasMenu;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.element.scroll.LazyVerticalScroll;
 import dev.matswuuu.simulator.game.GameObject;
+import dev.matswuuu.simulator.rare.HasRarity;
+import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.xdark.clientapi.game.Minecraft;
 import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.render.ScaledResolution;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import dev.xdark.clientapi.texture.RenderEngine;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.*;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.element.selector.Switcher;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.input.MouseClickEvent;
+import gg.cristalix.enginex.event.input.MouseLeftClickEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
@@ -43,37 +52,28 @@ import java.util.*;
 
 public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
-    private final Container ui = new Container()
-            .setSize(new V3(1920, 1080))
-            .setOriginAndAlign(Relative.CENTER);
+    private final LazyVerticalScroll catalog = new LazyVerticalScroll()
+            .setElementSize(new V3(68, 68))
+            .setGrid(5, 4)
+            .setSpacing(8);
+    private final double contentWidth = catalog.getSizeX();
+    private final double slotWidth = (contentWidth - 14) / 2;
 
     private final Container leftColumn = new Container()
             .setPos(new V3(48, 0))
-            .setSize(new V3(220, 362))
+            .setSize(new V3(contentWidth + 24, 470))
             .setOriginAndAlign(Relative.LEFT);
-    private final TitleElement leftHeading = sectionTitle("Компоненты", 12, 16, 194);
-    private final Text selectionStep = new Text("")
-            .setPos(new V3(12, 47))
-            .setColor(NewYearMenuTheme.MUTED);
-    private final VerticalLayout stages = new VerticalLayout()
-            .setSpacing(10)
-            .setPos(new V3(12, 54));
-    private final VerticalScrollView<VerticalLayout> inventory = new VerticalScrollView<>(
-            VerticalLayout.class).setSize(new V3(184, 186));
-    private final Wrapper inventoryWrapper = new Wrapper(inventory);
-    private final CompoundDisplay selectedPaperPreview = selectionPreview();
-    private final Text selectedPaperTitle = selectionTitle("Бумага");
-    private final Text selectedPaper = selectionValue();
-    private final CompoundDisplay selectedToyPreview = selectionPreview();
-    private final Text selectedToyTitle = selectionTitle("Игрушка");
-    private final Text selectedToy = selectionValue();
-    private final Button back = new Button("Назад")
-            .setPos(new V3(12, 379))
-            .setSize(new V3(194, 32));
+    private final Switcher categories = new Switcher("Бумага", "Игрушки");
+    private final CompoundDisplay selectedPaperPreview = new CompoundDisplay()
+            .setSize(new V3(32, 32));
+    private final Text selectedPaper = new Text();
+    private final CompoundDisplay selectedToyPreview = new CompoundDisplay()
+            .setSize(new V3(32, 32));
+    private final Text selectedToy = new Text();
 
     private final Container sceneArea = new Container()
-            .setPos(new V3(282, 146))
-            .setSize(new V3(460, 310));
+            .setSize(new V3(460, 310))
+            .setOriginAndAlign(Relative.CENTER);
     private final GiftAssemblyScene scene = new GiftAssemblyScene();
     private final Text pageTitle = new Text("")
             .setPos(new V3(0, -35))
@@ -96,28 +96,35 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     private final Rectangle[] line = new Rectangle[22], ring = new Rectangle[32];
 
     private final Container rightColumn = new Container()
-            .setPos(new V3(758, 100))
-            .setSize(new V3(244, 362));
-    private final TitleElement rightHeading = sectionTitle("Текущее действие", 14, 16, 216);
+            .setPos(new V3(-48, 0))
+            .setSize(new V3(contentWidth + 24, 470))
+            .setOriginAndAlign(Relative.RIGHT);
+    private final TitleElement stagesHeading = sectionTitle("Этапы сборки", 14, 16, contentWidth);
+    private final VerticalLayout stages = new VerticalLayout()
+            .setSpacing(4)
+            .setPos(new V3(14, 52));
+    private final Container actionSection = new Container()
+            .setSize(new V3(contentWidth + 24, 314));
+    private final TitleElement rightHeading = sectionTitle("Текущее действие", 14, 16, contentWidth);
     private final Text instruction = new Text("")
             .setPos(new V3(14, 55))
             .setColor(Palette.WHITE)
             .setLineHeight(24);
     private final Container meter = new Container()
             .setPos(new V3(14, 138))
-            .setSize(new V3(216, 16));
+            .setSize(new V3(contentWidth, 16));
     private final Rectangle meterTrack = new Rectangle()
-            .setSize(new V3(216, 12))
+            .setSize(new V3(contentWidth, 14))
             .setPos(new V3(0, 2))
             .setColor(Palette.GRAY_DARK)
             .setInteractive(false);
     private final Rectangle meterZone = new Rectangle()
-            .setSize(new V3(64.8, 12))
-            .setPos(new V3(86.4, 2))
-            .setColor(Palette.GREEN.alpha(.7))
+            .setSize(new V3(64, 14))
+            .setPos(new V3(86, 2))
+            .setColor(Palette.GREEN)
             .setInteractive(false);
     private final Rectangle meterPin = new Rectangle()
-            .setSize(new V3(3, 16))
+            .setSize(new V3(4, 16))
             .setColor(Palette.YELLOW_LIGHT)
             .setInteractive(false);
     private final Text progress = new Text("")
@@ -126,25 +133,32 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setLineHeight(24);
     private final Button pressButton = new Button("Удерживать пресс")
             .setPos(new V3(14, 218))
-            .setSize(new V3(216, 42));
+            .setSize(new V3(contentWidth, 42));
     private final Text feedback = new Text("")
             .setPos(new V3(14, 270))
             .setLineHeight(24)
             .setColor(Palette.GREEN_LIGHT);
     private final Button next = new Button("Начать сборку")
-            .setPos(new V3(14, 379))
-            .setSize(new V3(216, 32));
+            .setPos(new V3(-48, -48))
+            .setSize(new V3(contentWidth + 24, 42))
+            .setOriginAndAlign(Relative.BOTTOM_RIGHT);
 
-    private final List<Button> inventoryCards = new ArrayList<>();
+    private final List<GameObject> catalogItems = new ArrayList<>();
+    private GiftCraftItemsPayload.Category category = GiftCraftItemsPayload.Category.PAPER;
+    private int catalogTotal = -1;
+    private UUID catalogRequest;
+    private long catalogRequestedAt;
+    private WrappingPaper chosenPaper;
+    private Toy chosenToy;
+
     private GiftCraftMenuPayload payload;
-    private boolean requestPending, finished, cancelSent, toysTab, dragging, pressureHeld;
+    private boolean requestPending, finished, cancelSent, dragging, pressureHeld;
     private int dragIndex = -1;
     private double turns;
     private double angle = -Math.PI / 2;
     private double lastAngle;
     private long receivedAt, cooldownUntil, pressureFrame;
     private double localPressure, localPressureWork;
-    private String backgroundPath;
     private UUID pendingId;
     private V3 dragFrom, dragTo, rotationCenter;
     private double boxGrabX, boxGrabZ;
@@ -153,22 +167,23 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         super(new Container());
         enableStack = false;
 
-        inventory
-                .getLayout()
-                .setSpacing(6);
-        inventory
-                .setDisableBarOnInactive(true)
-                .setScrollStep(54);
-        inventory
-                .getBar()
-                .setColor(NewYearMenuTheme.PANEL);
-        inventory
-                .getHandle()
-                .setColor(NewYearMenuTheme.BORDER);
-        inventoryWrapper.setPos(new V3(12, 71));
+        catalog.setEmptyText("");
+        catalog.setPos(new V3(14, 94));
+        catalog.setScrollStep(76);
+        catalog.setHasMoreData(this::hasMoreCatalog);
+        catalog.setTotalCount(() -> catalogTotal);
+        catalog.setLoadedCount(catalogItems::size);
+        catalog.setLoadMore(this::requestCatalog);
+        categories
+                .setPos(new V3(14, 44))
+                .setSize(new V3(contentWidth, 38));
+        categories
+                .getSwitcherElements()
+                .forEach(element -> element.setSizeX(contentWidth / 2));
+        categories.registerEvent(SwitcherUpdateEvent.class, e -> selectCategory(
+                e.getIndex() == 1 ? GiftCraftItemsPayload.Category.TOY : GiftCraftItemsPayload.Category.PAPER));
         scene.setSize(sceneArea.getSize());
         next.setButtonColorInstant(AbstractMenu.SUCCESS_BUTTON);
-        back.setButtonColorInstant(AbstractMenu.DANGER_BUTTON);
         pressButton
                 .setButtonColorInstant(ButtonColor.GREEN)
                 .setOutline(2);
@@ -178,28 +193,35 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setOutlineColor(Palette.YELLOW_DARK);
         target
                 .setSize(new V3(32, 32))
-                .setColor(Palette.YELLOW_LIGHT.alpha(.12))
+                .setColor(Palette.YELLOW_LIGHT)
                 .setOutlineColor(Palette.YELLOW_LIGHT);
 
+        Text selectedPaperTitle = new Text("Бумага")
+                .setColor(NewYearMenuTheme.MUTED);
+        Text selectedToyTitle = new Text("Игрушка")
+                .setColor(NewYearMenuTheme.MUTED);
+        TitleElement leftHeading = sectionTitle("Компоненты", 14, 16, contentWidth);
         leftColumn.addChild(panel(leftColumn),
                 leftHeading,
-                selectionStep,
-                stages,
-                inventoryWrapper,
+                categories,
+                catalog,
                 new Rectangle()
-                        .setPos(new V3(12, 265))
-                        .setSize(new V3(194, 1))
-                        .setColor(NewYearMenuTheme.BORDER.alpha(.45))
+                        .setPos(new V3(14, 402))
+                        .setSize(new V3(contentWidth, 2))
+                        .setColor(NewYearMenuTheme.BORDER)
                         .setInteractive(false),
-                selectionRow(276, selectedPaperPreview, selectedPaperTitle, selectedPaper),
-                selectionRow(318, selectedToyPreview, selectedToyTitle, selectedToy),
-                back);
+                new Container()
+                        .setSize(new V3(contentWidth, 42))
+                        .setPos(new V3(14, -14))
+                        .setOriginAndAlign(Relative.BOTTOM_LEFT)
+                        .addChild(selectionSlot(0, selectedPaperPreview, selectedPaperTitle, selectedPaper),
+                                selectionSlot(slotWidth + 14, selectedToyPreview, selectedToyTitle, selectedToy)));
 
         gestureLayer.addChild(paperPreview, from, target);
         for (int i = 0; i < line.length; i++) {
             line[i] = new Rectangle()
                     .setSize(new V3(3, 3))
-                    .setColor(Palette.YELLOW_LIGHT.alpha(.7))
+                    .setColor(Palette.YELLOW_LIGHT)
                     .setEnabled(false)
                     .setInteractive(false);
             gestureLayer.addChild(line[i]);
@@ -215,29 +237,36 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         sceneArea.addChild(scene, pageTitle, gestureLabel, gestureLayer);
 
         meter.addChild(meterTrack, meterZone, meterPin);
-        rightColumn.addChild(panel(rightColumn),
-                rightHeading,
+        actionSection.addChild(rightHeading,
                 instruction,
                 meter,
                 progress,
                 pressButton,
-                feedback,
-                next);
-
-        ui.addChild(leftColumn, sceneArea, rightColumn);
+                feedback);
+        rightColumn.addChild(panel(rightColumn),
+                stagesHeading,
+                stages,
+                actionSection);
+        Container ui = new Container()
+                .setSize(new V3(1920, 1080))
+                .setOriginAndAlign(Relative.CENTER);
+        ui.addChild(leftColumn, sceneArea, rightColumn, next);
 
         from.registerEvent(MouseClickEvent.class, e -> {
             if (e.getMouse() == 0) {
                 startDrag();
             }
         });
-        back.registerEvent(ButtonLeftActionEvent.class, e -> {
-            if (canAct()) {
-                send(input(GiftCraftAction.BACK));
-            }
-        });
         next.registerEvent(ButtonLeftActionEvent.class, e -> {
-            if (canAct() && canContinue()) {
+            if (!canAct() || !canContinue()) {
+                return;
+            }
+            if (payload.getStage() == GiftCraftStage.COMPONENTS) {
+                GiftCraftActionPayload confirm = input(GiftCraftAction.CONTINUE);
+                confirm.setPaperName(chosenPaper.getName());
+                confirm.setToyId(chosenToy.getId());
+                send(confirm);
+            } else {
                 send(input(isFinalPageComplete() ? GiftCraftAction.FINISH : GiftCraftAction.CONTINUE));
             }
         });
@@ -255,14 +284,10 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         NewYearTooltips.text(from,
                 "Зажмите ЛКМ и выполните движение",
                 NewYearTooltips.Style.CHRISTMAS_3);
-        NewYearTooltips.item(selectedPaperPreview,
-                () -> payload == null ? null : payload.getSelectedPaper());
-        NewYearTooltips.item(selectedPaper,
-                () -> payload == null ? null : payload.getSelectedPaper());
-        NewYearTooltips.item(selectedToyPreview,
-                () -> payload == null ? null : payload.getSelectedToy());
-        NewYearTooltips.item(selectedToy,
-                () -> payload == null ? null : payload.getSelectedToy());
+        NewYearTooltips.item(selectedPaperPreview, () -> currentPaper());
+        NewYearTooltips.item(selectedPaper, () -> currentPaper());
+        NewYearTooltips.item(selectedToyPreview, () -> currentToy());
+        NewYearTooltips.item(selectedToy, () -> currentToy());
 
         setOpenAnimation(false);
         setCloseAnimation(false);
@@ -271,7 +296,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         setUseVanillaBackgroundFormat(false);
         getRootElement().addChild(ui);
         registerEvent(PreRenderEvent.class, e -> tick());
-        registerTutorial();
+        registerTutorial(ui);
     }
 
     private static CarvedRectangle panel(Container column) {
@@ -281,41 +306,20 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setOutlineColor(NewYearMenuTheme.BORDER);
     }
 
-    private static Container selectionRow(double y, CompoundDisplay preview,
-                                          Text title, Text value) {
-        return new Container()
-                .setPos(new V3(12, y))
-                .setSize(new V3(194, 42))
-                .addChild(preview, title, value);
-    }
-
-    private static CompoundDisplay selectionPreview() {
-        return new CompoundDisplay()
-                .setSize(new V3(30, 30))
-                .setPos(new V3(0, 1));
-    }
-
-    private static Text selectionTitle(String value) {
-        return new Text(value).setColor(NewYearMenuTheme.MUTED);
-    }
-
-    private static Text selectionValue() {
-        return new Text("")
-                .setPos(new V3(40, 14))
-                .setColor(Palette.WHITE)
-                .setLineHeight(24);
-    }
-
-    private static void placeSelection(Text title, Text value,
-                                       boolean hasPreview) {
-        double x = hasPreview ? 40 : 0;
-        title.setPos(new V3(x, 0));
-        value.setPos(new V3(x, 14));
+    private AbstractElement<?> selectionSlot(double x, CompoundDisplay preview,
+                                             Text title, Text value) {
+        VerticalLayout textLayout = new VerticalLayout()
+                .setSpacing(8)
+                .addChild(title, value);
+        return new HorizontalLayout()
+                .setSpacing(10)
+                .setPos(new V3(x, 0))
+                .addChild(preview, textLayout);
     }
 
     private static TitleElement sectionTitle(String title, double x, double y,
                                              double width) {
-        TitleElement heading = AbstractMenu.getTitleElement(title, width / .72);
+        TitleElement heading = AbstractMenu.getTitleElement(title, width);
         heading.setPos(new V3(x, y));
         heading
                 .getText()
@@ -347,39 +351,29 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         return System.nanoTime() / 1_000_000;
     }
 
-    private void registerTutorial() {
-        UIHintElement components = wrapTutorialHint("components",
-                inventoryWrapper)
+    private void registerTutorial(Container ui) {
+        UIHintElement components = new UIHintElement("components")
                 .setText(
-                        "@color@Выберите бумагу. Затем выберите подходящую игрушку.")
-                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
-        UIHintElement assembly = wrapTutorialHint("assembly", scene)
+                        "@color@Выберите бумагу и подходящую игрушку. Вкладки переключают списки.")
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT)
+                .follow(catalog);
+        UIHintElement assembly = new UIHintElement("assembly")
                 .setText(
                         "@color@Работайте с деталями на столе. Справа показано текущее действие.")
-                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
-        UIHintElement confirm = wrapTutorialHint("continue", next)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+                .follow(scene);
+        UIHintElement confirm = new UIHintElement("continue")
                 .setText(
                         "@color@Этой кнопкой начните сборку. В конце она сохранит подарок.")
-                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+                .follow(next);
+        ui.addChild(components, assembly, confirm);
         TutorialSequence sequence = new TutorialSequence("new-year-gift-craft",
                 components,
                 assembly,
                 confirm);
         addTutorialSequence(sequence);
         setInfoSequence(sequence);
-    }
-
-    private UIHintElement wrapTutorialHint(String key,
-                                           AbstractElement<?> element) {
-        AbstractElement<?> parent = element.getLastParent();
-        int index = parent.getChildren().indexOf(element);
-        V3 position = element.getPos();
-        parent.removeChild(element);
-        element.setPos(new V3(0, 0));
-        UIHintElement hint = new UIHintElement(key, element);
-        hint.setPos(position);
-        parent.addChild(index, hint);
-        return hint;
     }
 
     public boolean hasSession(UUID id) {
@@ -408,9 +402,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (fresh) {
             finished = cancelSent = false;
             turns = 0;
-            toysTab = false;
             cooldownUntil = 0;
-            inventory.setScrollProgress(0);
+            chosenPaper = null;
+            chosenToy = null;
         }
         if (!fresh && changed) {
             cooldownUntil = now() + 500;
@@ -437,214 +431,263 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             turns = 0;
             angle = -Math.PI / 2;
         }
-        boolean chooseToys = value.getSelectedPaper() != null;
-        if (toysTab != chooseToys) {
-            toysTab = chooseToys;
-            inventory.setScrollProgress(0);
-        }
         scene.apply(value, old);
         if (pageChanged) {
             scene.setPressure(0);
         }
-        if (value.getAssetBaseUrl() != null && !value
-                .getAssetBaseUrl()
-                .equals(backgroundPath)) {
-            backgroundPath = value.getAssetBaseUrl();
-            setBackgroundImageResource(SimulatorTexture.resolve(backgroundPath));
-            setHasImageBackground(true);
-        }
+
+        loadBackground(value.getAssetBaseUrl());
+        setHasImageBackground(true);
+
         if (changed || value.getStage() == GiftCraftStage.COMPONENTS) {
             render();
+        }
+        if (value.getStage() == GiftCraftStage.COMPONENTS && (fresh || wasPending)) {
+            if (fresh) {
+                categories.setSelectedInstant(0, false);
+                category = GiftCraftItemsPayload.Category.PAPER;
+            }
+            reloadCatalog();
         }
         if (value.getFeedback() != null && !value
                 .getFeedback()
                 .isEmpty()) {
             feedback.setColor(Palette.YELLOW_LIGHT);
-            setWrapped(feedback, value.getFeedback(), 216, 4);
+            setWrapped(feedback, value.getFeedback(), contentWidth, 2);
         } else if (changed) feedback.setValue("");
         controls();
+    }
+
+    private void loadBackground(String texture) {
+        if (texture == null || texture.isEmpty() || texture.startsWith("http")) {
+            SimulatorTexture.loadRemote(texture, this::setBackgroundImageResource);
+            return;
+        }
+        // Local resources are not loaded into the render engine by SimulatorTexture and render white.
+        ResourceLocation location = SimulatorTexture.register(texture);
+        Enginex.getMinecraft().execute(() -> {
+            RenderEngine renderEngine = Enginex.getClientApi().renderEngine();
+            if (renderEngine.getTexture(location) == null) {
+                renderEngine.loadTexture(location, renderEngine.newSimpleTexture(location));
+            }
+        });
+        setBackgroundImageResource(location);
     }
 
     private void render() {
         boolean components = payload.getStage() == GiftCraftStage.COMPONENTS;
         GiftWrapping wrapping = payload.getSelectedWrapping();
-        setWrapped(pageTitle,
-                components ? (
-                        payload.getSelectedPaper() == null ? "Выберите бумагу" :
-                                payload.getSelectedToy() == null
-                                        ? "Выберите игрушку" : "Можно начинать сборку") : GiftAssemblyRecipe.pageTitle(
-                        wrapping,
-                        payload.getAssemblyPage()),
-                450,
-                1);
-        leftHeading.setTitle(components ? "Компоненты" : "Этапы сборки");
-        selectionStep.setEnabled(components);
-        selectionStep.setValue(
-                payload.getSelectedPaper() == null ? "1. Выберите бумагу" :
-                        payload.getSelectedToy() == null
-                                ? "2. Выберите игрушку" : "Компоненты выбраны");
-        inventoryWrapper.setEnabled(components);
+        leftColumn.setEnabled(components);
+        stagesHeading.setEnabled(!components);
         stages.setEnabled(!components);
-        boolean hasPaper = payload.getSelectedPaper() != null, hasToy =
-                payload.getSelectedToy() != null;
-        placeSelection(selectedPaperTitle, selectedPaper, hasPaper);
-        placeSelection(selectedToyTitle, selectedToy, hasToy);
-        setWrapped(selectedPaper,
-                hasPaper ? paperName(payload.getSelectedPaper()) : "Не выбрана",
-                hasPaper ? 154 : 194,
-                2);
-        setWrapped(selectedToy,
-                hasToy ? payload
-                        .getSelectedToy()
-                        .getDisplayName() : "Не выбрана",
-                hasToy ? 154 : 194,
-                2);
-        selectedPaperPreview.reset();
-        selectedPaperPreview.setEnabled(hasPaper);
-        selectedToyPreview.reset();
-        selectedToyPreview.setEnabled(hasToy);
-        if (hasPaper) {
-            selectedPaperPreview.apply(payload.getSelectedPaper());
-        }
-        if (hasToy) {
-            selectedToyPreview.apply(payload.getSelectedToy());
-        }
-        next.setText(components ? "Начать сборку" : isFinalPageComplete() ? "Создать подарок" : "Продолжить");
+        actionSection.setPos(new V3(0, components ? 0 : 156));
+        next.setText(components ? "Начать сборку" : "Создать подарок");
         pressButton.setText(step() ==
                 GiftAssemblyStep.STAMP ? "Печать" : "Удерживать пресс");
-        String description = components ? (payload.getSelectedPaper() ==
-                null ? "Выберите бумагу в списке слева. После этого появятся подходящие игрушки."
-                : payload.getSelectedToy() ==
-                null ? "Выберите игрушку для подарка. В списке показаны только подходящие варианты."
+        stages.clearChildren();
+        int current = components ? 0 : payload.getAssemblyPage() + 1;
+        for (int i = 0; i < 4; i++) {
+            boolean done =
+                    i < current || i == current && payload.isPageComplete();
+            Container row = new Container().setSize(new V3(contentWidth, 24));
+            String s = done ? "\uE3F2" : Integer.toString(i + 1);
+            Color color1 = done
+                    ? Palette.GREEN_LIGHT
+                    : i == current
+                    ? Palette.YELLOW_LIGHT
+                    : Palette.GRAY_LIGHT;
+            Text number = new Text(s)
+                    .setPos(new V3(0, 0))
+                    .setColor(color1);
+            Text title = new Text("")
+                    .setPos(new V3(20, 0))
+                    .setLineHeight(25)
+                    .setColor(color1);
+            setWrapped(title,
+                    i == 0 ? "Компоненты" : GiftAssemblyRecipe.pageTitle(
+                            wrapping,
+                            i - 1),
+                    contentWidth - 20,
+                    1);
+            row.addChild(number, title);
+            stages.addChild(row);
+        }
+        renderSelection();
+        configureGesture();
+        controls();
+    }
+
+    private void renderSelection() {
+        boolean components = payload.getStage() == GiftCraftStage.COMPONENTS;
+        WrappingPaper paper = currentPaper();
+        Toy toy = currentToy();
+        setWrapped(pageTitle,
+                components ? (paper == null ? "Выберите бумагу"
+                        : toy == null ? "Выберите игрушку" : "Можно начинать сборку")
+                        : GiftAssemblyRecipe.pageTitle(payload.getSelectedWrapping(), payload.getAssemblyPage()),
+                sceneArea.getSizeX(),
+                1);
+        setWrapped(selectedPaper,
+                paper != null ? paperName(paper) : "Не выбрана",
+                paper != null ? slotWidth - 40 : slotWidth,
+                1);
+        setWrapped(selectedToy,
+                toy != null ? toy.getDisplayName() : "Не выбрана",
+                toy != null ? slotWidth - 40 : slotWidth,
+                1);
+        selectedPaperPreview.reset();
+        selectedPaperPreview.setEnabled(paper != null);
+        if (paper != null) {
+            selectedPaperPreview.apply(paper);
+        }
+        selectedToyPreview.reset();
+        selectedToyPreview.setEnabled(toy != null);
+        if (toy != null) {
+            selectedToyPreview.apply(toy);
+        }
+        String description = components ? (paper == null && toy == null
+                ? "Выберите бумагу и игрушку одной редкости. Списки показывают только подходящие варианты."
+                : paper == null ? "Выберите бумагу для подарка во вкладке «Бумага»."
+                : toy == null ? "Выберите игрушку для подарка во вкладке «Игрушки»."
                 : "Все компоненты на месте. Нажмите «Начать сборку», чтобы перейти к упаковке.")
                 : isFinalPageComplete() ? "Упаковка закончена. Нажмите «Создать подарок», чтобы положить его в инвентарь."
                 : payload.isPageComplete() ? "Готово. Переходим к следующему действию..."
                 : GiftAssemblyVisuals
                 .instruction(step())
                 .replace('\n', ' ');
-        setWrapped(instruction, description, 216, 5);
-        stages.clearChildren();
-        int current = components ? 0 : payload.getAssemblyPage() + 1;
-        for (int i = 0; i < 4; i++) {
-            boolean done =
-                    i < current || i == current && payload.isPageComplete();
-            Container row = new Container().setSize(new V3(194, 38));
-            String s = done ? "\uE3F2" : Integer.toString(i + 1);
-            Text number = new Text(s)
-                    .setPos(new V3(0, 0))
-                    .setColor(Palette.WHITE)
-                    .setColor(done ? Palette.GREEN_LIGHT : i ==
-                            current ? Palette.YELLOW_LIGHT : Palette.GRAY_LIGHT);
-            Text title = new Text("")
-                    .setPos(new V3(20, 0))
-                    .setColor(Palette.WHITE)
-                    .setLineHeight(25)
-                    .setColor(done ? Palette.GREEN_LIGHT : i ==
-                            current ? Palette.YELLOW_LIGHT : Palette.GRAY_LIGHT);
-            setWrapped(title,
-                    i == 0 ? "Компоненты" : GiftAssemblyRecipe.pageTitle(
-                            wrapping,
-                            i - 1),
-                    174,
-                    2);
-            row.addChild(number, title);
-            stages.addChild(row);
-        }
-        paperPreview.setEnabled(
-                components && payload.getSelectedPaper() != null);
-        if (components && payload.getSelectedPaper() != null) {
+        setWrapped(instruction, description, contentWidth, 4);
+        scene.previewToy(components ? toy : null);
+        paperPreview.setEnabled(components && paper != null);
+        if (components && paper != null) {
             paperPreview.reset();
-            paperPreview.apply(payload.getSelectedPaper());
+            paperPreview.apply(paper);
             V3 point = point(11, 3, 0);
             paperPreview.setPos(new V3(point.getX() - 21, point.getY() - 32));
         }
-        renderInventory(false);
-        configureGesture();
-        controls();
     }
 
-    private void renderInventory(boolean resetScroll) {
-        double scroll = resetScroll ? 0 : inventory.getScrollProgress();
-        inventory.clearChildren();
-        inventoryCards.clear();
-        if (payload == null ||
-                payload.getStage() != GiftCraftStage.COMPONENTS) {
+    private WrappingPaper currentPaper() {
+        if (payload == null) {
+            return null;
+        }
+        return payload.getStage() == GiftCraftStage.COMPONENTS ? chosenPaper : payload.getSelectedPaper();
+    }
+
+    private Toy currentToy() {
+        if (payload == null) {
+            return null;
+        }
+        return payload.getStage() == GiftCraftStage.COMPONENTS ? chosenToy : payload.getSelectedToy();
+    }
+
+    private void selectCategory(GiftCraftItemsPayload.Category value) {
+        if (category == value) {
             return;
         }
-        List<? extends GameObject> items = toysTab ? payload.getAvailableToys() : payload.getAvailablePapers();
-        if (payload.getSelectedToy() != null) {
-            Text chosen = new Text("")
-                    .setPos(new V3(0, 5))
-                    .setColor(Palette.WHITE)
-                    .setLineHeight(25)
-                    .setColor(NewYearMenuTheme.MUTED);
-            setWrapped(chosen,
-                    "Бумага и игрушка выбраны. Для изменения выбора нажмите «Назад».",
-                    184,
-                    4);
-            inventory.addChild(chosen);
-            inventory.setScrollProgress(0);
-            controls();
+        category = value;
+        reloadCatalog();
+    }
+
+    private Rarity catalogRarity() {
+        if (category == GiftCraftItemsPayload.Category.PAPER) {
+            return chosenToy == null ? null : chosenToy.getRarity();
+        }
+        return chosenPaper == null ? null : chosenPaper.getRarity();
+    }
+
+    private boolean hasMoreCatalog() {
+        return catalogTotal == -1 || catalogTotal > catalogItems.size();
+    }
+
+    private void reloadCatalog() {
+        catalogItems.clear();
+        catalogTotal = -1;
+        catalogRequest = null;
+        catalog.reset();
+        catalog.setScrollProgress(0);
+        catalog.manualLoading();
+    }
+
+    private void requestCatalog(int offset) {
+        if (payload == null || payload.getStage() != GiftCraftStage.COMPONENTS) {
+            catalog.finishLoading();
             return;
         }
-        if (items == null || items.isEmpty()) {
-            Text empty = new Text("")
-                    .setPos(new V3(0, 5))
-                    .setColor(Palette.WHITE)
-                    .setLineHeight(24);
-            String message = toysTab ? payload.getSelectedPaper() ==
-                    null ? "Сначала выберите бумагу"
-                    : payload.getSelectedToy() !=
-                    null ? "Игрушка выбрана" : "Нет подходящих игрушек" : "Нет подходящей бумаги";
-            setWrapped(empty, message, 184, 3);
-            inventory.addChild(empty);
-        } else for (GameObject item : items) {
-            Button card = new Button("")
-                    .setPos(new V3(0, 0))
-                    .setSize(new V3(184, 54));
-            card.addChild(new CompoundDisplay()
-                    .setSize(new V3(34, 34))
-                    .setPos(new V3(4, 10))
-                    .setInteractive(false)
-                    .apply(item));
-            Text name = new Text("")
-                    .setPos(new V3(44, 8))
-                    .setColor(Palette.WHITE)
-                    .setLineHeight(23)
-                    .setInteractive(false);
-            setWrapped(name,
-                    item instanceof WrappingPaper ? paperName((WrappingPaper) item) : item.getDisplayName(),
-                    132,
-                    2);
-            card.addChild(name);
-            String details = item instanceof Toy ? String.format(Locale.US,
-                    "Вес: %.2f кг",
-                    ((Toy) item).getWeight())
-                    : "В наличии: " + ((WrappingPaper) item)
-                    .getQuantity()
-                    .getFormatted();
-            card.addChild(new Text(details)
-                    .setPos(new V3(44, 37))
-                    .setColor(Palette.WHITE)
-                    .setColor(NewYearMenuTheme.MUTED)
-                    .setInteractive(false));
-            NewYearTooltips.item(card, item);
-            card.registerEvent(ButtonLeftActionEvent.class, e -> {
-                if (!canAct()) {
-                    return;
-                }
-                GiftCraftActionPayload p = input(item instanceof Toy ? GiftCraftAction.SELECT_TOY : GiftCraftAction.SELECT_PAPER);
-                if (item instanceof Toy) {
-                    p.setToyId(((Toy) item).getId());
-                } else {
-                    p.setPaperName(item.getName());
-                }
-                send(p);
-            });
-            inventoryCards.add(card);
-            inventory.addChild(card);
+        catalog.prepareLoading();
+        catalogRequest = UUID.randomUUID();
+        catalogRequestedAt = now();
+        GiftCraftItemsPayload request = new GiftCraftItemsPayload();
+        request.setSessionId(payload.getSessionId());
+        request.setRequestId(catalogRequest);
+        request.setCategory(category);
+        request.setRarity(catalogRarity());
+        request.setOffset(offset);
+        MessageService
+                .get()
+                .sendJson(NewYearChannel.GIFT_CRAFT_ITEMS_REQUEST, request);
+    }
+
+    public void receiveItems(GiftCraftItemsPayload response) {
+        if (catalogRequest == null || !catalogRequest.equals(response.getRequestId())) {
+            return;
         }
-        inventory.setScrollProgress(scroll);
+        catalogRequest = null;
+        if (response.getOffset() > 0 && response.getTotalCount() != catalogTotal) {
+            reloadCatalog();
+            return;
+        }
+        catalogTotal = response.getTotalCount();
+        List<? extends GameObject> batch = response.getCategory() == GiftCraftItemsPayload.Category.TOY
+                ? response.getToys() : response.getPapers();
+        if (batch != null) {
+            catalogItems.addAll(batch);
+        }
+        renderCatalog();
+    }
+
+    private void renderCatalog() {
+        List<AbstractElement<?>> cards = new ArrayList<>();
+        for (GameObject item : catalogItems) {
+            cards.add(catalogCard(item));
+        }
+        catalog.setEmptyText(category == GiftCraftItemsPayload.Category.TOY
+                ? "Нет подходящих игрушек" : "Нет подходящей бумаги");
+        catalog.renderLoadedChildren(cards);
+        boolean more = hasMoreCatalog();
+        catalog.updateLazyState(more, catalogItems.isEmpty() && !more);
+    }
+
+    private HasRarityElement catalogCard(GameObject item) {
+        HasRarityElement card = new HasRarityElement()
+                .setItem((HasRarity) item)
+                .setLeverMode(true)
+                .setSelected(isChosen(item));
+        NewYearTooltips.item(card, item);
+        card.registerEvent(MouseLeftClickEvent.class, e -> choose(item));
+        return card;
+    }
+
+    private boolean isChosen(GameObject item) {
+        if (item instanceof Toy) {
+            return chosenToy != null && chosenToy.getId().equals(((Toy) item).getId());
+        }
+        return chosenPaper != null && chosenPaper.getName().equals(item.getName());
+    }
+
+    private void choose(GameObject item) {
+        if (!canAct() || payload.getStage() != GiftCraftStage.COMPONENTS) {
+            return;
+        }
+        boolean deselect = isChosen(item);
+        if (item instanceof Toy) {
+            chosenToy = deselect ? null : (Toy) item;
+        } else {
+            chosenPaper = deselect ? null : (WrappingPaper) item;
+        }
+        for (HasRarityElement card : catalog.getChildren(HasRarityElement.class)) {
+            card.setSelected(isChosen((GameObject) card.getHasRarity()));
+        }
+        renderSelection();
         controls();
     }
 
@@ -667,8 +710,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     private boolean canContinue() {
         return payload.getStage() == GiftCraftStage.COMPONENTS &&
-                payload.getSelectedPaper() != null &&
-                payload.getSelectedToy() != null ||
+                chosenPaper != null &&
+                chosenToy != null ||
                 payload.getStage() == GiftCraftStage.ASSEMBLY &&
                         payload.isPageComplete();
     }
@@ -749,7 +792,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 break;
             case TWIST_LEFT:
             case TWIST_RIGHT:
-                V3 p = point(action == GiftAssemblyStep.TWIST_LEFT ? -12 : 12,
+                V3 p = point(action == GiftAssemblyStep.TWIST_LEFT ? -14 : 14,
                         5,
                         0);
                 rotationCenter = new V3(Math.max(56, Math.min(404, p.getX())),
@@ -847,6 +890,11 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (payload == null || finished || Enginex.getCurrentScreen() != this) {
             return;
         }
+        if (catalogRequest != null && now() - catalogRequestedAt >= 5000) {
+            catalogRequest = null;
+            catalogTotal = catalogItems.size();
+            renderCatalog();
+        }
         GiftAssemblyStep action = step();
         if (!Display.isActive() || Enginex.getCurrentModal() != null) {
             if (dragging) {
@@ -921,7 +969,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             send(input);
         } else if (!Mouse.isButtonDown(0)) {
             dragging = false;
-            setWrapped(feedback, "Прогресс закручивания сохранен", 216, 4);
+            setWrapped(feedback, "Прогресс закручивания сохранен", contentWidth, 2);
         }
     }
 
@@ -958,8 +1006,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 setWrapped(feedback,
                         align ? "Отпустите коробку, когда контур станет зеленым"
                                 : "Перенесите деталь в отмеченную область",
-                        216,
-                        4);
+                        contentWidth,
+                        2);
                 scene.resetToy();
                 if (align) {
                     scene.moveBox(9, 3);
@@ -974,21 +1022,11 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             return;
         }
         boolean interactive = canAct();
-        boolean components = payload.getStage() == GiftCraftStage.COMPONENTS;
 
+        next.setEnabled(payload.getStage() == GiftCraftStage.COMPONENTS || isFinalPageComplete());
         next.setActiveInstant(canContinue());
         next.setInteractive(interactive);
-        back.setActiveInstant(
-                !components || payload.getSelectedPaper() != null ||
-                        payload.getSelectedToy() != null);
-        back.setInteractive(interactive);
         from.setInteractive(interactive);
-        for (Button card : inventoryCards) {
-            card.setActiveInstant(toysTab ?
-                    payload.getSelectedToy() == null :
-                    payload.getSelectedPaper() == null);
-            card.setInteractive(interactive);
-        }
         GiftAssemblyStep action = step();
         boolean press = action == GiftAssemblyStep.PRESS_FORCE ||
                 action == GiftAssemblyStep.STAMP;
@@ -1020,8 +1058,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             feedback.setColor(Palette.YELLOW_LIGHT);
             setWrapped(feedback,
                     "Слишком сильное давление. Попробуйте еще раз",
-                    216,
-                    4);
+                    contentWidth,
+                    2);
         } else {
             double a = (settings.getPressureMin() - from) / velocity, b =
                     (settings.getPressureMax() - from) / velocity;
@@ -1061,9 +1099,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 max = settings.getStampMax();
             }
             meterZone
-                    .setPos(new V3(216 * min / 100, 2))
-                    .setSize(new V3(216 * (max - min) / 100, 12));
-            meterPin.setPos(new V3(216 * Math.min(100, value) / 100, 0));
+                    .setPos(new V3(contentWidth * min / 100, 2))
+                    .setSize(new V3(contentWidth * (max - min) / 100, 14));
+            meterPin.setPos(new V3(contentWidth * Math.min(100, value) / 100, 0));
             progress.setValue(pressure ? String.format(Locale.US,
                     "Усилие: %.0f%%\nВ зоне: %.1f / %.1f с",
                     value,

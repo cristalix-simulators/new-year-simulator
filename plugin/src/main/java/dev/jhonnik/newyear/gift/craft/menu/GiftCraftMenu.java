@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.GiftCraftActionPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftFinishedPayload;
+import dev.jhonnik.newyear.gift.craft.GiftCraftItemsPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftMenuPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftSession;
@@ -16,13 +17,16 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.menu.payload.ShowMenuErrorPayload;
 import dev.matswuuu.simulator.notification.NotificationService;
-import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.util.LazyLoadingUtils;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 public class GiftCraftMenu {
+
+    private static final int PAGE_SIZE = 20;
 
     private final GiftCraftService craftService;
     private final MessageService messageService;
@@ -41,6 +45,11 @@ public class GiftCraftMenu {
                 NewYearChannel.GIFT_CRAFT_ACTION,
                 GiftCraftActionPayload.class,
                 this::handleAction
+        );
+        messageService.registerListener(
+                NewYearChannel.GIFT_CRAFT_ITEMS_REQUEST,
+                GiftCraftItemsPayload.class,
+                this::handleItemsRequest
         );
     }
 
@@ -64,31 +73,8 @@ public class GiftCraftMenu {
         try {
             craftService.requireSession(player, payload.getSessionId()).setResponseRequestId(payload.getRequestId());
             switch (payload.getAction()) {
-                case SELECT_PAPER -> {
-                    GiftCraftSession session = craftService.selectPaper(
-                            player,
-                            payload.getSessionId(),
-                            payload.getPaperName()
-                    );
-
-                    sendUpdate(player, session);
-                }
-
-                case SELECT_TOY -> {
-                    GiftCraftSession session = craftService.selectToy(
-                            player,
-                            payload.getSessionId(),
-                            payload.getToyId()
-                    );
-
-                    sendUpdate(player, session);
-                }
-
                 case CONTINUE -> {
-                    GiftCraftSession session = craftService.continueCraft(
-                            player,
-                            payload.getSessionId()
-                    );
+                    GiftCraftSession session = craftService.continueCraft(player, payload);
                     sendUpdate(player, session);
                 }
 
@@ -101,15 +87,6 @@ public class GiftCraftMenu {
                 }
 
                 case FINISH -> finish(player, payload.getSessionId());
-
-                case BACK -> {
-                    GiftCraftSession session = craftService.goBack(
-                            player,
-                            payload.getSessionId()
-                    );
-
-                    sendUpdate(player, session);
-                }
 
                 case CANCEL -> {
                     craftService.requireSession(player, payload.getSessionId());
@@ -166,9 +143,45 @@ public class GiftCraftMenu {
         );
     }
 
+    private void handleItemsRequest(Player bukkitPlayer, GiftCraftItemsPayload request) {
+        NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+
+        if (player == null || request == null || request.getCategory() == null) {
+            return;
+        }
+
+        GiftCraftItemsPayload response = new GiftCraftItemsPayload();
+        response.setSessionId(request.getSessionId());
+        response.setRequestId(request.getRequestId());
+        response.setCategory(request.getCategory());
+        response.setOffset(request.getOffset());
+
+        GiftCraftSession session = craftService.getSession(player);
+        boolean active = session != null
+                && session.getId().equals(request.getSessionId())
+                && session.getStage() == GiftCraftStage.COMPONENTS;
+
+        switch (request.getCategory()) {
+            case PAPER -> {
+                List<WrappingPaper> papers = active
+                        ? craftService.getAvailablePapers(player, session, request.getRarity())
+                        : List.of();
+                response.setTotalCount(papers.size());
+                response.setPapers(new ArrayList<>(LazyLoadingUtils.getBatch(papers, PAGE_SIZE, request.getOffset())));
+            }
+            case TOY -> {
+                List<Toy> toys = active
+                        ? craftService.getAvailableToys(player, session, request.getRarity())
+                        : List.of();
+                response.setTotalCount(toys.size());
+                response.setToys(new ArrayList<>(LazyLoadingUtils.getBatch(toys, PAGE_SIZE, request.getOffset())));
+            }
+        }
+
+        messageService.send(player.getPlayer(), NewYearChannel.GIFT_CRAFT_ITEMS, response);
+    }
+
     private GiftCraftMenuPayload createPayload(NewYearPlayer player, GiftCraftSession session) {
-        List<WrappingPaper> papers = getAvailablePapers(player, session);
-        List<Toy> toys = getAvailableToys(player, session);
         GiftCraftConfig config = craftConfig.get();
 
         GiftCraftMenuPayload payload = new GiftCraftMenuPayload();
@@ -176,8 +189,6 @@ public class GiftCraftMenu {
         payload.setRequestId(session.getResponseRequestId());
         payload.setStationLevel(session.getStationLevel());
         payload.setStage(session.getStage());
-        payload.setAvailablePapers(papers);
-        payload.setAvailableToys(toys);
         payload.setSelectedPaper(session.getReservedPaper());
         payload.setSelectedToy(session.getReservedToy());
         payload.setSelectedWrapping(session.getWrapping());
@@ -189,34 +200,5 @@ public class GiftCraftMenu {
         payload.setStampElapsedMillis(Math.max(0, System.currentTimeMillis() - session.getPageStartedAtMillis()));
         payload.setFeedback(session.getFeedback());
         return payload;
-    }
-
-    private List<WrappingPaper> getAvailablePapers(NewYearPlayer player, GiftCraftSession session) {
-        if (session.getStage() != GiftCraftStage.COMPONENTS) {
-            return List.of();
-        }
-
-        return player.getInventory()
-                .getItems(WrappingPaper.class)
-                .stream()
-                .filter(paper -> paper.getLevel() == session.getStationLevel())
-                .filter(paper -> paper.getQuantity() != null)
-                .filter(paper -> paper.getQuantity().greaterThan(BigNumber.ZERO))
-                .toList();
-    }
-
-    private List<Toy> getAvailableToys(NewYearPlayer player, GiftCraftSession session) {
-        WrappingPaper selectedPaper = session.getReservedPaper();
-
-        if (session.getStage() != GiftCraftStage.COMPONENTS || selectedPaper == null) {
-            return List.of();
-        }
-
-        return player.getInventory()
-                .getItems(Toy.class)
-                .stream()
-                .filter(toy -> toy.getLevel() == session.getStationLevel())
-                .filter(toy -> toy.getRarity() == selectedPaper.getRarity())
-                .toList();
     }
 }

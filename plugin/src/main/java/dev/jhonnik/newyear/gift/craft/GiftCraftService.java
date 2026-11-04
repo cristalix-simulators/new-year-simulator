@@ -16,6 +16,7 @@ import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -78,55 +79,42 @@ public class GiftCraftService {
         return session;
     }
 
-    public GiftCraftSession selectPaper(NewYearPlayer player, UUID sessionId, String paperName) {
-        GiftCraftSession session = requireSession(player, sessionId);
-
-        if (session.getStage() != GiftCraftStage.COMPONENTS || session.getReservedPaper() != null) {
-            throw new IllegalStateException("Сейчас нельзя выбрать бумагу");
-        }
-
-        if (paperName == null || paperName.isBlank()) {
-            throw new IllegalArgumentException("Не выбрана упаковочная бумага");
-        }
-
-        WrappingPaper paper = player.getInventory()
+    public List<WrappingPaper> getAvailablePapers(NewYearPlayer player, GiftCraftSession session, Rarity rarity) {
+        return player.getInventory()
                 .getItems(WrappingPaper.class)
                 .stream()
-                .filter(item -> paperName.equals(item.getName()))
-                .filter(item -> item.getLevel() == session.getStationLevel())
-                .filter(item -> item.getQuantity() != null)
-                .filter(item -> item.getQuantity().greaterThan(BigNumber.ZERO))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Бумага нужного уровня недоступна"));
-
-        WrappingPaper reservedPaper = gameObjectService.create(paper.getName());
-        reservedPaper.setLevel(paper.getLevel());
-        reservedPaper.setQuantity(new BigNumber(1));
-
-        paper.setQuantity(paper.getQuantity().subtract(1));
-
-        if (!paper.getQuantity().greaterThan(BigNumber.ZERO)) {
-            playerService.takeItem(player, paper);
-        }
-
-        session.setReservedPaper(reservedPaper);
-        return session;
+                .filter(paper -> paper.getLevel() == session.getStationLevel())
+                .filter(paper -> paper.getQuantity() != null)
+                .filter(paper -> paper.getQuantity().greaterThan(BigNumber.ZERO))
+                .filter(paper -> rarity == null || paper.getRarity() == rarity)
+                .toList();
     }
 
-    public GiftCraftSession selectToy(NewYearPlayer player, UUID sessionId, UUID toyId) {
-        GiftCraftSession session = requireSession(player, sessionId);
+    public List<Toy> getAvailableToys(NewYearPlayer player, GiftCraftSession session, Rarity rarity) {
+        return player.getInventory()
+                .getItems(Toy.class)
+                .stream()
+                .filter(toy -> toy.getLevel() == session.getStationLevel())
+                .filter(toy -> rarity == null || toy.getRarity() == rarity)
+                .toList();
+    }
 
-        if (session.getStage() != GiftCraftStage.COMPONENTS || session.getReservedToy() != null) {
-            throw new IllegalStateException("Сейчас нельзя выбрать игрушку");
+    private void reserveComponents(NewYearPlayer player, GiftCraftSession session, String paperName, UUID toyId) {
+        if (session.getReservedPaper() != null || session.getReservedToy() != null) {
+            throw new IllegalStateException("Компоненты уже выбраны");
         }
-
-        WrappingPaper paper = session.getReservedPaper();
-        if (paper == null) {
-            throw new IllegalStateException("Сначала выберите бумагу");
+        if (paperName == null || paperName.isBlank()) {
+            throw new IllegalArgumentException("Не выбрана упаковочная бумага");
         }
         if (toyId == null) {
             throw new IllegalArgumentException("Не выбрана игрушка");
         }
+
+        WrappingPaper paper = getAvailablePapers(player, session, null)
+                .stream()
+                .filter(item -> paperName.equals(item.getName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Бумага нужного уровня недоступна"));
 
         Toy toy = player.getInventory()
                 .getItems(Toy.class)
@@ -139,9 +127,7 @@ public class GiftCraftService {
             throw new IllegalArgumentException("Уровень игрушки не подходит стану");
         }
         if (toy.getRarity() != paper.getRarity()) {
-            throw new IllegalArgumentException(
-                    "Редкость игрушки не совпадает с редкостью бумаги"
-            );
+            throw new IllegalArgumentException("Редкость игрушки не совпадает с редкостью бумаги");
         }
 
         GiftDefinition definition = requireGiftDefinition(paper.getRarity());
@@ -149,19 +135,29 @@ public class GiftCraftService {
 
         requireGiftSlot(player);
 
+        WrappingPaper reservedPaper = gameObjectService.create(paper.getName());
+        reservedPaper.setLevel(paper.getLevel());
+        reservedPaper.setQuantity(new BigNumber(1));
+
+        paper.setQuantity(paper.getQuantity().subtract(1));
+
+        if (!paper.getQuantity().greaterThan(BigNumber.ZERO)) {
+            playerService.takeItem(player, paper);
+        }
+
         playerService.takeItem(player, toy);
+
+        session.setReservedPaper(reservedPaper);
         session.setReservedToy(toy);
         session.setPreviewGift(null);
-        return session;
     }
 
-    public GiftCraftSession continueCraft(NewYearPlayer player, UUID sessionId) {
-        GiftCraftSession session = requireSession(player, sessionId);
+    public GiftCraftSession continueCraft(NewYearPlayer player, GiftCraftActionPayload input) {
+        GiftCraftSession session = requireSession(player, input.getSessionId());
 
         switch (session.getStage()) {
             case COMPONENTS -> {
-                if (session.getReservedPaper() == null || session.getReservedToy() == null)
-                    throw new IllegalStateException("Выберите бумагу и игрушку");
+                reserveComponents(player, session, input.getPaperName(), input.getToyId());
                 session.setStage(GiftCraftStage.ASSEMBLY);
                 session.setCompletedWrappingSteps(0);
                 session.setAssemblyPage(0);
@@ -244,34 +240,6 @@ public class GiftCraftService {
         session.setPageStartedAtMillis(now);
         session.setFeedback(null);
         session.setActionAvailableAtMillis(now + 450);
-    }
-
-    public GiftCraftSession goBack(NewYearPlayer player, UUID sessionId) {
-        GiftCraftSession session = requireSession(player, sessionId);
-
-        switch (session.getStage()) {
-            case COMPONENTS -> {
-                if (session.getReservedToy() != null) {
-                    returnReservedToy(player, session);
-                } else if (session.getReservedPaper() != null) {
-                    restorePaper(player, session.getReservedPaper());
-                    session.setReservedPaper(null);
-                } else {
-                    throw new IllegalStateException("Нет выбранного предмета для возврата");
-                }
-            }
-            case ASSEMBLY -> {
-                if (session.getReservedToy() == null) {
-                    throw new IllegalStateException("В сессии не найдена выбранная игрушка");
-                }
-                returnReservedToy(player, session);
-                session.setStage(GiftCraftStage.COMPONENTS);
-                session.setCompletedWrappingSteps(0);
-                session.setAssemblyPage(0);
-            }
-        }
-
-        return session;
     }
 
     public Gift finish(NewYearPlayer player, UUID sessionId) {

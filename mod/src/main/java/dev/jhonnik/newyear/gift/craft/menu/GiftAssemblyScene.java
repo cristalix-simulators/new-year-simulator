@@ -34,6 +34,7 @@ final class GiftAssemblyScene extends Container {
     private String nextHold;
     private long toyDropAt;
     private boolean toyDragging;
+    private Toy previewToy;
     private double toyX = TOY_SOURCE_X, toyY, toyZ;
     private double boxX = 9, boxZ = 3;
     private long releaseAt;
@@ -59,11 +60,7 @@ final class GiftAssemblyScene extends Container {
         table.load(settings.getTableModel(), null);
         gift.load(settings.model(next.getSelectedWrapping()), null);
         press.load(settings.getPressModel(), null);
-        Toy item = next.getSelectedToy();
-        if (item != null && item.getDisplay() != null) {
-            toy.load(item.getDisplay().getPath(), item.getDisplay().getTexturePath());
-            toy.clip(item.getDisplay().getAnimation());
-        }
+        loadToy(next.getSelectedToy());
         boolean fresh = previous == null || !next.getSessionId().equals(previous.getSessionId())
                 || previous.getSelectedWrapping() != next.getSelectedWrapping();
         if (fresh) {
@@ -125,6 +122,18 @@ final class GiftAssemblyScene extends Container {
 
     boolean busy() {
         return now() < clipUntil || now() < releaseAt;
+    }
+
+    void previewToy(Toy item) {
+        previewToy = item;
+        loadToy(item);
+    }
+
+    private void loadToy(Toy item) {
+        if (item != null && item.getDisplay() != null) {
+            toy.load(item.getDisplay().getPath(), item.getDisplay().getTexturePath());
+            toy.clip(item.getDisplay().getAnimation());
+        }
     }
 
     void moveToy(double x, double y, double z) {
@@ -245,8 +254,9 @@ final class GiftAssemblyScene extends Container {
                     || (wrapping == GiftWrapping.SACK && payload.getCompletedWrappingSteps() == 3)
                     || (wrapping == GiftWrapping.CANDY && payload.getCompletedWrappingSteps() == 1)))
                     || (wrapping == GiftWrapping.PRESS && payload.getCompletedWrappingSteps() == 0 && time < clipUntil);
-            if (payload.getSelectedToy() != null && visibleToy) {
-                ModelDisplay display = payload.getSelectedToy().getDisplay();
+            Toy shownToy = components ? previewToy : payload.getSelectedToy();
+            if (shownToy != null && shownToy.getDisplay() != null && visibleToy) {
+                ModelDisplay display = shownToy.getDisplay();
                 double x = wrapping == GiftWrapping.PRESS ? boxX : 0, y = wrapping == GiftWrapping.SACK || wrapping == GiftWrapping.PRESS ? 2 : 0, z = wrapping == GiftWrapping.PRESS ? boxZ : 0;
                 if (components || (payload.getCompletedWrappingSteps() == 0 && (wrapping == GiftWrapping.CLASSIC || wrapping == GiftWrapping.SACK))) {
                     x = toyDragging ? toyX : TOY_SOURCE_X;

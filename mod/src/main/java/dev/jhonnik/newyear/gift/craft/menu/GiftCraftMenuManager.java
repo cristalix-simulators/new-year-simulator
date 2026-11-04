@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.craft.menu;
 
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.craft.GiftCraftFinishedPayload;
+import dev.jhonnik.newyear.gift.craft.GiftCraftItemsPayload;
 import dev.jhonnik.newyear.gift.craft.GiftCraftMenuPayload;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -30,6 +31,20 @@ public final class GiftCraftMenuManager implements Bean {
                 NewYearChannel.GIFT_CRAFT_FINISHED,
                 payload -> Enginex.getMinecraft().execute(() -> finish(payload))
         );
+
+        MessageService.registerListener(
+                GiftCraftItemsPayload.class,
+                NewYearChannel.GIFT_CRAFT_ITEMS,
+                payload -> Enginex.getMinecraft().execute(() -> receiveItems(payload))
+        );
+    }
+
+    private void receiveItems(GiftCraftItemsPayload payload) {
+        if (Enginex.getCurrentScreen() != menu || payload == null || !menu.hasSession(payload.getSessionId())) {
+            return;
+        }
+
+        menu.receiveItems(payload);
     }
 
     private void open(GiftCraftMenuPayload payload) {
