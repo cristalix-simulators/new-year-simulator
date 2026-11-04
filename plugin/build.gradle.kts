@@ -3,11 +3,12 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 plugins {
     `java-library`
     alias(libs.plugins.shadow)
+    id("dev.matswuuu.deployment")
 }
 
-ext {
-    set("sourcePath", "${project.name}-${project.version}.jar")
-    set("outputPath", "game-server/plugins/app-plugin.jar")
+deployment {
+    artifact = tasks.named<ShadowJar>("shadowJar").flatMap { it.archiveFile }
+    remotePath = "game-server/plugins/app-plugin.jar"
 }
 
 java {

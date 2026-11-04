@@ -2,12 +2,9 @@ package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
-import dev.jhonnik.newyear.tool.ToolCooldownBar;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
-import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.render.font.Font;
-import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
@@ -21,9 +18,6 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
     private final Text nameText;
     private final Text durabilityText;
     private final Text actionText;
-    private final ToolCooldownBar cooldownBar = new ToolCooldownBar(false);
-
-    private boolean visible;
 
     public TreeProgressHud(TopHudVisibility topHudVisibility) {
         this.topHudVisibility = topHudVisibility;
@@ -57,20 +51,15 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
                 TreeFocusPayload.CHANNEL,
                 this::update
         );
-
-        Enginex.registerEvent(GameTickPre.class, event -> cooldownBar.updateVisibility(visible));
-
-        Overlay.add(cooldownBar);
     }
 
     private void update(TreeFocusPayload payload) {
-        visible = payload.isVisible();
+        boolean visible = payload.isVisible();
 
         setEnabled(visible);
         topHudVisibility.setBlocked(TopHudBlocker.TREE_FOCUSED, visible);
 
         if (!visible) {
-            cooldownBar.setEnabled(false);
             return;
         }
 
@@ -78,8 +67,5 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
         durabilityText.setValue(
                 "§7Прочность: §f" + payload.getDurability() + " / " + payload.getMaxDurability()
         );
-
-        cooldownBar.updateState(payload.getTotalCooldownMillis(), payload.getRemainingCooldownMillis());
-        cooldownBar.updateVisibility(visible);
     }
 }

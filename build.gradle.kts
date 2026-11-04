@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.hidetake.ssh") version "2.12.0"
+    alias(libs.plugins.deployment)
 }
 
 allprojects {
@@ -9,7 +9,6 @@ allprojects {
 
     apply {
         plugin("java")
-        from("${rootProject.projectDir}/deployment.gradle")
     }
 
     repositories {
@@ -21,6 +20,15 @@ allprojects {
                 username = getValue("REPO_USERNAME")
                 password = getValue("REPO_PASSWORD")
             }
+        }
+        maven {
+            url = uri("https://maven.google.com")
+        }
+    }
+
+    configurations.configureEach {
+        resolutionStrategy {
+            cacheChangingModulesFor(0, "seconds")
         }
     }
 
@@ -41,10 +49,17 @@ allprojects {
 
         jar {
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-            exclude("META-INF/*.SF", "META-INF/*.DSA","META-INF/*.RSA")
+            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
             from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
         }
     }
+}
+
+// mod and plugin always build from clean.
+configure(subprojects.filter { it.name in listOf("mod", "plugin") }) {
+    val clean = tasks.named("clean")
+    tasks.named("build") { dependsOn(clean) }
+    tasks.configureEach { if (name != "clean") mustRunAfter(clean) }
 }
 
 fun getValue(key: String): String {

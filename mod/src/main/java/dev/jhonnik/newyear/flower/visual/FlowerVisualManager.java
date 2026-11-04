@@ -5,7 +5,6 @@ import dev.jhonnik.newyear.flower.attack.FlowerAttackPayload;
 import dev.jhonnik.newyear.flower.attack.FlowerAttackStatePayload;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
-import dev.jhonnik.newyear.tool.ToolCooldownBar;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
@@ -24,11 +23,8 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private final Map<UUID, FlowerVisual> flowers = new HashMap<>();
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
-
-    private UUID attackingFlowerId;
-    private final ToolCooldownBar cooldownBar = new ToolCooldownBar(true);
-
     private final TopHudVisibility topHudVisibility;
+    private UUID attackingFlowerId;
 
     public FlowerVisualManager(TopHudVisibility topHudVisibility) {
         this.topHudVisibility = topHudVisibility;
@@ -37,21 +33,10 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     @Override
     public void init() {
         Overlay.add(hoverInfo);
-        Overlay.add(cooldownBar);
 
-        Enginex.registerEvent(
-                GameTickPre.class,
-                event -> {
-                    updateAttackInput();
-                    cooldownBar.updateVisibility(hoverInfo.isEnabled());
-                }
-        );
+        Enginex.registerEvent(GameTickPre.class, event -> updateAttackInput());
 
-        MessageService.registerListener(
-                FlowerAttackStatePayload.class,
-                FlowerAttackStatePayload.CHANNEL,
-                this::handleAttackState
-        );
+        MessageService.registerListener(FlowerAttackStatePayload.class, FlowerAttackStatePayload.CHANNEL, this::handleAttackState);
     }
 
     @Override
@@ -94,7 +79,6 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     }
 
     private void handleAttackState(FlowerAttackStatePayload payload) {
-        cooldownBar.updateState(payload.getTotalCooldownMillis(), payload.getRemainingCooldownMillis());
         FlowerVisual flower = flowers.get(payload.getFlowerId());
 
         if (flower == null) {
@@ -165,10 +149,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
     private void startAttack(UUID flowerId) {
         attackingFlowerId = flowerId;
 
-        MessageService.get().sendJson(
-                FlowerAttackPayload.CHANNEL,
-                new FlowerAttackPayload(flowerId, true)
-        );
+        MessageService.get().sendJson(FlowerAttackPayload.CHANNEL, new FlowerAttackPayload(flowerId, true));
     }
 
     private void stopAttack() {
@@ -179,9 +160,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         UUID flowerId = attackingFlowerId;
         attackingFlowerId = null;
 
-        MessageService.get().sendJson(
-                FlowerAttackPayload.CHANNEL,
-                new FlowerAttackPayload(flowerId, false)
-        );
+        MessageService.get().sendJson(FlowerAttackPayload.CHANNEL, new FlowerAttackPayload(flowerId, false));
     }
+
 }

@@ -9,6 +9,8 @@ import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
@@ -67,10 +69,6 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
         return pos.squaredDistance(playerPos) <= FlowerAttackConstants.MAX_DISTANCE_SQUARED;
     }
 
-    public boolean isAttacking() {
-        return attacking;
-    }
-
     public void applyAttackState(FlowerAttackStatePayload payload) {
         attacking = payload.isAttacking();
         data.setHealth(payload.getHealth());
@@ -85,9 +83,10 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
             return;
         }
         BigNumber health = data.getHealth().clamp(BigNumber.ZERO, data.getMaxHealth());
-        double ratio = health.divide(data.getMaxHealth()).toDouble();
-        progressBar.setProgressInstant(Math.max(0.0, Math.min(1.0, ratio)));
-        progressBar.setText(health.getFormatted() + " / " + data.getMaxHealth().getFormatted() + " HP");
+        double ratio = Math.max(0.0, Math.min(1.0, health.divide(data.getMaxHealth()).toDouble()));
+        progressBar.setProgressInstant(ratio);
+        progressBar.getBar().setColor(Palette.RED.lerpHSB(Palette.GREEN, ratio));
+        progressBar.setText(health.getFormatted() + " / " + data.getMaxHealth().getFormatted());
 
         MutableV3 playerPos = Enginex.getGameSettings().getInterpolatedPlayerPos();
         double renderDistance = progressBar.getWorldRenderDistance();

@@ -194,7 +194,7 @@ public final class ResourcePickupHud implements Bean {
 
         private void add(ResourcePickupPayload payload) {
             amount += payload.getAmount();
-            count.setValue("§e§l×" + amount);
+            count.setValue("§ex" + amount);
         }
 
         private long flyAt() {
