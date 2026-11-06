@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.message.MessageService;
+import dev.xdark.clientapi.gui.Screen;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
@@ -33,6 +34,12 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 public class WrappingPaperCraftMenu extends AbstractMenu {
+
+    @Override
+    public void close(Screen screen) {
+        super.close(screen);
+        MessageService.get().sendJson(NewYearChannel.CLOSE_WRAPPING_PAPER_CRAFT_MENU, "");
+    }
 
     private static final double INSET = 14;
     private static final double LEFT_WIDTH = 530;

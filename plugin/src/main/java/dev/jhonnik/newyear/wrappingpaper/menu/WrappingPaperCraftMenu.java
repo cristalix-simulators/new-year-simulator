@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class WrappingPaperCraftMenu {
 
     private final Map<UUID, Integer> openedStationLevels = new ConcurrentHashMap<>();
+    private final Map<UUID, WrappingPaperCraftMenuPayload> lastPayloads = new ConcurrentHashMap<>();
     private final WrappingPaperCraftService craftService;
     private final GameObjectService gameObjectService;
     private final MessageService messageService;
@@ -48,6 +49,12 @@ public class WrappingPaperCraftMenu {
         this.paintConfig = paintConfig;
         this.paperConfig = paperConfig;
 
+        messageService.registerListener(NewYearChannel.CLOSE_WRAPPING_PAPER_CRAFT_MENU, String.class,
+                (player, ignored) -> {
+                    openedStationLevels.remove(player.getUniqueId());
+                    lastPayloads.remove(player.getUniqueId());
+                });
+
         messageService.registerListener(
                 NewYearChannel.CREATE_WRAPPING_PAPER_CRAFT,
                 CreateWrappingPaperCraftPayload.class,
@@ -60,7 +67,9 @@ public class WrappingPaperCraftMenu {
         long now = System.currentTimeMillis();
         craftService.process(player, now);
 
-        messageService.send(player.getPlayer(), NewYearChannel.OPEN_WRAPPING_PAPER_CRAFT_MENU, createPayload(player, level, now));
+        WrappingPaperCraftMenuPayload payload = createPayload(player, level, now);
+        messageService.send(player.getPlayer(), NewYearChannel.OPEN_WRAPPING_PAPER_CRAFT_MENU, payload);
+        lastPayloads.put(player.getId(), payload);
     }
 
     private void create(Player bukkitPlayer, CreateWrappingPaperCraftPayload payload) {
@@ -195,8 +204,9 @@ public class WrappingPaperCraftMenu {
         for (Map.Entry<UUID, Integer> entry : openedStationLevels.entrySet()) {
             Player bukkitPlayer = Bukkit.getPlayer(entry.getKey());
 
-            if (bukkitPlayer == null) {
+            if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
                 openedStationLevels.remove(entry.getKey());
+                lastPayloads.remove(entry.getKey());
                 continue;
             }
 
@@ -204,14 +214,19 @@ public class WrappingPaperCraftMenu {
 
             if (player == null) {
                 openedStationLevels.remove(entry.getKey());
+                lastPayloads.remove(entry.getKey());
                 continue;
             }
+
+            WrappingPaperCraftMenuPayload payload = createPayload(player, entry.getValue(), now);
+            if (payload.equals(lastPayloads.get(entry.getKey()))) continue;
 
             messageService.send(
                     bukkitPlayer,
                     NewYearChannel.UPDATE_WRAPPING_PAPER_CRAFT_MENU,
-                    createPayload(player, entry.getValue(), now)
+                    payload
             );
+            lastPayloads.put(entry.getKey(), payload);
         }
     }
 }

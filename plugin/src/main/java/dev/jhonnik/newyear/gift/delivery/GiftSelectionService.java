@@ -56,6 +56,8 @@ public class GiftSelectionService {
             return;
         }
 
+        guideGiftService.selectGift(player, giftId);
+
         if (!isSelectionAllowed(player, giftId)) {
             clear(player);
 

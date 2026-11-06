@@ -1,7 +1,10 @@
 package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
-import dev.jhonnik.newyear.sound.NewYearSoundService;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.soundplayer.data.Sound;
+import gg.cristalix.wada.component.soundplayer.data.SoundCategory;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.util.WorldUtils;
@@ -13,7 +16,6 @@ import java.util.*;
 
 public class TreeAttackService {
 
-    private final NewYearSoundService sounds;
 
     private final TreeTargetService targetService;
     private final TreeHitService hitService;
@@ -29,14 +31,12 @@ public class TreeAttackService {
             TreeTargetService targetService,
             TreeHitService hitService,
             TreeToolStatsService toolStatsService,
-            MessageService messageService,
-            NewYearSoundService sounds
+            MessageService messageService
     ) {
         this.targetService = targetService;
         this.hitService = hitService;
         this.toolStatsService = toolStatsService;
         this.messageService = messageService;
-        this.sounds = sounds;
     }
 
     public void setAttacking(UUID playerId, boolean value) {
@@ -84,12 +84,13 @@ public class TreeAttackService {
                             WorldUtils.getBlockZ(target.blockKey()) + 0.5
                     );
 
-                    sounds.playWorld(
-                            hitLocation,
-                            "wood_hit",
-                            1.0F,
-                            1.0F
-                    );
+                    Wada.get().getSoundPlayer().playWorld(Sound.builder()
+                            .url(NewYearSound.WOOD_HIT)
+                            .location(hitLocation)
+                            .volume(1.0f)
+                            .pitch(1.0f)
+                            .category(SoundCategory.MASTER)
+                            .build());
 
                     if (result.destroyed()) {
                         target = null;

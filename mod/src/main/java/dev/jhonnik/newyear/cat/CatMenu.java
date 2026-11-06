@@ -1,12 +1,10 @@
 package dev.jhonnik.newyear.cat;
 
-import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.donate.DonateModal;
-import dev.matswuuu.simulator.player.InventoryMenu;
-import dev.matswuuu.simulator.player.InventoryPage;
-import dev.matswuuu.simulator.player.PageIconElement;
+import dev.jhonnik.newyear.ui.FeatureMenu;
+import dev.matswuuu.simulator.element.LoadingContainer;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
@@ -30,8 +28,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public final class CatMenu extends InventoryPage {
+public final class CatMenu extends LoadingContainer {
 
+    private final DonateModal donateModal = new DonateModal();
+    private final FeatureMenu menu;
     private final CatManager manager;
 
     private final VerticalScrollView<GridLayout> scroll =
@@ -63,16 +63,13 @@ public final class CatMenu extends InventoryPage {
     private double layoutWidth;
     private double layoutHeight;
 
-    public CatMenu(InventoryMenu menu, CatManager manager) {
-        super(menu);
+    public CatMenu(FeatureMenu menu, CatManager manager) {
+        this.menu = menu;
+        setSize(new V3(688, 476));
         this.manager = manager;
+        menu.addModal(donateModal);
 
         setLoadingEnabled(false);
-
-        iconElement = new PageIconElement("Котики", this);
-        iconElement.getDisplay()
-                .setTexture(NewYearTexture.INVENTORY_CAT)
-                .setSize(new V3(44, 44));
 
         scroll.getLayout().setColumns(3).setSpacing(10);
         scroll.setDisableBarOnInactive(true);
@@ -148,18 +145,12 @@ public final class CatMenu extends InventoryPage {
                 .setCarveSize(3).setOutline(0);
     }
 
-    @Override
-    protected List<String> getFooterText() {
-        return Collections.singletonList("Откройте чат и перетащите котика левой кнопкой мыши");
-    }
-
-    @Override
     public void open() {
-        super.open();
+        setEnabled(true);
 
         if (!isOwnInventory()) {
             reset();
-            status.setValue("Откройте свой инвентарь для управления котиками");
+            status.setValue("Войдите в мир для управления котиками");
             status.setEnabled(true);
             return;
         }
@@ -174,23 +165,12 @@ public final class CatMenu extends InventoryPage {
         manager.refresh();
     }
 
-    @Override
-    public void close() {
-        super.close();
-        menu.getHeader().getBackgroundCarved().removeChild(balance);
-    }
-
     private boolean isOwnInventory() {
-        return Enginex.getMinecraft().getPlayer() != null
-                && Objects.equals(
-                menu.getPlayerId(),
-                Enginex.getPlayer().getUniqueID()
-        );
+        return Enginex.getMinecraft().getPlayer() != null;
     }
 
     private boolean isVisiblePage() {
-        return menu.getActivePage() == this
-                && Enginex.getCurrentScreen() == menu;
+        return Enginex.getCurrentScreen() == menu;
     }
 
     public void apply(CatPayload state) {
@@ -415,7 +395,7 @@ public final class CatMenu extends InventoryPage {
                     }
             );
         } else if (cat.getSource() == CatPayload.Source.DONATE) {
-            DonateModal modal = menu.getDonateModal();
+            DonateModal modal = donateModal;
 
             modal.setOnSuccessPurchase(() -> Enginex.getMinecraft().execute(manager::refresh));
 

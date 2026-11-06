@@ -1,8 +1,6 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.admin.ModelPreviewer;
-import dev.jhonnik.newyear.artifact.Artifact;
-import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
@@ -25,7 +23,6 @@ import dev.jhonnik.newyear.patron.PatronManager;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.jhonnik.newyear.player.inventory.GiftPage;
 import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
-import dev.jhonnik.newyear.player.inventory.ResourcePage;
 import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
@@ -34,7 +31,6 @@ import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
 import dev.jhonnik.newyear.santa.roll.SantaRollManager;
 import dev.jhonnik.newyear.santa.visual.SantaVisualData;
 import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
-import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
@@ -93,7 +89,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
 
         registerBean(new NewYearMenuTheme());
-        registerBean(new NewYearSounds());
 
         registerBean(new PetService());
         registerBean(new ModelPreviewer());
@@ -109,7 +104,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObjectDefinition.REGISTRY.registerSubtype(Pet.TYPE, PetDefinition.class);
         GameObjectDefinition.REGISTRY.registerSubtype(Aura.TYPE, AuraDefinition.class);
 
-        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
@@ -192,8 +186,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftSelectionManager.class)));
-        inventoryMenu.addPage(new ResourcePage(inventoryMenu));
-        inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
@@ -201,8 +193,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 
-        getBean(FortuneWheelManager.class).attach(inventoryMenu);
-        getBean(CatManager.class).attach(inventoryMenu);
+        getBean(FortuneWheelManager.class).attach();
+        getBean(CatManager.class).attach();
 
         NewYearTooltips.apply(
                 inventoryMenu.getRootElement(),

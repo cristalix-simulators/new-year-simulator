@@ -5,7 +5,8 @@ import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.Mod;
-import dev.matswuuu.simulator.player.InventoryMenu;
+import dev.jhonnik.newyear.ui.FeatureMenu;
+import dev.jhonnik.newyear.ui.OpenFeatureMenuPayload;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.event.input.MousePress;
@@ -69,11 +70,22 @@ public final class CatManager implements Bean {
         hud.setEnabled(false);
     }
 
-    public void attach(InventoryMenu inventory) {
+    public void attach() {
         if (menu != null) return;
 
-        menu = new CatMenu(inventory, this);
-        inventory.addPage(menu);
+        FeatureMenu screen = new FeatureMenu("Котики");
+        menu = new CatMenu(screen, this);
+        screen.setContent(menu);
+        screen.setFooter(java.util.Collections.singletonList(
+                "Откройте чат и перетащите котика левой кнопкой мыши"
+        ));
+        screen.setOnOpen(menu::open);
+        MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
+                payload -> {
+                    if ("cats".equals(payload.getMenu())) {
+                        Enginex.getMinecraft().execute(screen::open);
+                    }
+                });
 
         if (state != null) {
             menu.apply(state);

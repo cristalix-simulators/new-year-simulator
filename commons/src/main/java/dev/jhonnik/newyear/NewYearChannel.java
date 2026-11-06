@@ -5,7 +5,6 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class NewYearChannel {
 
-    public final String SOUND_SETTINGS = "nye:sound-settings";
 
     public final String OPEN_TOOL_UPGRADE_MENU = "sim:open-tool-upgrade";
 
@@ -16,6 +15,8 @@ public class NewYearChannel {
     public final String CREATE_WRAPPING_PAPER_CRAFT = "sim:create-wr-craft";
 
     public static final String CLICK_WRAPPING_PAPER_CRAFT_BUTTON = "sim:wr-craft-click";
+    public final String CLOSE_WRAPPING_PAPER_CRAFT_MENU = "sim:close-wr-craft";
+
     public final String UPDATE_WRAPPING_PAPER_CRAFT_MENU = "sim:update-wr-craft";
 
     public static final String CLICK_GIFT_CRAFT_BUTTON = "sim:gift-craft-click";

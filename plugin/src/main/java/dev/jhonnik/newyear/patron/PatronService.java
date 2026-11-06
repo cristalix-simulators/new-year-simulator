@@ -30,6 +30,7 @@ public final class PatronService {
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, String> statSignatures = new HashMap<>();
+    private final Map<UUID, PodiumSnapshot> podiumSnapshots = new HashMap<>();
     private final Set<String> unavailablePodiums = new HashSet<>();
 
     public PatronService(ConfigSupplier<PatronConfig> config, MessageService messageService, StatService statService) {
@@ -49,6 +50,7 @@ public final class PatronService {
     public void reload() {
         validateAndEnrich();
         statSignatures.clear();
+        podiumSnapshots.clear();
         unavailablePodiums.clear();
 
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
@@ -241,6 +243,7 @@ public final class PatronService {
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
             if (player == null || !player.isModsLoaded()) {
+                podiumSnapshots.remove(bukkitPlayer.getUniqueId());
                 continue;
             }
 
@@ -268,6 +271,7 @@ public final class PatronService {
     public void destroy(UUID playerId) {
         sessions.remove(playerId);
         statSignatures.remove(playerId);
+        podiumSnapshots.remove(playerId);
     }
 
     private void validateAndEnrich() {
@@ -577,17 +581,25 @@ public final class PatronService {
             }
         }
 
+        Player viewer = player.getPlayer();
+        PodiumSnapshot snapshot = new PodiumSnapshot(viewer, viewer.getWorld(), payload);
+        if (snapshot.equals(podiumSnapshots.get(player.getId()))) return;
+
         messageService.send(
                 player.getPlayer(),
                 PatronPayload.PODIUM_CHANNEL,
                 payload
         );
+        podiumSnapshots.put(player.getId(), snapshot);
     }
 
     private static void require(boolean condition, String message) {
         if (!condition) {
             throw new MenuException(message);
         }
+    }
+
+    private record PodiumSnapshot(Player viewer, org.bukkit.World world, PatronPayload.Podiums payload) {
     }
 
     private record Session(UUID id, Location anchor, long expiresAt) {

@@ -18,6 +18,8 @@ import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
+import dev.matswuuu.simulator.visual.display.Display;
+import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -67,6 +69,16 @@ public final class RecyclerService {
 
     public RecyclerState findState(NewYearPlayer player, Station station, int level) {
         return states(player, station).get(level);
+    }
+
+    public Display getItemDisplay(NewYearResourceObject resource) {
+        if (resource instanceof Flower || resource instanceof Wood) {
+            String baseUrl = config.get().getInputTextureBaseUrl();
+            TextureDisplay display = new TextureDisplay();
+            display.setPath((baseUrl.endsWith("/") ? baseUrl : baseUrl + "/") + resource.getName() + ".png");
+            return display;
+        }
+        return resource.getDisplay().copy();
     }
 
     private RecyclerState requireState(NewYearPlayer player, Station station, int level, long startsAt) {
@@ -498,7 +510,7 @@ public final class RecyclerService {
             int outputLevel = Integer.parseInt(key.substring(separator + 1));
 
             NewYearResourceObject existing = player.getInventory()
-                    .<NewYearResourceObject>getItems(NewYearResourceObject.SECTION)
+                    .getItems(NewYearResourceObject.class)
                     .stream()
                     .filter(item -> item.getStackKey().equals(key))
                     .findFirst()

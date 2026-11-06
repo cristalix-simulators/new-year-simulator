@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.santa.roll;
 
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
@@ -28,7 +29,7 @@ public final class SantaRollHud extends VerticalLayout {
     private static final double WIDTH = 660;
     private static final double CARD_HEIGHT = 76;
     private static final double STAGE_HEIGHT = CARD_HEIGHT + 24;
-    private static final String RESULT_SOUND = "upgrader_success";
+    private static final String RESULT_SOUND = NewYearSound.UPGRADER_SUCCESS;
     private static long lastTickSoundAt;
     private static long lastResultSoundAt;
     private final Container stage = new Container().setSize(new V3(WIDTH, STAGE_HEIGHT));
@@ -130,7 +131,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         lastTickSoundAt = now;
 
-        NewYearSounds.play(RollElement.TICK_SOUND, 0.45f, 1.0f);
+        SoundPlayer.play(RollElement.TICK_SOUND, 0.225f, 1.0f);
     }
 
     private static void playResultSound() {
@@ -146,7 +147,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         lastResultSoundAt = now;
 
-        NewYearSounds.play(RESULT_SOUND, 0.8f, 1.0f);
+        SoundPlayer.play(RESULT_SOUND, 0.4f, 1.0f);
     }
 
     public void showRoll(SantaRollPayload payload, long durationMillis) {
@@ -213,7 +214,7 @@ public final class SantaRollHud extends VerticalLayout {
         private static final double SLOT_WIDTH = 80;
         private static final double SPACING = 8;
         private static final double STEP = SLOT_WIDTH + SPACING;
-        private static final String TICK_SOUND = "upgrader_tick";
+        private static final String TICK_SOUND = NewYearSound.UPGRADER_TICK;
 
         private final List<SlotElement> slots = new ArrayList<>();
         private SlotElement winner;

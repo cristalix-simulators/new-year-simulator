@@ -34,5 +34,6 @@ public class ToolDocument extends GameObjectDocument<Tool> {
                         ? new HashMap<>()
                         : new HashMap<>(upgradeLevels)
         );
+        tool.getUpgradeLevels().remove("artifact-drop");
     }
 }

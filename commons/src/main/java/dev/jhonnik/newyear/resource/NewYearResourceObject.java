@@ -7,5 +7,5 @@ public interface NewYearResourceObject extends GameObject, CountableItem {
 
     int getOrder();
 
-    String SECTION = "resources";
+    String SECTION = "other";
 }

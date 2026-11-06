@@ -1,19 +1,11 @@
 package dev.jhonnik.newyear;
 
-import dev.jhonnik.newyear.artifact.Artifact;
-import dev.jhonnik.newyear.artifact.ArtifactFactory;
-import dev.jhonnik.newyear.artifact.ArtifactService;
-import dev.jhonnik.newyear.artifact.inventory.ArtifactSelectableItemUpdateListener;
-import dev.jhonnik.newyear.artifact.inventory.DeleteArtifactsListener;
-import dev.jhonnik.newyear.artifact.inventory.RequestLoadArtifactsListener;
-import dev.jhonnik.newyear.artifact.inventory.RequestSortingStatsArtifactsListener;
-import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.cat.CatService;
 import dev.jhonnik.newyear.cat.donate.CatDonateProcessor;
 import dev.jhonnik.newyear.cat.listener.CatPayloadListener;
-import dev.jhonnik.newyear.command.GiveArtifactCommand;
 import dev.jhonnik.newyear.command.GiveResourceCommand;
 import dev.jhonnik.newyear.command.NyeCdnCommand;
+import dev.jhonnik.newyear.command.NyeHistoryCommand;
 import dev.jhonnik.newyear.command.NyeOnlineCommand;
 import dev.jhonnik.newyear.command.NyeStaffCommand;
 import dev.jhonnik.newyear.command.NyeSendCommand;
@@ -69,6 +61,9 @@ import dev.jhonnik.newyear.glossary.listener.ToyGlossaryItemsPayloadListener;
 import dev.jhonnik.newyear.guide.GuideGiftConfigValidator;
 import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.guide.GuideGiftStageHandler;
+import dev.jhonnik.newyear.guide.GuideTrainingStageHandler;
+import dev.jhonnik.newyear.guide.requirement.RollPatronRequirementHandler;
+import dev.jhonnik.newyear.guide.requirement.GuideActionRequirementHandler;
 import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirementHandler;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirementHandler;
 import dev.jhonnik.newyear.paint.Paint;
@@ -86,7 +81,6 @@ import dev.jhonnik.newyear.patron.listener.PatronPayloadListener;
 import dev.jhonnik.newyear.patron.listener.PatronPlayerQuitListener;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
-import dev.jhonnik.newyear.player.inventory.RequestLoadResourcesListener;
 import dev.jhonnik.newyear.rebirth.GiveRebirthPointsCommand;
 import dev.jhonnik.newyear.rebirth.NewYearRebornHandler;
 import dev.jhonnik.newyear.rebirth.SetRebirthCommand;
@@ -103,7 +97,9 @@ import dev.jhonnik.newyear.santa.roll.listener.PickupSantaDropRequestListener;
 import dev.jhonnik.newyear.santa.visual.SantaVisualService;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
-import dev.jhonnik.newyear.sound.NewYearSoundService;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.soundplayer.data.Sound;
+import gg.cristalix.wada.component.soundplayer.data.SoundCategory;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolFactory;
@@ -148,8 +144,6 @@ import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.player.statistics.StatisticsKey;
 import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdatePayloadListener;
-import dev.matswuuu.simulator.stat.EnrichingStatsProvider;
-import dev.matswuuu.simulator.stat.range.StatRangeSet;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import lombok.Getter;
@@ -182,7 +176,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private MenuThemeSyncService menuThemeSyncService;
 
     private FlowerService flowerService;
-    private ArtifactService artifactService;
     private FlowerAttackService flowerAttackService;
     private ToolService toolService;
     private ZoneToolService zoneToolService;
@@ -229,7 +222,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private FortuneWheelService fortuneWheelService;
     private PatronService patronService;
     private CatService catService;
-    private NewYearSoundService soundService;
 
     public NewYearModule(
             Plugin plugin,
@@ -291,19 +283,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 giftUpgradeService,
                 giftSelectionService,
                 giftThrowService,
-                patronService,
-                artifactService
+                patronService
         );
     }
 
     @Override
     protected void registerBeans() {
         super.registerBeans();
-
-        soundService = new NewYearSoundService(configModule.getSoundConfig(), messageService);
-        configModule.getSoundConfig().onReload(ignored ->
-                Bukkit.getScheduler().runTask(plugin, soundService::reload)
-        );
 
         CoreApi coreApi = CoreApi.get();
 
@@ -327,6 +313,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         requirementService.registerHandler(new HaveGuideItemRequirementHandler());
         requirementService.registerHandler(new DeliverGuideGiftRequirementHandler());
+        requirementService.registerHandler(new RollPatronRequirementHandler());
+        requirementService.registerHandler(new GuideActionRequirementHandler());
 
         this.menuThemeSyncService = new MenuThemeSyncService(configModule.getMenuThemeConfig(), messageService);
         configModule.getMenuThemeConfig().onReload(ignored ->
@@ -372,15 +360,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.dayNightService = new DayNightService(configModule.getDayNightConfig());
         dayNightService.addPhaseChangeListener(phase -> {
-            String sound = phase == DayNightPhase.DAY ? "day_start" : "night_start";
+            String sound = phase == DayNightPhase.DAY ? NewYearSound.DAY_START : NewYearSound.NIGHT_START;
 
             for (Player player : Bukkit.getOnlinePlayers()) {
-                soundService.play(
-                        player,
-                        sound,
-                        1.0f,
-                        1.0f
-                );
+                Wada.get().getSoundPlayer().play(Sound.builder()
+                        .url(sound)
+                        .location(player.getLocation())
+                        .volume(1.0f)
+                        .pitch(1.0f)
+                        .category(SoundCategory.MASTER)
+                        .build(), player);
             }
         });
 
@@ -436,8 +425,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearStatService,
                 giftOrderService,
                 deliveryHistoryService,
-                guideGiftService,
-                soundService
+                guideGiftService
         );
 
         this.ordersMenuService = new OrdersMenuService(
@@ -647,45 +635,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getFlowerToolConfig()
         );
 
-        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
-        GameObjectDocument.REGISTRY.registerSubtype(Artifact.TYPE, ArtifactDocument.class);
-        gameObjectService.registerConfig(configModule.getArtifactConfig());
-        gameObjectService.registerFactory(new ArtifactFactory(
-                configModule.getArtifactConfig(),
-                statService,
-                newYearStatService
-        ));
-
-        statService.registerEnrichingProvider(new EnrichingStatsProvider() {
-            @Override
-            public Collection<StatRangeSet> getStatRanges() {
-                return configModule.getArtifactConfig().get().getRarityStats().values();
-            }
-        });
-
-        configModule.getArtifactConfig().onReload(settings -> {
-            settings.getRarityStats().values().forEach(statService::enrich);
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
-                    NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-                    if (player == null) {
-                        continue;
-                    }
-                    gameObjectService.normalize(player.getInventory().getItems(Artifact.class));
-                    player.invalidateStatCache();
-                }
-            });
-        });
-        this.artifactService = new ArtifactService(
-                configModule.getArtifactConfig(),
-                gameObjectService,
-                newYearPlayerService,
-                newYearStatService,
-                toolService,
-                zoneToolService,
-                messageService
-        );
-
         this.flowerService = new FlowerService(
                 worldService,
                 configModule.getFlowerConfig(),
@@ -695,9 +644,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 flowerToolStatsService,
                 snowflakeService,
                 newYearStatService,
-                soundService,
-                messageService,
-                artifactService
+                messageService
         );
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(
@@ -792,8 +739,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getTreeConfig(),
                 treeSnowflakeContributionService,
                 newYearStatService,
-                messageService,
-                artifactService
+                messageService
         );
 
         TreeTargetService treeTargetService = new TreeTargetService(treeService);
@@ -802,8 +748,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeTargetService,
                 treeHitService,
                 treeToolStatsService,
-                messageService,
-                soundService
+                messageService
         );
 
         Bukkit.getScheduler().runTaskTimer(
@@ -936,6 +881,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 recyclerService,
                 configModule.getRecyclerConfig()
         ).register();
+
+        guideService.registerStageHandler(new GuideTrainingStageHandler(
+                guideService, flowerService, patronService, newYearPlayerService, gameObjectService,
+                worldService, configModule.getRecyclerConfig(), configModule.getLootBoxConfig(),
+                configModule.getAwakeningConfig(), configModule.getToyMachineConfig(), messageService
+        ));
 
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
         GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
@@ -1102,19 +1053,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new FlowerAttackPayloadListener(flowerService, flowerAttackService));
 
-        messageService.registerListener(new RequestLoadResourcesListener(inventoryMenu));
+
 
         messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
         messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
-        messageService.registerListener(new RequestLoadArtifactsListener(inventoryMenu, artifactService));
-        messageService.registerListener(new RequestSortingStatsArtifactsListener(
-                configModule.getArtifactConfig(),
-                messageService
-        ));
-        messageService.registerListener(new ArtifactSelectableItemUpdateListener(artifactService, messageService));
-        messageService.registerListener(new DeleteArtifactsListener((NewYearPlayerService) playerService));
         messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
@@ -1159,7 +1103,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     protected void registerEventListeners() {
         super.registerEventListeners();
 
-        plugin.getServer().getPluginManager().registerEvents(soundService, plugin);
+        plugin.getServer().getPluginManager().registerEvents(
+                new dev.jhonnik.newyear.ui.FeatureMenuNpcListener(messageService), plugin
+        );
 
         plugin.getServer().getPluginManager().registerEvents(
                 new MenuThemeListener(menuThemeSyncService),
@@ -1181,6 +1127,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         plugin.getServer().getPluginManager().registerEvents(
                 new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
+        );
+        plugin.getServer().getPluginManager().registerEvents(
+                new dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradeNpcListener(giftUpgradeService), plugin
         );
     }
 
@@ -1207,7 +1156,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, (NewYearPlayerService) playerService));
         commanderService.registerCommand(new GiveResourceCommand(gameObjectService, (NewYearPlayerService) playerService));
-        commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, (NewYearPlayerService) playerService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
 
@@ -1220,6 +1168,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             CoreApi.get().registerService(IOnlineService.class, new OnlineService(CoreApi.get().getSocketClient()));
         }
         commanderService.registerCommand(new NyeOnlineCommand(IOnlineService.get()));
+        commanderService.registerCommand(new NyeHistoryCommand(IOnlineService.get()));
         commanderService.registerCommand(new NyeStaffCommand(IOnlineService.get()));
     }
 
@@ -1241,20 +1190,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                             }
 
                             elfMenuUpdateService.open(player);
-        })
-                        .build(),
-                KeyBinding.builder()
-                        .category(playerInitializer.getBindCategory())
-                        .defaultKey(0x25)
-                        .description("Апгрейдер подарков")
-                        .onPlayerPressed((bukkitPlayer, _) -> {
-                            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-
-                            if (player == null) {
-                                return;
-                            }
-
-                            giftUpgradeService.open(player);
         })
                         .build()
         );

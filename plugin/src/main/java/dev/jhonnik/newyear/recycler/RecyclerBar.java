@@ -108,7 +108,7 @@ public final class RecyclerBar extends WorldVisualObject {
         RecyclerItemView view = new RecyclerItemView();
         view.setName(name);
         view.setDisplayName(resource.getDisplayNameColor() + resource.getDisplayName());
-        view.setDisplay(resource.getDisplay().copy());
+        view.setDisplay(service.getItemDisplay(resource));
         view.setCount(count);
         view.setLevel(level);
         return view;

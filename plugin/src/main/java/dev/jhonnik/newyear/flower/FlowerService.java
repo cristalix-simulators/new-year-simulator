@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
 import dev.jhonnik.newyear.NewYearStat;
-import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
 import dev.jhonnik.newyear.flower.config.FlowerSpawnPointDefinition;
@@ -11,7 +10,6 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
-import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
@@ -35,8 +33,6 @@ import java.util.*;
 @Slf4j
 public class FlowerService {
 
-    private final ArtifactService artifactService;
-    private final NewYearSoundService sounds;
 
     private final Map<FlowerPosition, FlowerPoint> points;
 
@@ -61,11 +57,8 @@ public class FlowerService {
             FlowerToolStatsService flowerToolStatsService,
             SnowflakeService snowflakeService,
             NewYearStatService newYearStatService,
-            NewYearSoundService sounds,
-            MessageService messageService,
-            ArtifactService artifactService
+            MessageService messageService
     ) {
-        this.artifactService = artifactService;
         this.worldService = worldService;
         this.messageService = messageService;
         this.flowerConfig = flowerConfig;
@@ -75,7 +68,6 @@ public class FlowerService {
         this.flowerToolStatsService = flowerToolStatsService;
         this.snowflakeService = snowflakeService;
         this.newYearStatService = newYearStatService;
-        this.sounds = sounds;
 
         this.points = new HashMap<>();
 
@@ -234,6 +226,33 @@ public class FlowerService {
         return simulatorPlayer.getFlowers().values();
     }
 
+    public Optional<SpawnedFlower> ensureGuideFlower(NewYearPlayer player, String name) {
+        Location playerLocation = player.getPlayer().getLocation();
+        List<SpawnedFlower> available = getFlowers(player).stream()
+                .filter(flower -> flower.getPoint().worldId().equals(playerLocation.getWorld().getUID()))
+                .filter(flower -> flower.getPoint().level() == 1)
+                .sorted(Comparator.comparingDouble(flower ->
+                        flower.getVisualObject().getLocation().distanceSquared(playerLocation)))
+                .toList();
+        Optional<SpawnedFlower> existing = available.stream()
+                .filter(SpawnedFlower::isSpawned)
+                .filter(flower -> name.equals(flower.getDefinition().getName()))
+                .findFirst();
+        if (existing.isPresent() || available.isEmpty()) return existing;
+
+        FlowerDefinition definition = flowerConfig.get().getFlowers().stream()
+                .filter(flower -> name.equals(flower.getName()))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown guide flower: " + name));
+        SpawnedFlower flower = available.getFirst();
+        flower.setDefinition(definition);
+        flower.setSpawned(true);
+        flower.setRespawnAt(0);
+        flower.getVisualObject().setDefinition(definition);
+        visualObjectService.updateViewers(player, List.of(flower.getVisualObject()));
+        visualObjectService.addViewers(player, flower.getVisualObject());
+        return Optional.of(flower);
+    }
+
     public void refreshFlowerVisuals(NewYearPlayer player) {
         Collection<FlowerVisualObject> visualObjects = getFlowers(player).stream()
                 .filter(SpawnedFlower::isSpawned)
@@ -310,7 +329,6 @@ public class FlowerService {
         );
 
         despawnFlower(simulatorPlayer, spawnedFlower);
-        artifactService.tryDropFromFlower(simulatorPlayer, spawnedFlower.getDefinition().getRarity(), blooming);
     }
 
     private void despawnFlower(NewYearPlayer simulatorPlayer, SpawnedFlower flower) {

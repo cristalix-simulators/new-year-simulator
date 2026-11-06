@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.patron;
 
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -67,9 +68,9 @@ public final class PatronMenu extends AbstractMenu {
     private static final Color ACTIVE = Palette.GREEN_LIGHT;
     private static final Color GOLD = Palette.YELLOW_LIGHT;
 
-    private static final String TICK_SOUND = "upgrader_tick";
-    private static final String RESULT_SOUND = "upgrader_success";
-    private static final String SELECT_SOUND = "ui_click";
+    private static final String TICK_SOUND = NewYearSound.UPGRADER_TICK;
+    private static final String RESULT_SOUND = NewYearSound.UPGRADER_SUCCESS;
+    private static final String SELECT_SOUND = NewYearSound.UI_CLICK;
 
     private final PatronManager manager;
     private final Random random = new Random();
@@ -1394,7 +1395,7 @@ public final class PatronMenu extends AbstractMenu {
 
     private static void play(String sound, float volume, float pitch) {
         if (Enginex.getCurrentScreen() instanceof PatronMenu) {
-            NewYearSounds.play(sound, volume, pitch);
+            SoundPlayer.play(sound, volume * 0.5f, pitch);
         }
     }
 

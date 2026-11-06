@@ -2,7 +2,8 @@ package dev.jhonnik.newyear.fortune;
 
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
-import dev.matswuuu.simulator.player.InventoryMenu;
+import dev.jhonnik.newyear.ui.FeatureMenu;
+import dev.jhonnik.newyear.ui.OpenFeatureMenuPayload;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import java.util.UUID;
@@ -15,12 +16,20 @@ public final class FortuneWheelManager implements Bean {
     private long lastSentAt;
     private long finishAt;
 
-    public void attach(InventoryMenu menu) {
+    public void attach() {
         if (page != null) {
             return;
         }
-        page = new FortuneWheelPage(menu, this);
-        menu.addPage(page);
+        FeatureMenu screen = new FeatureMenu("Колесо фортуны");
+        page = new FortuneWheelPage(screen, this);
+        screen.setContent(page);
+        screen.setOnOpen(page::open);
+        MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
+                payload -> {
+                    if ("fortune-wheel".equals(payload.getMenu())) {
+                        Enginex.getMinecraft().execute(screen::open);
+                    }
+                });
     }
 
     @Override
@@ -109,7 +118,7 @@ public final class FortuneWheelManager implements Bean {
         if (pending != null) {
             if (now - requestedAt >= 15_000_000_000L) {
                 pending = null;
-                page.showError("Нет ответа сервера. Откройте вкладку ещё раз");
+                page.showError("Нет ответа сервера. Откройте меню ещё раз");
             } else if (now - lastSentAt >= 2_000_000_000L) {
                 send();
             }

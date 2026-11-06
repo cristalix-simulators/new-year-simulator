@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
@@ -129,7 +130,7 @@ public final class ToyMachineMenu extends AbstractMenu {
                 animating = false;
                 revealed = true;
                 resultModal.show(results);
-                NewYearSounds.play("success", 1.0f);
+                SoundPlayer.play(NewYearSound.SUCCESS, 0.5f, 1.0f);
                 render();
             });
         } else if (!animating && !revealed && pending == null) {

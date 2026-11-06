@@ -5,7 +5,8 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Action;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
@@ -60,13 +61,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final double SOUND_STEP_DEGREES = 9.0;
 
-    private static final String SPIN_TICK_SOUND = "upgrader_tick";
+    private static final String SPIN_TICK_SOUND = NewYearSound.UPGRADER_TICK;
 
-    private static final String SUCCESS_SOUND = "upgrader_success";
+    private static final String SUCCESS_SOUND = NewYearSound.UPGRADER_SUCCESS;
 
-    private static final String FAILURE_SOUND = "upgrader_failure";
+    private static final String FAILURE_SOUND = NewYearSound.UPGRADER_FAILURE;
 
-    private static final String SELECT_SOUND = "ui_click";
+    private static final String SELECT_SOUND = NewYearSound.UI_CLICK;
 
     private final Random visualRandom = new Random();
 
@@ -458,7 +459,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             return;
         }
 
-        NewYearSounds.play(SELECT_SOUND, 1f, 1.0f);
+        SoundPlayer.play(SELECT_SOUND, 0.5f, 1.0f);
 
         clearResult();
 
@@ -659,9 +660,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         boolean success = displayedResult == Result.SUCCESS;
 
-        NewYearSounds.play(
+        SoundPlayer.play(
                 success ? SUCCESS_SOUND : FAILURE_SOUND,
-                1.0f,
+                0.5f,
                 1.0f
         );
 
@@ -1139,7 +1140,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         long currentDivision = (long) Math.floor(angle / SOUND_STEP_DEGREES);
 
         if (currentDivision > previousDivision) {
-            NewYearSounds.play(SPIN_TICK_SOUND, 0.6f, 1.0f);
+            SoundPlayer.play(SPIN_TICK_SOUND, 0.3f, 1.0f);
         }
     }
 

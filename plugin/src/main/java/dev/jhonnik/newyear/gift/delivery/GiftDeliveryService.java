@@ -1,7 +1,10 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.soundplayer.data.Sound;
+import gg.cristalix.wada.component.soundplayer.data.SoundCategory;
 import dev.jhonnik.newyear.guide.GuideGiftService;
-import dev.jhonnik.newyear.sound.NewYearSoundService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
@@ -29,7 +32,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @Slf4j
 public class GiftDeliveryService {
 
-    private final NewYearSoundService sounds;
 
     private final DayNightService dayNightService;
     private final SimulatorWorldService worldService;
@@ -52,8 +54,7 @@ public class GiftDeliveryService {
             NewYearStatService newYearStatService,
             GiftOrderService orderService,
             DeliveryHistoryService historyService,
-            GuideGiftService guideGiftService,
-            NewYearSoundService sounds
+            GuideGiftService guideGiftService
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
@@ -62,7 +63,6 @@ public class GiftDeliveryService {
         this.orderService = Objects.requireNonNull(orderService);
         this.historyService = historyService;
         this.guideGiftService = guideGiftService;
-        this.sounds = sounds;
 
         Objects.requireNonNull(config);
         load(config.get());
@@ -220,12 +220,13 @@ public class GiftDeliveryService {
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
-            sounds.play(
-                    bukkitPlayer,
-                    "gift_delivery_success",
-                    1.0f,
-                    1.0f
-            );
+            Wada.get().getSoundPlayer().play(Sound.builder()
+                    .url(NewYearSound.GIFT_DELIVERY_SUCCESS)
+                    .location(bukkitPlayer.getLocation())
+                    .volume(1.0f)
+                    .pitch(1.0f)
+                    .category(SoundCategory.MASTER)
+                    .build(), bukkitPlayer);
         }
 
         if (tutorialDelivery) {

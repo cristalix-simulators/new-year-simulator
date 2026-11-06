@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.craft;
 
+import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
+
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.GiftWrapping;
@@ -276,6 +278,7 @@ public class GiftCraftService {
 
         sessions.remove(player.getId());
         finishedSessions.put(player.getId(), session);
+        player.incrementStatistic(GuideActionRequirement.GIFTS_CRAFTED, new BigNumber(1));
         return gift;
     }
 

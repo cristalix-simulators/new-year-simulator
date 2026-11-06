@@ -13,6 +13,9 @@ import java.util.Map;
 @Data
 public class RecyclerConfig {
 
+    @NotBlank
+    private String inputTextureBaseUrl;
+
     @Valid
     @NotEmpty
     private List<@Valid RecyclerStationConfig> flowers;

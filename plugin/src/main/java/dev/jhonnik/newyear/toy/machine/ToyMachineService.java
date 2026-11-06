@@ -13,6 +13,8 @@ import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import lombok.extern.slf4j.Slf4j;
@@ -265,6 +267,9 @@ public class ToyMachineService
         for (int i = 0; i < amount; i++) {
             Toy toy = gameObjectService.create(randomDefinition(pool), player);
             toy.setLevel(level);
+            if (i == 0 && !player.getStatistic(GuideActionRequirement.TOY_MACHINE_USES).greaterThan(BigNumber.ZERO)) {
+                toy.setRarity(Rarity.COMMON);
+            }
 
             results.add(toy);
         }
@@ -303,6 +308,7 @@ public class ToyMachineService
         }
 
         player.subtractResource("money", total);
+        player.incrementStatistic(GuideActionRequirement.TOY_MACHINE_USES, new BigNumber(amount));
 
         session.revision++;
         session.availableAt =

@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.NewYearStat;
-import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
@@ -16,7 +15,6 @@ import java.util.UUID;
 
 public class TreeHitService {
 
-    private final ArtifactService artifactService;
     private final TreeService treeService;
     private final GameObjectService gameObjectService;
     private final NewYearPlayerService playerService;
@@ -32,10 +30,8 @@ public class TreeHitService {
             ConfigSupplier<TreeConfig> treeConfig,
             TreeSnowflakeContributionService snowflakeContributionService,
             NewYearStatService newYearStatService,
-            MessageService messageService,
-            ArtifactService artifactService
+            MessageService messageService
     ) {
-        this.artifactService = artifactService;
         this.treeService = treeService;
         this.gameObjectService = gameObjectService;
         this.playerService = playerService;
@@ -65,7 +61,6 @@ public class TreeHitService {
         );
 
         if (woodAdded) {
-            artifactService.tryDropFromTree(player, result.destroyed());
             snowflakeContributionService.record(
                     tree,
                     player,

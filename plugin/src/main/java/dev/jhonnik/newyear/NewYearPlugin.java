@@ -1,7 +1,5 @@
 package dev.jhonnik.newyear;
 
-import dev.jhonnik.newyear.artifact.Artifact;
-import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
@@ -13,6 +11,8 @@ import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
+import dev.jhonnik.newyear.guide.requirement.RollPatronRequirement;
+import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
@@ -34,6 +34,9 @@ import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
 import dev.matswuuu.simulator.wada.WadaModule;
+import dev.jhonnik.newyear.player.persistence.NewYearInventoryDocumentDeserializer;
+import dev.matswuuu.simulator.player.persistence.PlayerInventoryDocument;
+import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.jsontype.NamedType;
 
@@ -46,9 +49,6 @@ public final class NewYearPlugin extends SimulatorPlugin {
                         .configure(builder -> builder.registerSubtypes(
                                 new NamedType(NewYearEventProperties.class, "new-year"),
                                 new NamedType(NewYearPlayerSettingsDocument.class, NewYearPlayerSettingsDocument.TYPE),
-
-                                new NamedType(Artifact.class, Artifact.TYPE),
-                                new NamedType(ArtifactDocument.class, Artifact.TYPE),
 
                                 new NamedType(Flower.class, Flower.TYPE),
                                 new NamedType(FlowerDocument.class, Flower.TYPE),
@@ -87,10 +87,17 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(SantaVisualData.class, SantaVisualData.TYPE),
 
                                 new NamedType(HaveGuideItemRequirement.class, HaveGuideItemRequirement.TYPE),
-                                new NamedType(DeliverGuideGiftRequirement.class, DeliverGuideGiftRequirement.TYPE)
+                                new NamedType(DeliverGuideGiftRequirement.class, DeliverGuideGiftRequirement.TYPE),
+                                new NamedType(RollPatronRequirement.class, RollPatronRequirement.TYPE),
+                                new NamedType(GuideActionRequirement.class, GuideActionRequirement.TYPE)
                         ))
         );
 
+        objectMapperModule.configure(builder -> builder.addModule(
+                new SimpleModule().addDeserializer(
+                        PlayerInventoryDocument.class, new NewYearInventoryDocumentDeserializer()
+                )
+        ));
         ObjectMapper objectMapper = objectMapperModule.buildMapper();
 
         NewYearConfigModule configModule = registerModule(new NewYearConfigModule(objectMapper));

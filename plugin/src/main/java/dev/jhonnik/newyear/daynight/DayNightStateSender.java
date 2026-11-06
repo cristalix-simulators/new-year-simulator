@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.daynight;
 
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
+import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import org.bukkit.Bukkit;
@@ -38,6 +39,10 @@ public class DayNightStateSender {
         );
 
         for (Player player : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer simulatorPlayer = player.getBungeePlayer();
+            if (simulatorPlayer == null || !simulatorPlayer.isModsLoaded()) {
+                continue;
+            }
             messageService.send(
                     player,
                     DayNightStatePayload.CHANNEL,

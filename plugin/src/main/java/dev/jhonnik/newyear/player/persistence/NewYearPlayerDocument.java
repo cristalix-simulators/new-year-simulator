@@ -90,6 +90,9 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+        if ("artifacts".equals(player.getGuideState().getCurrentStageId())) {
+            player.getGuideState().setCurrentStageId("important-npcs");
+        }
 
         player.setGuideGift(guideGift == null ? new GuideGiftState() : guideGift.copy());
 

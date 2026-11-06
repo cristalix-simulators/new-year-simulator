@@ -2,11 +2,13 @@ package dev.jhonnik.newyear.wrappingpaper.menu;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.EqualsAndHashCode;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+@EqualsAndHashCode(exclude = {"serverTimeMillis", "remainingMillis"})
 @Getter
 @Setter
 @NoArgsConstructor

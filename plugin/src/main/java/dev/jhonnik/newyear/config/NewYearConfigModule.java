@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.config;
 
-import dev.jhonnik.newyear.artifact.config.ArtifactConfig;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
@@ -17,7 +16,6 @@ import dev.jhonnik.newyear.patron.config.PatronConfig;
 import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.santa.config.SantaEventConfig;
 import dev.jhonnik.newyear.snowflake.config.SnowflakesConfig;
-import dev.jhonnik.newyear.sound.config.NewYearSoundConfig;
 import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.toy.config.ToyConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
@@ -36,7 +34,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 @Getter
@@ -46,10 +43,7 @@ public final class NewYearConfigModule extends ConfigModule {
             FileSystems.getDefault().getPathMatcher("glob:git/*/*");
     private static final PathMatcher PATH_MATCHER =
             FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/**");
-    private static final PathMatcher EVENT_MATCHER =
-            FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/event/**");
 
-    private ConfigSupplier<ArtifactConfig> artifactConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
     private ConfigSupplier<GiftConfig> giftConfig;
     private ConfigSupplier<ToolConfig> toolConfig;
@@ -75,7 +69,6 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<MenuThemeConfig> menuThemeConfig;
     private ConfigSupplier<PatronConfig> patronConfig;
     private ConfigSupplier<CatConfig> catConfig;
-    private ConfigSupplier<NewYearSoundConfig> soundConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -84,13 +77,12 @@ public final class NewYearConfigModule extends ConfigModule {
     @Override
     public Predicate<Path> getConfigFilter() {
         return path -> ROOT_MATCHER.matches(path)
-                || (PATH_MATCHER.matches(path) && !EVENT_MATCHER.matches(path));
+                || PATH_MATCHER.matches(path);
     }
 
     @Override
     protected void registerConfigs(ConfigurationService service) {
         super.registerConfigs(service);
-        artifactConfig = service.registerConfig(ArtifactConfig.class, "newYear.artifact");
         flowerConfig = service.registerConfig(FlowerConfig.class, "newYear.flower");
         giftConfig = service.registerConfig(GiftConfig.class, "newYear.gift");
         toolConfig = service.registerConfig(ToolConfig.class, "newYear.tool");
@@ -110,7 +102,8 @@ public final class NewYearConfigModule extends ConfigModule {
         giftDeliveryConfig = service.registerConfig(GiftDeliveryConfig.class, "newYear.giftDelivery");
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
         elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
-//        santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
+        santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
+        /*
         santaEventConfig = new ConfigSupplier<SantaEventConfig>() {
             @Override
             public SantaEventConfig get() {
@@ -118,15 +111,16 @@ public final class NewYearConfigModule extends ConfigModule {
             }
 
             @Override
-            public void onReload(Consumer<SantaEventConfig> oldConfig, Consumer<SantaEventConfig> newConfig) {
+            public void onReload(java.util.function.Consumer<SantaEventConfig> oldConfig,
+                                 java.util.function.Consumer<SantaEventConfig> newConfig) {
 
             }
         };
+        */
         friendBoostConfig = service.registerConfig(FriendBoostConfig.class, "newYear.friendBoost");
         fortuneWheelConfig = service.registerConfig(FortuneWheelConfig.class, "newYear.fortuneWheel");
         menuThemeConfig = service.registerConfig(MenuThemeConfig.class, "newYear.menuTheme");
         patronConfig = service.registerConfig(PatronConfig.class, "newYear.patron");
         catConfig = service.registerConfig(CatConfig.class, "newYear.cats");
-        soundConfig = service.registerConfig(NewYearSoundConfig.class, "newYear.sounds");
     }
 }

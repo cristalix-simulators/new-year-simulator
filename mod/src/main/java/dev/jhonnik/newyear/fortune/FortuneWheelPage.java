@@ -1,14 +1,13 @@
 package dev.jhonnik.newyear.fortune;
 
-import dev.jhonnik.newyear.NewYearTexture;
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
-import dev.matswuuu.simulator.player.InventoryMenu;
-import dev.matswuuu.simulator.player.InventoryPage;
-import dev.matswuuu.simulator.player.PageIconElement;
+import dev.jhonnik.newyear.ui.FeatureMenu;
+import dev.matswuuu.simulator.element.LoadingContainer;
 import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import dev.xdark.clientapi.texture.DynamicTexture;
@@ -30,9 +29,10 @@ import gg.cristalix.enginex.math.V3;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
-public final class FortuneWheelPage extends InventoryPage {
-    private static final String RESULT_SOUND = "upgrader_success";
+public final class FortuneWheelPage extends LoadingContainer {
+    private static final String RESULT_SOUND = NewYearSound.UPGRADER_SUCCESS;
 
+    private final FeatureMenu menu;
     private final FortuneWheelManager manager;
     private final Button hourly = button("Каждый час", 208);
     private final Button daily = button("Каждый день", 208);
@@ -48,13 +48,11 @@ public final class FortuneWheelPage extends InventoryPage {
     private long remainingAtReceive;
     private boolean busy;
 
-    public FortuneWheelPage(InventoryMenu menu, FortuneWheelManager manager) {
-        super(menu);
+    public FortuneWheelPage(FeatureMenu menu, FortuneWheelManager manager) {
+        this.menu = menu;
+        setSize(new V3(688, 476));
         this.manager = manager;
         setLoadingEnabled(false);
-
-        iconElement = new PageIconElement("Колесо фортуны", this);
-        iconElement.getDisplay().setTexture(NewYearTexture.FORTUNE_WHEEL).setSize(new V3(44, 44));
 
         title.setColor(NewYearMenuTheme.TITLE);
         cooldown.setColor(NewYearMenuTheme.MUTED);
@@ -80,15 +78,14 @@ public final class FortuneWheelPage extends InventoryPage {
         tick();
     }
 
-    @Override
     public void open() {
-        super.open();
+        setEnabled(true);
         updateLayout();
         manager.refresh(selected);
     }
 
     public boolean isVisiblePage() {
-        return menu.getActivePage() == this && Enginex.getCurrentScreen() == menu;
+        return Enginex.getCurrentScreen() == menu;
     }
 
     public String getSelected() {
@@ -198,7 +195,7 @@ public final class FortuneWheelPage extends InventoryPage {
 
         status.setValue("§bПолучено §f" + winner.getTitle());
         if (isVisiblePage()) {
-            NewYearSounds.play(RESULT_SOUND, 0.8f, 1.0f);
+            SoundPlayer.play(RESULT_SOUND, 0.4f, 1.0f);
         }
     }
 
@@ -271,7 +268,7 @@ public final class FortuneWheelPage extends InventoryPage {
         };
         private static final int DIVIDER = 0xFF46617C;
         private static final int WINNER_COLOR = 0xFF3F91AC;
-        private static final String TICK_SOUND = "upgrader_tick";
+        private static final String TICK_SOUND = NewYearSound.UPGRADER_TICK;
 
         private final BooleanSupplier visible;
         private final ResourceLocation faceLocation;
@@ -491,7 +488,7 @@ public final class FortuneWheelPage extends InventoryPage {
                 for (long boundary = previousBoundary;
                     boundary < currentBoundary;
                     boundary++) {
-                    NewYearSounds.play(TICK_SOUND, 0.6f, 1.0f);
+                    SoundPlayer.play(TICK_SOUND, 0.3f, 1.0f);
                 }
             }
 

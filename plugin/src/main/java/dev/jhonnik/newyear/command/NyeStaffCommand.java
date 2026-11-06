@@ -5,10 +5,12 @@ import net.minecraft.server.v1_12_R1.MinecraftServer;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
+import ru.cristalix.core.CoreApi;
 import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.argument.StringArgument;
 import ru.cristalix.core.commander.execution.BukkitCommandExecution;
 import ru.cristalix.core.locate.ILocateService;
+import ru.cristalix.core.network.packages.online.repl.OnlineSnapshotRequestPackage;
 import ru.cristalix.core.online.IOnlineService;
 import ru.cristalix.core.online.data.DeltaAction;
 import ru.cristalix.core.online.data.PlayerTransition;
@@ -23,6 +25,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -31,11 +34,17 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 @Slf4j
 public final class NyeStaffCommand extends BukkitCommand {
 
     private static final int[] HISTORY_DAYS = {1, 3, 7, 30, 365};
+    private static final int GROUP_BATCH_SIZE = 128;
+    private final AtomicBoolean running = new AtomicBoolean();
 
     private final IOnlineService online;
     private final StringArgument filterArgument = StringArgument.builder()
@@ -59,8 +68,8 @@ public final class NyeStaffCommand extends BukkitCommand {
             sender.sendMessage("§7Время: текущая сессия на проекте и пребывание на текущем реалме.");
             return;
         }
-        if (ILocateService.get() == null || IRealmService.get() == null) {
-            sender.sendMessage("§cСервис поиска игроков недоступен.");
+        if (online == null || IRealmService.get() == null) {
+            sender.sendMessage("§cСервис онлайна или реалмов недоступен.");
             return;
         }
         if (IPermissionService.get() == null) {
@@ -83,65 +92,57 @@ public final class NyeStaffCommand extends BukkitCommand {
         }
         String realmFilter = filter;
         boolean exactRealm = exact;
-        List<RealmId> searchedRealms = IRealmService.get().getRealms().stream()
-                .map(RealmInfo::getRealmId)
-                .filter(realm -> exactRealm
-                        ? realm.getRealmName().equalsIgnoreCase(realmFilter)
-                        : realm.getRealmName().toUpperCase(Locale.ROOT).startsWith(realmFilter))
-                .distinct()
-                .sorted(Comparator.comparing(RealmId::getTypeName).thenComparingInt(RealmId::getId))
-                .toList();
         String search = realmFilter.isEmpty() ? "все реалмы"
                 : exactRealm ? "реалм " + realmFilter : "префикс " + realmFilter + "*";
-        sender.sendMessage("§7Поиск персонала: §f" + search + " §8| §7Реалмов: §f" + searchedRealms.size());
-        if (searchedRealms.isEmpty()) {
-            sender.sendMessage("§7Реалмы по этому фильтру не найдены.");
+        if (!running.compareAndSet(false, true)) {
+            sender.sendMessage("§7Поиск персонала уже выполняется. Дождитесь результата.");
             return;
         }
-        TextComponent scope = new TextComponent("§7Наведи, чтобы посмотреть список проверяемых реалмов.");
-        scope.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, TextComponent.fromLegacyText(
-                String.join("\n", searchedRealms.stream().map(RealmId::getRealmName).toList()))));
-        sender.sendMessage(new BaseComponent[]{scope});
+        sender.sendMessage("§7Поиск персонала: §f" + search);
         try {
-            loadPlayers(searchedRealms)
-                    .orTimeout(3, TimeUnit.SECONDS)
+            loadPlayers(realmFilter, exactRealm)
+                    .orTimeout(8, TimeUnit.SECONDS)
                     .whenCompleteAsync((players, error) -> {
                         if (error != null) {
+                            running.set(false);
                             log.error("Failed to locate online players. filter={}", realmFilter, error);
                             sender.sendMessage("§cНе удалось получить игроков выбранных реалмов.");
                             return;
                         }
-                        sender.sendMessage("§7Проверено реалмов: §f" + searchedRealms.size()
-                                + " §8| §7Игроков: §f" + players.size());
                         listStaff(execution, realmFilter, exactRealm, players);
                     }, MinecraftServer.SERVER::postToMainThread);
         } catch (RuntimeException exception) {
+            running.set(false);
             log.error("Failed to locate online players. filter={}", realmFilter, exception);
             sender.sendMessage("§cНе удалось запросить текущий онлайн сети.");
         }
     }
 
-    private CompletableFuture<Map<UUID, RealmId>> loadPlayers(List<RealmId> realms) {
-        List<CompletableFuture<Map<UUID, RealmId>>> requests = new ArrayList<>();
-
-        for (RealmId realm : realms) {
-            requests.add(ILocateService.get().getPlayersOnRealm(realm).thenApply(ids -> {
+    private CompletableFuture<Map<UUID, RealmId>> loadPlayers(String filter, boolean exact) {
+        if (exact && ILocateService.get() != null) {
+            RealmId realm = RealmId.of(filter);
+            return ILocateService.get().getPlayersOnRealm(realm).thenApply(ids -> {
                 Map<UUID, RealmId> players = new HashMap<>();
-                for (UUID id : ids) {
-                    players.put(id, realm);
-                }
+                for (UUID id : ids) players.put(id, realm);
                 return players;
-            }));
+            });
         }
-
-        return CompletableFuture.allOf(requests.toArray(new CompletableFuture<?>[0]))
-                .thenApply(ignored -> {
-                    Map<UUID, RealmId> players = new HashMap<>();
-                    for (CompletableFuture<Map<UUID, RealmId>> request : requests) {
-                        players.putAll(request.join());
-                    }
-                    return players;
+        return CoreApi.get().getSocketClient()
+                .<OnlineSnapshotRequestPackage>writeAndAwaitResponse(new OnlineSnapshotRequestPackage())
+                .thenApply(snapshot -> {
+                    if (!snapshot.isSuccess() || snapshot.getOnlinePlayers() == null)
+                        throw new IllegalStateException("Не получен снимок онлайна: " + snapshot.getErrorMessage());
+                    return snapshot.getOnlinePlayers();
                 });
+    }
+
+    private CompletableFuture<List<IPermissionContext>> loadContexts(List<UUID> ids) {
+        List<List<UUID>> batches = new ArrayList<>();
+        for (int offset = 0; offset < ids.size(); offset += GROUP_BATCH_SIZE)
+            batches.add(new ArrayList<>(ids.subList(offset, Math.min(ids.size(), offset + GROUP_BATCH_SIZE))));
+        return mapLimited(batches, 2, batch -> IPermissionService.get().getPermissionContextList(batch)
+                        .orTimeout(8, TimeUnit.SECONDS))
+                .thenApply(results -> results.stream().flatMap(List::stream).toList());
     }
 
     private void listStaff(BukkitCommandExecution execution, String filter, boolean exact, Map<UUID, RealmId> players) {
@@ -160,14 +161,15 @@ public final class NyeStaffCommand extends BukkitCommand {
             locations.put(id, new LocationSnapshot(realm, group));
         }
         if (locations.isEmpty()) {
+            running.set(false);
             sender.sendMessage("§7На подходящих реалмах никого нет.");
             return;
         }
         try {
-            IPermissionService.get().getPermissionContextList(new ArrayList<>(locations.keySet()))
-                    .orTimeout(3, TimeUnit.SECONDS)
+            loadContexts(new ArrayList<>(locations.keySet()))
                     .thenCompose(contexts -> {
-                        List<CompletableFuture<StaffEntry>> requests = new ArrayList<>();
+                        List<Supplier<CompletableFuture<StaffEntry>>> requests = new ArrayList<>();
+                        Instant historyDeadline = Instant.now().plusSeconds(5);
                         for (IPermissionContext context : contexts) {
                             if (context == null) continue;
                             IGroup staff = context.getStaffGroup();
@@ -176,20 +178,24 @@ public final class NyeStaffCommand extends BukkitCommand {
                             String name = context.getRawUsername();
                             if (name == null || name.isBlank()) name = context.getId().toString();
                             String finalName = name;
-                            String role = staff.getFullName();
-                            if (role == null || role.isBlank()) role = staff.getName();
-                            String finalRole = role;
-                            Instant requestedAt = Instant.now();
-                            requests.add(loadSession(context.getId(), location.realm(), requestedAt, 0, List.of())
-                                    .completeOnTimeout(new Session(null, null), 2, TimeUnit.SECONDS)
+                            String displayName = context.toDisplayName(finalName);
+                            requests.add(() -> {
+                                Instant requestedAt = Instant.now();
+                                long remaining = Math.min(2000, Duration.between(requestedAt, historyDeadline).toMillis());
+                                if (remaining <= 0) return CompletableFuture.completedFuture(new StaffEntry(
+                                        context.getId(), finalName, displayName, location, null, null));
+                                return loadSession(context.getId(), location.realm(), requestedAt,
+                                            requestedAt.plusMillis(remaining), 0, List.of())
+                                    .completeOnTimeout(new Session(null, null), remaining, TimeUnit.MILLISECONDS)
                                     .exceptionally(error -> new Session(null, null))
-                                    .thenApply(session -> new StaffEntry(context.getId(), finalName, finalRole, location,
-                                            session.joined(), session.realmJoined())));
+                                    .thenApply(session -> new StaffEntry(context.getId(), finalName, displayName, location,
+                                            session.joined(), session.realmJoined()));
+                            });
                         }
-                        return CompletableFuture.allOf(requests.toArray(new CompletableFuture<?>[0]))
-                                .thenApply(ignored -> requests.stream().map(CompletableFuture::join).toList());
+                        return mapLimited(requests, 4, Supplier::get);
                     })
                     .whenCompleteAsync((entries, error) -> {
+                        running.set(false);
                         if (error != null) {
                             log.error("Failed to list online staff", error);
                             sender.sendMessage("§cНе удалось получить список персонала.");
@@ -218,22 +224,52 @@ public final class NyeStaffCommand extends BukkitCommand {
                                 sender.sendMessage(realmHeading(realm.getKey(), realm.getValue().size()));
                                 realm.getValue().sort(Comparator.comparing(StaffEntry::name, String.CASE_INSENSITIVE_ORDER));
                                 for (StaffEntry entry : realm.getValue()) {
-                                    sender.sendMessage("§7    • §f" + entry.name() + " §7(" + entry.role()
-                                            + ") §8| §7в сети §a" + elapsed(entry.joined(), now)
+                                    sender.sendMessage("    " + entry.displayName()
+                                            + " §8| §7в сети §a" + elapsed(entry.joined(), now)
                                             + " §8| §7на реалме §e" + elapsed(entry.realmJoined(), now));
                                 }
                             }
                         }
                     }, MinecraftServer.SERVER::postToMainThread);
         } catch (RuntimeException exception) {
+            running.set(false);
             log.error("Failed to request online staff", exception);
             sender.sendMessage("§cНе удалось запросить список персонала.");
         }
     }
 
-    private CompletableFuture<Session> loadSession(UUID id, RealmId realm, Instant now, int window,
+    private static <T, R> CompletableFuture<List<R>> mapLimited(List<T> items, int parallelism,
+                                                               Function<T, CompletableFuture<R>> task) {
+        List<R> results = new ArrayList<>(Collections.nCopies(items.size(), null));
+        AtomicInteger next = new AtomicInteger();
+        AtomicBoolean failed = new AtomicBoolean();
+        List<CompletableFuture<Void>> workers = new ArrayList<>();
+        for (int i = 0; i < Math.min(parallelism, items.size()); i++)
+            workers.add(loadNext(items, results, next, failed, task));
+        return CompletableFuture.allOf(workers.toArray(new CompletableFuture<?>[0])).thenApply(ignored -> results);
+    }
+
+    private static <T, R> CompletableFuture<Void> loadNext(List<T> items, List<R> results, AtomicInteger next,
+                                                          AtomicBoolean failed, Function<T, CompletableFuture<R>> task) {
+        if (failed.get()) return CompletableFuture.completedFuture(null);
+        int index = next.getAndIncrement();
+        if (index >= items.size()) return CompletableFuture.completedFuture(null);
+        try {
+            return task.apply(items.get(index)).thenCompose(value -> {
+                results.set(index, value);
+                return loadNext(items, results, next, failed, task);
+            }).whenComplete((ignored, error) -> {
+                if (error != null) failed.set(true);
+            });
+        } catch (RuntimeException exception) {
+            failed.set(true);
+            return CompletableFuture.failedFuture(exception);
+        }
+    }
+
+    private CompletableFuture<Session> loadSession(UUID id, RealmId realm, Instant now, Instant deadline, int window,
                                                     List<PlayerTransition> recent) {
-        if (Instant.now().isAfter(now.plusSeconds(2))) {
+        if (!Instant.now().isBefore(deadline)) {
             return CompletableFuture.completedFuture(new Session(null, null));
         }
         Instant from = now.minus(Duration.ofDays(HISTORY_DAYS[window]));
@@ -258,9 +294,9 @@ public final class NyeStaffCommand extends BukkitCommand {
                     realmJoined = realm.equals(event.getRealm()) ? event.getTimestamp() : null;
                 }
             }
-            if (joined != null || left || window == HISTORY_DAYS.length - 1 || Instant.now().isAfter(now.plusSeconds(2)))
+            if (joined != null || left || window == HISTORY_DAYS.length - 1 || !Instant.now().isBefore(deadline))
                 return CompletableFuture.completedFuture(new Session(joined, realmJoined));
-            return loadSession(id, realm, now, window + 1, events);
+            return loadSession(id, realm, now, deadline, window + 1, events);
         });
     }
 
@@ -274,7 +310,7 @@ public final class NyeStaffCommand extends BukkitCommand {
         line.addExtra(new TextComponent(TextComponent.fromLegacyText("§7  ▸ ")));
         line.addExtra(realmText);
         line.addExtra(new TextComponent(TextComponent.fromLegacyText(
-                " §7— персонала: §f" + count)));
+                " §7Персонал: §f" + count)));
         return new BaseComponent[]{line};
     }
 
@@ -285,6 +321,6 @@ public final class NyeStaffCommand extends BukkitCommand {
     }
 
     private record LocationSnapshot(RealmId realm, String group) {}
-    private record StaffEntry(UUID id, String name, String role, LocationSnapshot location, Instant joined, Instant realmJoined) {}
+    private record StaffEntry(UUID id, String name, String displayName, LocationSnapshot location, Instant joined, Instant realmJoined) {}
     private record Session(Instant joined, Instant realmJoined) {}
 }

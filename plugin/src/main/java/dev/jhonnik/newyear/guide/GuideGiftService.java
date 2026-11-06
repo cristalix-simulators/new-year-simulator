@@ -19,10 +19,17 @@ public final class GuideGiftService {
     }
 
     public Optional<DeliverGuideGiftRequirement> getCurrentRequirement(NewYearPlayer player) {
-        return guideService.getCurrentRequirement(player)
-                .map(requirement -> requirement.getRequirement())
-                .filter(DeliverGuideGiftRequirement.class::isInstance)
-                .map(DeliverGuideGiftRequirement.class::cast);
+        var guideState = player.getGuideState();
+        if (guideState.isSkipped() || guideState.isCompleted() || guideState.getCurrentStageId() == null) {
+            return Optional.empty();
+        }
+
+        return guideService.getStage(guideState.getCurrentStageId())
+                .flatMap(stage -> stage.getRequirements().stream()
+                        .map(requirement -> requirement.getRequirement())
+                        .filter(DeliverGuideGiftRequirement.class::isInstance)
+                        .map(DeliverGuideGiftRequirement.class::cast)
+                        .findFirst());
     }
 
     public void prepare(NewYearPlayer player) {
@@ -45,7 +52,14 @@ public final class GuideGiftService {
         });
     }
 
+    public void selectGift(NewYearPlayer player, UUID giftId) {
+        if (hasPendingDelivery(player) && findGift(player, giftId).isPresent()) {
+            player.getGuideGift().setGiftId(giftId);
+        }
+    }
+
     public boolean hasPendingDelivery(NewYearPlayer player) {
+        prepare(player);
         GuideGiftState state = player.getGuideGift();
 
         return state.isAssigned()

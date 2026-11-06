@@ -3,7 +3,8 @@ package dev.jhonnik.newyear.gift.craft.menu;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.craft.*;
-import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.ItemSpinModal;
@@ -419,7 +420,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (old != null && !fresh && value.getCompletedWrappingSteps() >
                 old.getCompletedWrappingSteps()) {
             cooldownUntil = now() + 500;
-            NewYearSounds.play("paper", 1.0f);
+            SoundPlayer.play(NewYearSound.PAPER, 0.5f, 1.0f);
         }
         boolean pageChanged = fresh || old.getStage() != value.getStage() ||
                 old.getAssemblyPage() != value.getAssemblyPage();
@@ -1209,7 +1210,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         }
         finished = true;
         requestPending = false;
-        NewYearSounds.play("success", 1.0f);
+        SoundPlayer.play(NewYearSound.SUCCESS, 0.5f, 1.0f);
         pressureHeld = dragging = false;
         controls();
         craftedModal.show("Подарок создан", p.getGift());
