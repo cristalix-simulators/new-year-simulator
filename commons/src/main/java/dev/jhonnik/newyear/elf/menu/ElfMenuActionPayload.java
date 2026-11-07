@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.jhonnik.newyear.elf.ElfUpgradeType;
 import lombok.AllArgsConstructor;
@@ -15,11 +16,17 @@ public class ElfMenuActionPayload {
 
     public static final String CHANNEL = "sim:elf-menu-action";
 
+    @SerializedName("action")
     private ElfMenuAction action;
+    @SerializedName("worldId")
     private String worldId;
+    @SerializedName("section")
     private ElfSection section;
+    @SerializedName("slotIndex")
     private int slotIndex;
+    @SerializedName("upgradeType")
     private ElfUpgradeType upgradeType;
+    @SerializedName("paused")
     private boolean paused;
 
     public static ElfMenuActionPayload close() {

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,28 +20,34 @@ public class GiftUpgradePayload {
     }
 
     public enum Action {
-        PREVIEW,
-        UPGRADE,
-        REFRESH,
-        CLOSE
+        @SerializedName("PREVIEW") PREVIEW,
+        @SerializedName("UPGRADE") UPGRADE,
+        @SerializedName("REFRESH") REFRESH,
+        @SerializedName("CLOSE") CLOSE
     }
 
     public enum Result {
-        VIEW,
-        SUCCESS,
-        FAILURE,
-        ERROR
+        @SerializedName("VIEW") VIEW,
+        @SerializedName("SUCCESS") SUCCESS,
+        @SerializedName("FAILURE") FAILURE,
+        @SerializedName("ERROR") ERROR
     }
 
     @Getter
     @Setter
     @NoArgsConstructor
     public static class Request {
+        @SerializedName("requestId")
         private UUID requestId;
+        @SerializedName("sessionId")
         private UUID sessionId;
+        @SerializedName("action")
         private Action action;
+        @SerializedName("giftId")
         private UUID giftId;
+        @SerializedName("offerId")
         private UUID offerId;
+        @SerializedName("percent")
         private double percent;
     }
 
@@ -48,16 +55,25 @@ public class GiftUpgradePayload {
     @Setter
     @NoArgsConstructor
     public static class View {
+        @SerializedName("requestId")
         private UUID requestId;
+        @SerializedName("sessionId")
         private UUID sessionId;
+        @SerializedName("selectedGiftId")
         private UUID selectedGiftId;
+        @SerializedName("offerId")
         private UUID offerId;
 
+        @SerializedName("gifts")
         private List<Gift> gifts = new ArrayList<>();
+        @SerializedName("preview")
         private Gift preview;
+        @SerializedName("percent")
         private double percent = 50.0;
 
+        @SerializedName("result")
         private Result result = Result.VIEW;
+        @SerializedName("message")
         private String message = "";
     }
 }

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.toy.ToyCondition;
 import dev.matswuuu.simulator.game.IdentifiableGameObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -19,22 +20,37 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     public static final String TYPE = "gift";
     public static final String SECTION = "gifts";
 
+    @SerializedName("id")
     private UUID id;
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
+    @SerializedName("display")
     private ModelDisplay display;
+    @SerializedName("rarity")
     private Rarity rarity;
 
+    @SerializedName("price")
     private BigNumber price;
+    @SerializedName("priceBonus")
     private double priceBonus;
+    @SerializedName("level")
     private int level = 1;
+    @SerializedName("toyCondition")
     private ToyCondition toyCondition;
+    @SerializedName("toyWeight")
     private double toyWeight;
+    @SerializedName("toyName")
     private String toyName;
+    @SerializedName("toyDisplayName")
     private String toyDisplayName;
+    @SerializedName("toyRarity")
     private Rarity toyRarity;
+    @SerializedName("wrapping")
     private GiftWrapping wrapping = GiftWrapping.CLASSIC;
 
     public GiftWrapping getWrapping() {

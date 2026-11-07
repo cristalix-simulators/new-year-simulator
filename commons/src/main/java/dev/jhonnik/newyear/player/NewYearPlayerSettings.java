@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.player.SimulatorPlayerSettings;
 import lombok.Data;
 import lombok.AccessLevel;
@@ -13,6 +14,7 @@ import lombok.ToString;
 public class NewYearPlayerSettings extends SimulatorPlayerSettings {
 
     @Getter(AccessLevel.NONE)
+    @SerializedName("showOtherGiftThrows")
     private Boolean showOtherGiftThrows;
 
     public boolean hasShowOtherGiftThrows() {

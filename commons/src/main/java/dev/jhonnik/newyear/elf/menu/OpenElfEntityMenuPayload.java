@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,5 +14,6 @@ public class OpenElfEntityMenuPayload {
 
     public static final String CHANNEL = "sim:elf-entity-menu";
 
+    @SerializedName("entityId")
     private int entityId;
 }

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,12 +16,14 @@ public class GiftThrowInputPayload {
 
     public static final String CHANNEL = "sim:g-throw-input";
 
+    @SerializedName("attemptId")
     private UUID attemptId;
+    @SerializedName("action")
     private Action action;
 
     public enum Action {
-        START,
-        RELEASE,
-        CANCEL
+        @SerializedName("START") START,
+        @SerializedName("RELEASE") RELEASE,
+        @SerializedName("CANCEL") CANCEL
     }
 }

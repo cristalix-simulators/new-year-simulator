@@ -8,5 +8,6 @@ java {
 
 dependencies {
     implementation(libs.simulator.commons)
+    compileOnly("com.google.code.gson:gson:2.14.0")
     compileOnly(libs.jakarta.validation)
 }

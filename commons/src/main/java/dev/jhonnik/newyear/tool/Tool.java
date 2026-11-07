@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tool;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
@@ -13,14 +14,20 @@ public class Tool implements GameObject {
 
     public static final String TYPE = "tool";
 
+    @SerializedName("name")
     private String name;
 
+    @SerializedName("category")
     private String category;
 
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
+    @SerializedName("display")
     private ItemDisplay display;
 
+    @SerializedName("upgradeLevels")
     private Map<String, Integer> upgradeLevels = new HashMap<>();
 
     @Override

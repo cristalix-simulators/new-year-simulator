@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.resource;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
 import lombok.AllArgsConstructor;
@@ -13,8 +14,12 @@ public class ResourcePickupPayload {
 
     public static final String CHANNEL = "sim:resource-pickup";
 
+    @SerializedName("key")
     private String key;
+    @SerializedName("item")
     private GameObject item;
+    @SerializedName("amount")
     private int amount;
+    @SerializedName("snowflakes")
     private BigNumber snowflakes;
 }

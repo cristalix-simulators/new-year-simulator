@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tree;
 
+import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,11 +14,17 @@ public class TreeFocusPayload {
 
     public static final String CHANNEL = "sim:tree-focus";
 
+    @SerializedName("visible")
     private boolean visible;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("durability")
     private int durability;
+    @SerializedName("maxDurability")
     private int maxDurability;
+    @SerializedName("remainingCooldownMillis")
     private long remainingCooldownMillis;
+    @SerializedName("totalCooldownMillis")
     private long totalCooldownMillis;
 
     public static TreeFocusPayload hidden() {

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.paper;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -15,12 +16,18 @@ public class Paper implements NewYearResourceObject, LevelledGameObject {
 
     public static final String TYPE = "paper";
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
 
+    @SerializedName("display")
     private ItemDisplay display;
+    @SerializedName("quantity")
     private BigNumber quantity;
+    @SerializedName("level")
     private int level = 1;
 
     @Override

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.fortune;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.visual.display.Display;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,22 +20,31 @@ public class FortuneWheelPayload {
     public static final String REQUEST_CHANNEL = "nye:wheel-request";
     public static final String CHANNEL = "nye:wheel";
 
+    @SerializedName("requestId")
     private UUID requestId;
+    @SerializedName("wheelId")
     private String wheelId;
+    @SerializedName("title")
     private String title;
 
+    @SerializedName("serverTime")
     private long serverTime;
+    @SerializedName("nextAvailableAt")
     private long nextAvailableAt;
+    @SerializedName("durationMillis")
     private long durationMillis;
 
+    @SerializedName("sections")
     private List<Section> sections = new ArrayList<>();
 
+    @SerializedName("winnerId")
     private String winnerId;
+    @SerializedName("error")
     private String error;
 
     public enum Action {
-        STATE,
-        SPIN
+        @SerializedName("STATE") STATE,
+        @SerializedName("SPIN") SPIN
     }
 
     @Getter
@@ -43,8 +53,11 @@ public class FortuneWheelPayload {
     @AllArgsConstructor
     public static class Request {
 
+        @SerializedName("requestId")
         private UUID requestId;
+        @SerializedName("wheelId")
         private String wheelId;
+        @SerializedName("action")
         private Action action;
     }
 
@@ -53,9 +66,13 @@ public class FortuneWheelPayload {
     @AllArgsConstructor
     public static class Section {
 
+        @SerializedName("id")
         private String id;
+        @SerializedName("title")
         private String title;
+        @SerializedName("display")
         private Display display;
+        @SerializedName("weight")
         private int weight;
     }
 }

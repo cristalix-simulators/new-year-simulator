@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.wrappingpaper.button;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.visual.VisualObjectData;
 import lombok.Data;
 
@@ -10,12 +11,19 @@ public class WrappingPaperCraftButtonData implements VisualObjectData {
 
     public static final String TYPE = "wrapping-paper-craft-button";
 
+    @SerializedName("id")
     private UUID id;
+    @SerializedName("key")
     private String key;
+    @SerializedName("text")
     private String text;
+    @SerializedName("texture")
     private String texture;
+    @SerializedName("size")
     private double[] size;
+    @SerializedName("pos")
     private double[] pos;
+    @SerializedName("rotation")
     private double[] rotation;
 
     @Override

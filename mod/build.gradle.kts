@@ -53,6 +53,7 @@ bundle {
     repackage = "m"
 
     keepAttributes = listOf(
+        "RuntimeVisibleAnnotations",
         "Signature",
         "InnerClasses",
         "EnclosingMethod"

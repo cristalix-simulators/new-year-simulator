@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.matswuuu.simulator.number.BigNumber;
 import lombok.AllArgsConstructor;
@@ -17,26 +18,42 @@ public class ElfMenuPayload {
 
     public static final String CHANNEL = "sim:elf-menu-state";
 
+    @SerializedName("openMenu")
     private boolean openMenu;
 
+    @SerializedName("actionSuccessful")
     private boolean actionSuccessful;
+    @SerializedName("message")
     private String message;
+    @SerializedName("backgroundPath")
     private String backgroundPath;
 
+    @SerializedName("currencyResourceName")
     private String currencyResourceName;
+    @SerializedName("currencyBalance")
     private BigNumber currencyBalance;
 
+    @SerializedName("energy")
     private double energy;
+    @SerializedName("maximumEnergy")
     private double maximumEnergy;
+    @SerializedName("regenerationPerMinute")
     private double regenerationPerMinute;
 
+    @SerializedName("energyLocked")
     private boolean energyLocked;
+    @SerializedName("restartThreshold")
     private double restartThreshold;
 
+    @SerializedName("locations")
     private List<ElfLocationView> locations;
+    @SerializedName("availableDonateProducts")
     private List<String> availableDonateProducts;
 
+    @SerializedName("selectedWorldId")
     private String selectedWorldId;
+    @SerializedName("selectedSection")
     private ElfSection selectedSection;
+    @SerializedName("selectedSlotIndex")
     private int selectedSlotIndex = -1;
 }

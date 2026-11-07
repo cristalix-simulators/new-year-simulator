@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -20,50 +21,73 @@ public final class ToyMachineMenuPayload {
     }
 
     public enum Action {
-        TAKE,
-        CLOSE
+        @SerializedName("TAKE") TAKE,
+        @SerializedName("CLOSE") CLOSE
     }
 
     @Data
     public static class Request {
+        @SerializedName("sessionId")
         private UUID sessionId;
+        @SerializedName("requestId")
         private UUID requestId;
+        @SerializedName("action")
         private Action action;
+        @SerializedName("revision")
         private int revision;
 
+        @SerializedName("amount")
         private int amount = 1;
 
+        @SerializedName("unitPrice")
         private BigNumber unitPrice;
     }
 
     @Data
     public static class Slot {
+        @SerializedName("index")
         private int index;
+        @SerializedName("name")
         private String name;
+        @SerializedName("displayName")
         private String displayName;
+        @SerializedName("display")
         private ModelDisplay display;
     }
 
     @Data
     public static class View {
+        @SerializedName("sessionId")
         private UUID sessionId;
+        @SerializedName("requestId")
         private UUID requestId;
 
+        @SerializedName("title")
         private String title;
+        @SerializedName("revision")
         private int revision;
 
+        @SerializedName("slots")
         private List<Slot> slots = new ArrayList<>();
 
+        @SerializedName("money")
         private BigNumber money;
+        @SerializedName("toyPrice")
         private BigNumber toyPrice;
+        @SerializedName("balances")
         private List<GameResource> balances = new ArrayList<>();
 
+        @SerializedName("animationMillis")
         private long animationMillis;
+        @SerializedName("busyRemainingMillis")
         private long busyRemainingMillis;
 
+        @SerializedName("error")
         private String error;
 
+        @SerializedName("results")
         private List<Toy> results = new ArrayList<>();
+        @SerializedName("claimedSlots")
         private List<Integer> claimedSlots = new ArrayList<>();
     }
 }

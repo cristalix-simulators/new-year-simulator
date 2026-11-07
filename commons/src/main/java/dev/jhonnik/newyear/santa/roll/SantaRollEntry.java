@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.visual.display.Display;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,9 +13,12 @@ import java.util.List;
 @AllArgsConstructor
 public class SantaRollEntry {
 
+    @SerializedName("id")
     private String id;
+    @SerializedName("weight")
     private int weight;
 
+    @SerializedName("parts")
     private List<Part> parts;
 
     @Data
@@ -22,8 +26,11 @@ public class SantaRollEntry {
     @AllArgsConstructor
     public static class Part {
 
+        @SerializedName("name")
         private String name;
+        @SerializedName("quantity")
         private String quantity;
+        @SerializedName("display")
         private Display display;
     }
 }

@@ -1,12 +1,14 @@
 package dev.jhonnik.newyear.elf;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum ElfStatus {
-    IDLE,
-    MOVING_TO_WORK,
-    WORKING,
-    MOVING_TO_DELIVERY,
-    DELIVERING,
-    WAITING_FOR_ENERGY,
-    PAUSED,
-    UNAVAILABLE
+    @SerializedName("IDLE") IDLE,
+    @SerializedName("MOVING_TO_WORK") MOVING_TO_WORK,
+    @SerializedName("WORKING") WORKING,
+    @SerializedName("MOVING_TO_DELIVERY") MOVING_TO_DELIVERY,
+    @SerializedName("DELIVERING") DELIVERING,
+    @SerializedName("WAITING_FOR_ENERGY") WAITING_FOR_ENERGY,
+    @SerializedName("PAUSED") PAUSED,
+    @SerializedName("UNAVAILABLE") UNAVAILABLE
 }

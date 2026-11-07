@@ -1,8 +1,10 @@
 package dev.jhonnik.newyear.santa;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum SantaEventPhase {
-    COLLECTING,
-    LAUNCHING,
-    FLYING,
-    COOLDOWN
+    @SerializedName("COLLECTING") COLLECTING,
+    @SerializedName("LAUNCHING") LAUNCHING,
+    @SerializedName("FLYING") FLYING,
+    @SerializedName("COOLDOWN") COOLDOWN
 }

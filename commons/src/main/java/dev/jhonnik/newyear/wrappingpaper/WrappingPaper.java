@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.wrappingpaper;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -17,13 +18,20 @@ public class WrappingPaper implements NewYearResourceObject, HasRarity, Levelled
 
     public static final String TYPE = "wrapping-paper";
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
 
+    @SerializedName("display")
     private ItemDisplay display;
+    @SerializedName("quantity")
     private BigNumber quantity;
+    @SerializedName("rarity")
     private Rarity rarity;
+    @SerializedName("level")
     private int level = 1;
 
     @Override

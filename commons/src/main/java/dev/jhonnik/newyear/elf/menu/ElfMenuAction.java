@@ -1,9 +1,11 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum ElfMenuAction {
-    CLOSE,
-    PURCHASE_ELF,
-    PURCHASE_SLOT,
-    UPGRADE,
-    SET_PAUSED
+    @SerializedName("CLOSE") CLOSE,
+    @SerializedName("PURCHASE_ELF") PURCHASE_ELF,
+    @SerializedName("PURCHASE_SLOT") PURCHASE_SLOT,
+    @SerializedName("UPGRADE") UPGRADE,
+    @SerializedName("SET_PAUSED") SET_PAUSED
 }

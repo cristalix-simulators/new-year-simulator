@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.elf;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum ElfSlotType {
-    REGULAR,
-    DONATE
+    @SerializedName("REGULAR") REGULAR,
+    @SerializedName("DONATE") DONATE
 }

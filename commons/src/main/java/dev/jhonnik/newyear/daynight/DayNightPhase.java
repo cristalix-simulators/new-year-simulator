@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.daynight;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum DayNightPhase {
-    DAY,
-    NIGHT
+    @SerializedName("DAY") DAY,
+    @SerializedName("NIGHT") NIGHT
 }

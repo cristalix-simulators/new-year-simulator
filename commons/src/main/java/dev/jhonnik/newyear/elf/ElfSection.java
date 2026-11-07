@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.elf;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum ElfSection {
-    WOOD,
-    FLOWERS
+    @SerializedName("WOOD") WOOD,
+    @SerializedName("FLOWERS") FLOWERS
 }

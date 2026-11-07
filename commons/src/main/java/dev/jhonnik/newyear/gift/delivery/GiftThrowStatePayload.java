@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,26 +17,38 @@ public class GiftThrowStatePayload {
 
     public static final String CHANNEL = "sim:g-throw-state";
 
+    @SerializedName("attemptId")
     private UUID attemptId;
+    @SerializedName("state")
     private State state;
+    @SerializedName("message")
     private String message = "";
 
+    @SerializedName("gift")
     private Gift gift;
+    @SerializedName("settings")
     private GiftThrowSettings settings;
+    @SerializedName("targets")
     private List<GiftThrowTarget> targets = new ArrayList<>();
 
+    @SerializedName("x")
     private double x;
+    @SerializedName("y")
     private double y;
+    @SerializedName("z")
     private double z;
 
+    @SerializedName("velocityX")
     private double velocityX;
+    @SerializedName("velocityY")
     private double velocityY;
+    @SerializedName("velocityZ")
     private double velocityZ;
 
     public enum State {
-        CHARGING,
-        FLYING,
-        CANCELLED,
-        REJECTED
+        @SerializedName("CHARGING") CHARGING,
+        @SerializedName("FLYING") FLYING,
+        @SerializedName("CANCELLED") CANCELLED,
+        @SerializedName("REJECTED") REJECTED
     }
 }

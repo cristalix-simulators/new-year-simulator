@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import lombok.AllArgsConstructor;
@@ -15,7 +16,10 @@ import java.util.List;
 @AllArgsConstructor
 public class ToolUpgradeMenuPayload {
 
+    @SerializedName("tool")
     private Tool tool;
+    @SerializedName("balances")
     private List<GameResource> balances;
+    @SerializedName("upgrades")
     private List<ToolUpgradeView> upgrades;
 }

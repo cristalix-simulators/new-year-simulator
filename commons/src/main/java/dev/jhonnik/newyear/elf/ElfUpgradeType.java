@@ -1,8 +1,10 @@
 package dev.jhonnik.newyear.elf;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum ElfUpgradeType {
-    EFFICIENCY,
-    SPEED,
-    CAPACITY,
-    DELIVERY_SPEED
+    @SerializedName("EFFICIENCY") EFFICIENCY,
+    @SerializedName("SPEED") SPEED,
+    @SerializedName("CAPACITY") CAPACITY,
+    @SerializedName("DELIVERY_SPEED") DELIVERY_SPEED
 }

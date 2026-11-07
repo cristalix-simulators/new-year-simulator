@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.ui;
 
+import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,5 +16,6 @@ public class MenuThemePayload {
 
     public static final String CHANNEL = "nye:menu-theme";
 
+    @SerializedName("colors")
     private Map<String, String> colors;
 }

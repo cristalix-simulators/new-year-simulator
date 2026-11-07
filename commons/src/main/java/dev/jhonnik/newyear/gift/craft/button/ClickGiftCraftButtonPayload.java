@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.craft.button;
 
+import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,5 +14,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class ClickGiftCraftButtonPayload {
 
+    @SerializedName("buttonId")
     private UUID buttonId;
 }

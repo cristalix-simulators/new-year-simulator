@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.craft;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -14,23 +15,37 @@ import java.util.UUID;
 @NoArgsConstructor
 public class GiftCraftMenuPayload {
 
+    @SerializedName("sessionId")
     private UUID sessionId;
+    @SerializedName("requestId")
     private UUID requestId;
 
+    @SerializedName("stationLevel")
     private int stationLevel;
+    @SerializedName("stage")
     private GiftCraftStage stage;
 
+    @SerializedName("selectedPaper")
     private WrappingPaper selectedPaper;
+    @SerializedName("selectedToy")
     private Toy selectedToy;
 
+    @SerializedName("completedWrappingSteps")
     private int completedWrappingSteps;
+    @SerializedName("assemblyPage")
     private int assemblyPage;
+    @SerializedName("pageComplete")
     private boolean pageComplete;
 
+    @SerializedName("assetBaseUrl")
     private String assetBaseUrl;
 
+    @SerializedName("selectedWrapping")
     private GiftWrapping selectedWrapping;
+    @SerializedName("assembly")
     private GiftAssemblySettings assembly;
+    @SerializedName("stampElapsedMillis")
     private long stampElapsedMillis;
+    @SerializedName("feedback")
     private String feedback;
 }

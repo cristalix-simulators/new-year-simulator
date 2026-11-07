@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.paint;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -17,13 +18,20 @@ public class Paint implements NewYearResourceObject, HasRarity, LevelledGameObje
 
     public static final String TYPE = "paint";
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
 
+    @SerializedName("display")
     private ItemDisplay display;
+    @SerializedName("quantity")
     private BigNumber quantity;
+    @SerializedName("rarity")
     private Rarity rarity;
+    @SerializedName("level")
     private int level = 1;
 
     @Override

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.menu;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -17,15 +18,23 @@ public class SantaBagMenuPayload {
 
     public static final String CHANNEL = "nye:santa-bag-menu";
 
+    @SerializedName("requestId")
     private UUID requestId;
+    @SerializedName("worldId")
     private String worldId;
 
+    @SerializedName("gifts")
     private List<Gift> gifts;
 
+    @SerializedName("progress")
     private int progress;
+    @SerializedName("target")
     private int target;
+    @SerializedName("acceptedCount")
     private int acceptedCount;
 
+    @SerializedName("canContribute")
     private boolean canContribute;
+    @SerializedName("error")
     private String error;
 }

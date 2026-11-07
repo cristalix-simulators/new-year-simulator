@@ -1,7 +1,9 @@
 package dev.jhonnik.newyear.santa.visual;
 
+import com.google.gson.annotations.SerializedName;
+
 public enum SantaVisualKind {
-    BAG,
-    SLEIGH,
-    DROP
+    @SerializedName("BAG") BAG,
+    @SerializedName("SLEIGH") SLEIGH,
+    @SerializedName("DROP") DROP
 }

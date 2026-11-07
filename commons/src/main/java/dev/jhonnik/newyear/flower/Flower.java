@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -17,12 +18,19 @@ public class Flower implements NewYearResourceObject, HasRarity, LevelledGameObj
 
     public static final String TYPE = "flower";
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
+    @SerializedName("modelDisplay")
     private ModelDisplay modelDisplay;
+    @SerializedName("quantity")
     private BigNumber quantity;
+    @SerializedName("rarity")
     private Rarity rarity;
+    @SerializedName("level")
     private int level = 1;
 
     @Override

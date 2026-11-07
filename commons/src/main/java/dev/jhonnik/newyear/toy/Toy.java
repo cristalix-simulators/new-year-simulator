@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy;
 
+import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.matswuuu.simulator.game.IdentifiableGameObject;
 import dev.matswuuu.simulator.rare.HasRarity;
@@ -18,16 +19,25 @@ public class Toy implements IdentifiableGameObject, HasRarity, LevelledGameObjec
     public static final String TYPE = "toy";
     public static final String SECTION = "toys";
 
+    @SerializedName("id")
     private UUID id;
 
+    @SerializedName("name")
     private String name;
+    @SerializedName("displayName")
     private String displayName;
+    @SerializedName("description")
     private String description;
+    @SerializedName("display")
     private ModelDisplay display;
+    @SerializedName("rarity")
     private Rarity rarity;
+    @SerializedName("level")
     private int level = 1;
 
+    @SerializedName("weight")
     private double weight;
+    @SerializedName("condition")
     private ToyCondition condition;
 
     @Override
