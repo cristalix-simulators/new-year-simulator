@@ -19,6 +19,7 @@ public class CatPayload {
 
     public static final String REQUEST_CHANNEL = "nye:cat-request";
     public static final String CHANNEL = "nye:cat-state";
+    public static final String DELIVERED_GIFTS_CHANNEL = "nye:cat-delivered-gifts";
 
     @SerializedName("requestId")
     private UUID requestId;
@@ -26,6 +27,16 @@ public class CatPayload {
     private UUID playerId;
     @SerializedName("revision")
     private long revision;
+
+    public static final String FLOWERS_STAT = "cat.flowersCollected";
+    public static final String WOOD_STAT = "cat.woodCollected";
+
+    @SerializedName("flowersCollected")
+    private long flowersCollected;
+    @SerializedName("woodCollected")
+    private long woodCollected;
+    @SerializedName("giftsDelivered")
+    private long giftsDelivered;
 
     @SerializedName("balance")
     private String balance;

@@ -69,7 +69,7 @@ public final class SantaBagMenuService {
         send(player, requestId, worldId, acceptedCount, error);
 
         if (acceptedCount > 0) {
-            visualService.tick();
+            visualService.updateBag(santaService.getBag(worldId));
         }
     }
 

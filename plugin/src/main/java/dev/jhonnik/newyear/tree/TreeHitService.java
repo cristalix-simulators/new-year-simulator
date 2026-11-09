@@ -3,6 +3,8 @@ package dev.jhonnik.newyear.tree;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.cat.CatPayload;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -91,10 +93,12 @@ public class TreeHitService {
         boolean added = playerService.addItem(player, wood);
 
         if (added) {
+            player.incrementStatistic(CatPayload.WOOD_STAT, new BigNumber(amount));
             messageService.send(
                     player.getPlayer(),
                     ResourcePickupPayload.CHANNEL,
-                    new ResourcePickupPayload("wood:" + wood.getName() + ":" + level, wood, amount, null)
+                    new ResourcePickupPayload("wood:" + wood.getName() + ":" + level, wood, amount, null,
+                            player.getStatistic(CatPayload.WOOD_STAT).toLong())
             );
         }
 

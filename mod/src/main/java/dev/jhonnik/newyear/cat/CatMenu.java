@@ -23,6 +23,7 @@ import gg.cristalix.enginex.math.V3;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,8 @@ public final class CatMenu extends LoadingContainer {
     private final Text status = new Text();
 
     private final Button action = new Button();
+    private final Text statHeading = new Text("Статистика на плашке");
+    private final Map<CatManager.HudStat, Button> statButtons = new EnumMap<>(CatManager.HudStat.class);
     private final Button resetPosition = new Button("Вернуть над хотбаром");
     private final List<Button> tabs = new ArrayList<>();
     private final Map<String, Button> cards = new LinkedHashMap<>();
@@ -65,7 +68,7 @@ public final class CatMenu extends LoadingContainer {
 
     public CatMenu(FeatureMenu menu, CatManager manager) {
         this.menu = menu;
-        setSize(new V3(688, 476));
+        setSize(new V3(760, 476));
         this.manager = manager;
         menu.addModal(donateModal);
 
@@ -85,9 +88,9 @@ public final class CatMenu extends LoadingContainer {
         heading.setFont(Font.MINECRAFT_FIVE).setScale(1.05).setColor(NewYearMenuTheme.TITLE);
         title.setFont(Font.MINECRAFT_FIVE).setColor(NewYearMenuTheme.TITLE)
                 .setOriginAndAlign(Relative.TOP);
-        source.setScale(0.75).setOriginAndAlign(Relative.TOP);
-        description.setColor(NewYearMenuTheme.MUTED).setScale(0.7).setLineHeight(18);
-        counter.setScale(0.8).setColor(NewYearMenuTheme.MUTED);
+        source.setScale(0.85).setOriginAndAlign(Relative.TOP);
+        description.setColor(NewYearMenuTheme.MUTED).setScale(0.8).setLineHeight(18);
+        counter.setScale(0.9).setColor(NewYearMenuTheme.MUTED);
         status.setColor(NewYearMenuTheme.MUTED).setScale(0.85)
                 .setOriginAndAlign(Relative.CENTER);
 
@@ -105,9 +108,9 @@ public final class CatMenu extends LoadingContainer {
         preview.setEnabled(false);
 
         action.setButtonColor(NewYearMenuTheme.PRIMARY);
-        action.getTextElement().setScale(0.8);
+        action.getTextElement().setScale(1);
         resetPosition.setButtonColor(NewYearMenuTheme.NEUTRAL);
-        resetPosition.getTextElement().setScale(0.75);
+        resetPosition.getTextElement().setScale(0.85);
         resetPosition.setTooltip("Откройте чат и перетащите котика мышью.\nЭта кнопка вернёт его на исходное место.");
         resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
         action.registerEvent(ButtonLeftActionEvent.class, event -> act());
@@ -118,7 +121,7 @@ public final class CatMenu extends LoadingContainer {
             final int index = i;
 
             Button tab = new Button(names[i]);
-            tab.getTextElement().setScale(0.8);
+            tab.getTextElement().setScale(0.95);
 
             tab.registerEvent(ButtonLeftActionEvent.class, event -> {
                 if (filter == index) return;
@@ -133,7 +136,17 @@ public final class CatMenu extends LoadingContainer {
             addChild(tab);
         }
 
+        statHeading.setScale(0.85).setColor(NewYearMenuTheme.MUTED);
         addChild(heading, counter, collectionPanel, detailPanel);
+        collectionPanel.addChild(statHeading);
+        for (CatManager.HudStat stat : CatManager.HudStat.values()) {
+            Button button = new Button(stat.label);
+            button.getTextElement().setScale(0.85);
+            button.registerEvent(ButtonLeftActionEvent.class, event -> manager.selectHudStat(stat));
+            statButtons.put(stat, button);
+            collectionPanel.addChild(button);
+        }
+        updateStatSelection();
 
         registerEvent(PreTransformEvent.class, event -> layout());
         layout();
@@ -145,7 +158,14 @@ public final class CatMenu extends LoadingContainer {
                 .setCarveSize(3).setOutline(0);
     }
 
+    void updateStatSelection() {
+        statButtons.forEach((stat, button) -> button.setButtonColor(
+                stat == manager.getHudStat() ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL
+        ));
+    }
+
     public void open() {
+        updateStatSelection();
         setEnabled(true);
 
         if (!isOwnInventory()) {
@@ -216,7 +236,7 @@ public final class CatMenu extends LoadingContainer {
 
                 String mark = cat.getId().equals(state.getEquippedCatId())
                         ? "Надет" : cat.isOwned() ? "В коллекции" : sourceText(cat);
-                Text badge = new Text(mark).setScale(0.75)
+                Text badge = new Text(mark).setScale(0.85)
                         .setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -10))
                         .setColor(cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.MUTED);
 
@@ -224,7 +244,7 @@ public final class CatMenu extends LoadingContainer {
                 card.getTextElement()
                         .setOriginAndAlign(Relative.BOTTOM)
                         .setPos(new V3(0, -32))
-                        .setScale(0.8);
+                        .setScale(0.95);
 
                 card.setTooltip(cat.getTitle());
                 card.addChild(image, badge);
@@ -405,7 +425,7 @@ public final class CatMenu extends LoadingContainer {
     }
 
     private void layout() {
-        double width = getSizeX() > 0 ? getSizeX() : 688;
+        double width = getSizeX() > 0 ? getSizeX() : 760;
         double height = getSizeY() > 0 ? getSizeY() : 476;
         if (width == layoutWidth && height == layoutHeight) return;
         layoutWidth = width;
@@ -426,13 +446,22 @@ public final class CatMenu extends LoadingContainer {
         collectionPanel.setPos(new V3(0, 112)).setSize(new V3(leftWidth, bodyHeight));
         detailPanel.setPos(new V3(leftWidth + 16, 112)).setSize(new V3(rightWidth, bodyHeight));
         scroll.setPos(new V3(10, 10));
-        scroll.setSize(new V3(leftWidth - 20, Math.max(1, bodyHeight - 20)));
+        scroll.setSize(new V3(leftWidth - 20, Math.max(1, bodyHeight - 70)));
         status.setAutoSkip((leftWidth - 40) / (2 * 0.85));
+
+        statHeading.setPos(new V3(10, bodyHeight - 52));
+        double statButtonWidth = (leftWidth - 20 - 6 * (statButtons.size() - 1)) / statButtons.size();
+        int statIndex = 0;
+        for (Button button : statButtons.values()) {
+            button.setPos(new V3(10 + statIndex * (statButtonWidth + 6), bodyHeight - 34));
+            button.setSize(new V3(statButtonWidth, 24));
+            statIndex++;
+        }
 
         double cardWidth = (leftWidth - 20 - 14 - 20) / 3;
         for (Button card : cards.values()) {
             card.setSize(new V3(cardWidth, 144));
-            card.getTextElement().setClientAutoSkip((cardWidth - 12) / 0.8);
+            card.getTextElement().setClientAutoSkip((cardWidth - 12) / 0.95);
         }
 
         double imageSize = Math.max(48, Math.min(144, Math.min(rightWidth - 32, bodyHeight * 0.38)));
@@ -442,7 +471,7 @@ public final class CatMenu extends LoadingContainer {
         title.setPos(new V3(0, titleY));
         title.setClientAutoSkip(rightWidth - 24);
         source.setPos(new V3(0, titleY + 27));
-        source.setClientAutoSkip((rightWidth - 32) / 0.75);
+        source.setClientAutoSkip((rightWidth - 32) / 0.85);
 
         double descriptionY = titleY + 54;
         double actionY = bodyHeight - 88;

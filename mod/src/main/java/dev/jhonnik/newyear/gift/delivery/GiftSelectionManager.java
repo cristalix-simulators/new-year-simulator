@@ -1,7 +1,5 @@
 package dev.jhonnik.newyear.gift.delivery;
 
-import dev.jhonnik.newyear.daynight.DayNightPhase;
-import dev.jhonnik.newyear.daynight.DayNightStatePayload;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -19,7 +17,6 @@ public class GiftSelectionManager implements Bean {
 
     private UUID latestRequestId;
     private boolean pending;
-    private boolean night;
     private long requestStartedAt;
     private InventoryMenu pendingMenu;
 
@@ -31,18 +28,6 @@ public class GiftSelectionManager implements Bean {
                 payload -> Enginex.getMinecraft().execute(() -> handleSelection(payload))
         );
 
-        MessageService.registerListener(
-                DayNightStatePayload.class,
-                DayNightStatePayload.CHANNEL,
-                payload -> Enginex.getMinecraft().execute(() -> {
-                    night = payload != null && payload.getPhase() == DayNightPhase.NIGHT;
-
-                    if (!night) {
-                        reset();
-                    }
-                })
-        );
-
         Enginex.registerEvent(
                 GameTickPre.class,
                 event -> tick()
@@ -51,11 +36,6 @@ public class GiftSelectionManager implements Bean {
 
     public void select(Gift gift, InventoryMenu menu) {
         if (gift == null || gift.getId() == null || pending) {
-            return;
-        }
-
-        if (!night) {
-            showError(menu, "Подарки можно брать в руки только ночью.");
             return;
         }
 
@@ -105,7 +85,7 @@ public class GiftSelectionManager implements Bean {
         }
 
         if (payload.getRequestId() == null) {
-            selectedGift = night ? payload.getGift() : null;
+            selectedGift = payload.getGift();
             return;
         }
 
@@ -119,7 +99,7 @@ public class GiftSelectionManager implements Bean {
         latestRequestId = null;
         finishPending();
 
-        selectedGift = night ? payload.getGift() : null;
+        selectedGift = payload.getGift();
 
         if (!wasPending || menu == null || Enginex.getCurrentScreen() != menu) {
             return;
@@ -140,7 +120,6 @@ public class GiftSelectionManager implements Bean {
 
     private void tick() {
         if (Enginex.getMinecraft().getPlayer() == null) {
-            night = false;
             reset();
             return;
         }
@@ -187,7 +166,6 @@ public class GiftSelectionManager implements Bean {
 
     @Override
     public void destroy() {
-        night = false;
         reset();
     }
 }

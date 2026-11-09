@@ -36,42 +36,7 @@ public final class SantaVisualService {
             String key = "bag:" + bag.getWorldId();
             actual.add(key);
 
-            Location location = bag.getLocation();
-            var settings = bag.getConfig().getBag();
-
-            SantaVisualData data = base(
-                    SantaVisualKind.BAG,
-                    bag.getWorldId(),
-                    settings.getModelDisplay(),
-                    location
-            );
-
-            double progress = bag.getProgressFraction();
-
-            data.setInteractionDistance(settings.getInteractionDistance());
-
-            data.setModelScale(settings.getMinScale() + (settings.getMaxScale() - settings.getMinScale()) * progress);
-
-            data.setModelVisible(
-                    bag.getPhase() == SantaEventPhase.COLLECTING || bag.getPhase() == SantaEventPhase.LAUNCHING
-            );
-
-            data.setPhase(bag.getPhase());
-            data.setProgress(bag.getProgress());
-            data.setTarget(bag.getTarget());
-            boolean growing = bag.getPhase() == SantaEventPhase.COLLECTING || bag.getPhase() == SantaEventPhase.LAUNCHING;
-
-            data.setProgressOffsetY(
-                    settings.getProgressOffsetY() * (growing ? data.getModelScale() : 1)
-            );
-
-            data.setRemainingPhaseMillis(Math.max(0, bag.getPhaseEndsAt() - now));
-
-            data.setPhaseDurationMillis(
-                    bag.getPhase() == SantaEventPhase.COOLDOWN ? settings.getRespawnDelay().toMillis() : 0
-            );
-
-            sync(key, location, data, null);
+            updateBag(bag);
         }
 
         for (SantaFlight flight : santaService.getFlights()) {
@@ -149,6 +114,56 @@ public final class SantaVisualService {
 
             visualObjectService.removeVisualObjects(entry.getValue());
             iterator.remove();
+        }
+    }
+
+    public void updateBag(SantaBag bag) {
+        long now = System.currentTimeMillis();
+        String key = "bag:" + bag.getWorldId();
+        Location location = bag.getLocation();
+        var settings = bag.getConfig().getBag();
+
+        SantaVisualData data = base(
+                SantaVisualKind.BAG,
+                bag.getWorldId(),
+                settings.getModelDisplay(),
+                location
+        );
+
+        double progress = bag.getProgressFraction();
+
+        data.setInteractionDistance(settings.getInteractionDistance());
+
+        data.setModelScale(settings.getMinScale() + (settings.getMaxScale() - settings.getMinScale()) * progress);
+
+        data.setModelVisible(
+                bag.getPhase() == SantaEventPhase.COLLECTING || bag.getPhase() == SantaEventPhase.LAUNCHING
+        );
+
+        data.setPhase(bag.getPhase());
+        data.setProgress(bag.getProgress());
+        data.setTarget(bag.getTarget());
+        boolean growing = bag.getPhase() == SantaEventPhase.COLLECTING || bag.getPhase() == SantaEventPhase.LAUNCHING;
+
+        data.setProgressOffsetY(
+                settings.getProgressOffsetY() * (growing ? data.getModelScale() : 1)
+        );
+
+        data.setRemainingPhaseMillis(Math.max(0, bag.getPhaseEndsAt() - now));
+
+        data.setPhaseDurationMillis(
+                bag.getPhase() == SantaEventPhase.COOLDOWN ? settings.getRespawnDelay().toMillis() : 0
+        );
+
+        sync(key, location, data, null);
+    }
+
+    public void removeDrop(UUID dropId) {
+        String key = "drop:" + dropId;
+        SantaVisualObject object = objects.get(key);
+        if (object != null) {
+            visualObjectService.removeVisualObjects(object);
+            objects.remove(key);
         }
     }
 

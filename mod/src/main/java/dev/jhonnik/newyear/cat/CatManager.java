@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.cat;
 
 import com.google.gson.JsonObject;
+import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -10,17 +11,23 @@ import dev.jhonnik.newyear.ui.OpenFeatureMenuPayload;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.event.input.MousePress;
+import dev.xdark.clientapi.event.input.MouseWheel;
 import dev.xdark.clientapi.event.render.RenderTickPre;
 import dev.xdark.clientapi.gui.ingame.ChatScreen;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.element.Image;
+import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.util.GLUtils;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -30,8 +37,17 @@ import java.util.concurrent.CompletableFuture;
 
 public final class CatManager implements Bean {
 
+    private static final double HUD_SIZE = 128;
+
     private final MainHud mainHud;
     private final Image hud = new Image();
+    private final CarvedRectangle statPlate = new CarvedRectangle();
+    private final Text statText = new Text();
+    private HudStat hudStat = HudStat.FLOWERS;
+    private double hudScale = 1;
+    private long flowersCollected;
+    private long woodCollected;
+    private long giftsDelivered;
 
     private final Map<Image, CatPayload.Cat> bindings = new WeakHashMap<>();
     private final Map<Image, CatPayload.Cat> animated = new HashMap<>();
@@ -61,12 +77,20 @@ public final class CatManager implements Bean {
     public CatManager(MainHud mainHud) {
         this.mainHud = mainHud;
 
-        hud.setSize(new V3(128, 128));
+        statPlate.setOriginAndAlign(Relative.BOTTOM);
+        statPlate.setColor(new Color("#42271E"));
+        statPlate.setOutlineColor(new Color("#956139"));
+        statPlate.setCarveSize(2);
+        statPlate.setInteractive(false);
+        statText.setOriginAndAlign(Relative.CENTER);
+        statText.setInteractive(false);
+        statPlate.addChild(statText);
+        hud.addChild(statPlate);
+        updateStatPlate();
         hud.setOriginAndAlign(Relative.BOTTOM);
         hud.setInteractive(false);
         hud.setSkipRenderIfTextureNotLoaded(true);
         hud.setSkipRenderWhenDebugInfoOpen(true);
-        hud.setSkipRenderWhenPlayerListOpen(true);
         hud.setEnabled(false);
     }
 
@@ -76,8 +100,10 @@ public final class CatManager implements Bean {
         FeatureMenu screen = new FeatureMenu("Котики");
         menu = new CatMenu(screen, this);
         screen.setContent(menu);
-        screen.setFooter(java.util.Collections.singletonList(
-                "Откройте чат и перетащите котика левой кнопкой мыши"
+        screen.setFooter(Arrays.asList(
+                " Переместить в чате",
+                " Сменить статистику",
+                "Ctrl +  Размер"
         ));
         screen.setOnOpen(menu::open);
         MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
@@ -96,6 +122,7 @@ public final class CatManager implements Bean {
     public void init() {
         active = true;
         loadPosition();
+        loadHudPreferences();
 
         Overlay.add(hud);
 
@@ -105,9 +132,35 @@ public final class CatManager implements Bean {
                 payload -> Enginex.getMinecraft().execute(() -> accept(payload))
         );
 
+        MessageService.registerListener(ResourcePickupPayload.class, ResourcePickupPayload.CHANNEL,
+                payload -> Enginex.getMinecraft().execute(() -> acceptPickup(payload)));
+
+        MessageService.registerListener(Long.class, CatPayload.DELIVERED_GIFTS_CHANNEL,
+                payload -> Enginex.getMinecraft().execute(() -> {
+                    if (!active || payload == null || !checkSession()) return;
+                    giftsDelivered = Math.max(giftsDelivered, payload);
+                    updateStatPlate();
+                }));
+
+        Enginex.registerEvent(MouseWheel.class, event -> {
+            if (!canEditHud() || dragging || event.getWheel() == 0
+                    || !(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
+                    || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL))) return;
+            hudScale = clamp(hudScale + Math.signum(event.getWheel()) * 0.1, 1, 2);
+            Mod.get().getData().addProperty("catHudScale", hudScale);
+            updateHudSize();
+            positionHud();
+            event.setCancelled(true);
+        });
         Enginex.registerEvent(GameTickPre.class, event -> tick());
         Enginex.registerEvent(RenderTickPre.class, event -> render());
         Enginex.registerEvent(MousePress.class, event -> {
+            if (event.getButton() == 1 && event.getState() && !dragging && canEditHud()) {
+                HudStat[] options = HudStat.values();
+                selectHudStat(options[(hudStat.ordinal() + 1) % options.length]);
+                event.setCancelled(true);
+                return;
+            }
             if (!active || event.getButton() != 0) return;
             if (!event.getState()) {
                 if (dragging) {
@@ -116,7 +169,7 @@ public final class CatManager implements Bean {
                 }
                 return;
             }
-            if (isChatOpen() && hud.isEnabled() && isMouseOverHud()) {
+            if (canEditHud()) {
                 double x = mouseX();
                 double y = mouseY();
                 grabX = x - (Overlay.get().getSizeX() / 2 + hud.getPosX() - hud.getSizeX() / 2);
@@ -180,6 +233,10 @@ public final class CatManager implements Bean {
 
         if (state == null || payload.getRevision() > state.getRevision()) {
             state = payload;
+            flowersCollected = Math.max(flowersCollected, payload.getFlowersCollected());
+            woodCollected = Math.max(woodCollected, payload.getWoodCollected());
+            giftsDelivered = Math.max(giftsDelivered, payload.getGiftsDelivered());
+            updateStatPlate();
             updateHud();
 
             if (menu != null) menu.apply(state);
@@ -192,6 +249,49 @@ public final class CatManager implements Bean {
                 menu.showError(payload.getError());
             }
         }
+    }
+
+    private void acceptPickup(ResourcePickupPayload payload) {
+        if (!active || payload == null || payload.getKey() == null || !checkSession()) return;
+
+        if (payload.getKey().startsWith("flower:")) {
+            flowersCollected = Math.max(flowersCollected, payload.getTotalCollected());
+        } else if (payload.getKey().startsWith("wood:")) {
+            woodCollected = Math.max(woodCollected, payload.getTotalCollected());
+        } else {
+            return;
+        }
+        updateStatPlate();
+    }
+
+    private void updateStatPlate() {
+        statPlate.setEnabled(hudStat != HudStat.HIDDEN);
+        if (hudStat == HudStat.FLOWERS) {
+            statText.setValue("Цветы §b" + flowersCollected);
+        } else if (hudStat == HudStat.WOOD) {
+            statText.setValue("Древесина §b" + woodCollected);
+        } else if (hudStat == HudStat.GIFTS) {
+            statText.setValue("Доставок §b" + giftsDelivered);
+        }
+    }
+
+    private void updateHudSize() {
+        double width = Overlay.get().getSizeX();
+        double height = Overlay.get().getSizeY();
+        double size = HUD_SIZE * hudScale;
+        if (width > 0 && height > 0) size = Math.min(size, Math.min(width, height));
+        if (hud.getSizeX() == size) return;
+
+        double scale = size / HUD_SIZE;
+        hud.setSize(new V3(size, size));
+        statPlate.setSize(new V3(114 * scale, 16 * scale));
+        statPlate.setOutline(scale);
+        statPlate.setPos(new V3(0, -4 * scale));
+        statText.setScale(0.7 * scale);
+    }
+
+    private boolean canEditHud() {
+        return active && isChatOpen() && hud.isEnabled() && isMouseOverHud();
     }
 
     private void updateHud() {
@@ -308,6 +408,10 @@ public final class CatManager implements Bean {
             pending = null;
             hudCat = null;
             nextRefreshAt = 0;
+            flowersCollected = 0;
+            woodCollected = 0;
+            giftsDelivered = 0;
+            updateStatPlate();
 
             bindings.clear();
             animated.clear();
@@ -339,6 +443,7 @@ public final class CatManager implements Bean {
         hud.setEnabled(visible);
 
         if (visible) {
+            if (!dragging) updateHudSize();
             positionHud();
             if (dragging && chat && Mouse.isButtonDown(0)) {
                 double width = Overlay.get().getSizeX();
@@ -426,6 +531,22 @@ public final class CatManager implements Bean {
         data.addProperty("catHudY", hudY);
     }
 
+    private void loadHudPreferences() {
+        JsonObject data = Mod.get().getData();
+        try {
+            double scale = data.has("catHudScale") ? data.get("catHudScale").getAsDouble() : 1;
+            if (Double.isFinite(scale)) hudScale = clamp(scale, 1, 2);
+        } catch (RuntimeException exception) {
+            data.remove("catHudScale");
+        }
+        try {
+            if (data.has("catHudStat")) hudStat = HudStat.valueOf(data.get("catHudStat").getAsString());
+        } catch (RuntimeException exception) {
+            data.remove("catHudStat");
+        }
+        updateStatPlate();
+    }
+
     private void loadPosition() {
         JsonObject data = Mod.get().getData();
         try {
@@ -457,6 +578,30 @@ public final class CatManager implements Bean {
 
         image.setMinUV(new V3(frame / (double) frames, 0));
         image.setMaxUV(new V3((frame + 1) / (double) frames, 1));
+    }
+
+    HudStat getHudStat() {
+        return hudStat;
+    }
+
+    void selectHudStat(HudStat stat) {
+        hudStat = stat;
+        Mod.get().getData().addProperty("catHudStat", stat.name());
+        updateStatPlate();
+        if (menu != null) menu.updateStatSelection();
+    }
+
+    enum HudStat {
+        FLOWERS("Цветы"),
+        WOOD("Древесина"),
+        GIFTS("Доставка"),
+        HIDDEN("Скрыть");
+
+        final String label;
+
+        HudStat(String label) {
+            this.label = label;
+        }
     }
 
     @Override

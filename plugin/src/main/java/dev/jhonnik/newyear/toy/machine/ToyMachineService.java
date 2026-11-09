@@ -249,16 +249,10 @@ public class ToyMachineService
             );
         }
 
-        var inventory = player.getInventory();
-        long existing = inventory.countItem(Toy.SECTION, Toy.TYPE);
-        long limit = inventory.getLimit(Toy.TYPE);
-        boolean poolLimited = pool.stream()
-                .noneMatch(definition -> inventory.getUnlimitedItems()
-                        .contains(definition.getName()));
-
-        if (poolLimited && existing + amount > limit) {
+        int freeSlots = freeToySlots(player);
+        if (amount > freeSlots) {
             throw new IllegalStateException(
-                    "Освободите место в инвентаре игрушек. " + "Не хватает ячеек: " + (existing + amount - limit)
+                    "Освободите место в инвентаре игрушек. Не хватает ячеек: " + (amount - freeSlots)
             );
         }
 
@@ -272,19 +266,6 @@ public class ToyMachineService
             }
 
             results.add(toy);
-        }
-
-        long limitedCount = results.stream()
-                .filter(toy -> !inventory.getUnlimitedItems()
-                        .contains(toy.getName()))
-                .count();
-
-        if (limitedCount > 0 && existing + limitedCount > limit) {
-            long missing = existing + limitedCount - limit;
-
-            throw new IllegalStateException(
-                    "Освободите место в инвентаре игрушек. " + "Не хватает ячеек: " + missing
-            );
         }
 
         List<Toy> granted = new ArrayList<>(amount);
@@ -416,6 +397,7 @@ public class ToyMachineService
         GameResource money = player.requireResource("money");
 
         view.setMoney(money.getValue());
+        view.setFreeToySlots(freeToySlots(player));
         view.getBalances().add(money);
 
         view.setToyPrice(config.get().toyPrice(
@@ -431,6 +413,11 @@ public class ToyMachineService
         );
 
         return view;
+    }
+
+    private int freeToySlots(NewYearPlayer player) {
+        var inventory = player.getInventory();
+        return (int) Math.max(0, inventory.getLimit(Toy.TYPE) - inventory.countItem(Toy.SECTION, Toy.TYPE));
     }
 
     public void tick() {

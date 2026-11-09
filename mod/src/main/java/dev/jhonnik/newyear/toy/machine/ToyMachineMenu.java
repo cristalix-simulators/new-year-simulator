@@ -172,7 +172,7 @@ public final class ToyMachineMenu extends AbstractMenu {
     }
 
     private void updateMaxAmount() {
-        int max = (int) Math.max(1, Math.min(Integer.MAX_VALUE, affordable()));
+        int max = (int) Math.max(1, Math.min(view.getFreeToySlots(), affordable()));
         if (max == maxAmount) {
             return;
         }
@@ -195,6 +195,7 @@ public final class ToyMachineMenu extends AbstractMenu {
                 : revealed ? "Игрушки получены"
                 : busyRemaining() > 0 ? "Дождитесь выдачи..."
                 : view.getSlots().isEmpty() ? "Нет игрушек"
+                : amount > view.getFreeToySlots() ? "Нет места в инвентаре игрушек"
                 : !validAmount(amount) ? "Укажите количество"
                 : !canAfford(amount) ? "Недостаточно монет"
                 : "Купить ×" + amount + " за " + view.getToyPrice().multiply(amount).getFormatted() + " \uE108";
@@ -211,7 +212,7 @@ public final class ToyMachineMenu extends AbstractMenu {
     }
 
     private boolean validAmount(int amount) {
-        return amount >= 1;
+        return amount >= 1 && amount <= view.getFreeToySlots();
     }
 
     private ToyMachineMenuPayload.Request request(ToyMachineMenuPayload.Action action) {

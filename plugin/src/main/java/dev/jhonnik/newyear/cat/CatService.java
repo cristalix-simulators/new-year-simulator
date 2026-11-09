@@ -11,6 +11,9 @@ import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import ru.cristalix.core.CoreApi;
+import ru.cristalix.core.statistic.IPlayerStatisticService;
+import ru.cristalix.core.statistic.StatisticPeriod;
 
 import java.util.*;
 
@@ -168,6 +171,20 @@ public final class CatService {
         return cat;
     }
 
+    public void sendDeliveredGifts(UUID playerId) {
+        Player recipient = Bukkit.getPlayer(playerId);
+        if (recipient != null) {
+            messageService.send(recipient, CatPayload.DELIVERED_GIFTS_CHANNEL, getDeliveredGifts(playerId));
+        }
+    }
+
+    private long getDeliveredGifts(UUID playerId) {
+        var document = CoreApi.get().getService(IPlayerStatisticService.class)
+                .requestCachedStatistic(playerId, StatisticPeriod.ALL);
+        Number count = document == null ? null : document.get("gift", Number.class);
+        return count == null ? 0 : count.longValue();
+    }
+
     private void sendState(NewYearPlayer player, UUID requestId, String error) {
         Player recipient = player.getPlayer();
 
@@ -184,6 +201,9 @@ public final class CatService {
 
         state.setBalance(player.requireResource("snowflakes").getValue().getFormatted());
         state.setError(error);
+        state.setFlowersCollected(player.getStatistic(CatPayload.FLOWERS_STAT).toLong());
+        state.setWoodCollected(player.getStatistic(CatPayload.WOOD_STAT).toLong());
+        state.setGiftsDelivered(getDeliveredGifts(player.getId()));
 
         if (current.isEnabled()) {
             String equippedId = player.getCats().getEquippedId();

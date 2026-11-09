@@ -9,6 +9,25 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class SantaFlightArea {
 
+    private static final int MAX_BLOCK_CHECKS_PER_TICK = 8192;
+    private int remainingBlockChecks = MAX_BLOCK_CHECKS_PER_TICK;
+
+    public void resetWorkBudget() {
+        remainingBlockChecks = MAX_BLOCK_CHECKS_PER_TICK;
+    }
+
+    public boolean hasWorkBudget() {
+        return remainingBlockChecks > 0;
+    }
+
+    private Material readBlock(int x, int y, int z) {
+        if (!hasWorkBudget()) {
+            return null;
+        }
+        remainingBlockChecks--;
+        return world.getBlockAt(x, y, z).getType();
+    }
+
     private final World world;
     private final SantaFlightAreaDefinition definition;
 
@@ -67,8 +86,11 @@ public class SantaFlightArea {
         );
 
         for (int y = top; y >= definition.getMinGroundY(); y--) {
-            Material material = world.getBlockAt(blockX, y, blockZ)
-                    .getType();
+            Material material = readBlock(blockX, y, blockZ);
+
+            if (material == null) {
+                return null;
+            }
 
             if (material == Material.AIR) {
                 continue;
@@ -79,9 +101,9 @@ public class SantaFlightArea {
                 return null;
             }
 
-            if (world.getBlockAt(blockX, y + 1, blockZ).getType()
+            if (readBlock(blockX, y + 1, blockZ)
                     != Material.AIR
-                    || world.getBlockAt(blockX, y + 2, blockZ).getType()
+                    || readBlock(blockX, y + 2, blockZ)
                     != Material.AIR) {
                 return null;
             }
@@ -134,7 +156,7 @@ public class SantaFlightArea {
 
             if (blockY < 0 || blockY >= world.getMaxHeight()
                     || !world.isChunkLoaded(blockX >> 4, blockZ >> 4)
-                    || world.getBlockAt(blockX, blockY, blockZ).getType()
+                    || readBlock(blockX, blockY, blockZ)
                     != Material.AIR) {
                 return false;
             }
@@ -159,7 +181,7 @@ public class SantaFlightArea {
                 }
 
                 for (int y = centerY - 1; y <= centerY + 1; y++) {
-                    if (world.getBlockAt(x, y, z).getType() != Material.AIR) {
+                    if (readBlock(x, y, z) != Material.AIR) {
                         return false;
                     }
                 }

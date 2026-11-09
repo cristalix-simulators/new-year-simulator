@@ -425,7 +425,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearStatService,
                 giftOrderService,
                 deliveryHistoryService,
-                guideGiftService
+                guideGiftService,
+                playerId -> Bukkit.getScheduler().runTask(plugin, () -> catService.sendDeliveredGifts(playerId))
         );
 
         this.ordersMenuService = new OrdersMenuService(
@@ -883,7 +884,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         ).register();
 
         guideService.registerStageHandler(new GuideTrainingStageHandler(
-                guideService, flowerService, patronService, newYearPlayerService, gameObjectService,
+                guideService, questService, flowerService, patronService, newYearPlayerService, gameObjectService,
                 worldService, configModule.getRecyclerConfig(), configModule.getLootBoxConfig(),
                 configModule.getAwakeningConfig(), configModule.getToyMachineConfig(), messageService
         ));
@@ -930,7 +931,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 santaVisualService,
                 rewardService,
                 gameObjectService,
-                messageService
+                messageService,
+                newYearPlayerService
         );
 
         this.santaBagMenuService = new SantaBagMenuService(

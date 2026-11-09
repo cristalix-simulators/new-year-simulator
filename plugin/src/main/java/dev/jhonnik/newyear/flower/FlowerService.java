@@ -8,6 +8,7 @@ import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualObject;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.cat.CatPayload;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -320,11 +321,14 @@ public class FlowerService {
                 flowerToolStatsService.getSnowflakeMultiplier(simulatorPlayer) * snowflakeMultiplier
         );
 
+        simulatorPlayer.incrementStatistic(CatPayload.FLOWERS_STAT, new BigNumber(amount));
+
         messageService.send(
                 bukkitPlayer,
                 ResourcePickupPayload.CHANNEL,
                 new ResourcePickupPayload(
-                        "flower:" + flower.getName() + ":" + flower.getLevel(), flower, amount, snowflakeAmount
+                        "flower:" + flower.getName() + ":" + flower.getLevel(), flower, amount, snowflakeAmount,
+                        simulatorPlayer.getStatistic(CatPayload.FLOWERS_STAT).toLong()
                 )
         );
 

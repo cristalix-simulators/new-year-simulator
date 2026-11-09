@@ -870,7 +870,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                     event -> selectGift(gift)
             );
 
-            NewYearTooltips.item(slot, gift, NewYearTooltips.Style.CHRISTMAS_3);
+            NewYearTooltips.item(slot, gift);
 
             giftButtons.add(slot);
             inventory.getLayout().addChild(slot);

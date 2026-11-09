@@ -22,4 +22,6 @@ public class ResourcePickupPayload {
     private int amount;
     @SerializedName("snowflakes")
     private BigNumber snowflakes;
+    @SerializedName("totalCollected")
+    private long totalCollected;
 }

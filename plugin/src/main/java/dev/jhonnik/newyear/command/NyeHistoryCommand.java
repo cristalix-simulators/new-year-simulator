@@ -54,11 +54,11 @@ public final class NyeHistoryCommand extends BukkitCommand {
         try {
             count = Integer.parseInt(execution.getArgumentValue(countArgument));
         } catch (NumberFormatException exception) {
-            sender.sendMessage("§cКоличество должно быть целым числом от 1 до 100.");
+            sender.sendMessage("§cКоличество должно быть целым числом от 1 до 1000.");
             return;
         }
-        if (count < 1 || count > 100) {
-            sender.sendMessage("§cКоличество должно быть от 1 до 100.");
+        if (count < 1 || count > 1000) {
+            sender.sendMessage("§cКоличество должно быть от 1 до 1000.");
             return;
         }
 

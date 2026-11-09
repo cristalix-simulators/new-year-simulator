@@ -79,7 +79,8 @@ public final class NewYearTooltips {
         }
     }
 
-    private static final Style DEFAULT_STYLE = Style.CHRISTMAS_1;
+    private static final Style DEFAULT_STYLE = Style.CHRISTMAS_2;
+    private static final Style ITEM_STYLE = Style.CHRISTMAS_1;
 
     private static final Map<AbstractElement<?>, WeakReference<Binding>> BINDINGS = new WeakHashMap<>();
 
@@ -148,8 +149,7 @@ public final class NewYearTooltips {
     }
 
     public static <T extends AbstractElement<?>> T item(T element, Supplier<? extends GameObject> supplier) {
-        Objects.requireNonNull(supplier, "supplier");
-        return bind(element, () -> createData(supplier.get(), styleFor(element)), false);
+        return item(element, supplier, ITEM_STYLE);
     }
 
     public static <T extends AbstractElement<?>> T item(T element, Supplier<? extends GameObject> supplier, Style style) {
@@ -297,11 +297,11 @@ public final class NewYearTooltips {
             if (element instanceof PageIconElement) {
                 text(element, ((PageIconElement) element).getDisplayName(), Style.CHRISTMAS_2);
             } else if (element instanceof SelectableItemElement) {
-                adaptItem(element, ((SelectableItemElement<?>) element)::getItem, style);
+                adaptItem(element, ((SelectableItemElement<?>) element)::getItem);
             } else if (element instanceof HasRarityElement) {
                 HasRarityElement rarityElement = (HasRarityElement) element;
                 adaptItem(element, () -> rarityElement.getHasRarity() instanceof GameObject
-                        ? (GameObject) rarityElement.getHasRarity() : null, style);
+                        ? (GameObject) rarityElement.getHasRarity() : null);
             } else {
                 binding.style = style;
                 binding.nativeTooltip = true;
@@ -312,11 +312,10 @@ public final class NewYearTooltips {
         }
     }
 
-    private static void adaptItem(AbstractElement<?> element, Supplier<? extends GameObject> supplier, Style style) {
+    private static void adaptItem(AbstractElement<?> element, Supplier<? extends GameObject> supplier) {
         Binding binding = binding(element);
-        binding.style = style;
         if (binding.automaticItem) return;
-        bind(element, () -> createData(supplier.get(), binding.style), false);
+        item(element, supplier);
         binding.explicit = false;
         binding.automaticItem = true;
     }

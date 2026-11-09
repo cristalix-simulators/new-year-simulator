@@ -68,9 +68,15 @@ import dev.matswuuu.simulator.player.hud.StaticValueElement;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.TutorialService;
+import dev.matswuuu.simulator.tutorial.handler.UITutorialHintHandler;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.WorldTeleportMenuManager;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.math.Relative;
+import gg.cristalix.enginex.render.context.type.Overlay;
 
 public final class NewYearSimulatorMod extends SimulatorMod {
 
@@ -202,6 +208,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         );
 
         HudService hudService = getBean(HudService.class);
+        StaticValueElement<?> moneyElement = new StaticValueElement<>("money", "\uE108", "Деньги");
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
@@ -217,12 +224,26 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                         true
                 ))
                 .addValueElement(1, NewYearTooltips.text(
-                        new StaticValueElement<>("money", "\uE108", "Деньги"),
+                        moneyElement,
                         "Деньги",
                         true
                 ));
 
         getBean(ResourcePickupHud.class).attach(mainHud);
+
+        UIHintElement moneyHint = new UIHintElement("money")
+                .setText("Деньги на первую игрушку")
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+                .follow(moneyElement.asElement());
+        UIHintElement inventoryHint = new UIHintElement("inventory-bind")
+                .setText("Открой инвентарь и возьми подарок")
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+                .follow(mainHud.getBind2());
+        TutorialSequence hudTutorial = new TutorialSequence("nye.main-hud");
+        hudTutorial.addHint(moneyHint, inventoryHint);
+        mainHud.addTutorialSequence(hudTutorial);
+        getBean(TutorialService.class).registerHintHandler("main-hud", new UITutorialHintHandler(hudService::getMainHud));
+        Enginex.getMinecraft().execute(() -> Overlay.add(moneyHint, inventoryHint));
 
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(

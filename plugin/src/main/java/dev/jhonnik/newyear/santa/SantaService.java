@@ -39,24 +39,20 @@ public final class SantaService {
         this.worldService = worldService;
         this.playerService = playerService;
 
-//        requireMainThread();
-//        load(configSupplier.get());
-//
-//        configSupplier.onReload(pendingConfig::set);
+        load(configSupplier.get());
+
+        configSupplier.onReload(pendingConfig::set);
     }
 
     public Collection<SantaBag> getBags() {
-        requireMainThread();
         return List.copyOf(bags.values());
     }
 
     public SantaBag getBag(String worldId) {
-        requireMainThread();
         return bags.get(worldId);
     }
 
     public SantaBag requireUsableBag(NewYearPlayer player, String worldId) {
-        requireMainThread();
         applyPendingConfig();
 
         if (!config.isEnabled()) {
@@ -99,7 +95,6 @@ public final class SantaService {
     }
 
     public SantaDrop requirePickupDrop(NewYearPlayer player, UUID dropId) {
-        requireMainThread();
         applyPendingConfig();
 
         if (!config.isEnabled()) {
@@ -156,7 +151,6 @@ public final class SantaService {
     }
 
     public void consumeDrop(SantaDrop drop) {
-        requireMainThread();
 
         if (!drops.remove(drop.getId(), drop)) {
             throw new IllegalStateException("Santa drop is no longer available: " + drop.getId());
@@ -227,8 +221,11 @@ public final class SantaService {
     }
 
     public void tick() {
-        requireMainThread();
         applyPendingConfig();
+
+        if (!config.isEnabled()) {
+            return;
+        }
 
         long now = System.currentTimeMillis();
 
@@ -271,6 +268,7 @@ public final class SantaService {
                 throw new IllegalStateException("Missing Santa flight for world: " + bag.getWorldId());
             }
 
+            flight.getArea().resetWorkBudget();
             flight.tick(now);
 
             if (flight.isDropDue(now)) {
@@ -309,6 +307,14 @@ public final class SantaService {
     }
 
     private void load(SantaEventConfig updated) {
+        if (!updated.isEnabled()) {
+            config = updated;
+            bags.clear();
+            flights.clear();
+            drops.clear();
+            return;
+        }
+
         Map<String, SantaBag> loaded = new LinkedHashMap<>();
 
         for (SantaLocationDefinition definition : updated.getLocations()) {
@@ -421,7 +427,7 @@ public final class SantaService {
 
         Location landing = null;
 
-        for (int i = 0; i < settings.getLandingSelectionAttempts(); i++) {
+        for (int i = 0; i < settings.getLandingSelectionAttempts() && flight.getArea().hasWorkBudget(); i++) {
             double radius = settings.getHorizontalScatter() * Math.sqrt(ThreadLocalRandom.current().nextDouble());
 
             double angle = ThreadLocalRandom.current().nextDouble(Math.PI * 2);
@@ -475,23 +481,15 @@ public final class SantaService {
     }
 
     public Collection<SantaFlight> getFlights() {
-        requireMainThread();
         return List.copyOf(flights.values());
     }
 
     public Collection<SantaDrop> getDrops() {
-        requireMainThread();
         return List.copyOf(drops.values());
     }
 
     public SantaDrop getDrop(UUID dropId) {
-        requireMainThread();
         return drops.get(dropId);
     }
 
-    private static void requireMainThread() {
-        if (!Bukkit.isPrimaryThread()) {
-            throw new IllegalStateException("Santa operations must run on the Bukkit main thread");
-        }
-    }
 }

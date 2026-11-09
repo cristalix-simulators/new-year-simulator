@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.santa.roll;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.santa.SantaDrop;
 import dev.jhonnik.newyear.santa.SantaService;
 import dev.jhonnik.newyear.santa.config.SantaRewardEntryDefinition;
@@ -8,6 +9,7 @@ import dev.jhonnik.newyear.santa.visual.SantaVisualService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.game.CountableItem;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.reward.RewardService;
@@ -16,7 +18,6 @@ import dev.matswuuu.simulator.reward.config.Reward;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
 import dev.matswuuu.simulator.visual.display.Display;
 import lombok.extern.slf4j.Slf4j;
-import org.bukkit.Bukkit;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,109 +33,77 @@ public final class SantaDropService {
     private final RewardService rewardService;
     private final GameObjectService gameObjectService;
     private final MessageService messageService;
+    private final NewYearPlayerService playerService;
 
     private final Map<UUID, Receipt> receipts = new HashMap<>();
+    private long nextReceiptCleanupAt;
 
     public SantaDropService(
             SantaService santaService,
             SantaVisualService visualService,
             RewardService rewardService,
             GameObjectService gameObjectService,
-            MessageService messageService
+            MessageService messageService,
+            NewYearPlayerService playerService
     ) {
         this.santaService = santaService;
         this.visualService = visualService;
         this.rewardService = rewardService;
         this.gameObjectService = gameObjectService;
         this.messageService = messageService;
+        this.playerService = playerService;
     }
 
     public void pickup(NewYearPlayer player, PickupSantaDropRequest request) {
-        requireMainThread();
-
         if (request.getRequestId() == null || request.getDropId() == null) {
             return;
         }
 
-        receipts.values().removeIf(receipt -> receipt.expiresAt < System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        if (now >= nextReceiptCleanupAt) {
+            receipts.values().removeIf(receipt -> receipt.completed && receipt.expiresAt < now);
+            nextReceiptCleanupAt = now + 10_000L;
+        }
 
-        Receipt existing = receipts.get(request.getDropId());
-
-        if (existing != null) {
-            if (existing.ownerId.equals(player.getId())) {
-                send(player, request.getRequestId(), existing.payload);
-            } else {
-                sendError(player, request, "Этот подарок предназначен другому игроку");
-            }
+        Receipt receipt = receipts.get(request.getDropId());
+        if (receipt != null && !receipt.ownerId.equals(player.getId())) {
+            sendError(player, request, "Этот подарок предназначен другому игроку");
             return;
         }
 
-        Receipt receipt = null;
-
         try {
-            SantaDrop drop = santaService.requirePickupDrop(player, request.getDropId());
-
-            List<SantaRewardEntryDefinition> definitions = drop.getRewardPool().getEntries();
-
-            List<SantaRollEntry> entries = new ArrayList<>();
-
-            for (SantaRewardEntryDefinition definition : definitions) {
-                entries.add(describe(player, definition));
+            if (receipt == null) {
+                receipt = createReceipt(player, request.getDropId());
+                receipts.put(request.getDropId(), receipt);
             }
 
-            SantaRewardEntryDefinition winner =
-                    new WeightedRandomPicker<>(definitions, SantaRewardEntryDefinition::getWeight).pick();
-
-            for (Reward reward : winner.getRewards()) {
-                rewardService.findHandler(player, reward);
+            if (!receipt.completed) {
+                while (receipt.nextReward < receipt.rewards.size()) {
+                    Reward reward = receipt.rewards.get(receipt.nextReward);
+                    grantReward(player, reward);
+                    receipt.nextReward++;
+                }
+                SantaDrop drop = santaService.getDrop(request.getDropId());
+                if (drop != null) {
+                    santaService.consumeDrop(drop);
+                }
+                receipt.completed = true;
+                receipt.expiresAt = System.currentTimeMillis() + 120_000L;
+                receipt.payload.setError(null);
+                log.info(
+                        "Santa gift claimed. playerId={}, dropId={}, rewardEntryId={}",
+                        player.getId(),
+                        request.getDropId(),
+                        receipt.payload.getWinnerId()
+                );
             }
-
-            var roll = drop.getRollConfig();
-
-            SantaRollPayload payload = new SantaRollPayload(
-                    null,
-                    drop.getId(),
-                    roll.getTitle(),
-                    roll.getDuration().toMillis(),
-                    roll.getResultDuration().toMillis(),
-                    entries,
-                    winner.getId(),
-                    "Выдача подарка не завершена"
-            );
-
-            receipt = new Receipt(
-                    player.getId(),
-                    drop.getExpiresAt() + 60_000L,
-                    payload
-            );
-
-            receipts.put(drop.getId(), receipt);
-            santaService.consumeDrop(drop);
-
-            rewardService.reward(winner.getRewards(), player);
-
-            payload.setError(null);
-
-            log.info(
-                    "Santa gift claimed. playerId={}, dropId={}, rewardEntryId={}",
-                    player.getId(),
-                    drop.getId(),
-                    winner.getId()
-            );
         } catch (MenuException exception) {
             if (receipt == null) {
                 sendError(player, request, exception.getMessage());
                 return;
             }
 
-            log.error(
-                    "Failed to grant claimed Santa gift. playerId={}, dropId={}",
-                    player.getId(),
-                    request.getDropId(),
-                    exception
-            );
-
-            receipt.payload.setError("Ошибка выдачи подарка.");
+            receipt.payload.setError(exception.getMessage());
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to claim Santa gift. playerId={}, dropId={}, claimStarted={}",
@@ -153,7 +122,9 @@ public final class SantaDropService {
         }
 
         try {
-            visualService.tick();
+            if (receipt.completed) {
+                visualService.removeDrop(request.getDropId());
+            }
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to synchronize claimed Santa gift. dropId={}",
@@ -163,6 +134,48 @@ public final class SantaDropService {
         }
 
         send(player, request.getRequestId(), receipt.payload);
+    }
+
+    private Receipt createReceipt(NewYearPlayer player, UUID dropId) {
+        SantaDrop drop = santaService.requirePickupDrop(player, dropId);
+
+        List<SantaRewardEntryDefinition> definitions = drop.getRewardPool().getEntries();
+
+        List<SantaRollEntry> entries = new ArrayList<>();
+
+        for (SantaRewardEntryDefinition definition : definitions) {
+            entries.add(describe(player, definition));
+        }
+
+        SantaRewardEntryDefinition winner =
+                new WeightedRandomPicker<>(definitions, SantaRewardEntryDefinition::getWeight).pick();
+
+        for (Reward reward : winner.getRewards()) {
+            rewardService.findHandler(player, reward);
+        }
+
+        var roll = drop.getRollConfig();
+
+        SantaRollPayload payload = new SantaRollPayload(
+                null,
+                drop.getId(),
+                roll.getTitle(),
+                roll.getDuration().toMillis(),
+                roll.getResultDuration().toMillis(),
+                entries,
+                winner.getId(),
+                "Выдача подарка не завершена"
+        );
+
+        Receipt receipt = new Receipt(
+                player.getId(),
+                drop.getExpiresAt() + 60_000L,
+                payload,
+                List.copyOf(winner.getRewards())
+        );
+
+        drop.startClaim();
+        return receipt;
     }
 
     private SantaRollEntry describe(NewYearPlayer player, SantaRewardEntryDefinition entry) {
@@ -196,6 +209,20 @@ public final class SantaDropService {
         }
 
         return new SantaRollEntry(entry.getId(), entry.getWeight(), parts);
+    }
+
+    private void grantReward(NewYearPlayer player, Reward reward) {
+        if (reward instanceof GameObjectReward objectReward) {
+            var object = gameObjectService.create(objectReward.getName(), player);
+            if (object instanceof CountableItem countable) {
+                countable.setQuantity(objectReward.getQuantity());
+            }
+            if (!playerService.addItem(player, object)) {
+                throw new MenuException("Освободите место в инвентаре и подберите подарок повторно");
+            }
+        } else {
+            rewardService.reward(List.of(reward), player);
+        }
     }
 
     private void sendError(NewYearPlayer player, PickupSantaDropRequest request, String error) {
@@ -234,16 +261,19 @@ public final class SantaDropService {
         );
     }
 
-    private static void requireMainThread() {
-        if (!Bukkit.isPrimaryThread()) {
-            throw new IllegalStateException("Santa pickup must run on the Bukkit main thread");
-        }
-    }
+    private static final class Receipt {
+        private final UUID ownerId;
+        private long expiresAt;
+        private final SantaRollPayload payload;
+        private final List<Reward> rewards;
+        private int nextReward;
+        private boolean completed;
 
-    private record Receipt(
-            UUID ownerId,
-            long expiresAt,
-            SantaRollPayload payload
-    ) {
+        private Receipt(UUID ownerId, long expiresAt, SantaRollPayload payload, List<Reward> rewards) {
+            this.ownerId = ownerId;
+            this.expiresAt = expiresAt;
+            this.payload = payload;
+            this.rewards = rewards;
+        }
     }
 }

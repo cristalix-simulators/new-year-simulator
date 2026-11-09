@@ -23,6 +23,7 @@ import dev.matswuuu.simulator.guide.config.GuideStage;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.lootbox.config.LootBoxConfig;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
+import dev.matswuuu.simulator.quest.QuestService;
 import dev.matswuuu.simulator.requirement.config.AwakeObjectRequirement;
 import dev.matswuuu.simulator.requirement.config.CompleteQuestRequirement;
 import dev.matswuuu.simulator.requirement.config.OpenLootBoxRequirement;
@@ -34,7 +35,7 @@ import dev.matswuuu.simulator.tutorial.hint.WorldHintData;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import gg.cristalix.wada.Wada;
-import gg.cristalix.wada.color.palette.Palette;
+import gg.cristalix.wada.color.Color;
 import gg.cristalix.wada.component.flexiblenpc.common.FlexibleNPC;
 import gg.cristalix.wada.component.hint.data.EntityHint;
 import gg.cristalix.wada.component.patharrow.data.PathArrow;
@@ -46,7 +47,10 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class GuideTrainingStageHandler implements GuideStageHandler<SimulatorPlayer> {
+    private static final Color NPC_HINT_COLOR = new Color("#ed1fa7");
+
     private final GuideService guide;
+    private final QuestService quests;
     private final FlowerService flowers;
     private final PatronService patrons;
     private final NewYearPlayerService players;
@@ -59,13 +63,22 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
     private final MessageService messages;
     private final Map<UUID, ShownTarget> shown = new HashMap<>();
 
-    public GuideTrainingStageHandler(GuideService guide, FlowerService flowers, PatronService patrons,
-                                    NewYearPlayerService players, GameObjectService objects,
-                                    SimulatorWorldService worlds, ConfigSupplier<RecyclerConfig> recyclers,
-                                    ConfigSupplier<LootBoxConfig> lootBoxes, ConfigSupplier<AwakeningConfig> awakening,
-                                    ConfigSupplier<ToyMachineConfig> toyMachines,
-                                    MessageService messages) {
+    public GuideTrainingStageHandler(
+            GuideService guide,
+            QuestService quests,
+            FlowerService flowers,
+            PatronService patrons,
+            NewYearPlayerService players,
+            GameObjectService objects,
+            SimulatorWorldService worlds,
+            ConfigSupplier<RecyclerConfig> recyclers,
+            ConfigSupplier<LootBoxConfig> lootBoxes,
+            ConfigSupplier<AwakeningConfig> awakening,
+            ConfigSupplier<ToyMachineConfig> toyMachines,
+            MessageService messages
+    ) {
         this.guide = guide;
+        this.quests = quests;
         this.flowers = flowers;
         this.patrons = patrons;
         this.players = players;
@@ -142,8 +155,17 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
                 }
             }
             showNpcByMetadata(player, "awakening-machine");
-        } else if (requirement instanceof CompleteQuestRequirement) {
-            showNpcByMetadata(player, "questMenu");
+        } else if (requirement instanceof CompleteQuestRequirement quest
+                && "nye-complete-first-quest".equals(quest.getId())) {
+            boolean completed = player.getQuestStore().getQuests().values().stream()
+                    .filter(data -> quests.getQuestBranchByQuestId(data.getId())
+                            .filter(branch -> branch.getId().equals(quest.getBranchId())).isPresent())
+                    .anyMatch(data -> quests.isCompleted(player, data));
+            if (completed) {
+                player.getGuideState().addProgress(quest.getId(), new BigNumber(1));
+            } else {
+                showNpcByMetadata(player, "questMenu");
+            }
         }
     }
 
@@ -170,11 +192,11 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         String key = "npc:" + npc.getKey() + ":" + location;
         if (isShown(player, key)) return;
         hide(player);
-        EntityHint hint = EntityHint.builder().npc(npc).color(Palette.YELLOW).xray(true).build();
-        PathArrow arrow = PathArrow.builder().endLocation(location).color(Palette.YELLOW).build();
+        EntityHint hint = EntityHint.builder().npc(npc).color(NPC_HINT_COLOR).xray(true).build();
+        PathArrow arrow = PathArrow.builder().endLocation(location).color(NPC_HINT_COLOR).build();
         Wada.get().getHintManager().show(hint, player.getPlayer());
         Wada.get().getPathArrowManager().show(arrow, player.getPlayer());
-        shown.put(player.getId(), new ShownTarget(key, hint, arrow, null, null));
+        shown.put(player.getId(), new ShownTarget(key, null, null, hint, arrow));
     }
 
     private void showFlower(NewYearPlayer player, String name) {
@@ -221,7 +243,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         hint.setShowPathArrow(true);
         messages.send(player.getPlayer(), ShowTutorialHintPayload.SHOW,
                 new ShowTutorialHintPayload(List.of(hint)));
-        shown.put(player.getId(), new ShownTarget(key, null, null, hint, flower));
+        shown.put(player.getId(), new ShownTarget(key, hint, flower, null, null));
     }
 
     private boolean isShown(NewYearPlayer player, String key) {
@@ -253,7 +275,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         shown.remove(player.getId());
     }
 
-    private record ShownTarget(String key, EntityHint npc, PathArrow arrow,
-                               WorldHintData box, SpawnedFlower flower) {
+    private record ShownTarget(String key, WorldHintData box, SpawnedFlower flower,
+                               EntityHint npc, PathArrow arrow) {
     }
 }

@@ -25,6 +25,11 @@ public class SantaDrop {
     private final long spawnedAt;
     private final long landsAt;
     private final long expiresAt;
+    private boolean claimStarted;
+
+    public void startClaim() {
+        claimStarted = true;
+    }
 
     public SantaDrop(
             UUID ownerId,
@@ -61,6 +66,6 @@ public class SantaDrop {
     }
 
     public boolean isExpired(long now) {
-        return now >= expiresAt;
+        return !claimStarted && now >= expiresAt;
     }
 }

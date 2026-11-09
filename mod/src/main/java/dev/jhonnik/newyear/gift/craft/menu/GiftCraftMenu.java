@@ -284,9 +284,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 send(input(GiftCraftAction.COMPLETE_WRAPPING_STEP));
             }
         });
-        NewYearTooltips.text(from,
-                "Зажмите ЛКМ и выполните движение",
-                NewYearTooltips.Style.CHRISTMAS_3);
+        NewYearTooltips.text(from, "Зажмите ЛКМ и выполните движение");
         NewYearTooltips.item(selectedPaperPreview, () -> currentPaper());
         NewYearTooltips.item(selectedPaper, () -> currentPaper());
         NewYearTooltips.item(selectedToyPreview, () -> currentToy());

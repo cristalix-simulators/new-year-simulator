@@ -74,6 +74,8 @@ public final class ToyMachineMenuPayload {
         private BigNumber money;
         @SerializedName("toyPrice")
         private BigNumber toyPrice;
+        @SerializedName("freeToySlots")
+        private int freeToySlots;
         @SerializedName("balances")
         private List<GameResource> balances = new ArrayList<>();
 

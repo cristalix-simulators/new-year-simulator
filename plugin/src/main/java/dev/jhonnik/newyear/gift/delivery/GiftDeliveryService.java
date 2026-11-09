@@ -28,6 +28,7 @@ import ru.cristalix.core.statistic.IPlayerStatisticService;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 @Slf4j
 public class GiftDeliveryService {
@@ -40,6 +41,7 @@ public class GiftDeliveryService {
     private final GiftOrderService orderService;
     private final DeliveryHistoryService historyService;
     private final GuideGiftService guideGiftService;
+    private final Consumer<UUID> onDeliveryRecorded;
 
     private Map<String, List<Chimney>> chimneysByWorld = Map.of();
 
@@ -54,7 +56,8 @@ public class GiftDeliveryService {
             NewYearStatService newYearStatService,
             GiftOrderService orderService,
             DeliveryHistoryService historyService,
-            GuideGiftService guideGiftService
+            GuideGiftService guideGiftService,
+            Consumer<UUID> onDeliveryRecorded
     ) {
         this.dayNightService = dayNightService;
         this.worldService = worldService;
@@ -63,6 +66,7 @@ public class GiftDeliveryService {
         this.orderService = Objects.requireNonNull(orderService);
         this.historyService = historyService;
         this.guideGiftService = guideGiftService;
+        this.onDeliveryRecorded = onDeliveryRecorded;
 
         Objects.requireNonNull(config);
         load(config.get());
@@ -214,6 +218,8 @@ public class GiftDeliveryService {
                                 player.getId(),
                                 error
                         );
+                    } else {
+                        onDeliveryRecorded.accept(player.getId());
                     }
                 });
 

@@ -29,6 +29,7 @@ public final class SantaFlight {
 
     private long segmentStartedAt;
     private long segmentEndsAt;
+    private int targetAttempts;
     private long nextTargetAt;
     private long nextDropAt;
 
@@ -118,62 +119,68 @@ public final class SantaFlight {
 
         var settings = bag.getConfig().getFlight();
 
-        for (int pass = 0; pass < 2; pass++) {
-            double minDistance = pass == 0 ? settings.getMinTargetDistance() : 0.75D;
-
-            for (int i = 0; i < settings.getTargetSelectionAttempts(); i++) {
-                Location target = area.randomTarget();
-
-                if (target == null) {
-                    continue;
-                }
-
-                Vector delta = target.toVector().subtract(position.toVector());
-                double distance = delta.length();
-
-                if (distance < minDistance) {
-                    continue;
-                }
-
-                Vector nextDirection = delta.clone().normalize();
-
-                Vector startDirection = direction == null
-                        ? nextDirection.clone()
-                        : direction.clone();
-
-                double handleLength = distance / 3.0D;
-
-                Vector firstControl = controlPoint(position.toVector(), startDirection, handleLength);
-
-                Vector secondControl = controlPoint(target.toVector(), nextDirection.clone().multiply(-1), handleLength);
-
-                if (firstControl == null || secondControl == null) {
-                    continue;
-                }
-                double[][] candidate = {
-                        array(position.toVector()),
-                        array(firstControl),
-                        array(secondControl),
-                        array(target.toVector())
-                };
-
-                if (!isCurveClear(candidate, distance)) {
-                    continue;
-                }
-
-                pathPoints = candidate;
-                pathProgress = 0;
-                segmentEnd = target;
-
-                segmentStartedAt = now;
-                segmentEndsAt = now + Math.max(1L, Math.round(curveLength(candidate) / speed * 1000));
-
-                nextTargetAt = 0;
-                return;
+        // Spread target selection across ticks instead of scanning all candidates at once.
+        for (int i = 0; i < 2 && area.hasWorkBudget(); i++) {
+            if (targetAttempts >= 2L * settings.getTargetSelectionAttempts()) {
+                break;
             }
+            double minDistance = targetAttempts++ < settings.getTargetSelectionAttempts()
+                    ? settings.getMinTargetDistance() : 0.75D;
+            Location target = area.randomTarget();
+
+            if (target == null) {
+                continue;
+            }
+
+            Vector delta = target.toVector().subtract(position.toVector());
+            double distance = delta.length();
+
+            if (distance < minDistance) {
+                continue;
+            }
+
+            Vector nextDirection = delta.clone().normalize();
+
+            Vector startDirection = direction == null
+                    ? nextDirection.clone()
+                    : direction.clone();
+
+            double handleLength = distance / 3.0D;
+
+            Vector firstControl = controlPoint(position.toVector(), startDirection, handleLength);
+
+            Vector secondControl = controlPoint(target.toVector(), nextDirection.clone().multiply(-1), handleLength);
+
+            if (firstControl == null || secondControl == null) {
+                continue;
+            }
+            double[][] candidate = {
+                    array(position.toVector()),
+                    array(firstControl),
+                    array(secondControl),
+                    array(target.toVector())
+            };
+
+            if (!isCurveClear(candidate, distance)) {
+                continue;
+            }
+
+            pathPoints = candidate;
+            pathProgress = 0;
+            segmentEnd = target;
+
+            segmentStartedAt = now;
+            segmentEndsAt = now + Math.max(1L, Math.round(curveLength(candidate) / speed * 1000));
+
+            targetAttempts = 0;
+            nextTargetAt = 0;
+            return;
         }
 
-        nextTargetAt = now + 250;
+        if (targetAttempts >= 2L * settings.getTargetSelectionAttempts()) {
+            targetAttempts = 0;
+            nextTargetAt = now + 250;
+        }
     }
 
     private double[][] createTakeoffPath(
