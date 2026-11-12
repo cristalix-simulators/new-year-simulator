@@ -2,6 +2,9 @@ package dev.jhonnik.newyear.santa.roll;
 
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import dev.xdark.clientapi.sound.SoundCategory;
+import dev.xdark.clientapi.sound.SoundRequest;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
@@ -29,8 +32,11 @@ public final class SantaRollHud extends VerticalLayout {
     private static final double WIDTH = 660;
     private static final double CARD_HEIGHT = 76;
     private static final double STAGE_HEIGHT = CARD_HEIGHT + 24;
-    private static final String RESULT_SOUND = NewYearSound.UPGRADER_SUCCESS;
-    private static long lastTickSoundAt;
+    private static final String RESULT_SOUND = NewYearSound.GIFT_ROLL_REWARD;
+    private static String spinSoundSource;
+    private static boolean spinSoundPaused;
+    private static int spinningRolls;
+    private boolean spinSoundActive;
     private static long lastResultSoundAt;
     private final Container stage = new Container().setSize(new V3(WIDTH, STAGE_HEIGHT));
     private final RollElement roll = new RollElement();
@@ -118,20 +124,46 @@ public final class SantaRollHud extends VerticalLayout {
         return text.toString();
     }
 
-    private static void playTickSound() {
-        if (Enginex.getScreen() != null) {
+    private void startSpinSound() {
+        spinSoundActive = true;
+        spinningRolls++;
+        if (spinSoundSource == null) {
+            spinSoundSource = SoundPlayer.play(SoundRequest.Builder.builder()
+                    .location(ResourceLocation.of("http", NewYearSound.GIFT_ROLL_SPIN))
+                    .category(SoundCategory.CUSTOM)
+                    .volume(0.225f)
+                    .pitch(1.0f)
+                    .repeating(true)
+                    .attenuationType(SoundRequest.AttenuationType.NONE)
+                    .build());
+            spinSoundPaused = false;
+            updateSpinSound();
+        }
+    }
+
+    static void updateSpinSound() {
+        boolean paused = Enginex.getScreen() != null;
+        if (spinSoundSource == null || spinSoundPaused == paused) {
             return;
         }
+        spinSoundPaused = paused;
+        if (paused) {
+            SoundPlayer.pause(spinSoundSource);
+        } else {
+            Enginex.getClientApi().soundHandler().play(spinSoundSource);
+        }
+    }
 
-        long now = System.nanoTime();
-
-        if (lastTickSoundAt != 0 && now - lastTickSoundAt < 40_000_000L) {
+    private void stopSpinSound() {
+        if (!spinSoundActive) {
             return;
         }
-
-        lastTickSoundAt = now;
-
-        SoundPlayer.play(RollElement.TICK_SOUND, 0.225f, 1.0f);
+        spinSoundActive = false;
+        spinningRolls--;
+        if (spinningRolls == 0 && spinSoundSource != null) {
+            SoundPlayer.stop(spinSoundSource);
+            spinSoundSource = null;
+        }
     }
 
     private static void playResultSound() {
@@ -160,9 +192,11 @@ public final class SantaRollHud extends VerticalLayout {
 
         Animation.play(this, "santaRollAppear", 0.2, EasingFunc.EASE_OUT_CUBIC, (element, progress) -> setAlpha(progress));
         roll.play(durationMillis);
+        startSpinSound();
     }
 
     public void showResult() {
+        stopSpinSound();
         if (winner == null || resultShown) {
             return;
         }
@@ -189,6 +223,7 @@ public final class SantaRollHud extends VerticalLayout {
     }
 
     public void reset() {
+        stopSpinSound();
         Animation.stop(result, "santaResultAppear");
         result.setAlpha(1);
         Animation.stop(this, "santaRollAppear");
@@ -214,7 +249,6 @@ public final class SantaRollHud extends VerticalLayout {
         private static final double SLOT_WIDTH = 80;
         private static final double SPACING = 8;
         private static final double STEP = SLOT_WIDTH + SPACING;
-        private static final String TICK_SOUND = NewYearSound.UPGRADER_TICK;
 
         private final List<SlotElement> slots = new ArrayList<>();
         private SlotElement winner;
@@ -255,24 +289,15 @@ public final class SantaRollHud extends VerticalLayout {
             double contentWidth = SLOT_COUNT * SLOT_WIDTH + (SLOT_COUNT - 1) * SPACING;
             maximumOffset = contentWidth - VIEW_WIDTH;
             targetOffset = WINNER_INDEX * STEP + SLOT_WIDTH / 2 - VIEW_WIDTH / 2;
-            setOffset(0, false);
+            setOffset(0);
         }
 
         private void play(long durationMillis) {
-            Animation.play(this, ANIMATION, Math.max(1, durationMillis) / 1000.0, EasingFunc.EASE_OUT_QUINT, (element, progress) -> setOffset(targetOffset * progress, true));
+            Animation.play(this, ANIMATION, Math.max(1, durationMillis) / 1000.0, EasingFunc.EASE_OUT_QUINT, (element, progress) -> setOffset(targetOffset * progress));
         }
 
-        private void setOffset(double updated, boolean playSound) {
+        private void setOffset(double updated) {
             updated = Math.max(0, Math.min(maximumOffset, Math.rint(updated)));
-
-            if (playSound && updated > currentOffset && Enginex.getScreen() == null) {
-                long previous = (long) Math.floor((currentOffset + VIEW_WIDTH / 2) / STEP);
-                long current = (long) Math.floor((updated + VIEW_WIDTH / 2) / STEP);
-
-                if (current > previous) {
-                    playTickSound();
-                }
-            }
 
             currentOffset = updated;
             setScrollProgress(maximumOffset > 0 ? updated / maximumOffset : 0);
@@ -294,7 +319,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         private void showWinner() {
             Animation.stop(this, ANIMATION);
-            setOffset(targetOffset, false);
+            setOffset(targetOffset);
             if (winner != null) {
                 winner.showEffect();
             }

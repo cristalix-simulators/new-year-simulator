@@ -41,7 +41,7 @@ public class ElfStatsService {
                 capacity,
                 cycleDurationMillis,
                 deliveryDurationMillis,
-                sectionConfig.getEnergyPerCycle()
+                resolveValue(elf, sectionConfig, ElfUpgradeType.ENERGY_EFFICIENCY, sectionConfig.getEnergyPerCycle())
         );
     }
 

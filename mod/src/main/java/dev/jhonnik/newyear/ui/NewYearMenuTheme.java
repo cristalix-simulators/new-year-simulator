@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.ui;
 
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.ui.MenuThemePalette.ButtonRole;
 import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.message.MessageService;
@@ -29,7 +30,12 @@ import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.LazyVerticalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.element.selector.Switcher;
+import gg.cristalix.enginex.element.selector.tabs.Tabs;
+import gg.cristalix.enginex.element.selector.tabs.TabsElement;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
+import gg.cristalix.enginex.event.input.MouseClickEvent;
+import gg.cristalix.enginex.event.input.MouseLeftClickEvent;
+import gg.cristalix.enginex.sound.SoundPlayer;
 
 import java.util.Collections;
 import java.util.Map;
@@ -85,6 +91,10 @@ public final class NewYearMenuTheme implements Bean {
     private final Map<AbstractElement<?>, ElementColors> colorBindings = new WeakHashMap<>();
 
     private final Map<AbstractButton<?>, ButtonBinding> buttonBindings = new WeakHashMap<>();
+    private final Set<AbstractButton<?>> soundButtons =
+            Collections.newSetFromMap(new WeakHashMap<AbstractButton<?>, Boolean>());
+    private final Set<AbstractElement<?>> soundSelectors =
+            Collections.newSetFromMap(new WeakHashMap<AbstractElement<?>, Boolean>());
 
     private MenuThemePalette palette = MenuThemePalette.DEFAULT;
 
@@ -173,6 +183,26 @@ public final class NewYearMenuTheme implements Bean {
             return;
         }
 
+        if (element instanceof AbstractButton) {
+            AbstractButton<?> button = (AbstractButton<?>) element;
+            button.setPlaySound(false);
+            if (soundButtons.add(button)) {
+                boolean playForInactive = button.isPlaySoundForInactive();
+                button.setPlaySoundForInactive(false);
+                button.registerEvent(MouseClickEvent.class, event -> {
+                    if (active && (button.isActive() || playForInactive)) {
+                        SoundPlayer.play(NewYearSound.UI_CLICK, 0.6f, 1.0f);
+                    }
+                });
+            }
+        }
+
+        if (element instanceof Tabs) {
+            configureTabSounds((Tabs) element);
+        } else if (element instanceof Switcher) {
+            configureSwitcherSounds((Switcher) element);
+        }
+
         if (element instanceof HasRarityElement) {
             applyButton((HasRarityElement) element);
             return;
@@ -235,6 +265,39 @@ public final class NewYearMenuTheme implements Bean {
 
         for (AbstractElement<?> child : element.getChildren()) {
             visit(child, childSurfaceDepth);
+        }
+    }
+
+    private void configureTabSounds(Tabs tabs) {
+        for (int index = 0; ; index++) {
+            TabsElement tab = tabs.getElement(index);
+            if (tab == null) {
+                break;
+            }
+            if (soundSelectors.add(tab)) {
+                Text text = tab.getTextElement();
+                text.clearEventListeners(MouseLeftClickEvent.class);
+                text.registerEvent(MouseLeftClickEvent.class, event -> {
+                    if (tab.isAcitve() && tabs.getSelected() != tab) {
+                        SoundPlayer.play(NewYearSound.UI_CLICK, 0.6f, 1.0f);
+                        tabs.setSelected(tab);
+                    }
+                });
+            }
+        }
+    }
+
+    private void configureSwitcherSounds(Switcher switcher) {
+        for (Switcher.SwitcherElement option : switcher.getSwitcherElements()) {
+            if (soundSelectors.add(option)) {
+                option.clearEventListeners(MouseLeftClickEvent.class);
+                option.registerEvent(MouseLeftClickEvent.class, event -> {
+                    if (option.isActive() && switcher.indexOfChild(option) != switcher.getSelected()) {
+                        SoundPlayer.play(NewYearSound.UI_CLICK, 0.6f, 1.0f);
+                        switcher.setSelected(option, true);
+                    }
+                });
+            }
         }
     }
 

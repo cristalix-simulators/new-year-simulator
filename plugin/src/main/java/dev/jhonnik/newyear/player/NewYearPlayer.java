@@ -24,6 +24,10 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Override
     public void setSettings(SimulatorPlayerSettings settings) {
+        if (settings instanceof NewYearPlayerSettings next && !next.hasFallingSnow()) {
+            boolean enabled = !(getSettings() instanceof NewYearPlayerSettings previous) || previous.isFallingSnow();
+            next.setFallingSnow(enabled);
+        }
         if (settings instanceof NewYearPlayerSettings next && !next.hasShowOtherGiftThrows()) {
             boolean visible = !(getSettings() instanceof NewYearPlayerSettings previous) || previous.isShowOtherGiftThrows();
             next.setShowOtherGiftThrows(visible);

@@ -13,9 +13,23 @@ import lombok.ToString;
 @Data
 public class NewYearPlayerSettings extends SimulatorPlayerSettings {
 
+    public static final String REFRESH_CHANNEL = "sim:ref-settings";
+
     @Getter(AccessLevel.NONE)
     @SerializedName("showOtherGiftThrows")
     private Boolean showOtherGiftThrows;
+
+    @Getter(AccessLevel.NONE)
+    @SerializedName("fallingSnow")
+    private Boolean fallingSnow;
+
+    public boolean hasFallingSnow() {
+        return fallingSnow != null;
+    }
+
+    public boolean isFallingSnow() {
+        return !Boolean.FALSE.equals(fallingSnow);
+    }
 
     public boolean hasShowOtherGiftThrows() {
         return showOtherGiftThrows != null;

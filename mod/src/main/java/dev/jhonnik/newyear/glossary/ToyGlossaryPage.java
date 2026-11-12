@@ -137,7 +137,7 @@ public class ToyGlossaryPage extends GlossaryPage {
 
     @Override
     protected boolean isRarityHighlightEnabled() {
-        return false;
+        return true;
     }
 
     @Override

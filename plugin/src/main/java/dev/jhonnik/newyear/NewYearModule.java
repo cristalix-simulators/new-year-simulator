@@ -802,6 +802,19 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfWorkforceService
         );
 
+        GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
+        gameObjectService.registerConfig(configModule.getGiftConfig());
+        this.giftFactory = new GiftFactory(configModule.getGiftConfig());
+        gameObjectService.registerFactory(giftFactory);
+
+        this.giftCraftService = new GiftCraftService(
+                configModule.getGiftConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                giftFactory
+        );
+
         this.elfSimulationService = new ElfSimulationService(
                 configModule.getElfConfig(),
                 configModule.getTreeConfig(),
@@ -810,7 +823,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 gameObjectService,
                 recyclerService,
                 flowerService,
-                elfVisualService
+                elfVisualService,
+                giftCraftService
         );
         donateService.registerProcessor(new ElfOfflineWorkDonateProcessor(
                 configModule.getElfConfig(),
@@ -888,19 +902,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 worldService, configModule.getRecyclerConfig(), configModule.getLootBoxConfig(),
                 configModule.getAwakeningConfig(), configModule.getToyMachineConfig(), messageService
         ));
-
-        GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
-        GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
-        gameObjectService.registerConfig(configModule.getGiftConfig());
-        this.giftFactory = new GiftFactory(configModule.getGiftConfig());
-        gameObjectService.registerFactory(giftFactory);
-
-        this.giftCraftService = new GiftCraftService(
-                configModule.getGiftConfig(),
-                gameObjectService,
-                newYearPlayerService,
-                giftFactory
-        );
 
         this.giftCraftMenu = new GiftCraftMenu(
                 giftCraftService,

@@ -44,9 +44,9 @@ public class ElfTargetService {
 
     public Location requireSpawn(String worldId, ElfSection section, int slotIndex) {
         ElfSectionConfig sectionConfig = requireSection(worldId, section);
-        String pointName = sectionConfig.requireSlot(slotIndex).getSpawnPoint();
-
-        return requirePointInWorld(worldId, pointName);
+        var slot = sectionConfig.requireSlot(slotIndex);
+        return requirePointInWorld(worldId, slot.getSpawnPoint()).clone()
+                .add(slot.getSpawnOffsetX(), 0, slot.getSpawnOffsetZ());
     }
 
     public Location requireDeposit(String worldId, ElfSection section) {
@@ -68,6 +68,7 @@ public class ElfTargetService {
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
             case WOOD -> collectTrees(world);
+            case GIFTS -> new ArrayList<>();
         };
 
         if (candidates.isEmpty()) {
@@ -98,6 +99,7 @@ public class ElfTargetService {
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
             case WOOD -> collectTrees(world);
+            case GIFTS -> new ArrayList<>();
         };
 
         candidates.removeIf(target -> !resourceName.equals(target.resourceName()));
@@ -131,6 +133,7 @@ public class ElfTargetService {
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
             case WOOD -> collectTrees(world);
+            case GIFTS -> new ArrayList<>();
         };
 
         candidates.removeIf(target ->

@@ -48,7 +48,7 @@ public final class GiftVisualManager implements Bean {
         active = true;
         MessageService.registerListener(GiftVisualPayload.class, GiftVisualPayload.CHANNEL,
                 payload -> Enginex.getMinecraft().execute(() -> accept(payload)));
-        MessageService.registerListener(NewYearPlayerSettings.class, "sim:ref-settings",
+        MessageService.registerListener(NewYearPlayerSettings.class, NewYearPlayerSettings.REFRESH_CHANNEL,
                 settings -> Enginex.getMinecraft().execute(() -> applySettings(settings)));
         Enginex.registerEvent(GameTickPre.class, event -> tick());
         Enginex.registerEvent(PlayerModelPose.class, this::pose);

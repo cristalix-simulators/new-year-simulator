@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.CountableItem;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.random.BigNumberRange;
 import dev.matswuuu.simulator.reward.RewardService;
 import dev.matswuuu.simulator.reward.config.GameObjectReward;
 import dev.matswuuu.simulator.reward.config.Reward;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
 public final class SantaDropService {
@@ -171,7 +173,7 @@ public final class SantaDropService {
                 player.getId(),
                 drop.getExpiresAt() + 60_000L,
                 payload,
-                List.copyOf(winner.getRewards())
+                resolveRewards(winner.getRewards())
         );
 
         drop.startClaim();
@@ -190,7 +192,7 @@ public final class SantaDropService {
                 GameObjectDefinition<?> definition = gameObjectService.requireDefinition(objectReward.getName());
 
                 name = definition.getDisplayName();
-                quantity = objectReward.getQuantity();
+                quantity = rewardService.getQuantity(player, reward);
 
                 if (display == null) {
                     display = definition.getDisplay();
@@ -215,7 +217,11 @@ public final class SantaDropService {
         if (reward instanceof GameObjectReward objectReward) {
             var object = gameObjectService.create(objectReward.getName(), player);
             if (object instanceof CountableItem countable) {
-                countable.setQuantity(objectReward.getQuantity());
+                BigNumber quantity = objectReward.getQuantity().getMax();
+                if (!quantity.greaterThan(BigNumber.ZERO)) {
+                    return;
+                }
+                countable.setQuantity(quantity);
             }
             if (!playerService.addItem(player, object)) {
                 throw new MenuException("Освободите место в инвентаре и подберите подарок повторно");
@@ -223,6 +229,30 @@ public final class SantaDropService {
         } else {
             rewardService.reward(List.of(reward), player);
         }
+    }
+
+    private List<Reward> resolveRewards(List<Reward> rewards) {
+        List<Reward> resolved = new ArrayList<>();
+        for (Reward reward : rewards) {
+            if (!(reward instanceof GameObjectReward objectReward)) {
+                resolved.add(reward);
+                continue;
+            }
+            if (objectReward.getProbability() < 1
+                    && ThreadLocalRandom.current().nextDouble() >= objectReward.getProbability()) {
+                continue;
+            }
+
+            BigNumber quantity = objectReward.getQuantity().random();
+            GameObjectReward fixed = new GameObjectReward();
+            fixed.setId(objectReward.getId());
+            fixed.setName(objectReward.getName());
+            fixed.setDisplay(objectReward.getDisplay());
+            fixed.setQuantity(new BigNumberRange(quantity, quantity));
+            fixed.setProbability(1);
+            resolved.add(fixed);
+        }
+        return List.copyOf(resolved);
     }
 
     private void sendError(NewYearPlayer player, PickupSantaDropRequest request, String error) {

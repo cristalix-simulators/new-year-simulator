@@ -348,6 +348,8 @@ public final class SantaRollManager implements Bean {
             return;
         }
 
+        SantaRollHud.updateSpinSound();
+
         long now = System.nanoTime();
 
         for (PendingPickup pending : new ArrayList<>(requests.values())) {

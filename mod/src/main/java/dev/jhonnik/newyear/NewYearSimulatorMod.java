@@ -3,6 +3,7 @@ package dev.jhonnik.newyear;
 import dev.jhonnik.newyear.admin.ModelPreviewer;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
+import dev.jhonnik.newyear.weather.FallingSnow;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
@@ -95,6 +96,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
 
         registerBean(new NewYearMenuTheme());
+        registerBean(new FallingSnow());
 
         registerBean(new PetService());
         registerBean(new ModelPreviewer());

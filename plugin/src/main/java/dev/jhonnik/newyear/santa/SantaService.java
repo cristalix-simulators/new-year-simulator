@@ -1,6 +1,11 @@
 package dev.jhonnik.newyear.santa;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.NewYearSound;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.soundplayer.data.Sound;
+import gg.cristalix.wada.component.soundplayer.data.SoundCategory;
+import gg.cristalix.wada.component.soundplayer.data.SoundAttenuationType;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.santa.config.SantaEventConfig;
@@ -250,6 +255,13 @@ public final class SantaService {
 
                     flights.put(bag.getWorldId(), new SantaFlight(bag, collectParticipants(bag), now));
 
+                    Wada.get().getSoundPlayer().playWorld(Sound.builder()
+                            .url(NewYearSound.GIFT_CONFETTI_BURST)
+                            .location(bag.getLocation())
+                            .volume(1.0f)
+                            .category(SoundCategory.MASTER)
+                            .build());
+
                     log.info("Santa flight started. worldId={}", bag.getWorldId());
                 }
 
@@ -477,6 +489,14 @@ public final class SantaService {
 
             drops.put(drop.getId(), drop);
             flight.recordDrop(playerId);
+            Wada.get().getSoundPlayer().play(Sound.builder()
+                    .url(NewYearSound.SANTA_GIFT_FALL)
+                    .location(start)
+                    .attenuation(SoundAttenuationType.LINEAR)
+                    .volume(0.7f)
+                    .skipIfAlreadyPlaying(false)
+                    .category(SoundCategory.MASTER)
+                    .build(), bukkitPlayer);
         }
     }
 

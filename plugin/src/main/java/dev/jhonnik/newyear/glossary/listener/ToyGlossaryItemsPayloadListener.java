@@ -97,7 +97,9 @@ public class ToyGlossaryItemsPayloadListener
         data.setName(base.getName());
         data.setDisplayName(base.getDisplayName());
         data.setDisplay(base.getDisplay());
-        data.setRarity(base.getRarity());
+        data.setRarity(toys.getToys().stream()
+                .filter(toy -> toy.getName().equals(base.getName()))
+                .findFirst().orElseThrow().getRarity());
         data.setLocation(base.getLocation());
         data.setAvailable(base.isAvailable());
 

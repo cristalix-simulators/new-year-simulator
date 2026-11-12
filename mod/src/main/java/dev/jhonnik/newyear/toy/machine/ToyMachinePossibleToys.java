@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.toy.machine;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
@@ -16,6 +17,8 @@ import gg.cristalix.enginex.math.V3;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,8 +56,10 @@ final class ToyMachinePossibleToys extends Container {
         reset();
         scroll.clearChildren();
         models.clear();
-        String chance = slots.isEmpty() ? "" : CHANCE_FORMAT.format(100.0 / slots.size()) + "%";
-        for (ToyMachineMenuPayload.Slot slot : slots) {
+        List<ToyMachineMenuPayload.Slot> sortedSlots = new ArrayList<>(slots);
+        sortedSlots.sort(Comparator.comparingDouble(ToyMachineMenuPayload.Slot::getChance).reversed());
+        for (ToyMachineMenuPayload.Slot slot : sortedSlots) {
+            String chance = CHANCE_FORMAT.format(slot.getChance()) + "%";
             CompoundDisplay model = new CompoundDisplay()
                     .setSize(new V3(64, 64))
                     .setPosY(36)
@@ -74,9 +79,15 @@ final class ToyMachinePossibleToys extends Container {
                     .setButtonColorInstant(NewYearMenuTheme.ITEM)
                     .setSize(ELEMENT_SIZE)
                     .addChild(model, chanceCarved);
-            NewYearTooltips.text(element, slot.getDisplayName()
-                    + "\n§7Шанс: " + chance
-                    + "\n§7Редкость, вес и состояние откроются после получения");
+            element.setOutlineGradientHeight(0.6);
+            element.setOutlineGradientColor(HasRarityElement.fromRarity(slot.getRarity()));
+            NewYearTooltips.content(element, slot.getRarity().getTextColor() + slot.getDisplayName(),
+                    Arrays.asList(
+                            "Редкость " + slot.getRarity().getColoredDisplayName(),
+                            "Шанс выпадения §a" + chance,
+                            "\u0000nye-description",
+                            "§7Вес и состояние определяются при получении"
+                    ));
             models.put(slot.getIndex(), model);
             scroll.addChild(element);
         }

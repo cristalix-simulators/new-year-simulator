@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.toy.config;
 
 import dev.jhonnik.newyear.toy.Toy;
+import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
 import dev.matswuuu.simulator.stat.HasStatsDefinition;
 import dev.matswuuu.simulator.stat.range.StatRangeSet;
@@ -24,6 +25,12 @@ public class ToyDefinition implements GameObjectDefinition<Toy> {
     private String description;
     @NotNull
     private ModelDisplay modelDisplay;
+
+    @NotNull
+    private Rarity rarity;
+
+    @jakarta.validation.constraints.Positive
+    private double chance;
 
     @NotBlank
     private String worldId;

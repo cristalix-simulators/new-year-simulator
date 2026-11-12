@@ -45,7 +45,7 @@ public class ToyFactory implements GameObjectFactory<ToyDefinition, Toy> {
         toy.setWeight(randomWeight(config.getMinWeight(), config.getMaxWeight()));
 
         toy.setCondition(pickWithLuck(config.getConditions(), luck));
-        toy.setRarity(pickWithLuck(config.getRarities(), luck));
+        toy.setRarity(definition.getRarity());
 
         normalize(definition, toy);
         return toy;

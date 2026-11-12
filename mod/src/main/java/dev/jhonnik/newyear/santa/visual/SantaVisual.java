@@ -1,6 +1,12 @@
 package dev.jhonnik.newyear.santa.visual;
 
 import dev.jhonnik.newyear.santa.SantaEventPhase;
+import dev.jhonnik.newyear.NewYearSound;
+import dev.xdark.clientapi.resource.ResourceLocation;
+import dev.xdark.clientapi.sound.SoundCategory;
+import dev.xdark.clientapi.sound.SoundRequest;
+import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.santa.SantaPath;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
 import dev.matswuuu.simulator.util.MessageUtils;
@@ -31,6 +37,32 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
     private long lastFrameAt;
     private boolean positionInitialized;
     private double displayedYaw;
+    private String flightSoundSource;
+
+    public void startFlightSound() {
+        if (data.getKind() != SantaVisualKind.SLEIGH || flightSoundSource != null) {
+            return;
+        }
+        double[] position = data.getPosition();
+        flightSoundSource = SoundPlayer.play(SoundRequest.Builder.builder()
+                .location(ResourceLocation.of("http", NewYearSound.SANTA_FLIGHT))
+                .category(SoundCategory.CUSTOM)
+                .volume(0.6f)
+                .pitch(1.0f)
+                .repeating(true)
+                .attenuationType(SoundRequest.AttenuationType.LINEAR)
+                .posX((float) position[0])
+                .posY((float) position[1])
+                .posZ((float) position[2])
+                .build());
+    }
+
+    public void stopFlightSound() {
+        if (flightSoundSource != null) {
+            SoundPlayer.stop(flightSoundSource);
+            flightSoundSource = null;
+        }
+    }
 
     public SantaVisual(SantaVisualData data) {
         setOrigin(new V3(0.5, 0, 0.5));
@@ -197,6 +229,11 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
                 pos.getY() + (targetPosition[1] - pos.getY()) * blend,
                 pos.getZ() + (targetPosition[2] - pos.getZ()) * blend
         ));
+
+        if (flightSoundSource != null) {
+            Enginex.getClientApi().soundHandler().setPosition(flightSoundSource,
+                    (float) pos.getX(), (float) pos.getY(), (float) pos.getZ());
+        }
 
         double angleDifference = ((targetYaw - displayedYaw) % 360 + 540) % 360 - 180;
 

@@ -7,6 +7,9 @@ import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.config.GiftConfig;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
+import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
+import dev.jhonnik.newyear.elf.ElfGiftSettings;
+import dev.matswuuu.simulator.game.persistent.GameObjectDocument;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.toy.Toy;
@@ -18,6 +21,9 @@ import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -263,10 +269,7 @@ public class GiftCraftService {
         Gift gift = session.getPreviewGift();
         if (gift == null) {
             GiftDefinition definition = requireGiftDefinition(paper.getRarity());
-            definition.requireLevel(session.getStationLevel());
-            gift = giftFactory.create(definition, session.getStationLevel(), toy);
-            gift.setWrapping(session.getWrapping());
-            giftFactory.normalize(definition, gift);
+            gift = createGift(definition, session.getStationLevel(), toy, session.getWrapping());
             session.setPreviewGift(gift);
         }
 
@@ -330,9 +333,98 @@ public class GiftCraftService {
     }
 
     private void requireGiftSlot(NewYearPlayer player) {
-        if (player.getInventory().getItems(Gift.class).size() >= player.getInventory().getLimit(Gift.TYPE)) {
+        if (getAvailableGiftSlots(player) == 0) {
             throw new IllegalStateException("В инвентаре нет места для подарка");
         }
+    }
+
+    public int getAvailableGiftSlots(NewYearPlayer player) {
+        return Math.max(0, player.getInventory().getLimit(Gift.TYPE)
+                - player.getInventory().getItems(Gift.class).size());
+    }
+
+    public List<GiftDocument> reserveAutomaticGifts(NewYearPlayer player, int level, int maximum, ElfGiftSettings preferences) {
+        int count = Math.min(maximum, getAvailableGiftSlots(player));
+        if (count <= 0) {
+            return List.of();
+        }
+
+        ElfGiftSettings settings = preferences.copy();
+        Comparator<Toy> rarity = Comparator.comparing(Toy::getRarity);
+        Comparator<Toy> bonus = Comparator.comparingDouble(giftFactory::calculatePriceBonus);
+        if (settings.isRareFirst()) {
+            rarity = rarity.reversed();
+        }
+        if (settings.isBestBonusFirst()) {
+            bonus = bonus.reversed();
+        }
+        List<Toy> toys = player.getInventory().getItems(Toy.class).stream()
+                .filter(toy -> toy.getLevel() == level)
+                .filter(toy -> settings.getAllowedRarities().contains(toy.getRarity()))
+                .sorted(rarity.thenComparing(bonus).thenComparing(Toy::getId))
+                .toList();
+        List<WrappingPaper> papers = player.getInventory().getItems(WrappingPaper.class).stream()
+                .filter(paper -> paper.getLevel() == level && paper.getQuantity() != null)
+                .toList();
+        Map<WrappingPaper, Integer> requiredPaper = new IdentityHashMap<>();
+        List<Toy> reservedToys = new ArrayList<>();
+        List<GiftDocument> gifts = new ArrayList<>();
+        GiftWrapping[] wrappings = GiftWrapping.assemblyTypes();
+
+        for (Toy toy : toys) {
+            if (gifts.size() >= count) {
+                break;
+            }
+            WrappingPaper paper = papers.stream()
+                    .filter(candidate -> candidate.getRarity() == toy.getRarity())
+                    .filter(candidate -> candidate.getQuantity().greaterThan(requiredPaper.getOrDefault(candidate, 0)))
+                    .findFirst().orElse(null);
+            GiftDefinition definition = giftConfig.get().getGifts().stream()
+                    .filter(candidate -> candidate.getRarity() == toy.getRarity())
+                    .filter(candidate -> candidate.getLevels().stream().anyMatch(entry -> entry.getLevel() == level))
+                    .findFirst().orElse(null);
+            if (paper == null || definition == null) {
+                continue;
+            }
+            GiftWrapping wrapping = wrappings[ThreadLocalRandom.current().nextInt(wrappings.length)];
+            Gift gift = createGift(definition, level, toy, wrapping);
+            gifts.add(GameObjectDocument.from(gift));
+            reservedToys.add(toy);
+            requiredPaper.merge(paper, 1, Integer::sum);
+        }
+
+        for (Map.Entry<WrappingPaper, Integer> entry : requiredPaper.entrySet()) {
+            WrappingPaper paper = entry.getKey();
+            paper.setQuantity(paper.getQuantity().subtract(entry.getValue()));
+            if (!paper.getQuantity().greaterThan(BigNumber.ZERO)) {
+                playerService.takeItem(player, paper);
+            }
+        }
+        for (Toy toy : reservedToys) {
+            playerService.takeItem(player, toy);
+        }
+        return gifts;
+    }
+
+    public boolean deliverAutomaticGift(NewYearPlayer player, GiftDocument document) {
+        if (getAvailableGiftSlots(player) == 0) {
+            return false;
+        }
+        Gift gift = GameObjectDocument.to(document);
+        gameObjectService.normalize(gift);
+        if (!playerService.addItem(player, gift)) {
+            return false;
+        }
+        player.incrementStatistic(GuideActionRequirement.GIFTS_CRAFTED, new BigNumber(1));
+        return true;
+    }
+
+    private Gift createGift(GiftDefinition definition, int level, Toy toy, GiftWrapping wrapping) {
+        definition.requireLevel(level);
+        Gift gift = giftFactory.create(definition, level, toy);
+        gift.setWrapping(wrapping);
+        giftFactory.normalize(definition, gift);
+        return gift;
     }
 
     public Map<GiftWrapping, ModelDisplay> getWrappingModels() {

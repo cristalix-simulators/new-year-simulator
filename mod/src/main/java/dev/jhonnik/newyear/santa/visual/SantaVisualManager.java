@@ -175,10 +175,12 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
 
         objects.put(data.getId(), visual);
         WorldContext.add(visual);
+        visual.startFlightSound();
     }
 
     @Override
     public void remove(SantaVisual visual) {
+        visual.stopFlightSound();
         objects.remove(visual.getObjectId());
         WorldContext.remove(visual);
     }
@@ -186,5 +188,12 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
     @Override
     public void update(SantaVisual visual, SantaVisualData data) {
         visual.applyData(data);
+    }
+
+    @Override
+    public void destroy() {
+        for (SantaVisual visual : objects.values()) {
+            visual.stopFlightSound();
+        }
     }
 }

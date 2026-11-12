@@ -23,6 +23,10 @@ public class NewYearSettingsPage extends SettingsPage<NewYearPlayerSettings> {
     protected List<AbstractElement<?>> build(NewYearPlayerSettings settings) {
         List<AbstractElement<?>> rows = super.build(settings);
         rows.add(NewYearTooltips.text(
+                row("Падающий снег", toggle(settings.isFallingSnow(), this.settings::setFallingSnow)),
+                "Показывает падающий снег вокруг вас."
+        ));
+        rows.add(NewYearTooltips.text(
                 row("Подарки других игроков",
                         toggle(settings.isShowOtherGiftThrows(), this.settings::setShowOtherGiftThrows)),
                 "Показывает подарки в руках и их полет.\nРаботает, когда игроки не скрыты."

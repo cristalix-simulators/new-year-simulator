@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfActionType;
 import dev.jhonnik.newyear.elf.ElfSlotType;
 import dev.jhonnik.newyear.elf.ElfStatus;
+import dev.jhonnik.newyear.elf.ElfGiftSettings;
 import dev.matswuuu.simulator.number.BigNumber;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -79,4 +80,6 @@ public class ElfSlotView {
     private int mapY;
     @SerializedName("slotTexturePath")
     private String slotTexturePath;
+    @SerializedName("giftSettings")
+    private ElfGiftSettings giftSettings;
 }

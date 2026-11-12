@@ -108,6 +108,7 @@ public final class ElfMenuViewService {
             sections.add(createSection(player, location, section, sectionConfig));
         }
 
+        sections.sort(Comparator.comparingInt(section -> section.getSection().ordinal()));
         String displayName = worldService.requireWorld(locationConfig.getWorldId()).getDisplayName();
 
         return new ElfLocationView(
@@ -184,7 +185,8 @@ public final class ElfMenuViewService {
                     List.of(),
                     visual.getMapX(),
                     visual.getMapY(),
-                    visual.getSlotTexturePath()
+                    visual.getSlotTexturePath(),
+                    null
             );
         }
 
@@ -224,7 +226,8 @@ public final class ElfMenuViewService {
                 createUpgrades(elf, sectionConfig),
                 visual.getMapX(),
                 visual.getMapY(),
-                visual.getSlotTexturePath()
+                visual.getSlotTexturePath(),
+                elf.getGiftSettings().copy()
         );
     }
 
@@ -247,7 +250,7 @@ public final class ElfMenuViewService {
     private List<ElfUpgradeView> createUpgrades(ElfState elf, ElfSectionConfig sectionConfig) {
         List<ElfUpgradeView> result = new ArrayList<>();
 
-        for (ElfUpgradeType type : ElfUpgradeType.values()) {
+        for (ElfUpgradeType type : sectionConfig.getUpgrades().keySet()) {
             ElfUpgradeConfig upgradeConfig = sectionConfig.requireUpgrade(type);
 
             int currentLevel = elf.getUpgradeLevel(type);
@@ -295,6 +298,7 @@ public final class ElfMenuViewService {
         }
 
         return switch (type) {
+            case ENERGY_EFFICIENCY -> sectionConfig.getEnergyPerCycle();
             case EFFICIENCY -> sectionConfig.getInitialEfficiency();
             case CAPACITY -> sectionConfig.getInitialCapacity();
             case SPEED -> sectionConfig.getInitialCycleDuration().toMillis() / 1_000.0;

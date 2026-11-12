@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.elf;
 
 import dev.jhonnik.newyear.elf.config.ElfConfig;
+import dev.jhonnik.newyear.gift.craft.GiftCraftService;
+import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.elf.config.ElfLocationConfig;
 import dev.jhonnik.newyear.elf.config.ElfSectionConfig;
 import dev.jhonnik.newyear.flower.FlowerService;
@@ -29,6 +31,7 @@ public final class ElfSimulationService {
     private final FlowerService flowerService;
     private final ConfigSupplier<TreeConfig> treeConfig;
     private final ElfVisualService visualService;
+    private final GiftCraftService giftCraftService;
 
     public ElfSimulationService(
             ConfigSupplier<ElfConfig> config,
@@ -38,7 +41,8 @@ public final class ElfSimulationService {
             GameObjectService objects,
             RecyclerService recyclerService,
             FlowerService flowerService,
-            ElfVisualService visualService
+            ElfVisualService visualService,
+            GiftCraftService giftCraftService
     ) {
         this.config = config;
         this.treeConfig = treeConfig;
@@ -48,6 +52,7 @@ public final class ElfSimulationService {
         this.recyclerService = recyclerService;
         this.flowerService = flowerService;
         this.visualService = visualService;
+        this.giftCraftService = giftCraftService;
     }
 
 
@@ -173,7 +178,7 @@ public final class ElfSimulationService {
 
             startDeliveries(player, workers, virtualOffline);
 
-            startWork(player, workers, virtualOffline);
+            startWork(player, workers, simulationTime, virtualOffline);
 
             advanceTravels(player, workers, simulationTime, targetTime, virtualOffline);
 
@@ -229,7 +234,7 @@ public final class ElfSimulationService {
                 continue;
             }
 
-            if (visualService.hasLostWorkTarget(player, worker)) {
+            if (worker.section() != ElfSection.GIFTS && visualService.hasLostWorkTarget(player, worker)) {
                 worker.elf().clearAction();
             }
         }
@@ -421,6 +426,13 @@ public final class ElfSimulationService {
                 continue;
             }
 
+            if (worker.section() == ElfSection.GIFTS) {
+                if (completeGiftWork(player, worker, production)) {
+                    completed++;
+                }
+                continue;
+            }
+
             if (action.getType() == ElfActionType.WORK) {
                 if (visible && !visualService.canCompleteWork(player, worker)) {
                     continue;
@@ -536,6 +548,9 @@ public final class ElfSimulationService {
             boolean virtualOffline
     ) {
         for (ElfWorker worker : workers) {
+            if (worker.section() == ElfSection.GIFTS) {
+                continue;
+            }
             if (!virtualOffline && !visualService.isVisibleWorld(player, worker.worldId())) {
                 continue;
             }
@@ -560,7 +575,7 @@ public final class ElfSimulationService {
         }
     }
 
-    private void startWork(NewYearPlayer player, List<ElfWorker> workers, boolean virtualOffline) {
+    private void startWork(NewYearPlayer player, List<ElfWorker> workers, long now, boolean virtualOffline) {
         ElfWorkforceState workforce = player.getElfWorkforce();
 
         if (workers.isEmpty() || workforce.isEnergyLocked()) {
@@ -585,6 +600,12 @@ public final class ElfSimulationService {
 
             ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
 
+            if (worker.section() == ElfSection.GIFTS) {
+                startGiftWork(player, worker, stats, now, virtualOffline);
+                workforce.setLastScheduledElfId(elf.getId());
+                continue;
+            }
+
             BigNumber capacity = new BigNumber(stats.capacity());
 
             if (!elf.getStoredAmount().lessThan(capacity)) {
@@ -608,6 +629,7 @@ public final class ElfSimulationService {
                 resourceName = switch (worker.section()) {
                     case WOOD -> treeConfig.get().getResourceName();
                     case FLOWERS -> flowerService.pickRandomDefinition().getName();
+                    case GIFTS -> throw new IllegalStateException("Gift workers do not gather resources");
                 };
             }
 
@@ -622,6 +644,58 @@ public final class ElfSimulationService {
 
             workforce.setLastScheduledElfId(elf.getId());
         }
+    }
+
+    private void startGiftWork(NewYearPlayer player, ElfWorker worker, ElfStats stats, long now, boolean offline) {
+        ElfState elf = worker.elf();
+        elf.setWaitingForMaterials(false);
+        elf.setInventoryFull(false);
+        if (!elf.getPendingGifts().isEmpty()) {
+            elf.setAction(ElfActionState.work(now, saturatedAdd(now, 1), "gift-crafting",
+                    new BigNumber(elf.getPendingGifts().size())));
+            return;
+        }
+        if (giftCraftService.getAvailableGiftSlots(player) == 0) {
+            elf.setInventoryFull(true);
+            return;
+        }
+        int affordable = (int) Math.min(64, Math.floor(
+                (player.getElfWorkforce().getEnergy() + 1.0E-9) / stats.energyPerCycle()));
+        if (affordable == 0) {
+            player.getElfWorkforce().setEnergyLocked(true);
+            return;
+        }
+        int maximum = Math.min(affordable, (int) stats.efficiency());
+        List<GiftDocument> gifts = giftCraftService.reserveAutomaticGifts(
+                player, worker.sectionConfig().getResourceLevel(), maximum, elf.getGiftSettings());
+        if (gifts.isEmpty()) {
+            elf.setWaitingForMaterials(true);
+            return;
+        }
+        elf.getPendingGifts().addAll(gifts);
+        consumeEnergy(player, stats.energyPerCycle() * gifts.size());
+        long duration = Math.multiplyExact(stats.cycleDurationMillis(), offline ? 2L : 1L);
+        elf.setAction(ElfActionState.work(now, saturatedAdd(now, duration), "gift-crafting",
+                new BigNumber(gifts.size())));
+    }
+
+    private boolean completeGiftWork(NewYearPlayer player, ElfWorker worker, Map<String, BigNumber> production) {
+        ElfState elf = worker.elf();
+        Iterator<GiftDocument> iterator = elf.getPendingGifts().iterator();
+        while (iterator.hasNext()) {
+            if (!giftCraftService.deliverAutomaticGift(player, iterator.next())) {
+                elf.setInventoryFull(true);
+                return false;
+            }
+            iterator.remove();
+            if (production != null) {
+                production.merge("Подарки §7(" + worker.sectionConfig().getResourceLevel() + " ур.)",
+                        new BigNumber(1), BigNumber::add);
+            }
+        }
+        elf.setInventoryFull(false);
+        elf.clearAction();
+        return true;
     }
 
     private int findStartIndex(List<ElfWorker> workers, UUID lastScheduled) {

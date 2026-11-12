@@ -66,9 +66,12 @@ public final class GiftOrderCatalog {
         Set<Rarity> paperRarities = objects.getAllDefinitions(WrappingPaperDefinition.class).stream()
                 .filter(paper -> paperRecipes.contains(paper.getName()))
                 .map(WrappingPaperDefinition::getRarity).collect(Collectors.toSet());
+        Map<Rarity, Double> rarityWeights = availableToys.stream().collect(Collectors.groupingBy(
+                ToyDefinition::getRarity,
+                Collectors.summingDouble(toy -> toy.getChance())));
         Map<Rarity, List<GiftDefinition>> available = gifts.get().getGifts().stream()
                 .filter(gift -> paperRarities.contains(gift.getRarity()))
-                .filter(gift -> toys.get().getRarities().getOrDefault(gift.getRarity(), 0) > 0)
+                .filter(gift -> rarityWeights.getOrDefault(gift.getRarity(), 0.0) > 0)
                 .filter(gift -> gift.getLevels().stream().anyMatch(level -> levels.contains(level.getLevel())))
                 .collect(Collectors.groupingBy(GiftDefinition::getRarity));
         if (availableToys.isEmpty() || available.isEmpty()) {
@@ -76,7 +79,7 @@ public final class GiftOrderCatalog {
         }
 
         double totalWeight = available.keySet().stream()
-                .mapToDouble(rarity -> toys.get().getRarities().get(rarity)).sum();
+                .mapToDouble(rarity -> rarityWeights.get(rarity)).sum();
         double roll = ThreadLocalRandom.current().nextDouble(totalWeight);
         Rarity rarity = null;
         for (Rarity candidate : Rarity.values()) {
@@ -84,7 +87,7 @@ public final class GiftOrderCatalog {
                 continue;
             }
             rarity = candidate;
-            roll -= toys.get().getRarities().get(candidate);
+            roll -= rarityWeights.get(candidate);
             if (roll < 0) {
                 break;
             }

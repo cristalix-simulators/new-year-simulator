@@ -54,7 +54,7 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
         return gift;
     }
 
-    private double calculatePriceBonus(Toy toy) {
+    public double calculatePriceBonus(Toy toy) {
         if (toy == null) {
             return 0;
         }

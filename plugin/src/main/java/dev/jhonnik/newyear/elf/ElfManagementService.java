@@ -180,7 +180,10 @@ public final class ElfManagementService {
             return failure(ElfOperationStatus.ELF_NOT_FOUND, player);
         }
 
-        ElfUpgradeConfig upgrade = sectionConfig.requireUpgrade(type);
+        ElfUpgradeConfig upgrade = sectionConfig.getUpgrades().get(type);
+        if (upgrade == null) {
+            return failure(ElfOperationStatus.INVALID_REQUEST, player);
+        }
 
         int currentLevel = elf.getUpgradeLevel(type);
 
@@ -240,6 +243,34 @@ public final class ElfManagementService {
 
         simulationService.process(player, System.currentTimeMillis());
 
+        return success(player);
+    }
+
+    public ElfOperationResult setGiftSettings(NewYearPlayer player, String worldId, ElfSection section,
+                                              int slotIndex, ElfGiftSettings settings) {
+        if (section != ElfSection.GIFTS || settings == null) {
+            return failure(ElfOperationStatus.INVALID_REQUEST, player);
+        }
+        ElfLocationConfig location = findLocation(player, worldId);
+        if (location == null) {
+            return failure(ElfOperationStatus.LOCATION_UNAVAILABLE, player);
+        }
+        ElfSectionConfig sectionConfig = findSection(location, section);
+        if (sectionConfig == null) {
+            return failure(ElfOperationStatus.SECTION_UNAVAILABLE, player);
+        }
+        ElfSlotState slot = workforceService.findSlot(player, worldId, section, slotIndex).orElse(null);
+        if (slot == null) {
+            return failure(ElfOperationStatus.SLOT_NOT_FOUND, player);
+        }
+        if (!workforceService.isSlotAvailable(player, slot, sectionConfig)) {
+            return failure(ElfOperationStatus.SLOT_UNAVAILABLE, player);
+        }
+        if (slot.getElf() == null) {
+            return failure(ElfOperationStatus.ELF_NOT_FOUND, player);
+        }
+        slot.getElf().setGiftSettings(settings.copy());
+        simulationService.process(player, System.currentTimeMillis());
         return success(player);
     }
 

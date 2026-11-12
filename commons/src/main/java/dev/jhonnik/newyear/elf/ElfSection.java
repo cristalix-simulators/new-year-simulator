@@ -4,5 +4,6 @@ import com.google.gson.annotations.SerializedName;
 
 public enum ElfSection {
     @SerializedName("WOOD") WOOD,
-    @SerializedName("FLOWERS") FLOWERS
+    @SerializedName("FLOWERS") FLOWERS,
+    @SerializedName("GIFTS") GIFTS
 }

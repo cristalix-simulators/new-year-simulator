@@ -77,6 +77,12 @@ public final class ElfMenuActionPayloadListener
                     );
                 }
 
+                case SET_GIFT_SETTINGS -> {
+                    requireTarget(payload);
+                    yield managementService.setGiftSettings(player, payload.getWorldId(), payload.getSection(),
+                            payload.getSlotIndex(), payload.getGiftSettings());
+                }
+
                 case SET_PAUSED -> {
                     requireTarget(payload);
 
@@ -146,6 +152,7 @@ public final class ElfMenuActionPayloadListener
                         "Рабочее место открыто";
                 case UPGRADE ->
                         "Улучшение приобретено";
+                case SET_GIFT_SETTINGS -> "Настройки упаковки сохранены";
                 case SET_PAUSED ->
                         payload.isPaused()
                                 ? "Работа приостановлена"

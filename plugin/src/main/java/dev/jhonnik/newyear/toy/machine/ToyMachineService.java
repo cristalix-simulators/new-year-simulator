@@ -261,9 +261,6 @@ public class ToyMachineService
         for (int i = 0; i < amount; i++) {
             Toy toy = gameObjectService.create(randomDefinition(pool), player);
             toy.setLevel(level);
-            if (i == 0 && !player.getStatistic(GuideActionRequirement.TOY_MACHINE_USES).greaterThan(BigNumber.ZERO)) {
-                toy.setRarity(Rarity.COMMON);
-            }
 
             results.add(toy);
         }
@@ -323,9 +320,15 @@ public class ToyMachineService
     }
 
     private ToyDefinition randomDefinition(List<ToyDefinition> pool) {
-        return pool.get(
-                ThreadLocalRandom.current().nextInt(pool.size())
-        );
+        double total = pool.stream().mapToDouble(toy -> toy.getChance()).sum();
+        double roll = ThreadLocalRandom.current().nextDouble(total);
+        for (ToyDefinition definition : pool) {
+            roll -= definition.getChance();
+            if (roll < 0) {
+                return definition;
+            }
+        }
+        return pool.get(pool.size() - 1);
     }
 
     private List<ToyDefinition> requirePool(Session session) {
@@ -378,12 +381,15 @@ public class ToyMachineService
             );
         }
 
+        double totalChance = pool.stream().mapToDouble(toy -> toy.getChance()).sum();
         for (int i = 0; i < pool.size(); i++) {
             ToyDefinition definition = pool.get(i);
 
             ToyMachineMenuPayload.Slot slot =
                     new ToyMachineMenuPayload.Slot();
 
+            slot.setRarity(definition.getRarity());
+            slot.setChance(definition.getChance() / totalChance * 100.0);
             slot.setIndex(i);
             slot.setName(definition.getName());
             slot.setDisplayName(definition.getDisplayName());

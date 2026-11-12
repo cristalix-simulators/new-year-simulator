@@ -67,7 +67,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final String FAILURE_SOUND = NewYearSound.UPGRADER_FAILURE;
 
-    private static final String SELECT_SOUND = NewYearSound.UI_CLICK;
 
     private final Random visualRandom = new Random();
 
@@ -458,8 +457,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         if (payload == null || gift == null || isLocked()) {
             return;
         }
-
-        SoundPlayer.play(SELECT_SOUND, 0.5f, 1.0f);
 
         clearResult();
 

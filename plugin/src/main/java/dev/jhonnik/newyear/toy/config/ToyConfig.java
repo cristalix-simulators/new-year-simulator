@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.toy.config;
 import dev.jhonnik.newyear.toy.ToyCondition;
 import dev.matswuuu.simulator.game.GameObjectConfig;
 import dev.matswuuu.simulator.game.GameObjectDefinition;
-import dev.matswuuu.simulator.rare.Rarity;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
@@ -27,9 +26,6 @@ public class ToyConfig implements GameObjectConfig {
 
     @NotNull
     private Map<ToyCondition, Integer> conditions;
-
-    @NotNull
-    private Map<Rarity, Integer> rarities;
 
     @Valid
     @NotEmpty

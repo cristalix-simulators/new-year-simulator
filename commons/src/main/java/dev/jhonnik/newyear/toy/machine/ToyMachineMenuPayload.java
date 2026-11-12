@@ -6,6 +6,7 @@ import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Data;
+import dev.matswuuu.simulator.rare.Rarity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,10 @@ public final class ToyMachineMenuPayload {
 
     @Data
     public static class Slot {
+        @SerializedName("rarity")
+        private Rarity rarity;
+        @SerializedName("chance")
+        private double chance;
         @SerializedName("index")
         private int index;
         @SerializedName("name")

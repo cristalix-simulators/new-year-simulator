@@ -196,7 +196,14 @@ public final class ElfVisualService {
 
                     UUID elfId = slot.getElf().getId();
 
-                    Location spawn = targets.requireSpawn(worldId, section, slot.getIndex());
+                    Location configuredSpawn = targets.requireSpawn(worldId, section, slot.getIndex());
+                    Location spawn = section == ElfSection.GIFTS
+                            ? findGiftSpawn(player, configuredSpawn)
+                            : configuredSpawn;
+
+                    if (spawn == null) {
+                        continue;
+                    }
 
                     if (!bukkitPlayer.getWorld().equals(spawn.getWorld())) {
                         continue;
@@ -336,7 +343,16 @@ public final class ElfVisualService {
         ElfSectionConfig animations = config.get().requireLocation(worldId).requireSection(section);
         ElfActionState action = slot.getElf().getAction();
         ElfActionState previous = state.action;
-        updateStatus(state, section, action);
+        updateStatus(state, section, action, slot.getElf());
+
+        if (section == ElfSection.GIFTS) {
+            state.action = action;
+            state.entity.stopNavigation();
+            state.entity.face(targets.requireDeposit(worldId, section));
+            state.entity.setAnimation(action != null && !slot.getElf().isInventoryFull()
+                    ? animations.getWorkAnimation() : animations.getIdleAnimation());
+            return;
+        }
 
         if (action != previous) {
             boolean keepWorkTarget =
@@ -448,13 +464,19 @@ public final class ElfVisualService {
         state.entity.setAnimation(animations.getWorkAnimation());
     }
 
-    private void updateStatus(VisualState state, ElfSection section, ElfActionState action) {
+    private void updateStatus(VisualState state, ElfSection section, ElfActionState action, ElfState elf) {
         String resource = section == ElfSection.WOOD ? "дереву" : "цветку";
         String material = section == ElfSection.WOOD ? "древесину" : "цветы";
 
         String status;
 
-        if (action == null) {
+        if (section == ElfSection.GIFTS && elf.isInventoryFull()) {
+            status = "§eНет места для подарков";
+        } else if (section == ElfSection.GIFTS && elf.isWaitingForMaterials()) {
+            status = "§eНет игрушек или бумаги";
+        } else if (section == ElfSection.GIFTS && action != null) {
+            status = "§aУпаковывает подарки";
+        } else if (action == null) {
             status = "§7Отдыхает";
         } else {
             status = switch (action.getType()) {
@@ -617,6 +639,25 @@ public final class ElfVisualService {
         VisualState state = states.get(worker.elf().getId());
 
         return state != null && (state.target == null || !targets.isAvailable(player, state.target));
+    }
+
+    private Location findGiftSpawn(NewYearPlayer player, Location configuredSpawn) {
+        World world = configuredSpawn.getWorld();
+        if (world == null) {
+            return null;
+        }
+
+        int x = configuredSpawn.getBlockX();
+        int z = configuredSpawn.getBlockZ();
+        for (int y = configuredSpawn.getBlockY(); y > 0; y--) {
+            if (isWalkable(player, world, x, y, z)) {
+                Location spawn = configuredSpawn.clone();
+                spawn.setY(y);
+                return spawn;
+            }
+        }
+
+        return null;
     }
 
     private boolean isWalkable(NewYearPlayer player, World world, int x, int y, int z) {

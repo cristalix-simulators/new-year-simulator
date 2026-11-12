@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
@@ -156,7 +157,7 @@ public final class ElfMenu extends AbstractMenu {
         );
         NewYearTooltips.text(
                 energyDemandText,
-                "Расход энергии\n§7Расчётный расход при непрерывной работе эльфов."
+                "Расход энергии\n§7Расчетный расход при непрерывной работе эльфов."
         );
         NewYearTooltips.text(
                 energyText,
@@ -534,11 +535,11 @@ public final class ElfMenu extends AbstractMenu {
     private String donateButtonDescription(String productId) {
         switch (productId) {
             case "offline-elf-income":
-                return "Эльфы работают без вас с половиной обычной скорости." + "\nПри входе вы получите отчёт о добыче.";
+                return "Эльфы работают без вас с половиной обычной скорости." + "\nПри входе вы получите отчет о добыче.";
             case "extra-energy":
-                return "Удваивает максимальную энергию эльфов" + "\nс учётом обычных улучшений.";
+                return "Удваивает максимальную энергию эльфов" + "\nс учетом обычных улучшений.";
             case "fast-energy-recovery":
-                return "Удваивает скорость восстановления энергии" + "\nс учётом обычных улучшений.";
+                return "Удваивает скорость восстановления энергии" + "\nс учетом обычных улучшений.";
             default:
                 throw new IllegalArgumentException(
                         "Unknown elf donate product: " + productId
@@ -589,14 +590,17 @@ public final class ElfMenu extends AbstractMenu {
                             || !slot.isAvailable()
                             || slot.isPaused()
                             || slot.getStatus() == ElfStatus.UNAVAILABLE
-                            || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
+                            || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY
+                            || slot.getStatus() == ElfStatus.WAITING_FOR_MATERIALS
+                            || slot.getStatus() == ElfStatus.INVENTORY_FULL) {
                         continue;
                     }
 
                     workingCount++;
 
                     if (slot.getCycleDurationMillis() > 0) {
-                        energyDemandPerMinute += slot.getEnergyPerCycle() * 60_000.0 / slot.getCycleDurationMillis();
+                        double amount = section.getSection() == ElfSection.GIFTS ? slot.getEfficiency() : 1;
+                        energyDemandPerMinute += slot.getEnergyPerCycle() * amount * 60_000.0 / slot.getCycleDurationMillis();
                     }
                 }
             }
@@ -715,7 +719,7 @@ public final class ElfMenu extends AbstractMenu {
                 int zoneNumber = 1;
 
                 for (ElfSectionView section : sections(location)) {
-                    double titleX = section.getSection() == ElfSection.WOOD ? 82 : 500;
+                    double titleX = 12 + (zoneNumber - 1) * (MAP_WIDTH / sections(location).size());
 
                     slotLayer.addChild(zoneLabel(section, zoneNumber++, titleX));
 
@@ -755,7 +759,7 @@ public final class ElfMenu extends AbstractMenu {
 
     private CarvedRectangle zoneLabel(ElfSectionView section, int number, double x) {
         String heading = section.getDisplayName().toUpperCase();
-        String resource = section.getSection() == ElfSection.WOOD ? "Древесина" : "Цветы";
+        String resource = sectionResource(section.getSection());
 
         VerticalLayout text = new VerticalLayout()
                 .setSpacing(3)
@@ -846,6 +850,7 @@ public final class ElfMenu extends AbstractMenu {
                 slot.isOccupied(),
                 slot.getElfId(),
                 slot.isPaused(),
+                slot.getGiftSettings(),
 
                 slot.getSlotPurchaseCost() == null ? null : slot.getSlotPurchaseCost().getFormatted(),
 
@@ -895,7 +900,7 @@ public final class ElfMenu extends AbstractMenu {
         if (detailsCargoText != null) {
             setTextIfChanged(
                     detailsCargoText,
-                    "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity())
+                    cargoText(findSection(selectedSection), slot)
             );
         }
 
@@ -1032,9 +1037,7 @@ public final class ElfMenu extends AbstractMenu {
                                 .setFont(Font.MINECRAFT_FIVE),
                         statusText,
                         fitText(
-                                section.getSection() == ElfSection.WOOD
-                                        ? "Добыча: §rДревесина " + section.getResourceLevel() + " ур."
-                                        : "Добыча: §rЦветы " + section.getResourceLevel() + " ур.",
+                                sectionResource(section.getSection()) + " " + section.getResourceLevel() + " ур.",
                                 0.9, INNER_TEXT_WIDTH, 18
                         )
                 );
@@ -1051,6 +1054,8 @@ public final class ElfMenu extends AbstractMenu {
 
         if (detailsTab == DetailsTab.OVERVIEW) {
             renderOverview(section, slot);
+        } else if (detailsTab == DetailsTab.SETTINGS && section.getSection() == ElfSection.GIFTS) {
+            renderGiftSettings(section, slot);
         } else {
             renderUpgrades(section, slot);
         }
@@ -1059,7 +1064,8 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private void renderDetailsTabs(ElfSlotView slot) {
-        double width = (DETAILS_CONTENT_WIDTH - 8) / 2;
+        boolean giftWorker = selectedSection == ElfSection.GIFTS;
+        double width = giftWorker ? (DETAILS_CONTENT_WIDTH - 16) / 3 : (DETAILS_CONTENT_WIDTH - 8) / 2;
 
         Button overview = new Button("Обзор")
                 .setSize(new V3(width, 34))
@@ -1085,9 +1091,98 @@ public final class ElfMenu extends AbstractMenu {
         });
 
         detailsContent.addChild(overview, upgrades);
+        if (giftWorker) {
+            Button settings = new Button("Настройки")
+                    .setSize(new V3(width, 34))
+                    .setPos(new V3((width + 8) * 2, 150))
+                    .setButtonColorInstant(detailsTab == DetailsTab.SETTINGS ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+            settings.registerEvent(ButtonLeftActionEvent.class, event -> {
+                detailsTab = DetailsTab.SETTINGS;
+                renderDetails();
+            });
+            detailsContent.addChild(settings);
+        }
+    }
+
+    private void renderGiftSettings(ElfSectionView section, ElfSlotView slot) {
+        ElfGiftSettings settings = slot.getGiftSettings() == null
+                ? new ElfGiftSettings() : slot.getGiftSettings().copy();
+        Container content = new Container()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 282))
+                .setPos(new V3(0, 198));
+        content.addChild(sectionTitle("Выбор игрушек"));
+
+        Button rarityOrder = new Button(settings.isRareFirst() ? "Сначала более редкие" : "Сначала менее редкие")
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 26));
+        rarityOrder.setTooltip("Сначала выбирается редкость, затем бонус игрушки внутри этой редкости.");
+        rarityOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
+            ElfGiftSettings next = settings.copy();
+            next.setRareFirst(!next.isRareFirst());
+            sendGiftSettings(section, slot, next);
+        });
+
+        Button bonusOrder = new Button(settings.isBestBonusFirst() ? "Сначала больший бонус" : "Сначала меньший бонус")
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 64));
+        bonusOrder.setTooltip("Бонус к цене подарка рассчитывается по весу и состоянию игрушки.");
+        bonusOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
+            ElfGiftSettings next = settings.copy();
+            next.setBestBonusFirst(!next.isBestBonusFirst());
+            sendGiftSettings(section, slot, next);
+        });
+        content.addChild(rarityOrder, bonusOrder, sectionTitle("Разрешенные редкости", 106));
+
+        double width = (DETAILS_CONTENT_WIDTH - 8) / 2;
+        Rarity[] rarities = Rarity.values();
+        for (int index = 0; index < rarities.length; index++) {
+            Rarity rarity = rarities[index];
+            boolean allowed = settings.getAllowedRarities().contains(rarity);
+            Button button = new Button((allowed ? "✓ " : "✕ ") + rarity.getDisplayName())
+                    .setSize(new V3(width, 30))
+                    .setPos(new V3((index % 2) * (width + 8), 132 + (index / 2) * 36))
+                    .setButtonColorInstant(allowed ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+            button.getTextElement().setScale(0.85);
+            button.registerEvent(ButtonLeftActionEvent.class, event -> {
+                ElfGiftSettings next = settings.copy();
+                if (!next.getAllowedRarities().remove(rarity)) {
+                    next.getAllowedRarities().add(rarity);
+                }
+                sendGiftSettings(section, slot, next);
+            });
+            content.addChild(button);
+        }
+        content.addChild(fitText("Изменения - со следующей партии. Если все редкости выключены, эльф ждет.",
+                0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 244)).setColor(NewYearMenuTheme.MUTED));
+        detailsContent.addChild(content);
+    }
+
+    private void sendGiftSettings(ElfSectionView section, ElfSlotView slot, ElfGiftSettings settings) {
+        ElfMenuActionPayload action = createSlotAction(ElfMenuAction.SET_GIFT_SETTINGS, section, slot);
+        action.setGiftSettings(settings);
+        send(action);
     }
 
     private void renderOverview(ElfSectionView section, ElfSlotView slot) {
+        if (section.getSection() == ElfSection.GIFTS) {
+            detailsContent.addChild(new VerticalLayout()
+                    .setSpacing(6)
+                    .setPos(new V3(0, 198))
+                    .addChild(
+                            sectionTitle("Упаковка подарков"),
+                            actionTimerText,
+                            detailsCargoText = workMetric(cargoText(section, slot),
+                                    "Подарки текущего цикла. Результат сохраняется до успешной выдачи."),
+                            workMetric("За цикл: §f" + formatNumber(slot.getEfficiency()),
+                                    "На каждый подарок расходуются одна игрушка и одна бумага одинаковой редкости."),
+                            workMetric("Энергия за подарок: §f" + formatNumber(slot.getEnergyPerCycle()),
+                                    "Расход общей энергии за каждый упакованный подарок."),
+                            workMetric("Упаковка: §f" + formatDuration(slot.getCycleDurationMillis()),
+                                    "Время упаковки одной партии подарков."),
+                            sectionTitle("Описание"),
+                            fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
+                                    .setColor(NewYearMenuTheme.MUTED)
+                    ));
+            return;
+        }
         VerticalLayout information = new VerticalLayout()
                 .setSpacing(6)
                 .setPos(new V3(0, 198))
@@ -1095,7 +1190,7 @@ public final class ElfMenu extends AbstractMenu {
                         sectionTitle("Работа"),
                         actionTimerText,
                         detailsCargoText = workMetric(
-                                "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity()),
+                                cargoText(section, slot),
                                 "Накопленные ресурсы и максимальная вместимость груза эльфа."
                         ),
                         workMetric(
@@ -1382,18 +1477,23 @@ public final class ElfMenu extends AbstractMenu {
     private void updateActionTimer() {
         ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
 
+        if (slot != null && slot.getStatus() == ElfStatus.INVENTORY_FULL) {
+            actionTimerText.setValue("Процесс: §eосвободите место для подарков");
+            return;
+        }
+
         if (slot == null || !slot.isOccupied() || slot.getActionType() == null) {
             actionTimerText.setValue("Процесс: §7ожидание");
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_WORK) {
-            actionTimerText.setValue("Процесс: §fидёт к ресурсу");
+            actionTimerText.setValue("Процесс: §fидет к ресурсу");
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_DELIVERY) {
-            actionTimerText.setValue("Процесс: §fидёт сдавать ресурсы");
+            actionTimerText.setValue("Процесс: §fидет сдавать ресурсы");
             return;
         }
 
@@ -1528,6 +1628,8 @@ public final class ElfMenu extends AbstractMenu {
         }
 
         switch (type) {
+            case ENERGY_EFFICIENCY:
+                return "Энергоэффективность";
             case EFFICIENCY:
                 return "Эффективность";
             case SPEED:
@@ -1539,6 +1641,26 @@ public final class ElfMenu extends AbstractMenu {
             default:
                 return type.name();
         }
+    }
+
+    private String sectionResource(ElfSection section) {
+        switch (section) {
+            case WOOD:
+                return "Древесина";
+            case FLOWERS:
+                return "Цветы";
+            case GIFTS:
+                return "Подарки";
+            default:
+                return section.name();
+        }
+    }
+
+    private String cargoText(ElfSectionView section, ElfSlotView slot) {
+        if (section != null && section.getSection() == ElfSection.GIFTS) {
+            return "В упаковке / ожидают выдачи: §f" + formatted(slot.getStoredAmount());
+        }
+        return "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity());
     }
 
     private String statusName(ElfStatus status) {
@@ -1553,14 +1675,18 @@ public final class ElfMenu extends AbstractMenu {
                 return "Работает";
             case DELIVERING:
                 return "Доставляет ресурсы";
+            case WAITING_FOR_MATERIALS:
+                return "Нет игрушек или бумаги";
+            case INVENTORY_FULL:
+                return "Нет места для подарков";
             case WAITING_FOR_ENERGY:
                 return "Ожидает энергию";
             case PAUSED:
                 return "Работа приостановлена";
             case MOVING_TO_WORK:
-                return "Идёт к ресурсу";
+                return "идет к ресурсу";
             case MOVING_TO_DELIVERY:
-                return "Идёт сдавать ресурсы";
+                return "идет сдавать ресурсы";
             case UNAVAILABLE:
                 return "Недоступен";
             default:
@@ -1578,6 +1704,8 @@ public final class ElfMenu extends AbstractMenu {
                 return "§a";
             case DELIVERING:
                 return "§b";
+            case WAITING_FOR_MATERIALS:
+            case INVENTORY_FULL:
             case WAITING_FOR_ENERGY:
                 return "§e";
             case PAUSED:
@@ -1628,7 +1756,8 @@ public final class ElfMenu extends AbstractMenu {
 
     private enum DetailsTab {
         OVERVIEW,
-        UPGRADES
+        UPGRADES,
+        SETTINGS
     }
 
     private final class SlotCard {
@@ -1778,7 +1907,9 @@ public final class ElfMenu extends AbstractMenu {
 
             if (slot.isPaused()
                     || slot.getStatus() == ElfStatus.PAUSED
-                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY) {
+                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY
+                            || slot.getStatus() == ElfStatus.WAITING_FOR_MATERIALS
+                            || slot.getStatus() == ElfStatus.INVENTORY_FULL) {
                 indicatorColor = MinecraftColor.MINECRAFT_6;
             } else if (slot.getStatus() == ElfStatus.DELIVERING) {
                 indicatorColor = Palette.BLUE_LIGHT;

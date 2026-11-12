@@ -589,7 +589,6 @@ public final class PatronMenu extends AbstractMenu {
 
                 showStatus("");
                 showPreview();
-                play(SELECT_SOUND, 0.45f, 1f);
             });
 
             String id = patron.getId();
@@ -742,7 +741,6 @@ public final class PatronMenu extends AbstractMenu {
 
         showStatus("");
         showPreview();
-        play(SELECT_SOUND, 0.45f, 1f);
     }
 
     private void showPreview() {

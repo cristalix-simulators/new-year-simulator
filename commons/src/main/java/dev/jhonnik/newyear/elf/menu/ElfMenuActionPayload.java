@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.elf.menu;
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.jhonnik.newyear.elf.ElfUpgradeType;
+import dev.jhonnik.newyear.elf.ElfGiftSettings;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,6 +29,8 @@ public class ElfMenuActionPayload {
     private ElfUpgradeType upgradeType;
     @SerializedName("paused")
     private boolean paused;
+    @SerializedName("giftSettings")
+    private ElfGiftSettings giftSettings;
 
     public static ElfMenuActionPayload close() {
         ElfMenuActionPayload payload = new ElfMenuActionPayload();

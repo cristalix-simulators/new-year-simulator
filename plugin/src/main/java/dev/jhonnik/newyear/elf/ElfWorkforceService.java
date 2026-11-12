@@ -344,6 +344,7 @@ public class ElfWorkforceService {
         return switch (section) {
             case WOOD -> resourceName.equals(treeConfig.get().getResourceName());
             case FLOWERS -> flowerService.isConfiguredFlower(resourceName);
+            case GIFTS -> resourceName.equals("gift-crafting");
         };
     }
 
@@ -459,7 +460,7 @@ public class ElfWorkforceService {
         }
 
         if (elf.isWorking()) {
-            return ElfStatus.WORKING;
+            return elf.isInventoryFull() ? ElfStatus.INVENTORY_FULL : ElfStatus.WORKING;
         }
 
         ElfActionState action = elf.getAction();
@@ -490,6 +491,8 @@ public class ElfWorkforceService {
             return ElfStatus.WAITING_FOR_ENERGY;
         }
 
+        if (elf.isInventoryFull()) return ElfStatus.INVENTORY_FULL;
+        if (elf.isWaitingForMaterials()) return ElfStatus.WAITING_FOR_MATERIALS;
         return ElfStatus.IDLE;
     }
 
@@ -672,13 +675,23 @@ public class ElfWorkforceService {
             throw new IllegalStateException("Elf resourceLevel must be positive");
         }
 
+        if (section == ElfSection.GIFTS) {
+            requireGiftBatchSize(sectionConfig.getInitialEfficiency());
+        }
+
         double energyPerCycle = sectionConfig.getEnergyPerCycle();
 
         if (!Double.isFinite(energyPerCycle) || energyPerCycle <= 0 || energyPerCycle > restartThreshold) {
             throw new IllegalStateException("Invalid elf energyPerCycle: " + energyPerCycle);
         }
 
-        for (ElfUpgradeType type : ElfUpgradeType.values()) {
+        List<ElfUpgradeType> required = section == ElfSection.GIFTS
+                ? List.of(ElfUpgradeType.EFFICIENCY, ElfUpgradeType.SPEED, ElfUpgradeType.ENERGY_EFFICIENCY)
+                : List.of(ElfUpgradeType.EFFICIENCY, ElfUpgradeType.SPEED, ElfUpgradeType.CAPACITY, ElfUpgradeType.DELIVERY_SPEED);
+        for (ElfUpgradeType type : required) {
+            sectionConfig.requireUpgrade(type);
+        }
+        for (ElfUpgradeType type : sectionConfig.getUpgrades().keySet()) {
             validateUpgrade(
                     type,
                     sectionConfig,
@@ -717,9 +730,13 @@ public class ElfWorkforceService {
             ElfSection section,
             ElfSectionConfig sectionConfig
     ) {
+        if (section == ElfSection.GIFTS) {
+            return;
+        }
         List<String> resourceNames = switch (section) {
             case WOOD -> List.of(treeConfig.get().getResourceName());
             case FLOWERS -> flowerService.getConfiguredFlowerNames();
+            case GIFTS -> List.of();
         };
 
         if (resourceNames.isEmpty()) {
@@ -744,6 +761,7 @@ public class ElfWorkforceService {
             boolean correctType = switch (section) {
                 case WOOD -> created instanceof Wood;
                 case FLOWERS -> created instanceof Flower;
+                case GIFTS -> false;
             };
 
             if (!correctType) {
@@ -770,6 +788,7 @@ public class ElfWorkforceService {
 
         double previousValue =
                 switch (type) {
+                    case ENERGY_EFFICIENCY -> sectionConfig.getEnergyPerCycle();
                     case EFFICIENCY ->
                             sectionConfig.getInitialEfficiency();
 
@@ -813,6 +832,10 @@ public class ElfWorkforceService {
 
             double value = level.getValue();
 
+            if (section == ElfSection.GIFTS && type == ElfUpgradeType.EFFICIENCY) {
+                requireGiftBatchSize(value);
+            }
+
             if (!Double.isFinite(value) || value <= 0) {
                 throw new IllegalStateException(
                         "Invalid elf upgrade value: "
@@ -829,7 +852,8 @@ public class ElfWorkforceService {
                                 value > previousValue;
 
                         case SPEED,
-                             DELIVERY_SPEED ->
+                             DELIVERY_SPEED,
+                             ENERGY_EFFICIENCY ->
                                 value < previousValue;
                     };
 
@@ -850,6 +874,12 @@ public class ElfWorkforceService {
             }
 
             previousValue = value;
+        }
+    }
+
+    private void requireGiftBatchSize(double value) {
+        if (!Double.isFinite(value) || value < 1 || value > 64 || value != Math.floor(value)) {
+            throw new IllegalStateException("Elf gift batch size must be a whole number from 1 to 64");
         }
     }
 
