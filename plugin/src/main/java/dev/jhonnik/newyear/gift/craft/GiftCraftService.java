@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.gift.craft;
 
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
+import dev.jhonnik.newyear.guide.FirstGiftGuide;
 
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
@@ -58,6 +59,12 @@ public class GiftCraftService {
 
         cancel(player);
 
+        if (FirstGiftGuide.isStage(player, "gift-crafting")) {
+            if (stationLevel != 1) {
+                throw new IllegalArgumentException("Соберите учебный подарок на станции первого уровня");
+            }
+        }
+
         GiftCraftSession session = new GiftCraftSession();
         session.setId(UUID.randomUUID());
         session.setPlayerId(player.getId());
@@ -93,6 +100,7 @@ public class GiftCraftService {
                 .getItems(WrappingPaper.class)
                 .stream()
                 .filter(paper -> paper.getLevel() == session.getStationLevel())
+                .filter(paper -> !FirstGiftGuide.isStage(player, "gift-crafting") || paper.getRarity() == Rarity.COMMON)
                 .filter(paper -> paper.getQuantity() != null)
                 .filter(paper -> paper.getQuantity().greaterThan(BigNumber.ZERO))
                 .filter(paper -> rarity == null || paper.getRarity() == rarity)
@@ -104,6 +112,7 @@ public class GiftCraftService {
                 .getItems(Toy.class)
                 .stream()
                 .filter(toy -> toy.getLevel() == session.getStationLevel())
+                .filter(toy -> !FirstGiftGuide.isStage(player, "gift-crafting") || toy.getRarity() == Rarity.COMMON)
                 .filter(toy -> rarity == null || toy.getRarity() == rarity)
                 .toList();
     }

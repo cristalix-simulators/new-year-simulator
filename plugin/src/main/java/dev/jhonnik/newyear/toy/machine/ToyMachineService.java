@@ -15,6 +15,7 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
+import dev.jhonnik.newyear.guide.FirstGiftGuide;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import lombok.extern.slf4j.Slf4j;
@@ -232,6 +233,16 @@ public class ToyMachineService
         List<ToyDefinition> pool = requirePool(session);
 
         int level = session.machine.definition().getLevel();
+        boolean guidePurchase = FirstGiftGuide.isStage(player, "toy-machines");
+        if (guidePurchase && (level != 1 || amount != 1)) {
+            throw new IllegalArgumentException("Для обучения получите одну игрушку из автомата первого уровня");
+        }
+        if (guidePurchase) {
+            pool = pool.stream().filter(toy -> toy.getRarity() == Rarity.COMMON).toList();
+            if (pool.isEmpty()) {
+                throw new IllegalStateException("Для обучения не настроены обычные игрушки");
+            }
+        }
         BigNumber price = config.get().toyPrice(level);
 
         if (input.getUnitPrice() == null
@@ -381,7 +392,10 @@ public class ToyMachineService
             );
         }
 
-        double totalChance = pool.stream().mapToDouble(toy -> toy.getChance()).sum();
+        boolean guidePurchase = FirstGiftGuide.isStage(player, "toy-machines");
+        double totalChance = pool.stream()
+                .filter(toy -> !guidePurchase || toy.getRarity() == Rarity.COMMON)
+                .mapToDouble(ToyDefinition::getChance).sum();
         for (int i = 0; i < pool.size(); i++) {
             ToyDefinition definition = pool.get(i);
 
@@ -389,7 +403,8 @@ public class ToyMachineService
                     new ToyMachineMenuPayload.Slot();
 
             slot.setRarity(definition.getRarity());
-            slot.setChance(definition.getChance() / totalChance * 100.0);
+            slot.setChance(totalChance > 0 && (!guidePurchase || definition.getRarity() == Rarity.COMMON)
+                    ? definition.getChance() / totalChance * 100.0 : 0);
             slot.setIndex(i);
             slot.setName(definition.getName());
             slot.setDisplayName(definition.getDisplayName());

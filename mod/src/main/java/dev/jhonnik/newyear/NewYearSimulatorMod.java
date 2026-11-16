@@ -70,6 +70,7 @@ import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.matswuuu.simulator.tutorial.TutorialService;
 import dev.matswuuu.simulator.tutorial.handler.UITutorialHintHandler;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
@@ -241,6 +242,9 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 .setText("@color@Открой инвентарь и возьми подарок")
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(mainHud.getBind2());
+        GiftSelectionManager giftSelection = getBean(GiftSelectionManager.class);
+        Enginex.registerEvent(GameTickPre.class, event -> inventoryHint.setEnabled(
+                giftSelection.getSelectedGift() == null));
         TutorialSequence hudTutorial = new TutorialSequence("nye.main-hud");
         hudTutorial.addHint(moneyHint, inventoryHint);
         mainHud.addTutorialSequence(hudTutorial);

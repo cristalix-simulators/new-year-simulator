@@ -47,7 +47,7 @@ public final class FallingSnowService implements UpdateSettingsHandler<NewYearPl
                 continue;
             }
             Wada.get().getParticleManager().spawn(WadaParticle.SNOW,
-                    bukkitPlayer.getLocation().add(0, 4, 0), 45, 8, 2, 8, bukkitPlayer);
+                    bukkitPlayer.getLocation().add(0, 8, 0), 45, 8, 2, 8, bukkitPlayer);
         }
     }
 
