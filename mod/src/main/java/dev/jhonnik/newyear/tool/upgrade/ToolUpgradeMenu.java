@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.matswuuu.simulator.requirement.RequirementData;
+
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
@@ -236,7 +238,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         return level <= 0 ? "0" : NumberUtils.toRoman(level);
     }
 
-    private static String getProgressText(ToolUpgradeConditionView condition) {
+    private static String getProgressText(RequirementData condition) {
         String value = condition.getProgressText();
         if (value == null || value.isEmpty()) {
             return "Нет данных";
@@ -505,14 +507,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
             return;
         }
 
-        for (ToolUpgradeConditionView condition : upgrade.getConditions()) {
+        for (RequirementData condition : upgrade.getConditions()) {
             addConditionElement(condition);
         }
     }
 
-    private void addConditionElement(ToolUpgradeConditionView condition) {
+    private void addConditionElement(RequirementData condition) {
         RequirementDescription description = condition.getDescription();
-        boolean completed = condition.isCompleted();
+        boolean completed = condition.getProgress() >= 1.0;
 
         Text nameText = new Text(getConditionIcon(completed) + " §r" + description.getDisplayName())
                 .setScale(1)

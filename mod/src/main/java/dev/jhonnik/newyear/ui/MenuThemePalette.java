@@ -131,6 +131,22 @@ final class MenuThemePalette {
         colors.put("itemSelected", Palette.GREEN_62);
         colors.put("itemSelectedOutline", Palette.getOutlineColor(Palette.GREEN_62));
 
+        colors.put("catStatPanel", new Color("#42271E"));
+        colors.put("catStatBorder", new Color("#956139"));
+        colors.put("patronShadow", new Color("#080C12"));
+        colors.put("patronPanel", new Color("#17202B"));
+        colors.put("patronBorder", new Color("#344152"));
+        colors.put("patronDetails", new Color("#1D2936"));
+        colors.put("patronSlot", new Color("#202B39"));
+        colors.put("santaBorder", new Color("#497A94"));
+        colors.put("santaChancePanel", new Color("#142435"));
+        colors.put("santaChanceBorder", new Color("#304C63"));
+        colors.put("santaFocused", new Color("#284A60"));
+        colors.put("santaNormal", new Color("#1C2D40"));
+        colors.put("santaFocusedBorder", new Color("#B1EBFF"));
+        colors.put("santaNormalBorder", new Color("#426079"));
+        colors.put("santaSelected", new Color("#31566D"));
+
         return colors;
     }
 }

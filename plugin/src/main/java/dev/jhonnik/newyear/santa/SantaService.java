@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa;
 
+import dev.jhonnik.newyear.santa.config.SantaPickupMode;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.wada.Wada;
@@ -130,7 +132,7 @@ public final class SantaService {
             throw new MenuException("Дождитесь приземления подарка");
         }
 
-        if (drop.getConfig().getPickupMode() != dev.jhonnik.newyear.santa.config.SantaPickupMode.RIGHT_CLICK) {
+        if (drop.getConfig().getPickupMode() != SantaPickupMode.RIGHT_CLICK) {
             throw new MenuException("Этот подарок нельзя подобрать нажатием");
         }
 
@@ -222,6 +224,7 @@ public final class SantaService {
                 bag.getTarget()
         );
 
+        player.incrementStatistic("nye:santa-bag-gifts", new BigNumber(accepted.size()));
         return accepted;
     }
 

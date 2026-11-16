@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.xdark.clientapi.resource.ResourceLocation;
@@ -55,7 +57,7 @@ public final class SantaRollHud extends VerticalLayout {
                 .setPos(new V3(0, 8))
                 .setCarveSize(2)
                 .setColor(new Color(15, 24, 37, 0.92))
-                .setOutlineColor(new Color("#497A94"))
+                .setOutlineColor(NewYearMenuTheme.SANTA_BORDER)
                 .setInteractive(false);
         roll.setPos(new V3(10, 12));
 
@@ -397,7 +399,7 @@ public final class SantaRollHud extends VerticalLayout {
             addChild(quantity);
 
             String chanceText = String.format(Locale.ROOT, chance == Math.rint(chance) ? "%.0f%%" : "%.1f%%", chance);
-            CarvedRectangle chanceBadge = new CarvedRectangle().setSize(new V3(70, 16)).setCarveSize(2).setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -4)).setColor(new Color("#142435")).setOutlineColor(new Color("#304C63")).setInteractive(false);
+            CarvedRectangle chanceBadge = new CarvedRectangle().setSize(new V3(70, 16)).setCarveSize(2).setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -4)).setColor(NewYearMenuTheme.SANTA_CHANCE_PANEL).setOutlineColor(NewYearMenuTheme.SANTA_CHANCE_BORDER).setInteractive(false);
             chanceBadge.addChild(new Text(chanceText).setScale(0.52).setColor(Palette.WHITE_86).setOriginAndAlign(Relative.CENTER).setInteractive(false));
             addChild(chanceBadge);
 
@@ -437,15 +439,15 @@ public final class SantaRollHud extends VerticalLayout {
         }
 
         private void setFocused(boolean focused) {
-            setColor(new Color(focused ? "#284A60" : "#1C2D40"));
-            setOutlineColor(new Color(focused ? "#B1EBFF" : "#426079"));
+            setColor(focused ? NewYearMenuTheme.SANTA_FOCUSED : NewYearMenuTheme.SANTA_NORMAL);
+            setOutlineColor(focused ? NewYearMenuTheme.SANTA_FOCUSED_BORDER : NewYearMenuTheme.SANTA_NORMAL_BORDER);
         }
 
         private void showEffect() {
             stopEffect();
             ensureSparks();
             setInteractive(true);
-            setColor(new Color("#31566D"));
+            setColor(NewYearMenuTheme.SANTA_SELECTED);
             setOutlineColor(Palette.WHITE);
 
             flash.setEnabled(true);

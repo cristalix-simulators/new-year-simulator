@@ -1,11 +1,12 @@
 package dev.jhonnik.newyear.gift.delivery.order;
 
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.delivery.config.GiftOrderDefinition;
-import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
@@ -22,11 +23,13 @@ import java.util.function.Function;
 
 public class GiftOrderService {
 
+    @lombok.Setter
+    private KeyBinding ordersKeyBinding;
+
     private final DayNightService dayNightService;
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<GiftDeliveryConfig> config;
     private final MessageService messageService;
-    private final DeliveryHistoryService historyService;
     private final GiftOrderCatalog catalog;
 
     private final Function<NewYearPlayer, List<Chimney>> orderTargetsProvider;
@@ -39,7 +42,6 @@ public class GiftOrderService {
             Function<NewYearPlayer, List<Chimney>> orderTargetsProvider,
             ConfigSupplier<GiftDeliveryConfig> config,
             MessageService messageService,
-            DeliveryHistoryService historyService,
             GiftOrderCatalog catalog
     ) {
         this.dayNightService = dayNightService;
@@ -47,7 +49,6 @@ public class GiftOrderService {
         this.orderTargetsProvider = orderTargetsProvider;
         this.config = config;
         this.messageService = messageService;
-        this.historyService = historyService;
         this.catalog = catalog;
     }
 
@@ -74,14 +75,6 @@ public class GiftOrderService {
         if (session == null || session.order != order) {
             return;
         }
-
-        historyService.recordOrder(
-                player,
-                order,
-                DeliveryOrderView.Status.COMPLETED,
-                reward,
-                extraReward
-        );
 
         session.order = null;
         scheduleNext(session, System.currentTimeMillis());
@@ -119,14 +112,6 @@ public class GiftOrderService {
         }
 
         if (session.order != null && session.order.isExpired(now)) {
-            GiftOrder expired = session.order;
-            historyService.recordOrder(
-                    player,
-                    expired,
-                    DeliveryOrderView.Status.EXPIRED,
-                    null,
-                    null
-            );
 
             session.order = null;
             scheduleNext(session, now);
@@ -168,15 +153,18 @@ public class GiftOrderService {
 
         session.order = order;
 
-        NotificationService.send(
-                player,
-                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%\n" + "§7Все доставки §f/orders",
+        String message = NotificationService.format(
+                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%",
                 order.getGiftDisplayName(),
                 order.getGiftRarity().getColoredDisplayName(),
                 order.getGiftLevel(),
                 settings.getDurationSeconds(),
                 Math.round(order.getMaxBonus() * 100.0)
         );
+        int keyCode = Wada.get().getKeyBindingManager()
+                .getPlayerKey(player.getPlayer(), ordersKeyBinding);
+        messageService.send(player.getPlayer(), OrderNotificationPayload.CHANNEL,
+                new OrderNotificationPayload(message, keyCode));
     }
 
     public String getReservedChimneyId(NewYearPlayer player, String worldId) {
@@ -228,17 +216,7 @@ public class GiftOrderService {
     }
 
     private void cancel(NewYearPlayer player) {
-        Session session = sessions.remove(player.getId());
-
-        if (session != null && session.order != null) {
-            historyService.recordOrder(
-                    player,
-                    session.order,
-                    DeliveryOrderView.Status.CANCELLED,
-                    null,
-                    null
-            );
-        }
+        sessions.remove(player.getId());
     }
 
     public void onQuit(NewYearPlayer player) {

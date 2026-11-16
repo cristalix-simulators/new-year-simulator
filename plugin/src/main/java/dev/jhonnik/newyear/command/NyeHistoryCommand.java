@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.command;
 
+import java.util.Objects;
+import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import ru.cristalix.core.commander.BukkitCommand;
@@ -114,7 +116,7 @@ public final class NyeHistoryCommand extends BukkitCommand {
             Instant deadline
     ) {
         if (Instant.now().isAfter(deadline)) {
-            return CompletableFuture.failedFuture(new java.util.concurrent.TimeoutException());
+            return CompletableFuture.failedFuture(new TimeoutException());
         }
         Instant from = now.minus(Duration.ofDays(HISTORY_DAYS[window]));
         Instant to = window == 0 ? now : now.minus(Duration.ofDays(HISTORY_DAYS[window - 1]));
@@ -145,7 +147,7 @@ public final class NyeHistoryCommand extends BukkitCommand {
                 .sorted(Comparator.comparing(PlayerTransition::getTimestamp))
                 .toList()) {
             if (event.getTimestamp().equals(previousTime) && event.getAction() == previousAction
-                    && java.util.Objects.equals(event.getRealm(), previousRealm)) {
+                    && Objects.equals(event.getRealm(), previousRealm)) {
                 continue;
             }
             previousTime = event.getTimestamp();

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.patron;
 
+import org.bukkit.World;
 import dev.jhonnik.newyear.patron.config.PatronConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
@@ -212,14 +213,7 @@ public final class PatronService {
             throw new IllegalArgumentException("Unknown patron slot: " + slot);
         }
 
-        ModelDisplay display = new ModelDisplay();
-        display.setPath("bedrock/npcs/npc_alex_poses.model");
-        display.setTexturePath("texture");
-        display.setAnimation("black.pose1");
-        display.setScale(1);
-        display.setBaseSize(32);
-
-        return display;
+        return config.get().getEmptyPodiumDisplays().get(slot).copy();
     }
 
     public void grantKeys(NewYearPlayer player, long amount) {
@@ -599,7 +593,7 @@ public final class PatronService {
         }
     }
 
-    private record PodiumSnapshot(Player viewer, org.bukkit.World world, PatronPayload.Podiums payload) {
+    private record PodiumSnapshot(Player viewer, World world, PatronPayload.Podiums payload) {
     }
 
     private record Session(UUID id, Location anchor, long expiresAt) {

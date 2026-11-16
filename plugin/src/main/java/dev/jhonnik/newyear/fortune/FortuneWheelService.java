@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.fortune;
 
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.fortune.config.FortuneWheelConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
@@ -140,6 +141,7 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
                 response.setWinnerId(winner.getId());
 
                 rewardService.reward(winner.getRewards(), player);
+                player.incrementStatistic("nye:fortune-wheel-spins", new BigNumber(1));
 
                 log.info(
                         "Fortune wheel spun. playerId={}, wheelId={}, sectionId={}, nextAvailableAt={}",

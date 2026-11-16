@@ -12,18 +12,22 @@ public class DayNightStateSender {
     private final DayNightService dayNightService;
     private final ConfigSupplier<DayNightConfig> config;
     private final MessageService messageService;
+    private final NightVignetteService nightVignetteService;
 
     public DayNightStateSender(
             DayNightService dayNightService,
             ConfigSupplier<DayNightConfig> config,
-            MessageService messageService
+            MessageService messageService,
+            NightVignetteService nightVignetteService
     ) {
         this.dayNightService = dayNightService;
         this.config = config;
         this.messageService = messageService;
+        this.nightVignetteService = nightVignetteService;
     }
 
     public void sendToAll() {
+        nightVignetteService.removeOfflinePlayers();
         DayNightPhase phase = dayNightService.getCurrentPhase();
         DayNightConfig dayNightConfig = config.get();
 
@@ -40,7 +44,13 @@ public class DayNightStateSender {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             NewYearPlayer simulatorPlayer = player.getBungeePlayer();
-            if (simulatorPlayer == null || !simulatorPlayer.isModsLoaded()) {
+            if (simulatorPlayer == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(simulatorPlayer.getModStates().get("wada"))) {
+                nightVignetteService.update(player, phase);
+            }
+            if (!simulatorPlayer.isModsLoaded()) {
                 continue;
             }
             messageService.send(

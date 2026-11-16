@@ -6,7 +6,6 @@ import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.StaticValueElement;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
-import dev.xdark.clientapi.event.render.RenderTickPre;
 import gg.cristalix.enginex.Enginex;
 
 public class DayNightHud implements Bean {
@@ -23,8 +22,6 @@ public class DayNightHud implements Bean {
     private long endsAtMillis;
     private String lastText;
 
-    private Float originalGamma;
-    private long lastLightingNanos;
 
     public DayNightHud() {
         element.updateValue("—");
@@ -48,12 +45,7 @@ public class DayNightHud implements Bean {
                 event -> updateTime()
         );
 
-        lastLightingNanos = System.nanoTime();
 
-        Enginex.registerEvent(
-                RenderTickPre.class,
-                event -> updateLighting()
-        );
     }
 
     private void updateState(DayNightStatePayload payload) {
@@ -87,50 +79,6 @@ public class DayNightHud implements Bean {
         setText(emoji + " " + phaseName + " " + time);
     }
 
-    private void updateLighting() {
-        long now = System.nanoTime();
-        double delta = Math.min(0.1, Math.max(0.0, (now - lastLightingNanos) / 1_000_000_000.0));
-        lastLightingNanos = now;
-
-        if (Enginex.getMinecraft().getPlayer() == null) {
-            restoreGamma();
-            phase = null;
-            return;
-        }
-
-        if (phase == null) {
-            restoreGamma();
-            return;
-        }
-
-        if (originalGamma == null) {
-            originalGamma = Enginex.getGameSettings().getGamma();
-        }
-
-        float target = phase == DayNightPhase.NIGHT ? Math.min(originalGamma, 0.1f) : originalGamma;
-
-        float current = Enginex.getGameSettings().getGamma();
-
-        float next = (float) (current + (target - current) * (1.0 - Math.exp(-delta * 2.0)));
-
-        if (Math.abs(next - target) < 0.001f) {
-            next = target;
-        }
-
-        if (Float.compare(current, next) != 0) {
-            Enginex.getGameSettings().setGamma(next);
-        }
-    }
-
-    private void restoreGamma() {
-        if (originalGamma == null) {
-            return;
-        }
-
-        Enginex.getGameSettings().setGamma(originalGamma);
-        originalGamma = null;
-    }
-
     private String getTooltipText() {
         if (phase == null) {
             return "Время дня и ночи пока неизвестно";
@@ -148,7 +96,6 @@ public class DayNightHud implements Bean {
 
     @Override
     public void destroy() {
-        restoreGamma();
         phase = null;
     }
 }

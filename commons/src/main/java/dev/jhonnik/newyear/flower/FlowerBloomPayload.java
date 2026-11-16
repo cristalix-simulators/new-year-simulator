@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.flower;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -12,7 +14,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class FlowerBloomPayload {
 
-    public static final String CHANNEL = "sim:flower-bloom";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_FLOWER_BLOOM;
 
     @SerializedName("active")
     private boolean active;

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.friend;
 
+import java.util.concurrent.CancellationException;
 import dev.jhonnik.newyear.friend.config.FriendBoostConfig;
 import lombok.extern.slf4j.Slf4j;
 import ru.cristalix.core.locate.ILocateService;
@@ -260,7 +261,7 @@ public final class FriendBoostService {
 
             session.friends = result.friends();
             session.snapshot = new Snapshot(result.friendCount(), result.startedAt());
-        } catch (CompletionException | java.util.concurrent.CancellationException e) {
+        } catch (CompletionException | CancellationException e) {
             session.snapshot = null;
 
             Throwable cause = e.getCause() == null ? e : e.getCause();

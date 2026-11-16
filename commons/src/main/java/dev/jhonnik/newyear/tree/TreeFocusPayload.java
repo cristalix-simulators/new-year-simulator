@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tree;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class TreeFocusPayload {
 
-    public static final String CHANNEL = "sim:tree-focus";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_TREE_FOCUS;
 
     @SerializedName("visible")
     private boolean visible;

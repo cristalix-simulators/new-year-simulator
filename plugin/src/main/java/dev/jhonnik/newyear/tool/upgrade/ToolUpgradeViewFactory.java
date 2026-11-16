@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.matswuuu.simulator.requirement.RequirementData;
+
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -72,8 +74,8 @@ public class ToolUpgradeViewFactory {
             );
         }
 
-        List<ToolUpgradeConditionView> conditions = createConditions(player, nextLevel);
-        boolean purchasable = conditions.stream().allMatch(ToolUpgradeConditionView::isCompleted);
+        List<RequirementData> conditions = createConditions(player, nextLevel);
+        boolean purchasable = conditions.stream().allMatch(condition -> condition.getProgress() >= 1.0);
 
         return new ToolUpgradeView(
                 upgradeId,
@@ -89,20 +91,19 @@ public class ToolUpgradeViewFactory {
         );
     }
 
-    private List<ToolUpgradeConditionView> createConditions(NewYearPlayer player, ToolUpgradeLevelDefinition level) {
-        List<ToolUpgradeConditionView> conditions = new ArrayList<>();
+    private List<RequirementData> createConditions(NewYearPlayer player, ToolUpgradeLevelDefinition level) {
+        List<RequirementData> conditions = new ArrayList<>();
         addCostConditions(player, level, conditions);
         addRequirementConditions(player, level, conditions);
         return conditions;
     }
 
-    private void addCostConditions(NewYearPlayer player, ToolUpgradeLevelDefinition level, List<ToolUpgradeConditionView> conditions) {
+    private void addCostConditions(NewYearPlayer player, ToolUpgradeLevelDefinition level, List<RequirementData> conditions) {
         for (GameResource cost : toolService.createCost(level)) {
             GameResource balance = player.requireResource(cost.getName());
             BigNumber current = balance.getValue();
             BigNumber required = cost.getValue();
 
-            boolean completed = current.greaterThanOrEqual(required);
             double progress = calculateProgress(current, required);
 
             RequirementDescription description =
@@ -110,43 +111,24 @@ public class ToolUpgradeViewFactory {
                             .displayName(cost.getFormattedValue() + " " + cost.getDisplayName())
                             .build();
 
-            String progressText = balance.getFormattedValue() + " / " + cost.getFormattedValue();
-
-            conditions.add(new ToolUpgradeConditionView(
-                    description,
-                    completed,
-                    progress,
-                    progressText
-            ));
+            RequirementData condition = new RequirementData();
+            condition.setDescription(description);
+            condition.setCompleted(current);
+            condition.setRequired(required);
+            condition.setProgress(progress);
+            conditions.add(condition);
         }
     }
 
     private void addRequirementConditions(
             NewYearPlayer player,
             ToolUpgradeLevelDefinition level,
-            List<ToolUpgradeConditionView> conditions
+            List<RequirementData> conditions
     ) {
         PlayerRequirementContext context = new PlayerRequirementContext(player);
 
         for (Requirement requirement : level.getRequirements()) {
-            RequirementDescription description = requirementService.getDescription(context, requirement);
-
-            BigNumber current = requirementService.getCompleted(context, requirement);
-
-            BigNumber required = requirementService.getRequired(context, requirement);
-
-            boolean completed = requirementService.isRequirementCompleted(context, requirement);
-
-            double progress = requirementService.getRequirementProgress(context, requirement);
-
-            String progressText = current.getFormatted() + " / " + required.getFormatted();
-
-            conditions.add(new ToolUpgradeConditionView(
-                    description,
-                    completed,
-                    progress,
-                    progressText
-            ));
+            conditions.add(requirementService.getRequirementData(context, requirement));
         }
     }
 }

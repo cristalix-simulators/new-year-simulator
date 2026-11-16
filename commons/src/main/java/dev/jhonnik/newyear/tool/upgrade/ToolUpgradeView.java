@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.matswuuu.simulator.requirement.RequirementData;
+
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -31,7 +33,7 @@ public class ToolUpgradeView {
      * Cписок стоимости и дополнительных требований
      */
     @SerializedName("conditions")
-    private List<ToolUpgradeConditionView> conditions;
+    private List<RequirementData> conditions;
 
     @SerializedName("currentValue")
     private String currentValue;

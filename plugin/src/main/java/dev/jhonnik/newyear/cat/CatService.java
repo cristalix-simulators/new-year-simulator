@@ -59,92 +59,90 @@ public final class CatService {
 
         String error = null;
 
-        synchronized (player) {
-            try {
-                CatConfig current = config.get();
+        try {
+            CatConfig current = config.get();
 
-                if (request.getAction() != CatPayload.Action.STATE
-                        && request.getAction() != CatPayload.Action.UNEQUIP
-                        && !current.isEnabled()) {
-                    throw new MenuException("Котики временно недоступны");
-                }
-
-                switch (request.getAction()) {
-                    case STATE -> {
-                    }
-
-                    case BUY -> {
-                        CatDefinition cat = requireCat(current, request.getCatId());
-
-                        if (cat.getSource() != CatPayload.Source.SNOWFLAKES) {
-                            throw new MenuException("Этот котик получается другим способом");
-                        }
-
-                        if (player.getCats().getOwned().contains(request.getCatId())) {
-                            break;
-                        }
-
-                        if (request.getQuotedPrice() != cat.getPrice()) {
-                            throw new MenuException("Цена изменилась. Подтвердите покупку еще раз");
-                        }
-
-                        Map<String, Long> cost = Collections.singletonMap("snowflakes", cat.getPrice());
-
-                        if (!playerService.hasEnoughItems(player, cost)) {
-                            throw new MenuException("Недостаточно снежинок");
-                        }
-
-                        playerService.takeItems(player, cost);
-                        player.getCats().getOwned().add(request.getCatId());
-                    }
-
-                    case EQUIP -> {
-                        requireCat(current, request.getCatId());
-
-                        if (!player.getCats().getOwned().contains(request.getCatId())) {
-                            throw new MenuException("У вас еще нет этого котика");
-                        }
-
-                        player.getCats().setEquippedId(request.getCatId());
-                    }
-
-                    case UNEQUIP -> {
-                        if (Objects.equals(player.getCats().getEquippedId(), request.getCatId())) {
-                            player.getCats().setEquippedId(null);
-                        }
-                    }
-                }
-            } catch (MenuException exception) {
-                error = exception.getMessage();
-            } catch (Exception exception) {
-                error = "Не удалось выполнить действие";
-
-                log.error(
-                        "Failed to handle cat action. playerId={}, action={}, catId={}",
-                        player.getId(),
-                        request.getAction(),
-                        request.getCatId(),
-                        exception
-                );
+            if (request.getAction() != CatPayload.Action.STATE
+                    && request.getAction() != CatPayload.Action.UNEQUIP
+                    && !current.isEnabled()) {
+                throw new MenuException("Котики временно недоступны");
             }
 
-            sendState(player, request.getRequestId(), error);
+            switch (request.getAction()) {
+                case STATE -> {
+                }
+
+                case BUY -> {
+                    CatDefinition cat = requireCat(current, request.getCatId());
+
+                    if (cat.getSource() != CatPayload.Source.SNOWFLAKES) {
+                        throw new MenuException("Этот котик получается другим способом");
+                    }
+
+                    if (player.getCats().getOwned().contains(request.getCatId())) {
+                        break;
+                    }
+
+                    if (request.getQuotedPrice() != cat.getPrice()) {
+                        throw new MenuException("Цена изменилась. Подтвердите покупку еще раз");
+                    }
+
+                    Map<String, Long> cost = Collections.singletonMap("snowflakes", cat.getPrice());
+
+                    if (!playerService.hasEnoughItems(player, cost)) {
+                        throw new MenuException("Недостаточно снежинок");
+                    }
+
+                    playerService.takeItems(player, cost);
+                    player.getCats().getOwned().add(request.getCatId());
+                }
+
+                case EQUIP -> {
+                    requireCat(current, request.getCatId());
+
+                    if (!player.getCats().getOwned().contains(request.getCatId())) {
+                        throw new MenuException("У вас еще нет этого котика");
+                    }
+
+                    player.getCats().setEquippedId(request.getCatId());
+                }
+
+                case UNEQUIP -> {
+                    if (Objects.equals(player.getCats().getEquippedId(), request.getCatId())) {
+                        player.getCats().setEquippedId(null);
+                    }
+                }
+            }
+        } catch (MenuException exception) {
+            error = exception.getMessage();
+        } catch (Exception exception) {
+            error = "Не удалось выполнить действие";
+
+            log.error(
+                    "Failed to handle cat action. playerId={}, action={}, catId={}",
+                    player.getId(),
+                    request.getAction(),
+                    request.getCatId(),
+                    exception
+            );
         }
+
+        sendState(player, request.getRequestId(), error);
+
     }
 
     public boolean grant(NewYearPlayer player, String catId) {
         requireMainThread();
         requireCat(config.get(), catId);
 
-        synchronized (player) {
-            boolean added = player.getCats().getOwned().add(catId);
+        boolean added = player.getCats().getOwned().add(catId);
 
-            if (added) {
-                sendState(player, null, null);
-            }
-
-            return added;
+        if (added) {
+            sendState(player, null, null);
         }
+
+        return added;
+
     }
 
     public void reload() {
@@ -154,9 +152,8 @@ public final class CatService {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
 
             if (player != null && player.isModsLoaded()) {
-                synchronized (player) {
-                    sendState(player, null, null);
-                }
+                sendState(player, null, null);
+
             }
         }
     }

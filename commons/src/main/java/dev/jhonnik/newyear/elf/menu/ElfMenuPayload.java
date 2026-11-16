@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -16,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ElfMenuPayload {
 
-    public static final String CHANNEL = "sim:elf-menu-state";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_ELF_MENU_STATE;
 
     @SerializedName("openMenu")
     private boolean openMenu;

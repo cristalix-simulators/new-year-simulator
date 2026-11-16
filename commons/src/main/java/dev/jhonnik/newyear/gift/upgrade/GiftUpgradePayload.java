@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
 import lombok.Getter;
@@ -12,9 +14,9 @@ import java.util.UUID;
 
 public class GiftUpgradePayload {
 
-    public static final String REQUEST = "sim:gift-up";
-    public static final String OPEN = "sim:gift-up-open";
-    public static final String UPDATE = "sim:gift-up-update";
+    public static final String REQUEST = NewYearChannel.CHANNEL_GIFT_UP;
+    public static final String OPEN = NewYearChannel.CHANNEL_GIFT_UP_OPEN;
+    public static final String UPDATE = NewYearChannel.CHANNEL_GIFT_UP_UPDATE;
 
     private GiftUpgradePayload() {
     }

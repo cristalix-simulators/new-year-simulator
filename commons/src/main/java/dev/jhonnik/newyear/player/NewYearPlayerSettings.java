@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.player.SimulatorPlayerSettings;
 import lombok.Data;
@@ -13,7 +15,7 @@ import lombok.ToString;
 @Data
 public class NewYearPlayerSettings extends SimulatorPlayerSettings {
 
-    public static final String REFRESH_CHANNEL = "sim:ref-settings";
+    public static final String REFRESH_CHANNEL = NewYearChannel.CHANNEL_REF_SETTINGS;
 
     @Getter(AccessLevel.NONE)
     @SerializedName("showOtherGiftThrows")

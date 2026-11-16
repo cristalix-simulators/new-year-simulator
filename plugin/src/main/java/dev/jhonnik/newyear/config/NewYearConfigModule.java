@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.config;
 
+import java.util.function.Consumer;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
@@ -111,8 +112,8 @@ public final class NewYearConfigModule extends ConfigModule {
             }
 
             @Override
-            public void onReload(java.util.function.Consumer<SantaEventConfig> oldConfig,
-                                 java.util.function.Consumer<SantaEventConfig> newConfig) {
+            public void onReload(Consumer<SantaEventConfig> oldConfig,
+                                 Consumer<SantaEventConfig> newConfig) {
 
             }
         };

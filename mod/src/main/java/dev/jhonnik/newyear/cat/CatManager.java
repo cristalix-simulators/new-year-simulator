@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+
 import com.google.gson.JsonObject;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.matswuuu.message.LoggerUtils;
@@ -78,8 +80,8 @@ public final class CatManager implements Bean {
         this.mainHud = mainHud;
 
         statPlate.setOriginAndAlign(Relative.BOTTOM);
-        statPlate.setColor(new Color("#42271E"));
-        statPlate.setOutlineColor(new Color("#956139"));
+        statPlate.setColor(NewYearMenuTheme.CAT_STAT_PANEL);
+        statPlate.setOutlineColor(NewYearMenuTheme.CAT_STAT_BORDER);
         statPlate.setCarveSize(2);
         statPlate.setInteractive(false);
         statText.setOriginAndAlign(Relative.CENTER);

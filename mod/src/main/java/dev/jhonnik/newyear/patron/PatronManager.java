@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.patron;
 
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+
 import dev.matswuuu.message.LoggerUtils;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -7,14 +9,7 @@ import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
-import dev.xdark.clientapi.opengl.GlStateManager;
-import dev.xdark.clientapi.particle.Particle;
-import dev.xdark.clientapi.render.bedrock.BedrockRenderContext;
 import dev.xdark.clientapi.render.font.Font;
-import dev.xdark.clientapi.resource.ResourceLocation;
-import dev.xdark.clientapi.texture.DynamicTexture;
-import dev.xdark.clientapi.texture.RenderEngine;
-import dev.xdark.clientapi.util.ParticleType;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
@@ -26,7 +21,6 @@ import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
-import gg.cristalix.enginex.math.MutableV3;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
@@ -368,10 +362,10 @@ public final class PatronManager implements Bean {
         private static final Color GREEN = Palette.GREEN_LIGHT;
         private static final Color RED = Palette.RED_LIGHT;
 
-        private final CarvedRectangle shadow = panel("#080C12").setAlpha(0.30);
-        private final CarvedRectangle background = panel("#17202B")
+        private final CarvedRectangle shadow = panel(NewYearMenuTheme.PATRON_SHADOW).setAlpha(0.30);
+        private final CarvedRectangle background = panel(NewYearMenuTheme.PATRON_PANEL)
                 .setOutline(1)
-                .setOutlineColor(new Color("#344152"));
+                .setOutlineColor(NewYearMenuTheme.PATRON_BORDER);
         private final Rectangle accent = new Rectangle().setInteractive(false);
         private final CarvedRectangle[] slotMarks = new CarvedRectangle[3];
         private final Text[] slotNumbers = new Text[3];
@@ -379,14 +373,14 @@ public final class PatronManager implements Bean {
         private final Text name = text(1.1, WHITE).setFont(Font.MINECRAFT_FIVE);
         private final Text rarity = text(0.78, MUTED);
         private final Text equipped = text(0.72, GREEN).setValue("Установлен");
-        private final CarvedRectangle details = panel("#1D2936");
+        private final CarvedRectangle details = panel(NewYearMenuTheme.PATRON_DETAILS);
         private final Text detailsTitle = text(0.62, MUTED).setValue("БОНУСЫ");
         private final Text description = text(0.86, WHITE);
         private final Text measure = new Text();
         private final Container footer = new Container().setInteractive(false);
         private final Text rightClick = text(1, Palette.CYAN_LIGHT).setValue("\uE3FF");
         private final Rectangle separator = new Rectangle()
-                .setColor(new Color("#344152"))
+                .setColor(NewYearMenuTheme.PATRON_BORDER)
                 .setAlpha(0.7)
                 .setInteractive(false);
         private final Text action = text(0.8, WHITE);
@@ -426,7 +420,7 @@ public final class PatronManager implements Bean {
                 slotNumbers[index] = text(0.65, MUTED)
                         .setValue(String.valueOf(index + 1))
                         .setOriginAndAlign(Relative.CENTER);
-                slotMarks[index] = panel("#202B39")
+                slotMarks[index] = panel(NewYearMenuTheme.PATRON_SLOT)
                         .setSize(new V3(17, 16))
                         .setPos(new V3(WIDTH - INSET - 59 + index * 21, 10));
                 slotMarks[index].addChild(slotNumbers[index]);
@@ -436,9 +430,9 @@ public final class PatronManager implements Bean {
             registerEvent(PreTransformEvent.class, event -> animate());
         }
 
-        private static CarvedRectangle panel(String color) {
+        private static CarvedRectangle panel(Color color) {
             return new CarvedRectangle()
-                    .setColor(new Color(color))
+                    .setColor(color)
                     .setCarveSize(3)
                     .setInteractive(false);
         }
@@ -497,9 +491,9 @@ public final class PatronManager implements Bean {
             for (int index = 0; index < slotMarks.length; index++) {
                 boolean selected = index == data.getSlot();
 
-                slotMarks[index].setColor(selected ? currentAccent : new Color("#202B39"));
+                slotMarks[index].setColor(selected ? currentAccent : NewYearMenuTheme.PATRON_SLOT);
 
-                slotNumbers[index].setColor(selected ? new Color("#17202B") : MUTED);
+                slotNumbers[index].setColor(selected ? NewYearMenuTheme.PATRON_PANEL : MUTED);
             }
 
             String title = occupied ? plain(data.getDisplayName()) : slotName;
@@ -662,12 +656,6 @@ public final class PatronManager implements Bean {
 
         private WorldBedrockModel model;
         private int modelIndex = -1;
-        private ResourceLocation placeholderTexture;
-        private DynamicTexture projectionTexture;
-        private final float[] projectionEdges = new float[256 * 64];
-        private final float[] projectionHeight = new float[256 * 64];
-        private long projectionFrame = -1;
-        private long particleFrame = -1;
 
         private boolean hovered;
 
@@ -701,139 +689,23 @@ public final class PatronManager implements Bean {
         }
 
         private WorldBedrockModel createModel(final ModelDisplay display) {
-            final float[] tint = data.isEmpty()
-            ? data.getSlot() == 2 ? new float[]{
-                1f, 0.78f, 0.38f
-            }
-            : data.getSlot() == 1 ? new float[]{
-                0.38f, 0.82f, 1f
-            }
-            : new float[]{
-                0.70f, 0.80f, 0.92f
-            }
-                    : null;
             WorldBedrockModel result = new WorldBedrockModel(display.getPath()) {
                 @Override
                 public String getForceTexture() {
-                    return tint == null ? display.getTexturePath() : null;
-                }
-
-                @Override
-                public ResourceLocation getForcedSkinLocation() {
-                    return tint == null ? null : getPlaceholderTexture(tint);
-                }
-
-                @Override
-                public void pre(BedrockRenderContext context) {
-                    super.pre(context);
-                    GlStateManager.color(1, 1, 1, 1);
-                }
-
-                @Override
-                public void post(BedrockRenderContext context) {
-                    try {
-                        super.post(context);
-                    } finally {
-                        GlStateManager.resetColor();
-                    }
+                    return display.getTexturePath();
                 }
             };
 
             result.setAlign(new V3(0.5, 0, 0.5));
             result.setRotation(new V3(0, data.getYaw(), 0));
             result.setScale(display.getScale());
-            result.setAnimation(data.isEmpty() ? "black.pose" + (data.getSlot() + 1) : display.getAnimation());
+            result.setAnimation(display.getAnimation());
 
             result.setInteractive(false);
             result.setWorldRenderDistance(96);
             result.setEnableFrustumCulling(false);
 
             return result;
-        }
-
-        private ResourceLocation getPlaceholderTexture(float[] tint) {
-            if (placeholderTexture == null) {
-
-                projectionBox(0, 0, 8, 8, 8, 24);
-                projectionBox(16, 16, 8, 12, 4, 12);
-                projectionBox(40, 16, 3, 12, 4, 12);
-                projectionBox(32, 48, 3, 12, 4, 12);
-                projectionBox(0, 16, 4, 12, 4, 0);
-                projectionBox(16, 48, 4, 12, 4, 0);
-                RenderEngine engine = Enginex.getClientApi().renderEngine();
-                projectionTexture = engine.newDynamicTexture(256, 64, new int[256 * 64]);
-                placeholderTexture = engine.getDynamicTextureLocation("nye_patron_placeholder_" + data.getSlot(),
-                        projectionTexture);
-            }
-            updateProjection(tint);
-            return placeholderTexture;
-        }
-
-        private void projectionBox(int u, int v, int w, int h, int d, int bottom) {
-            projectionFace(u + d, v, w, d, bottom + h, 0);
-            projectionFace(u + d + w, v, w, d, bottom, 0);
-            projectionFace(u, v + d, d, h, bottom, h);
-            projectionFace(u + d, v + d, w, h, bottom, h);
-            projectionFace(u + d + w, v + d, d, h, bottom, h);
-            projectionFace(u + 2 * d + w, v + d, w, h, bottom, h);
-        }
-
-        private void projectionFace(int u, int v, int w, int h, int bottom, int bodyHeight) {
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int index = (v + y) * 256 + u + x;
-                    int edge = Math.min(Math.min(x, w - 1 - x), Math.min(y, h - 1 - y));
-                    projectionEdges[index] = edge == 0 ? 0.65f : edge == 1 ? 0.16f : 0;
-                    projectionHeight[index] = (bottom + bodyHeight * (1 - (y + 0.5f) / h)) / 32f;
-                }
-            }
-        }
-
-        private void updateProjection(float[] tint) {
-            long now = System.nanoTime();
-            long frame = now / 100_000_000L;
-            if (projectionFrame == frame) {
-                return;
-            }
-            projectionFrame = frame;
-            double time = now / 1_000_000_000.0;
-            double scan = (time / 3 + data.getSlot() * 0.23) % 1.4 - 0.2;
-            float pulse = (float) (0.88 + 0.12 * Math.sin(time * 2));
-            int[] pixels = projectionTexture.getTextureData();
-
-            for (int i = 0; i < Math.min(pixels.length, projectionHeight.length); i++) {
-                double distance = Math.abs(projectionHeight[i] - scan);
-                float beam = (float) Math.max(0, 1 - distance / 0.085);
-                float strength = Math.min(1, 0.12f + projectionEdges[i] * pulse + beam * 0.65f);
-                int red = Math.round(255 * Math.min(1, tint[0] * strength + beam * 0.12f));
-                int green = Math.round(255 * Math.min(1, tint[1] * strength + beam * 0.12f));
-                int blue = Math.round(255 * Math.min(1, tint[2] * strength + beam * 0.12f));
-                pixels[i] = 0xFF000000 | red << 16 | green << 8 | blue;
-            }
-            projectionTexture.updateDynamicTexture();
-
-            long particleTick = now / 350_000_000L;
-            if (particleFrame == particleTick || Enginex.getMinecraft().getPlayer() == null) {
-                return;
-            }
-            particleFrame = particleTick;
-            MutableV3 player = Enginex.getGameSettings().getInterpolatedPlayerPos();
-            double dx = player.getX() - data.getX();
-            double dz = player.getZ() - data.getZ();
-            if (dx * dx + dz * dz > 256) {
-                return;
-            }
-            double angle = time * 1.3 + data.getSlot() * 2;
-            Particle particle = Enginex.getMinecraft().getParticleManager().spawnEffectParticle(
-                    ParticleType.END_ROD,
-                    data.getX() + Math.cos(angle) * 0.48,
-                    data.getY() + 0.3 + (Math.sin(time * 0.7) + 1) * 0.7,
-                    data.getZ() + Math.sin(angle) * 0.48, 0, 0.015, 0);
-            if (particle != null) {
-                particle.setColor(tint[0], tint[1], tint[2], 0.7f);
-                particle.multiplyScaleBy(0.55f);
-                particle.setMaxAge(18);
-            }
         }
 
         private void showModel(int index) {
@@ -863,11 +735,6 @@ public final class PatronManager implements Bean {
                 }
             }
 
-            if (placeholderTexture != null) {
-                Enginex.getClientApi().renderEngine().deleteTexture(placeholderTexture);
-                placeholderTexture = null;
-                projectionTexture = null;
-            }
             models.clear();
             displays.clear();
             modelIndex = -1;

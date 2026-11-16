@@ -10,7 +10,6 @@ import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.ChimneyDefinition;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
-import dev.jhonnik.newyear.gift.delivery.order.DeliveryHistoryService;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrder;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -39,7 +38,6 @@ public class GiftDeliveryService {
     private final NewYearPlayerService playerService;
     private final NewYearStatService newYearStatService;
     private final GiftOrderService orderService;
-    private final DeliveryHistoryService historyService;
     private final GuideGiftService guideGiftService;
     private final Consumer<UUID> onDeliveryRecorded;
 
@@ -55,7 +53,6 @@ public class GiftDeliveryService {
             ConfigSupplier<GiftDeliveryConfig> config,
             NewYearStatService newYearStatService,
             GiftOrderService orderService,
-            DeliveryHistoryService historyService,
             GuideGiftService guideGiftService,
             Consumer<UUID> onDeliveryRecorded
     ) {
@@ -64,7 +61,6 @@ public class GiftDeliveryService {
         this.playerService = playerService;
         this.newYearStatService = Objects.requireNonNull(newYearStatService);
         this.orderService = Objects.requireNonNull(orderService);
-        this.historyService = historyService;
         this.guideGiftService = guideGiftService;
         this.onDeliveryRecorded = onDeliveryRecorded;
 
@@ -236,7 +232,6 @@ public class GiftDeliveryService {
         }
 
         if (tutorialDelivery) {
-            historyService.recordNormal(player, chimney, gift, reward);
 
             return new DeliveryResult(
                     true,
@@ -254,8 +249,6 @@ public class GiftDeliveryService {
                     reward
             );
         }
-
-        historyService.recordNormal(player, chimney, gift, reward);
         state.recordDelivery(worldId, chimney.id());
 
         Chimney next = chooseNext(player, chimneys, chimney.id());

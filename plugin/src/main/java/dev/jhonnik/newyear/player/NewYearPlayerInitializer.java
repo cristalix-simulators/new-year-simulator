@@ -31,6 +31,7 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.quest.QuestService;
+import dev.matswuuu.simulator.rank.RankService;
 import dev.matswuuu.simulator.rebirth.RebirthService;
 import dev.matswuuu.simulator.rebirth.talent.TalentService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
@@ -89,6 +90,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             VipService vipService,
             ChatService chatService,
             LeaderboardService leaderboardService,
+            RankService rankService,
             FlowerService flowerService,
             FlowerAttackService flowerAttackService,
             ToolService toolService,
@@ -127,7 +129,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 talentService,
                 vipService,
                 chatService,
-                leaderboardService
+                leaderboardService,
+                rankService
         );
 
         this.flowerService = flowerService;

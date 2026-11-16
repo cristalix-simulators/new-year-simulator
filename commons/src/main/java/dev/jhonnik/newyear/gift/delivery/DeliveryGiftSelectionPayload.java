@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
 import lombok.AllArgsConstructor;
@@ -15,7 +17,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DeliveryGiftSelectionPayload {
 
-    public static final String CHANNEL = "sim:g-dlv-selection";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_G_DLV_SELECTION;
 
     @SerializedName("requestId")
     private UUID requestId;

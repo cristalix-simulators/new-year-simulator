@@ -2,7 +2,6 @@ package dev.jhonnik.newyear.player.persistence;
 
 import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
-import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -24,6 +23,8 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = true)
 public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer> {
 
+    private boolean questPetSlotUnlocked;
+
     private List<ToolDocument> tools = new ArrayList<>();
     private Map<String, String> selectedToolNames = new HashMap<>();
 
@@ -35,8 +36,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
 
     private ElfWorkforceState elfWorkforce = new ElfWorkforceState();
-
-    private List<DeliveryOrderView> pendingDeliveryHistory = new ArrayList<>();
 
     private Map<String, Long> fortuneWheelAvailableAt = new HashMap<>();
 
@@ -59,6 +58,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public void write(NewYearPlayer player) {
         super.write(player);
+        setQuestPetSlotUnlocked(player.isQuestPetSlotUnlocked());
 
         setGuideGift(player.getGuideGift().copy());
 
@@ -80,8 +80,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
 
         setElfWorkforce(player.getElfWorkforce());
 
-        setPendingDeliveryHistory(new ArrayList<>(player.getPendingDeliveryHistory()));
-
         setPatrons(player.getPatrons().copy());
 
         setCats(player.getCats().copy());
@@ -90,6 +88,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+        player.setQuestPetSlotUnlocked(questPetSlotUnlocked);
         if ("artifacts".equals(player.getGuideState().getCurrentStageId())) {
             player.getGuideState().setCurrentStageId("important-npcs");
         }
@@ -127,10 +126,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         );
 
         player.setElfWorkforce(elfWorkforce == null ? new ElfWorkforceState() : elfWorkforce);
-
-        player.setPendingDeliveryHistory(
-                pendingDeliveryHistory == null ? new ArrayList<>() : new ArrayList<>(pendingDeliveryHistory)
-        );
 
         player.setPatrons(patrons == null ? new PatronState() : patrons.copy());
 

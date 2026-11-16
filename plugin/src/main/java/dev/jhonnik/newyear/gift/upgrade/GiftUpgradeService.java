@@ -202,6 +202,8 @@ public final class GiftUpgradeService {
             return;
         }
 
+        player.incrementStatistic("nye:gift-upgrade-attempts", new BigNumber(1));
+
         session.offer = null;
 
         int winningOutcomes = (int) Math.round(offer.percent() * 100.0);

@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.gift.delivery.order.menu;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
-import dev.jhonnik.newyear.gift.delivery.order.DeliveryHistoryService;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrder;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -20,20 +19,17 @@ public final class OrdersMenuService {
     private final DayNightService dayNightService;
     private final GiftDeliveryService deliveryService;
     private final GiftOrderService orderService;
-    private final DeliveryHistoryService historyService;
     private final MessageService messageService;
 
     public OrdersMenuService(
             DayNightService dayNightService,
             GiftDeliveryService deliveryService,
             GiftOrderService orderService,
-            DeliveryHistoryService historyService,
             MessageService messageService
     ) {
         this.dayNightService = dayNightService;
         this.deliveryService = deliveryService;
         this.orderService = orderService;
-        this.historyService = historyService;
         this.messageService = messageService;
     }
 
@@ -45,7 +41,8 @@ public final class OrdersMenuService {
         OrdersMenuPayload payload = new OrdersMenuPayload();
         payload.setOpen(true);
 
-        sendHistory(player, payload, null);
+        fillActive(player, payload);
+        deliver(player, payload);
     }
 
     public void handleRequest(NewYearPlayer player, OrdersMenuRequest request) {
@@ -62,41 +59,10 @@ public final class OrdersMenuService {
                 deliver(player, payload);
             }
 
-            case HISTORY -> sendHistory(player, payload, request.getCursor());
         }
     }
 
-    private void sendHistory(NewYearPlayer player, OrdersMenuPayload payload, String cursor) {
-        payload.setHistoryPage(true);
 
-        historyService.loadPage(player, cursor)
-                .whenCompleteAsync((page, error) -> {
-                    if (!isCurrentPlayer(player)) {
-                        return;
-                    }
-
-                    if (error != null) {
-                        log.error(
-                                "Failed to load delivery history. playerId={}",
-                                player.getId(),
-                                error
-                        );
-
-                        payload.setError("Не удалось загрузить историю");
-            } else {
-                        payload.setHistory(page.entries());
-                        payload.setHistoryTotal(page.total());
-                        payload.setHistoryCursor(page.cursor());
-                        payload.setHasMoreHistory(page.hasMore());
-                    }
-
-                    if (payload.isOpen()) {
-                        fillActive(player, payload);
-                    }
-
-                    deliver(player, payload);
-        }, MinecraftServer.SERVER::postToMainThread);
-    }
 
     private void fillActive(NewYearPlayer player, OrdersMenuPayload payload) {
         payload.setNight(dayNightService.isNight());

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.flower.attack;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -14,7 +16,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class FlowerAttackPayload {
 
-    public static final String CHANNEL = "sim:flower-attack";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_FLOWER_ATTACK;
 
     @SerializedName("flowerId")
     private UUID flowerId;

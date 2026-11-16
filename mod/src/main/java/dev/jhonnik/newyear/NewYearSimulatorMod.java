@@ -1,9 +1,7 @@
 package dev.jhonnik.newyear;
 
-import dev.jhonnik.newyear.admin.ModelPreviewer;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
-import dev.jhonnik.newyear.weather.FallingSnow;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
@@ -27,6 +25,8 @@ import dev.jhonnik.newyear.player.inventory.NewYearSettingsPage;
 import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
+import dev.jhonnik.newyear.recycler.RecyclerPlateHintHandler;
+import dev.jhonnik.newyear.toy.machine.ToyMachineHintHandler;
 import dev.jhonnik.newyear.resource.ResourcePickupHud;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
 import dev.jhonnik.newyear.santa.roll.SantaRollManager;
@@ -91,15 +91,15 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     @Override
     protected void registerBeans() {
         super.registerBeans();
+        registerBean(new RecyclerPlateHintHandler(getBean(TutorialService.class)));
+        registerBean(new ToyMachineHintHandler(getBean(TutorialService.class)));
 
         getBean(GlossaryMenuManager.class).getMenu().registerPage(Toy.TYPE, ToyGlossaryPage::new);
         getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
 
         registerBean(new NewYearMenuTheme());
-        registerBean(new FallingSnow());
 
         registerBean(new PetService());
-        registerBean(new ModelPreviewer());
 
         VisualObjectService visualObjectService = getBean(VisualObjectService.class);
 
@@ -234,11 +234,11 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         getBean(ResourcePickupHud.class).attach(mainHud);
 
         UIHintElement moneyHint = new UIHintElement("money")
-                .setText("Деньги на первую игрушку")
+                .setText("@color@Деньги на первую игрушку")
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(moneyElement.asElement());
         UIHintElement inventoryHint = new UIHintElement("inventory-bind")
-                .setText("Открой инвентарь и возьми подарок")
+                .setText("@color@Открой инвентарь и возьми подарок")
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(mainHud.getBind2());
         TutorialSequence hudTutorial = new TutorialSequence("nye.main-hud");

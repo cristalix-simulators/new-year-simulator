@@ -4,7 +4,6 @@ import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
-import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.visual.display.Display;
@@ -12,31 +11,20 @@ import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
-import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.element.scrollview.type.LazyVerticalScrollView;
-import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 public final class OrdersMenu extends AbstractMenu {
 
@@ -47,8 +35,6 @@ public final class OrdersMenu extends AbstractMenu {
     private static final double CONTENT_TOP = 74;
 
     private static final double CARD_WIDTH = 680;
-    private static final double HISTORY_WIDTH = 666;
-    private static final double HISTORY_HEIGHT = 284;
 
     private static final Color URGENT_BORDER = Palette.YELLOW;
     private static final Color URGENT_ACCENT = Palette.YELLOW_LIGHT;
@@ -60,12 +46,7 @@ public final class OrdersMenu extends AbstractMenu {
                     "simulator:textures/menu/menu_gift.png"
             );
 
-    private final Consumer<String> historyLoader;
-
     private final Container currentPane =
-            new Container().setSize(new V3(WIDTH, HEIGHT));
-
-    private final Container historyPane =
             new Container().setSize(new V3(WIDTH, HEIGHT));
 
     private final CarvedRectangle panel = new CarvedRectangle()
@@ -92,65 +73,9 @@ public final class OrdersMenu extends AbstractMenu {
             .setColor(NewYearMenuTheme.MUTED)
             .setClientAutoSkip(520 / 0.72);
 
-    private final Button ordersTab = button(
-            "Заказы", 198, 12, 152
-    );
-
-    private final Button historyTab = button(
-            "История", 358, 12, 152
-    );
-
-    private final Button historyButton = button(
-            "Обновить", 582, 12, 112
-    );
-
-    private final Text historyCount = rightText(18, 77, 0.68)
-            .setColor(NewYearMenuTheme.MUTED);
-
-    private final Text historyEmptyText = new Text()
-            .setOrigin(Relative.CENTER)
-            .setPos(new V3(
-                    WIDTH / 2,
-                    104 + HISTORY_HEIGHT / 2
-            ))
-            .setScale(0.8)
-            .setColor(NewYearMenuTheme.MUTED)
-            .setClientAutoSkip(540 / 0.8);
-
-    private final LazyVerticalScrollView<VerticalLayout> historyScroll =
-            new LazyVerticalScrollView<>(VerticalLayout.class)
-                    .setSize(new V3(
-                            HISTORY_WIDTH,
-                            HISTORY_HEIGHT
-                    ));
-
-    private final Set<UUID> historyIds = new HashSet<>();
-
-    private String historyCursor;
-    private boolean hasMoreHistory;
-    private boolean historyFailed;
-    private boolean showingHistory;
-
     private double activeHeight = HEIGHT;
 
-    public OrdersMenu(Consumer<String> historyLoader) {
-        this.historyLoader = historyLoader;
-
-        ordersTab.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> selectTab(false)
-        );
-
-        historyTab.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> selectTab(true)
-        );
-
-        historyButton.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> refreshHistory()
-        );
-
+    public OrdersMenu() {
         stateCard.addChild(
                 SimulatorTexture.image(GENERIC_GIFT)
                         .setSize(new V3(56, 56))
@@ -166,67 +91,23 @@ public final class OrdersMenu extends AbstractMenu {
                 stateCard
         );
 
-        historyScroll.getLayout().setSpacing(8);
-        historyScroll.setDisableBarOnInactive(true);
-        historyScroll.getLoadingElement().setEnabled(false);
-
-        historyScroll.setHasMoreData(
-                () -> hasMoreHistory && !historyFailed
-        );
-
-        historyScroll.setOnLoadMore(() -> {
-            historyButton.setActiveInstant(false);
-            historyButton.setText("Загрузка...");
-            historyEmptyText.setEnabled(false);
-
-            historyLoader.accept(historyCursor);
-        });
-
-        Wrapper historyWrapper = new Wrapper(historyScroll);
-        historyWrapper.setPos(new V3(INSET, 104));
-
-        historyPane.addChild(
-                label("Ваши доставки", 18, 76, 0.94)
-                        .setFont(Font.MINECRAFT_FIVE)
-                        .setColor(NewYearMenuTheme.TITLE),
-                historyCount,
-                historyWrapper,
-                historyEmptyText
-        );
-
-        panel.addChild(
-                currentPane,
-                historyPane,
-                ordersTab,
-                historyTab,
-                historyButton
-        );
+        panel.addChild(currentPane);
 
         getRootElement().addChild(panel);
 
         setHeader("Доставка подарков");
-
-        NewYearTooltips.text(
-                historyButton,
-                "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_3
-        );
-
-        resetHistory(true);
 
         showState(
                 "Загрузка заказов",
                 "Получаем данные о доступных доставках"
         );
 
-        selectTab(false);
         TutorialSequence info = new TutorialSequence("new-year-orders");
         addTutorialSequence(info);
         setInfoSequence(info);
     }
 
     public void prepareOpen() {
-        resetHistory(true);
 
         urgentCard.update(null);
         normalCard.update(null);
@@ -236,7 +117,6 @@ public final class OrdersMenu extends AbstractMenu {
                 "Получаем данные о доступных доставках"
         );
 
-        selectTab(false);
     }
 
     public void setPayload(OrdersMenuPayload payload) {
@@ -244,131 +124,22 @@ public final class OrdersMenu extends AbstractMenu {
             return;
         }
 
-        if (payload.isOpen() || !payload.isHistoryPage()) {
-            if (!payload.isHistoryPage()
-                    && payload.getError() != null) {
-                showState(
-                        "Не удалось загрузить заказы",
-                        plain(payload.getError())
-                );
-            } else {
-                updateActive(payload);
-            }
-        }
-
-        if (!payload.isHistoryPage()) {
-            return;
-        }
-
         if (payload.getError() != null) {
-            historyFailed(payload.getError());
-            return;
+            showState("Не удалось загрузить заказы", plain(payload.getError()));
+        } else {
+            updateActive(payload);
         }
-
-        appendHistory(payload);
     }
 
     public void tick() {
         urgentCard.tick();
     }
 
-    public void historyFailed(String message) {
-        historyFailed = true;
-
-        historyScroll.finishLoading();
-        historyScroll.getLoadingElement().setEnabled(false);
-
-        historyButton.setActiveInstant(true);
-        historyButton.setText("Повторить");
-
-        if (historyIds.isEmpty()) {
-            historyEmptyText.setValue(plain(message));
-            historyEmptyText.setEnabled(true);
-        }
-
-        NewYearTooltips.text(
-                historyButton,
-                plain(message) + "\nНажмите, чтобы повторить загрузку",
-                NewYearTooltips.Style.CHRISTMAS_3
-        );
-    }
-
-    private void selectTab(boolean history) {
-        showingHistory = history;
-
-        currentPane.setEnabled(!history);
-        historyPane.setEnabled(history);
-
-        ordersTab.setButtonColor(
-                history ? NewYearMenuTheme.NEUTRAL : NewYearMenuTheme.PRIMARY
-        );
-
-        historyTab.setButtonColor(
-                history ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL
-        );
-
-        historyButton.setEnabled(history);
-
-        updatePanelHeight();
-    }
-
     private void updatePanelHeight() {
         panel.setSize(new V3(
                 WIDTH,
-                showingHistory ? HEIGHT : activeHeight
+                activeHeight
         ));
-    }
-
-    private void refreshHistory() {
-        if (!showingHistory || historyScroll.isLoading()) {
-            return;
-        }
-
-        if (historyFailed) {
-            historyFailed = false;
-            hasMoreHistory = true;
-            historyScroll.manualLoading();
-            return;
-        }
-
-        resetHistory(false);
-        historyScroll.manualLoading();
-    }
-
-    private void resetHistory(boolean waitingForInitialPage) {
-        hasMoreHistory = false;
-        historyFailed = false;
-
-        historyScroll.finishLoading();
-        historyScroll.clearChildren();
-        historyScroll.setScrollProgress(0);
-        historyScroll.getLoadingElement().setEnabled(false);
-
-        historyIds.clear();
-        historyCursor = null;
-
-        hasMoreHistory = !waitingForInitialPage;
-
-        historyButton.setActiveInstant(!waitingForInitialPage);
-        historyButton.setText(
-                waitingForInitialPage ? "Загрузка..." : "Обновить"
-        );
-
-        historyCount.setValue("");
-
-        historyEmptyText.setValue(
-                waitingForInitialPage
-                        ? "Загрузка истории..."
-                        : "Здесь появятся ваши доставки"
-        );
-
-        historyEmptyText.setEnabled(true);
-
-        NewYearTooltips.text(
-                historyButton,
-                "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_3
-        );
     }
 
     private void updateActive(OrdersMenuPayload payload) {
@@ -442,73 +213,6 @@ public final class OrdersMenu extends AbstractMenu {
 
         currentPane.setSize(new V3(WIDTH, activeHeight));
         updatePanelHeight();
-    }
-
-    private void appendHistory(OrdersMenuPayload payload) {
-        List<DeliveryOrderView> entries = payload.getHistory() == null
-                ? Collections.emptyList()
-                : payload.getHistory();
-
-        String nextCursor = payload.getHistoryCursor();
-
-        if (payload.isHasMoreHistory()
-                && (nextCursor == null
-                || nextCursor.equals(historyCursor)
-                || entries.isEmpty())) {
-            historyFailed("Не удалось загрузить следующую страницу");
-            return;
-        }
-
-        List<AbstractElement<?>> elements = new ArrayList<>();
-
-        for (DeliveryOrderView entry : entries) {
-            if (entry != null
-                    && entry.getId() != null
-                    && historyIds.add(entry.getId())) {
-                elements.add(new HistoryRow(entry));
-            }
-        }
-
-        if (payload.isHasMoreHistory() && elements.isEmpty()) {
-            historyFailed("Сервер вернул повторяющуюся страницу истории");
-            return;
-        }
-
-        historyCursor = nextCursor;
-        hasMoreHistory = payload.isHasMoreHistory();
-        historyFailed = false;
-
-        if (!historyScroll.isLoading()) {
-            historyScroll.startLoading();
-        }
-
-        historyScroll.onBatchReceived(elements);
-        historyScroll.getLoadingElement().setEnabled(false);
-
-        historyButton.setActiveInstant(true);
-        historyButton.setText("Обновить");
-
-        NewYearTooltips.text(
-                historyButton,
-                "Обновить историю доставок",
-                NewYearTooltips.Style.CHRISTMAS_3
-        );
-
-        historyCount.setValue(
-                "Всего §f" + payload.getHistoryTotal()
-        );
-
-        historyEmptyText.setValue(
-                "Здесь появятся ваши доставки"
-        );
-
-        historyEmptyText.setEnabled(historyIds.isEmpty());
-
-        if (hasMoreHistory
-                && !elements.isEmpty()
-                && historyScroll.getLayout().getSizeY() <= historyScroll.getSizeY()) {
-            historyScroll.loadNextBatch();
-        }
     }
 
     private static Button button(
@@ -609,12 +313,6 @@ public final class OrdersMenu extends AbstractMenu {
         if (view.getGiftLevel() > 0) {
             lines.add("§7Уровень §f" + view.getGiftLevel());
         }
-        return lines;
-    }
-
-    private static List<String> historyDetails(DeliveryOrderView entry) {
-        List<String> lines = requirementLines(entry);
-        lines.add(entry.getKind() == DeliveryOrderView.Kind.URGENT ? "§eСрочная доставка" : "§7Обычная доставка");
         return lines;
     }
 
@@ -934,110 +632,4 @@ public final class OrdersMenu extends AbstractMenu {
         }
     }
 
-    private static final class HistoryRow extends CarvedRectangle {
-
-        private HistoryRow(DeliveryOrderView entry) {
-            setSize(new V3(HISTORY_WIDTH, 72));
-            setCarveSize(2);
-            setColor(NewYearMenuTheme.CARD);
-            setOutlineColor(NewYearMenuTheme.BORDER);
-
-            boolean urgent =
-                    entry.getKind() == DeliveryOrderView.Kind.URGENT;
-
-            boolean completed =
-                    entry.getStatus() == DeliveryOrderView.Status.COMPLETED;
-
-            Text gift = label("", 14, 10, 0.94)
-                    .setFont(Font.MINECRAFT_FIVE);
-
-            Text details = label("", 14, 42, 0.63);
-
-            Text reward = rightText(14, 10, 0.82);
-
-            Text dateAndStatus = rightText(14, 42, 0.6);
-
-            fit(gift, "§f", giftName(entry), 420);
-
-            String detailsValue = urgent
-                    ? "Срочная доставка"
-                    : "Обычная доставка";
-
-            if (urgent && completed) {
-                detailsValue += " · " + time(Math.max(0, entry.getElapsedMillis()) / 1000);
-            }
-
-            fit(
-                    details,
-                    urgent ? "§e" : "§7",
-                    detailsValue,
-                    330
-            );
-
-            String status;
-
-            if (completed) {
-                String rewardValue = plain(entry.getReward());
-
-                fit(
-                        reward,
-                        "§a",
-                        rewardValue.isEmpty()
-                                ? ""
-                                : rewardValue.startsWith("+")
-                                ? rewardValue
-                                : "+" + rewardValue,
-                        190
-                );
-
-                status = "§aДоставлено";
-            } else {
-                reward.setValue("");
-
-                status = entry.getStatus()
-                        == DeliveryOrderView.Status.EXPIRED
-                        ? "§cВремя истекло"
-                        : "§7Отменено";
-            }
-
-            String date = new SimpleDateFormat(
-                    "dd.MM, HH:mm",
-                    Locale.ROOT
-            ).format(new Date(entry.getFinishedAtMillis()));
-
-            dateAndStatus.setValue(
-                    "§7" + date + " §8· " + status
-            );
-
-            addChild(gift, details, reward, dateAndStatus);
-
-            NewYearTooltips.content(
-                    gift,
-                    giftName(entry),
-                    historyDetails(entry),
-                    NewYearTooltips.Style.CHRISTMAS_3
-            );
-
-            if (completed) {
-                List<String> lines = new ArrayList<>(Arrays.asList(
-                        "§7Всего §f" + plain(entry.getReward())
-                ));
-
-                if (urgent
-                        && entry.getExtraReward() != null
-                        && !plain(entry.getExtraReward()).isEmpty()) {
-                    lines.add(
-                            "§7Доплата §e+" + plain(entry.getExtraReward())
-                    );
-                }
-
-                NewYearTooltips.content(
-                        reward,
-                        "Награда за доставку",
-                        lines,
-                        NewYearTooltips.Style.CHRISTMAS_3
-                );
-            }
-        }
-    }
 }

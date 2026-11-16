@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.player;
 
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.Multimap;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.inventory.donate.GiftInventoryDonateProcessor;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
@@ -20,9 +22,9 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
     }
 
     @Override
-    public void setItems(com.google.common.collect.Multimap<String, GameObject> items) {
-        com.google.common.collect.Multimap<String, GameObject> migrated =
-                com.google.common.collect.ArrayListMultimap.create();
+    public void setItems(Multimap<String, GameObject> items) {
+        Multimap<String, GameObject> migrated =
+                ArrayListMultimap.create();
         items.entries().forEach(entry -> migrated.put(
                 entry.getValue() instanceof NewYearResourceObject ? OTHER : entry.getKey(),
                 entry.getValue()

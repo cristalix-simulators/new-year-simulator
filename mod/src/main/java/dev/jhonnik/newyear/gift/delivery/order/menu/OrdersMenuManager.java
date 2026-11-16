@@ -1,6 +1,10 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
 import dev.matswuuu.message.MessageService;
+import dev.jhonnik.newyear.gift.delivery.order.OrderNotificationPayload;
+import dev.matswuuu.simulator.SimulatorMod;
+import dev.matswuuu.simulator.notification.Notification;
+import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
@@ -12,17 +16,24 @@ public final class OrdersMenuManager implements Bean {
     private static final long REFRESH_INTERVAL = 1_000_000_000L;
     private static final long REQUEST_TIMEOUT = 25_000_000_000L;
 
-    private final OrdersMenu menu = new OrdersMenu(this::requestHistory);
+    private final OrdersMenu menu = new OrdersMenu();
 
     private UUID activeRequest;
-    private UUID historyRequest;
 
     private long activeRequestedAt;
-    private long historyRequestedAt;
     private long nextRefreshAt;
 
     @Override
     public void init() {
+        MessageService.registerListener(OrderNotificationPayload.class, OrderNotificationPayload.CHANNEL,
+                payload -> Enginex.getMinecraft().execute(() -> {
+                    String hint = payload.getKeyCode() == 0
+                            ? "§7Назначьте клавишу для заказов в настройках управления"
+                            : "§7Все доставки: §f" + Enginex.getClientApi().settingsManager()
+                                    .getKeyDisplayString(payload.getKeyCode());
+                    SimulatorMod.get().getBean(NotificationService.class).showNotification(
+                            new Notification().setMessage(payload.getMessage() + "\n" + hint));
+                }));
         MessageService.registerListener(
                 OrdersMenuPayload.class,
                 OrdersMenuPayload.CHANNEL,
@@ -64,50 +75,15 @@ public final class OrdersMenuManager implements Bean {
             return;
         }
 
-        if (payload.isHistoryPage()) {
-            if (historyRequest == null || !historyRequest.equals(payload.getRequestId())) {
-                return;
-            }
-
-            historyRequest = null;
-        } else {
-            if (activeRequest == null || !activeRequest.equals(payload.getRequestId())) {
-                return;
-            }
-
-            activeRequest = null;
+        if (activeRequest == null || !activeRequest.equals(payload.getRequestId())) {
+            return;
         }
+        activeRequest = null;
 
         menu.setPayload(payload);
     }
 
-    private void requestHistory(String cursor) {
-        if (Enginex.getCurrentScreen() != menu) {
-            menu.historyFailed("Меню было закрыто");
-            return;
-        }
 
-        if (historyRequest != null) {
-            return;
-        }
-
-        historyRequest = UUID.randomUUID();
-        historyRequestedAt = System.nanoTime();
-
-        try {
-            MessageService.get().sendJson(
-                    OrdersMenuRequest.CHANNEL,
-                    new OrdersMenuRequest(
-                            historyRequest,
-                            OrdersMenuRequest.Action.HISTORY,
-                            cursor
-                    )
-            );
-        } catch (RuntimeException exception) {
-            historyRequest = null;
-            menu.historyFailed("Не удалось отправить запрос");
-        }
-    }
 
     private void tick() {
         if (Enginex.getMinecraft().getPlayer() == null || Enginex.getCurrentScreen() != menu) {
@@ -119,10 +95,7 @@ public final class OrdersMenuManager implements Bean {
 
         long now = System.nanoTime();
 
-        if (historyRequest != null && now - historyRequestedAt >= REQUEST_TIMEOUT) {
-            historyRequest = null;
-            menu.historyFailed("Сервер не ответил. Повторите загрузку");
-        }
+
 
         if (activeRequest != null) {
             if (now - activeRequestedAt >= REQUEST_TIMEOUT) {
@@ -146,8 +119,7 @@ public final class OrdersMenuManager implements Bean {
                     OrdersMenuRequest.CHANNEL,
                     new OrdersMenuRequest(
                             activeRequest,
-                            OrdersMenuRequest.Action.ACTIVE,
-                            null
+                            OrdersMenuRequest.Action.ACTIVE
                     )
             );
         } catch (RuntimeException exception) {
@@ -158,7 +130,6 @@ public final class OrdersMenuManager implements Bean {
 
     private void clearRequests() {
         activeRequest = null;
-        historyRequest = null;
     }
 
     @Override

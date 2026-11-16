@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -14,7 +16,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class GiftThrowInputPayload {
 
-    public static final String CHANNEL = "sim:g-throw-input";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_G_THROW_INPUT;
 
     @SerializedName("attemptId")
     private UUID attemptId;

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.AllArgsConstructor;
@@ -16,7 +18,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GiftVisualPayload {
-    public static final String CHANNEL = "sim:g-visuals";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_G_VISUALS;
     @SerializedName("players")
     private List<View> players;
 

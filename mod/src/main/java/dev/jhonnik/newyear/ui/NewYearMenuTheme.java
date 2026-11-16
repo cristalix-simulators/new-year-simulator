@@ -45,6 +45,22 @@ import java.util.WeakHashMap;
 
 public final class NewYearMenuTheme implements Bean {
 
+    public static final Color CAT_STAT_PANEL = MenuThemePalette.DEFAULT.color("catStatPanel");
+    public static final Color CAT_STAT_BORDER = MenuThemePalette.DEFAULT.color("catStatBorder");
+    public static final Color PATRON_SHADOW = MenuThemePalette.DEFAULT.color("patronShadow");
+    public static final Color PATRON_PANEL = MenuThemePalette.DEFAULT.color("patronPanel");
+    public static final Color PATRON_BORDER = MenuThemePalette.DEFAULT.color("patronBorder");
+    public static final Color PATRON_DETAILS = MenuThemePalette.DEFAULT.color("patronDetails");
+    public static final Color PATRON_SLOT = MenuThemePalette.DEFAULT.color("patronSlot");
+    public static final Color SANTA_BORDER = MenuThemePalette.DEFAULT.color("santaBorder");
+    public static final Color SANTA_CHANCE_PANEL = MenuThemePalette.DEFAULT.color("santaChancePanel");
+    public static final Color SANTA_CHANCE_BORDER = MenuThemePalette.DEFAULT.color("santaChanceBorder");
+    public static final Color SANTA_FOCUSED = MenuThemePalette.DEFAULT.color("santaFocused");
+    public static final Color SANTA_NORMAL = MenuThemePalette.DEFAULT.color("santaNormal");
+    public static final Color SANTA_FOCUSED_BORDER = MenuThemePalette.DEFAULT.color("santaFocusedBorder");
+    public static final Color SANTA_NORMAL_BORDER = MenuThemePalette.DEFAULT.color("santaNormalBorder");
+    public static final Color SANTA_SELECTED = MenuThemePalette.DEFAULT.color("santaSelected");
+
     public static final Color PANEL = MenuThemePalette.DEFAULT.color("panel");
     public static final Color CARD = MenuThemePalette.DEFAULT.color("card");
     public static final Color BORDER = MenuThemePalette.DEFAULT.color("border");
@@ -66,7 +82,22 @@ public final class NewYearMenuTheme implements Bean {
             "muted",
             "scrollTrack",
             "scrollHandle",
-            "primaryDefault"
+            "primaryDefault",
+            "catStatPanel",
+            "catStatBorder",
+            "patronShadow",
+            "patronPanel",
+            "patronBorder",
+            "patronDetails",
+            "patronSlot",
+            "santaBorder",
+            "santaChancePanel",
+            "santaChanceBorder",
+            "santaFocused",
+            "santaNormal",
+            "santaFocusedBorder",
+            "santaNormalBorder",
+            "santaSelected"
     };
 
     private static final Color[] NEUTRAL_COLORS = {

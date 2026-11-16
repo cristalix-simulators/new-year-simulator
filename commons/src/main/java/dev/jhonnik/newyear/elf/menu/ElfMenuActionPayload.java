@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.jhonnik.newyear.elf.ElfUpgradeType;
@@ -15,7 +17,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ElfMenuActionPayload {
 
-    public static final String CHANNEL = "sim:elf-menu-action";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_ELF_MENU_ACTION;
 
     @SerializedName("action")
     private ElfMenuAction action;

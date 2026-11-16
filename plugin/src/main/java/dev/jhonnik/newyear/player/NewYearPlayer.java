@@ -4,7 +4,6 @@ import dev.jhonnik.newyear.cat.CatPlayerState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
-import dev.jhonnik.newyear.gift.delivery.order.menu.DeliveryOrderView;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
@@ -21,6 +20,10 @@ import lombok.Setter;
 import java.util.*;
 
 public class NewYearPlayer extends SimulatorPlayer {
+
+    @Getter
+    @Setter
+    private boolean questPetSlotUnlocked;
 
     @Override
     public void setSettings(SimulatorPlayerSettings settings) {
@@ -73,10 +76,6 @@ public class NewYearPlayer extends SimulatorPlayer {
     @Getter
     @Setter
     private String pendingRecyclerOfflineReport;
-
-    @Getter
-    @Setter
-    private List<DeliveryOrderView> pendingDeliveryHistory = new ArrayList<>();
 
     @Getter
     @Setter

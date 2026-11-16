@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.resource;
 
+import dev.jhonnik.newyear.NewYearChannel;
+
 import com.google.gson.annotations.SerializedName;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -12,7 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ResourcePickupPayload {
 
-    public static final String CHANNEL = "sim:resource-pickup";
+    public static final String CHANNEL = NewYearChannel.CHANNEL_RESOURCE_PICKUP;
 
     @SerializedName("key")
     private String key;

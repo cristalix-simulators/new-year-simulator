@@ -35,6 +35,11 @@ public class PatronConfig {
     @NotNull
     private List<@NotNull Podium> podiums = new ArrayList<>();
 
+    @Valid
+    @NotNull
+    @Size(min = 3, max = 3)
+    private List<@NotNull ModelDisplay> emptyPodiumDisplays = new ArrayList<>();
+
     @Data
     public static class Definition {
 
