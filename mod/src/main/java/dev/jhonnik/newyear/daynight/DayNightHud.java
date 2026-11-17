@@ -9,6 +9,7 @@ import dev.matswuuu.simulator.player.hud.StaticValueElement;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.util.TextUtil;
 
 public class DayNightHud implements Bean {
 
@@ -78,7 +79,7 @@ public class DayNightHud implements Bean {
         String time = String.format("%02d:%02d", minutes, seconds);
 
         String emoji = phase == DayNightPhase.DAY ? "\uE3A2" : "\uE0AF";
-        setText(emoji + " " + phaseName + " " + time);
+        setText(emoji + " " + TextUtil.getLocalizedText(phaseName) + " " + time);
     }
 
     private String getTooltipText() {
