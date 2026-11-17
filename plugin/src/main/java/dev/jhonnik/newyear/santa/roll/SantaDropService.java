@@ -4,6 +4,8 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.santa.SantaDrop;
 import dev.jhonnik.newyear.santa.SantaService;
+import dev.jhonnik.newyear.santa.donate.EventGiftCollectorDonateProcessor;
+import org.bukkit.Bukkit;
 import dev.jhonnik.newyear.santa.config.SantaRewardEntryDefinition;
 import dev.jhonnik.newyear.santa.visual.SantaVisualService;
 import dev.matswuuu.message.MessageService;
@@ -57,6 +59,27 @@ public final class SantaDropService {
     }
 
     public void pickup(NewYearPlayer player, PickupSantaDropRequest request) {
+        pickup(player, request, false);
+    }
+
+    public void collectAutomatically() {
+        long now = System.currentTimeMillis();
+        for (SantaDrop drop : santaService.getDrops()) {
+            if (!drop.isLanded(now) || drop.isExpired(now)) continue;
+            var bukkitPlayer = Bukkit.getPlayer(drop.getOwnerId());
+            if (bukkitPlayer == null || !bukkitPlayer.isOnline()) continue;
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player == null || !player.isModsLoaded()
+                    || !player.hasPerk(EventGiftCollectorDonateProcessor.ID)
+                    || !bukkitPlayer.getWorld().equals(drop.getLandingLocation().getWorld())) continue;
+            PickupSantaDropRequest request = new PickupSantaDropRequest();
+            request.setRequestId(UUID.randomUUID());
+            request.setDropId(drop.getId());
+            pickup(player, request, true);
+        }
+    }
+
+    private void pickup(NewYearPlayer player, PickupSantaDropRequest request, boolean automatic) {
         if (request.getRequestId() == null || request.getDropId() == null) {
             return;
         }
@@ -75,7 +98,7 @@ public final class SantaDropService {
 
         try {
             if (receipt == null) {
-                receipt = createReceipt(player, request.getDropId());
+                receipt = createReceipt(player, request.getDropId(), automatic);
                 receipts.put(request.getDropId(), receipt);
             }
 
@@ -101,7 +124,7 @@ public final class SantaDropService {
             }
         } catch (MenuException exception) {
             if (receipt == null) {
-                sendError(player, request, exception.getMessage());
+                if (!automatic) sendError(player, request, exception.getMessage());
                 return;
             }
 
@@ -116,7 +139,7 @@ public final class SantaDropService {
             );
 
             if (receipt == null) {
-                sendError(player, request, "Не удалось открыть подарок");
+                if (!automatic) sendError(player, request, "Не удалось открыть подарок");
                 return;
             }
 
@@ -135,11 +158,13 @@ public final class SantaDropService {
             );
         }
 
-        send(player, request.getRequestId(), receipt.payload);
+        if (!automatic || receipt.completed) {
+            send(player, automatic ? null : request.getRequestId(), receipt.payload);
+        }
     }
 
-    private Receipt createReceipt(NewYearPlayer player, UUID dropId) {
-        SantaDrop drop = santaService.requirePickupDrop(player, dropId);
+    private Receipt createReceipt(NewYearPlayer player, UUID dropId, boolean automatic) {
+        SantaDrop drop = santaService.requirePickupDrop(player, dropId, automatic);
 
         List<SantaRewardEntryDefinition> definitions = drop.getRewardPool().getEntries();
 
@@ -223,7 +248,8 @@ public final class SantaDropService {
                 }
                 countable.setQuantity(quantity);
             }
-            if (!playerService.addItem(player, object)) {
+            if (player.getInventory().isLimitReached(player.getInventory().getSection(object), object)
+                    || !playerService.addItem(player, object)) {
                 throw new MenuException("Освободите место в инвентаре и подберите подарок повторно");
             }
         } else {

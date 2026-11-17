@@ -6,6 +6,10 @@ import dev.matswuuu.simulator.element.tooltip.Tooltip;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.player.PageIconElement;
 import dev.matswuuu.simulator.player.SelectableItemElement;
+import dev.matswuuu.simulator.player.hud.ValueElement;
+import dev.matswuuu.simulator.lootbox.RewardPreviewElement;
+import dev.matswuuu.simulator.lootbox.SlotElement;
+import dev.matswuuu.simulator.quest.QuestInfoModal;
 import dev.xdark.clientapi.event.render.RenderTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.AbstractElement;
@@ -38,7 +42,7 @@ public final class NewYearTooltips {
         CHRISTMAS_2(
                 "christmas_2_background.png",
                 "christmas_2_frame.png",
-                35, true, 24, 24, 1, 0
+                8, true, 15, 12, 1, 0
         ),
         CHRISTMAS_3(
                 "christmas_3_background.png",
@@ -81,6 +85,7 @@ public final class NewYearTooltips {
 
     private static final Style DEFAULT_STYLE = Style.CHRISTMAS_2;
     private static final Style ITEM_STYLE = Style.CHRISTMAS_1;
+    private static final Style REWARD_STYLE = Style.CHRISTMAS_3;
 
     private static final Map<AbstractElement<?>, WeakReference<Binding>> BINDINGS = new WeakHashMap<>();
 
@@ -97,6 +102,7 @@ public final class NewYearTooltips {
     private static TexturedTooltipData lastRenderedData;
 
     private static boolean initialized;
+    private static boolean rendering;
     private static boolean titleSeparatorVisible;
     private static boolean descriptionSeparatorVisible;
 
@@ -115,6 +121,8 @@ public final class NewYearTooltips {
         private boolean explicit;
         private boolean watchingChildren;
         private boolean automaticItem;
+        private boolean rewardContext;
+        private Style legacyStyle;
     }
 
     private NewYearTooltips() {
@@ -170,7 +178,7 @@ public final class NewYearTooltips {
                 .title(cleanText(title))
                 .lines(cleanLines(lines))
                 .autoSkip(220)
-                .style(styleFor(element).value)
+                .style(contentStyle(title, REWARD_STYLE).value)
                 .build(), false);
     }
 
@@ -185,7 +193,7 @@ public final class NewYearTooltips {
                 .title(cleanText(title))
                 .lines(cleanLines(lines))
                 .autoSkip(220)
-                .style(style.value)
+                .style(contentStyle(title, style).value)
                 .build();
 
         return bind(element, () -> data, false);
@@ -197,7 +205,7 @@ public final class NewYearTooltips {
             TooltipData data = supplier.get();
             if (data != null && data.isTooltipChatScreenOnly()
                     && !Enginex.getGameSettings().isChatScreenOpened()) return null;
-            return nativeData(data, styleFor(element));
+            return nativeData(data, REWARD_STYLE);
         }, false);
     }
 
@@ -269,6 +277,10 @@ public final class NewYearTooltips {
         return style == null ? DEFAULT_STYLE : style;
     }
 
+    private static Style contentStyle(String title, Style style) {
+        return style == ITEM_STYLE && (title == null || title.trim().isEmpty()) ? DEFAULT_STYLE : style;
+    }
+
     public static <T extends AbstractElement<?>> T apply(T root, Style style) {
         Objects.requireNonNull(style, "style");
         Binding binding = binding(root);
@@ -278,7 +290,7 @@ public final class NewYearTooltips {
             binding.watchingChildren = true;
             root.registerEvent(PreRenderEvent.class, event -> {
                 for (AbstractElement<?> child : event.getElement().getChildren()) {
-                    adapt(child, binding.subtreeStyle);
+                    adapt(child, binding.subtreeStyle, binding.rewardContext);
                 }
             });
         }
@@ -290,7 +302,15 @@ public final class NewYearTooltips {
     }
 
     private static void adapt(AbstractElement<?> element, Style inheritedStyle) {
+        adapt(element, inheritedStyle, false);
+    }
+
+    private static void adapt(AbstractElement<?> element, Style inheritedStyle, boolean rewardContext) {
+        if (element == Tooltip.INSTANCE.getElement() || renderer != null && element == renderer.getElement()) return;
         Binding binding = binding(element);
+        binding.rewardContext = rewardContext || element instanceof QuestInfoModal;
+        binding.legacyStyle = binding.rewardContext || element instanceof RewardPreviewElement || element instanceof SlotElement
+                ? REWARD_STYLE : element instanceof ValueElement ? DEFAULT_STYLE : ITEM_STYLE;
         Style style = binding.subtreeStyle == null ? inheritedStyle : binding.subtreeStyle;
         binding.style = style;
         if (!binding.explicit) {
@@ -308,7 +328,7 @@ public final class NewYearTooltips {
             }
         }
         for (AbstractElement<?> child : element.getChildren()) {
-            adapt(child, style);
+            adapt(child, style, binding.rewardContext);
         }
     }
 
@@ -359,7 +379,7 @@ public final class NewYearTooltips {
             try {
                 if (!source.isHover()) return;
                 TexturedTooltipData legacy = created.legacyCandidate
-                        ? coreData(created.style == null ? DEFAULT_STYLE : created.style)
+                        ? coreData(created.legacyStyle == null ? ITEM_STYLE : created.legacyStyle)
                         : null;
                 if (created.replacesCoreItem) {
                     Tooltip.INSTANCE.getElement().setEnabled(false);
@@ -414,7 +434,7 @@ public final class NewYearTooltips {
                 .title(cleanText(title))
                 .lines(cleanLines(lines))
                 .autoSkip(220)
-                .style(style.value)
+                .style(contentStyle(title, style).value)
                 .build();
     }
 
@@ -422,11 +442,12 @@ public final class NewYearTooltips {
         Objects.requireNonNull(style, "style");
         if (text == null || text.isEmpty()) return null;
         String[] parts = cleanText(text).split("\\r?\\n", -1);
+        boolean hasHeading = parts.length > 1;
         return TexturedTooltipData.builder()
-                .title(parts[0])
-                .lines(Arrays.asList(Arrays.copyOfRange(parts, 1, parts.length)))
+                .title(hasHeading ? parts[0] : "")
+                .lines(Arrays.asList(hasHeading ? Arrays.copyOfRange(parts, 1, parts.length) : parts))
                 .autoSkip(220)
-                .style(style.value)
+                .style((style == ITEM_STYLE ? DEFAULT_STYLE : style).value)
                 .build();
     }
 
@@ -438,7 +459,7 @@ public final class NewYearTooltips {
                 .lines(cleanLines(source.getLines()))
                 .autoSkip(source.getAutoSkip())
                 .useTextShadow(source.isUseTextShadow())
-                .style(style.value)
+                .style(contentStyle(source.getTitle(), style).value)
                 .build();
     }
 
@@ -478,7 +499,7 @@ public final class NewYearTooltips {
 
     private static String cleanText(String text) {
         if (text == null) {
-            return null;
+            return "";
         }
 
         return text.replaceAll("(?im)[.…]+(?=(?:§[0-9a-fk-or])*[ \\t]*$)", "");
@@ -636,6 +657,16 @@ public final class NewYearTooltips {
     }
 
     private static void render(TexturedTooltipData data) {
+        if (rendering) return;
+        rendering = true;
+        try {
+            renderTooltip(data);
+        } finally {
+            rendering = false;
+        }
+    }
+
+    private static void renderTooltip(TexturedTooltipData data) {
         initializeRenderer();
 
         if (data.getStyle() == null || data.isEmpty()) {

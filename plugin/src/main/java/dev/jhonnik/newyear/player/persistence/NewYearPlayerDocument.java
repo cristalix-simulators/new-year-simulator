@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.player.persistence;
 
 import dev.jhonnik.newyear.cat.CatPlayerState;
+import dev.jhonnik.newyear.gift.sleigh.CraftDeliveryState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
@@ -22,6 +23,8 @@ import java.util.stream.Collectors;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer> {
+
+    private CraftDeliveryState craftDelivery = new CraftDeliveryState();
 
     private boolean questPetSlotUnlocked;
 
@@ -58,6 +61,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public void write(NewYearPlayer player) {
         super.write(player);
+        setCraftDelivery(player.getCraftDelivery());
         setQuestPetSlotUnlocked(player.isQuestPetSlotUnlocked());
 
         setGuideGift(player.getGuideGift().copy());
@@ -88,6 +92,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     @Override
     public NewYearPlayer read() {
         NewYearPlayer player = super.read();
+        player.setCraftDelivery(craftDelivery == null ? new CraftDeliveryState() : craftDelivery);
         player.setQuestPetSlotUnlocked(questPetSlotUnlocked);
         if ("artifacts".equals(player.getGuideState().getCurrentStageId())) {
             player.getGuideState().setCurrentStageId("important-npcs");

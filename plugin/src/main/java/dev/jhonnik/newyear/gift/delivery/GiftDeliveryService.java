@@ -17,6 +17,7 @@ import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import lombok.extern.slf4j.Slf4j;
@@ -77,6 +78,28 @@ public class GiftDeliveryService {
         return chimneysByWorld.values().stream()
                 .flatMap(List::stream)
                 .toList();
+    }
+
+    public BigNumber completeSleighDelivery(NewYearPlayer player, Gift gift, double orderBonus, Chimney chimney) {
+        if (!Double.isFinite(orderBonus) || orderBonus < 0 || gift.getPrice() == null
+                || !player.getInventory().getItems(Gift.class).contains(gift)) {
+            throw new MenuException("Подарок больше недоступен");
+        }
+        boolean tutorialDelivery = chimney != null && guideGiftService.matchesDelivery(
+                player, gift.getId(), chimney.worldId(), chimney.id());
+        BigNumber reward = newYearStatService.applyBonus(player, gift.getFinalPrice(), NewYearStat.INCOME_BONUS)
+                .multiply(1 + orderBonus);
+        playerService.takeItem(player, gift);
+        player.addResource("money", reward);
+        if (tutorialDelivery) {
+            player.getGuideGift().setDelivered(true);
+        }
+        CoreApi.get().getService(IPlayerStatisticService.class).addStatistic(player.getId(), Map.of("gift", 1))
+                .whenComplete((result, error) -> {
+                    if (error != null) log.error("Failed to record sleigh delivery. playerId={}", player.getId(), error);
+                    else onDeliveryRecorded.accept(player.getId());
+                });
+        return reward;
     }
 
     public Chimney getTarget(NewYearPlayer player) {

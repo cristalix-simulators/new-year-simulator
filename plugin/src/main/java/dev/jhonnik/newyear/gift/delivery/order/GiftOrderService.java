@@ -1,7 +1,5 @@
 package dev.jhonnik.newyear.gift.delivery.order;
 
-import gg.cristalix.wada.Wada;
-import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
@@ -14,6 +12,9 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.keybinding.data.KeyBinding;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -23,7 +24,7 @@ import java.util.function.Function;
 
 public class GiftOrderService {
 
-    @lombok.Setter
+    @Setter
     private KeyBinding ordersKeyBinding;
 
     private final DayNightService dayNightService;
@@ -91,6 +92,10 @@ public class GiftOrderService {
     }
 
     private Session refresh(NewYearPlayer player) {
+        if (config.get().getSleigh().isEnabled()) {
+            sessions.remove(player.getId());
+            return null;
+        }
         String worldId = getEligibleWorldId(player);
 
         if (worldId == null) {

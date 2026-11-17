@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -95,6 +96,10 @@ public final class GiftThrowManager implements Bean {
     }
 
     private void tick() {
+        if (SleighManager.isFlying()) {
+            previousRightDown = Mouse.isButtonDown(1);
+            return;
+        }
         boolean rightDown = Mouse.isButtonDown(1);
 
         if (Enginex.getMinecraft().getPlayer() == null) {

@@ -35,6 +35,7 @@ public class GiftFactory implements GameObjectFactory<GiftDefinition, Gift> {
 
         Gift gift = new Gift();
         gift.setId(UUID.randomUUID());
+        gift.setCreatedAt(System.currentTimeMillis());
         gift.setName(definition.getName());
         gift.setLevel(level);
         gift.setPrice(randomPrice(priceRange.getMinPrice(), priceRange.getMaxPrice()));

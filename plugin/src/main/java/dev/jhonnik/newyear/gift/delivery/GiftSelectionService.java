@@ -5,15 +5,20 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.MessageService;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 public class GiftSelectionService {
+
+    @Setter
+    private BooleanSupplier sleighEnabled = () -> false;
 
     private final MessageService messageService;
     private final DayNightService dayNightService;
@@ -56,7 +61,9 @@ public class GiftSelectionService {
             return;
         }
 
-        guideGiftService.selectGift(player, giftId);
+        if (!sleighEnabled.getAsBoolean()) {
+            guideGiftService.selectGift(player, giftId);
+        }
 
         if (!isSelectionAllowed(player, giftId)) {
             clear(player);
@@ -65,7 +72,7 @@ public class GiftSelectionService {
                     player,
                     request.getRequestId(),
                     false,
-                    "Подарки можно брать в руки только ночью.",
+                    sleighEnabled.getAsBoolean() ? "Для доставки подойдите к саням и откройте меню" : "Подарки можно брать в руки только ночью.",
                     null
             );
             return;
@@ -96,6 +103,8 @@ public class GiftSelectionService {
     }
 
     private boolean isSelectionAllowed(NewYearPlayer player, UUID giftId) {
+        if (player.getCraftDelivery().isReserved(giftId)) return false;
+        if (sleighEnabled.getAsBoolean()) return false;
         return dayNightService.isNight() || guideGiftService.canDeliverAnytime(player, giftId);
     }
 

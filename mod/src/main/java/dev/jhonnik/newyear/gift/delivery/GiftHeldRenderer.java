@@ -1,17 +1,18 @@
 package dev.jhonnik.newyear.gift.delivery;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
+import dev.xdark.clientapi.entity.EntityPlayerSP;
+import dev.xdark.clientapi.event.render.EntityHeldItemRender;
 import dev.xdark.clientapi.event.render.FirstPersonItemRender;
 import dev.xdark.clientapi.event.render.PlayerModelPose;
-import dev.xdark.clientapi.event.render.EntityHeldItemRender;
-import dev.xdark.clientapi.entity.EntityPlayerSP;
-import dev.xdark.clientapi.render.model.ModelPartPose;
-import dev.xdark.clientapi.util.EnumHandSide;
 import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.bedrock.BedrockModel;
 import dev.xdark.clientapi.render.bedrock.BedrockRenderController;
+import dev.xdark.clientapi.render.model.ModelPartPose;
+import dev.xdark.clientapi.util.EnumHandSide;
 import gg.cristalix.enginex.Enginex;
 
 import java.util.Objects;
@@ -170,6 +171,7 @@ public final class GiftHeldRenderer
     }
 
     public boolean isGiftVisible() {
+        if (SleighManager.isFlying()) return false;
         Gift gift = selectionManager.getSelectedGift();
         return !hidden && !isThrowing() && gift != null && gift.getDisplay() != null && gift.getDisplay().isValid();
     }

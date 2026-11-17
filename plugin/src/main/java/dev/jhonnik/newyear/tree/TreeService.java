@@ -4,6 +4,8 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tree.structure.TreePlacement;
 import dev.jhonnik.newyear.tree.structure.TreePlacementService;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
+import dev.jhonnik.newyear.nature.donate.NatureRespawnDonateProcessor;
+import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.matswuuu.simulator.util.PlayerUtils;
 import dev.matswuuu.simulator.world.CustomBlockData;
 import dev.matswuuu.simulator.world.CustomWorldData;
@@ -16,39 +18,37 @@ import java.util.*;
 
 public class TreeService {
 
-    private final List<Tree> trees = new ArrayList<>();
-    private final Map<TreeBlockKey, Tree> treesByBlock = new HashMap<>();
+    private final Map<TreeBlockKey, TreePlacement> placementsByBlock = new HashMap<>();
     private final TreePlacementService placementService;
     private final TreeToolStatsService toolStatsService;
+    private final TreeSnowflakeContributionService snowflakeContributionService;
 
     public TreeService(
             TreePlacementService placementService,
-            TreeToolStatsService toolStatsService
+            TreeToolStatsService toolStatsService,
+            TreeSnowflakeContributionService snowflakeContributionService
     ) {
         this.placementService = placementService;
         this.toolStatsService = toolStatsService;
+        this.snowflakeContributionService = snowflakeContributionService;
 
         initializeTrees();
     }
 
     private void initializeTrees() {
         for (TreePlacement placement : placementService.getPlacements()) {
-            Tree tree = new Tree(placement);
-
-            trees.add(tree);
-            indexBlocks(tree);
+            indexBlocks(placement);
         }
     }
 
-    private void indexBlocks(Tree tree) {
-        TreePlacement placement = tree.getPlacement();
+    private void indexBlocks(TreePlacement placement) {
         UUID worldId = placement.position().worldId();
 
         for (CustomBlockData block : placement.blocks()) {
             TreeBlockKey key = new TreeBlockKey(worldId, block.getKey());
-            Tree previous = treesByBlock.putIfAbsent(key, tree);
+            TreePlacement previous = placementsByBlock.putIfAbsent(key, placement);
 
-            if (previous != null && previous != tree) {
+            if (previous != null && previous != placement) {
                 throw new IllegalStateException(
                         "Tree structures overlap at " + block.getX() + ", " + block.getY() + ", " + block.getZ()
                 );
@@ -56,12 +56,17 @@ public class TreeService {
         }
     }
 
-    public Optional<Tree> getTree(UUID worldId, long blockKey) {
-        return Optional.ofNullable(treesByBlock.get(new TreeBlockKey(worldId, blockKey)));
+    public Optional<Tree> getTree(NewYearPlayer player, UUID worldId, long blockKey) {
+        TreePlacement placement = placementsByBlock.get(new TreeBlockKey(worldId, blockKey));
+        return placement == null ? Optional.empty()
+                : Optional.ofNullable(player.getTrees().get(placement.position()));
     }
 
     public void initializePlayer(NewYearPlayer simulatorPlayer) {
-        for (Tree tree : trees) {
+        destroy(simulatorPlayer);
+        for (TreePlacement placement : placementService.getPlacements()) {
+            Tree tree = new Tree(placement);
+            simulatorPlayer.getTrees().put(placement.position(), tree);
             applyTreeState(simulatorPlayer, tree, false);
         }
     }
@@ -101,7 +106,7 @@ public class TreeService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
-        Tree tree = treesByBlock.get(new TreeBlockKey(worldId, blockKey));
+        Tree tree = getTree(player, worldId, blockKey).orElse(null);
 
         if (tree == null) {
             return null;
@@ -116,10 +121,12 @@ public class TreeService {
             );
         }
 
-        TreeHitResult result = tree.hit(strength, System.currentTimeMillis());
+        TreeHitResult result = tree.hit(strength, System.currentTimeMillis(),
+                NatureRespawnDonateProcessor.getRespawnMillis(player,
+                        tree.getPlacement().definition().getRespawnInterval().toMillis()));
 
         if (result.destroyed()) {
-            broadcastTreeState(tree);
+            applyTreeState(player, tree, true);
         }
 
         return result;
@@ -134,22 +141,16 @@ public class TreeService {
         return Material.AIR.getId();
     }
 
-    private void broadcastTreeState(Tree tree) {
-        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
-            NewYearPlayer simulatorPlayer = bukkitPlayer.getBungeePlayer();
-
-            if (simulatorPlayer != null) {
-                applyTreeState(simulatorPlayer, tree, true);
-            }
-        }
-    }
-
     public void tickRespawns() {
         long now = System.currentTimeMillis();
 
-        for (Tree tree : trees) {
-            if (tree.tryRespawn(now)) {
-                broadcastTreeState(tree);
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player == null) continue;
+            for (Tree tree : player.getTrees().values()) {
+                if (tree.tryRespawn(now)) {
+                    applyTreeState(player, tree, true);
+                }
             }
         }
     }
@@ -168,13 +169,18 @@ public class TreeService {
         }
     }
 
-    public List<Tree> getTrees() {
-        return List.copyOf(trees);
+    public List<Tree> getTrees(NewYearPlayer player) {
+        return List.copyOf(player.getTrees().values());
     }
 
     public void refreshPlayer(NewYearPlayer player) {
-        for (Tree tree : trees) {
+        for (Tree tree : player.getTrees().values()) {
             applyTreeState(player, tree, true);
         }
+    }
+
+    public void destroy(NewYearPlayer player) {
+        player.getTrees().values().forEach(snowflakeContributionService::clear);
+        player.getTrees().clear();
     }
 }

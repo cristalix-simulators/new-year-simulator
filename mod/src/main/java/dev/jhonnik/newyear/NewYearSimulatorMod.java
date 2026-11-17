@@ -14,6 +14,7 @@ import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
 import dev.jhonnik.newyear.gift.delivery.*;
 import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersMenuManager;
+import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
 import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
 import dev.jhonnik.newyear.paint.Paint;
@@ -26,7 +27,6 @@ import dev.jhonnik.newyear.player.inventory.ToyPage;
 import dev.jhonnik.newyear.recycler.RecyclerBarData;
 import dev.jhonnik.newyear.recycler.RecyclerBarManager;
 import dev.jhonnik.newyear.recycler.RecyclerPlateHintHandler;
-import dev.jhonnik.newyear.toy.machine.ToyMachineHintHandler;
 import dev.jhonnik.newyear.resource.ResourcePickupHud;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
 import dev.jhonnik.newyear.santa.roll.SantaRollManager;
@@ -36,6 +36,7 @@ import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
+import dev.jhonnik.newyear.toy.machine.ToyMachineHintHandler;
 import dev.jhonnik.newyear.toy.machine.ToyMachineMenuManager;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
@@ -70,12 +71,12 @@ import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.matswuuu.simulator.player.hud.ValueElement;
 import dev.matswuuu.simulator.player.notification.NotificationHistoryPage;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
-import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.matswuuu.simulator.tutorial.TutorialService;
 import dev.matswuuu.simulator.tutorial.handler.UITutorialHintHandler;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.WorldTeleportMenuManager;
+import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.render.context.type.Overlay;
@@ -184,6 +185,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager, giftThrowTrajectory));
 
         registerBean(new OrdersMenuManager());
+        registerBean(new SleighManager(visibility));
     }
 
     @Override

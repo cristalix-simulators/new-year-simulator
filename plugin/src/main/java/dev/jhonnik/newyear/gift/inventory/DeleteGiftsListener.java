@@ -48,6 +48,7 @@ public class DeleteGiftsListener implements PayloadListener<DeleteItemsUpdatePay
                 .getItems(Gift.class)
                 .stream()
                 .map(Gift::getId)
+                .filter(id -> !player.getCraftDelivery().isReserved(id))
                 .filter(payload.getItemIds()::contains)
                 .collect(Collectors.toSet());
 

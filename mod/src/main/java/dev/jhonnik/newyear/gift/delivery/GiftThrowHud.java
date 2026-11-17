@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.gift.delivery;
 import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightStatePayload;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -231,6 +232,10 @@ public final class GiftThrowHud extends Container implements Bean {
     }
 
     private void update() {
+        if (SleighManager.isFlying()) {
+            clearState();
+            return;
+        }
         if (Enginex.getMinecraft().getPlayer() == null) {
             clearState();
             return;

@@ -35,7 +35,7 @@ public final class DeliverGuideGiftRequirementHandler
     @Override
     public RequirementDescription getDescription(GuideRequirementContext context, DeliverGuideGiftRequirement requirement) {
         return RequirementDescription.builder()
-                .displayName("Доставь первый подарок в отмеченный дымоход")
+                .displayName("Доставь первый подарок на санях")
                 .build();
     }
 }

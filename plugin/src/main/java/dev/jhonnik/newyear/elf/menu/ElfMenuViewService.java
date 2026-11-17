@@ -59,6 +59,7 @@ public final class ElfMenuViewService {
 
         for (String id : List.of(
                 donate.getOfflineWorkPerkId(),
+                donate.getTirelessPerkId(),
                 donate.getExtraEnergyPerkId(),
                 donate.getFastEnergyRecoveryPerkId(),
                 donate.getExtraSlotPerkId()
@@ -222,7 +223,7 @@ public final class ElfMenuViewService {
                 stats.capacity(),
                 stats.cycleDurationMillis(),
                 stats.deliveryDurationMillis(),
-                stats.energyPerCycle(),
+                player.hasPerk(config.get().getDonate().getTirelessPerkId()) ? 0 : stats.energyPerCycle(),
                 createUpgrades(elf, sectionConfig),
                 visual.getMapX(),
                 visual.getMapY(),

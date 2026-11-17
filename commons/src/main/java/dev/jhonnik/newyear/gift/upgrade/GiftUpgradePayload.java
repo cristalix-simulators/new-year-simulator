@@ -4,6 +4,8 @@ import dev.jhonnik.newyear.NewYearChannel;
 
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.awakening.AwakeningProtectionCatalyst;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -32,6 +34,7 @@ public class GiftUpgradePayload {
         @SerializedName("VIEW") VIEW,
         @SerializedName("SUCCESS") SUCCESS,
         @SerializedName("FAILURE") FAILURE,
+        @SerializedName("PROTECTED") PROTECTED,
         @SerializedName("ERROR") ERROR
     }
 
@@ -51,6 +54,8 @@ public class GiftUpgradePayload {
         private UUID offerId;
         @SerializedName("percent")
         private double percent;
+        @SerializedName("useProtectionCatalyst")
+        private boolean useProtectionCatalyst;
     }
 
     @Getter
@@ -72,6 +77,12 @@ public class GiftUpgradePayload {
         private Gift preview;
         @SerializedName("percent")
         private double percent = 50.0;
+        @SerializedName("useProtectionCatalyst")
+        private boolean useProtectionCatalyst;
+        @SerializedName("protectionCrystals")
+        private BigNumber protectionCrystals = BigNumber.ZERO;
+        @SerializedName("protectionCatalyst")
+        private AwakeningProtectionCatalyst protectionCatalyst;
 
         @SerializedName("result")
         private Result result = Result.VIEW;

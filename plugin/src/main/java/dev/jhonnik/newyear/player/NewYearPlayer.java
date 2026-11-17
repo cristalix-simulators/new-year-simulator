@@ -1,9 +1,12 @@
 package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.cat.CatPlayerState;
+import dev.jhonnik.newyear.gift.sleigh.CraftDeliveryState;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerPosition;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
+import dev.jhonnik.newyear.tree.Tree;
+import dev.jhonnik.newyear.tree.structure.TreePosition;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.patron.PatronState;
 import dev.jhonnik.newyear.player.persistence.NewYearPlayerDocument;
@@ -20,6 +23,9 @@ import lombok.Setter;
 import java.util.*;
 
 public class NewYearPlayer extends SimulatorPlayer {
+
+    @Getter @Setter
+    private CraftDeliveryState craftDelivery = new CraftDeliveryState();
 
     @Getter
     @Setter
@@ -48,6 +54,9 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     private final Map<FlowerPosition, SpawnedFlower> flowers = new HashMap<>();
+
+    @Getter
+    private final Map<TreePosition, Tree> trees = new LinkedHashMap<>();
 
     @Getter
     @Setter

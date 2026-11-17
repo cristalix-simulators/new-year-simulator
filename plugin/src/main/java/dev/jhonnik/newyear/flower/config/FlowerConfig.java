@@ -5,6 +5,7 @@ import dev.matswuuu.simulator.game.GameObjectDefinition;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.DecimalMin;
 import lombok.Data;
 import org.hibernate.validator.constraints.time.DurationMin;
 
@@ -15,6 +16,9 @@ import java.util.Set;
 
 @Data
 public class FlowerConfig implements GameObjectConfig {
+
+    @DecimalMin("1.0")
+    private double rareFlowerLuckMultiplier = 2.0;
 
     @Valid
     @NotNull

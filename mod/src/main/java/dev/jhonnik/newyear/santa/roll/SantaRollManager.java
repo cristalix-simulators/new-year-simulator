@@ -136,7 +136,6 @@ public final class SantaRollManager implements Bean {
 
     private void handlePayload(SantaRollPayload payload) {
         if (payload == null
-                || payload.getRequestId() == null
                 || payload.getDropId() == null
                 || Enginex.getMinecraft().getPlayer() == null) {
             return;
@@ -144,12 +143,15 @@ public final class SantaRollManager implements Bean {
 
         PendingPickup pending = requests.get(payload.getRequestId());
 
-        if (pending == null || !pending.request.getDropId().equals(payload.getDropId())) {
+        boolean automatic = payload.getRequestId() == null;
+        if (!automatic && (pending == null || !pending.request.getDropId().equals(payload.getDropId()))) {
             return;
         }
 
-        boolean wasActive = pending.active;
-        complete(pending);
+        boolean wasActive = pending != null && pending.active;
+        if (pending != null) {
+            complete(pending);
+        }
 
         if (acceptedDrops.contains(payload.getDropId())) {
             return;

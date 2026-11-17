@@ -22,6 +22,8 @@ public class Gift implements IdentifiableGameObject, HasRarity {
 
     @SerializedName("id")
     private UUID id;
+    @SerializedName("createdAt")
+    private long createdAt;
 
     @SerializedName("name")
     private String name;

@@ -1,6 +1,45 @@
+import dev.matswuuu.deployment.SftpUpload
+
 plugins {
     java
     alias(libs.plugins.deployment)
+}
+
+val testServerCount = providers.gradleProperty("serverCount").map { value ->
+    requireNotNull(value.toIntOrNull()?.takeIf { it > 0 }) {
+        "serverCount must be a positive integer"
+    }
+}.getOrElse(1)
+
+subprojects {
+    if (name in listOf("plugin", "mod")) {
+        pluginManager.withPlugin("dev.matswuuu.deployment") {
+            val primaryUpload = tasks.named<SftpUpload>("uploadToTest")
+            for (serverIndex in 2..testServerCount) {
+                val extraUpload = tasks.register<SftpUpload>("uploadToTestServer$serverIndex") {
+                    group = "deployment"
+                    description = "Uploads the artifact to test game server $serverIndex."
+                    dependsOn(primaryUpload)
+                    files.from(primaryUpload.map { it.files })
+                    remotePath.set(primaryUpload.flatMap { it.remotePath }.map { path ->
+                        require("/game-server/" in path) { "Unexpected primary upload path: $path" }
+                        path.replace("/game-server/", "/game-server-$serverIndex/")
+                    })
+                    intoDirectory.set(primaryUpload.flatMap { it.intoDirectory })
+                    host.set(primaryUpload.flatMap { it.host })
+                    port.set(primaryUpload.flatMap { it.port })
+                    user.set(primaryUpload.flatMap { it.user })
+                    identity.set(primaryUpload.flatMap { it.identity })
+                    passphrase.set(primaryUpload.flatMap { it.passphrase })
+                    knownHosts.set(primaryUpload.flatMap { it.knownHosts })
+                    strictHostKeyChecking.set(primaryUpload.flatMap { it.strictHostKeyChecking })
+                }
+                rootProject.tasks.named("uploadToTest") {
+                    dependsOn(extraUpload)
+                }
+            }
+        }
+    }
 }
 
 allprojects {

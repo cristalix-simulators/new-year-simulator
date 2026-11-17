@@ -35,7 +35,8 @@ public class ElfEnergyDonateProcessor implements DonateProcessor<NewYearPlayer, 
         ElfDonateConfig donate = config.get().getDonate();
 
         return purchase.id().equals(donate.getExtraEnergyPerkId())
-                || purchase.id().equals(donate.getFastEnergyRecoveryPerkId());
+                || purchase.id().equals(donate.getFastEnergyRecoveryPerkId())
+                || purchase.id().equals(donate.getTirelessPerkId());
     }
 
     @Override
@@ -55,11 +56,14 @@ public class ElfEnergyDonateProcessor implements DonateProcessor<NewYearPlayer, 
     public void process(NewYearPlayer player, PurchaseData<Void> purchase) {
         simulationService.process(player, System.currentTimeMillis());
         perkService.initializePerks(player);
+        if (purchase.id().equals(config.get().getDonate().getTirelessPerkId())) {
+            player.getElfWorkforce().setEnergyLocked(false);
+        }
 
         menuUpdateService.sendActionResult(
                 player,
                 true,
-                "Улучшение энергии активировано"
+                "Улучшение эльфов активировано"
         );
     }
 }

@@ -6,6 +6,7 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
 import dev.jhonnik.newyear.NewYearSound;
+import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -13,6 +14,7 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
+import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.xdark.clientapi.opengl.GlStateManager;
@@ -30,6 +32,7 @@ import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.input.AbstractTextInput;
 import gg.cristalix.enginex.element.input.Input;
+import gg.cristalix.enginex.element.selector.Toggle;
 import gg.cristalix.enginex.element.layout.type.GridLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
@@ -152,7 +155,35 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(20, 326))
             .setButtonColor(NewYearMenuTheme.PRIMARY);
 
+    private final CarvedRectangle protectionPanel = new CarvedRectangle()
+            .setSize(new V3(292, 68))
+            .setPos(new V3(14, 466))
+            .setCarveSize(2)
+            .setColor(NewYearMenuTheme.CARD)
+            .setOutlineColor(NewYearMenuTheme.BORDER);
+    private final Text protectionCount = new Text("Катализаторов: 0")
+            .setPos(new V3(66, 39))
+            .setScale(0.75)
+            .setColor(NewYearMenuTheme.MUTED)
+            .setInteractive(false);
+    private final Toggle protectionToggle = new Toggle() {
+        @Override
+        public Toggle setStatus(Status status) {
+            requestProtection(status == Status.ON);
+            return this;
+        }
+    }
+            .setOriginAndAlign(Relative.RIGHT)
+            .setPos(new V3(-12, 0));
+    private boolean useProtectionCatalyst;
+    private final CompoundDisplay protectionIcon = new CompoundDisplay()
+            .setOriginAndAlign(Relative.CENTER)
+            .setSize(new V3(32, 32))
+            .setInteractive(false);
+    private TextureDisplay protectionIconDisplay;
+
     private final GiftUpgradeResultModal resultModal = new GiftUpgradeResultModal(this::resumeAfterResult);
+    private final DonateModal catalystPurchaseModal = new DonateModal();
 
     private static final Color CHANCE_RED = Palette.RED_LIGHT;
     private static final Color CHANCE_YELLOW = Palette.YELLOW_LIGHT;
@@ -232,8 +263,27 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 targetName,
                 targetPriceLabel,
                 targetPrice,
-                targetMultiplier
+                targetMultiplier,
+                protectionPanel
         );
+
+        CarvedRectangle crystalBadge = new CarvedRectangle()
+                .setSize(new V3(40, 40))
+                .setPos(new V3(12, 14))
+                .setCarveSize(2)
+                .setColor(NewYearMenuTheme.PANEL)
+                .setInteractive(false)
+                .addChild(protectionIcon);
+        protectionPanel.addChild(crystalBadge,
+                new Text("Защита подарка")
+                        .setPos(new V3(66, 16))
+                        .setScale(0.85)
+                        .setColor(NewYearMenuTheme.TITLE)
+                        .setInteractive(false),
+                protectionCount, protectionToggle);
+        NewYearTooltips.text(protectionPanel,
+                "Использовать катализатор защиты\nСохраняет подарок при неудаче без изменения цены."
+                        + "\nОдин катализатор расходуется за попытку, включая успешную.");
 
         percentInput.addChild(percentPlaceholder);
 
@@ -291,7 +341,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 upgradeButton,
-                "Улучшить выбранный подарок\nПри успехе цена увеличится\nПри неудаче подарок исчезнет"
+                () -> "Улучшить выбранный подарок\nПри успехе цена увеличится\n"
+                        + (useProtectionCatalyst ? "При неудаче кристалл сохранит подарок" : "При неудаче подарок исчезнет")
         );
 
         Container body = new Container()
@@ -309,6 +360,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         syncInput(50);
 
         addModal(resultModal);
+        addModal(catalystPurchaseModal);
 
         renderState();
         TutorialSequence info = new TutorialSequence("new-year-gift-upgrade");
@@ -363,6 +415,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     public void openWith(View view) {
+        useProtectionCatalyst = view.isUseProtectionCatalyst();
         resetAnimation();
         clearResult();
 
@@ -396,7 +449,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         timedOut = false;
 
         if (action == Action.UPGRADE
-                && (view.getResult() == Result.SUCCESS || view.getResult() == Result.FAILURE)) {
+                && (view.getResult() == Result.SUCCESS || view.getResult() == Result.FAILURE
+                || view.getResult() == Result.PROTECTED)) {
             spinResponse = view;
             renderState();
             return;
@@ -503,6 +557,39 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         submit(request);
     }
 
+    private void requestProtection(boolean enabled) {
+        if (payload == null || pending != null || isLocked()) {
+            return;
+        }
+        if (!enabled) {
+            setProtection(false);
+            return;
+        }
+        if (!payload.getProtectionCrystals().greaterThan(0)) {
+            UUID sessionId = payload.getSessionId();
+            percentInput.setFocused(false, null);
+            catalystPurchaseModal.load("awakening-protection-catalyst");
+            catalystPurchaseModal.setOnSuccessPurchase(() -> {
+                if (Enginex.getCurrentScreen() == this && payload != null
+                        && Objects.equals(sessionId, payload.getSessionId())
+                        && pending == null && !isLocked()) {
+                    schedulePreview(0);
+                    submit(request(Action.REFRESH));
+                }
+            });
+            catalystPurchaseModal.open();
+            return;
+        }
+        setProtection(true);
+    }
+
+    private void setProtection(boolean enabled) {
+        useProtectionCatalyst = enabled;
+        clearResult();
+        schedulePreview(0);
+        renderState();
+    }
+
     private void confirmUpgrade() {
         if (pending != null || isLocked() || !hasCurrentOffer()) {
             return;
@@ -512,11 +599,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         UUID giftId = selectedGiftId;
         UUID offerId = payload.getOfferId();
         double percent = selectedPercent;
+        boolean protectedAttempt = useProtectionCatalyst;
 
         percentInput.setFocused(false, null);
 
         confirm(
-                "Улучшить выбранный подарок?" + "\nШанс успеха " + formatPercent(percent) + "%" + "\n§cПри неудаче подарок исчезает.",
+                "Улучшить выбранный подарок?" + "\nШанс успеха " + formatPercent(percent) + "%"
+                        + (protectedAttempt ? "\n§aЗащита включена: подарок сохранится при неудаче.\nРасход: 1 катализатор за попытку."
+                        : "\n§cПри неудаче подарок исчезает."),
                 confirmed -> {
                     if (!confirmed
                             || Enginex.getCurrentScreen() != this
@@ -530,6 +620,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                             || !Objects.equals(giftId, selectedGiftId)
                             || !Objects.equals(offerId, payload.getOfferId())
                             || Double.compare(percent, selectedPercent) != 0
+                            || protectedAttempt != useProtectionCatalyst
                             || !hasCurrentOffer()) {
                         raiseError("Условия улучшения изменились. Подтвердите еще раз.");
                         return;
@@ -681,7 +772,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         rebuildInventory();
         renderState();
 
-        resultModal.show(resultGift, success);
+        resultModal.show(resultGift, success, displayedResult == Result.PROTECTED);
     }
 
     private void resumeAfterResult() {
@@ -703,6 +794,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private Request request(Action action) {
         Request request = new Request();
+        request.setUseProtectionCatalyst(useProtectionCatalyst);
         request.setRequestId(UUID.randomUUID());
         request.setSessionId(payload.getSessionId());
         request.setAction(action);
@@ -753,6 +845,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 && percent != null
                 && percent == selectedPercent
                 && payload.getPercent() == selectedPercent
+                && payload.isUseProtectionCatalyst() == useProtectionCatalyst
                 && previewDueAt == 0
                 && displayedResult == null;
     }
@@ -875,6 +968,24 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private void renderState() {
+        if (payload != null && !payload.getProtectionCrystals().greaterThan(0)) {
+            useProtectionCatalyst = false;
+        }
+        TextureDisplay iconDisplay = payload == null || payload.getProtectionCatalyst() == null
+                ? null : payload.getProtectionCatalyst().getTextureDisplay();
+        if (!Objects.equals(protectionIconDisplay, iconDisplay)) {
+            protectionIconDisplay = iconDisplay;
+            protectionIcon.reset();
+            if (iconDisplay != null) {
+                protectionIcon.apply(iconDisplay);
+            }
+        }
+        protectionIcon.setEnabled(iconDisplay != null);
+        String crystals = payload == null ? "0" : payload.getProtectionCrystals().getFormatted();
+        protectionCount.setValue("Катализаторов: " + crystals);
+        protectionToggle.setStatusInstant(useProtectionCatalyst, false);
+        protectionToggle.setInteractive(payload != null && pending == null && !isLocked());
+        protectionPanel.setOutlineColor(useProtectionCatalyst ? Palette.CYAN_LIGHT : NewYearMenuTheme.BORDER);
         percentPlaceholder.setEnabled(percentInputValue == null || percentInputValue.isEmpty());
 
         boolean locked = isLocked();
@@ -1103,6 +1214,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             caption = "УСПЕХ!";
         } else if (displayedResult == Result.FAILURE) {
             caption = "НЕУДАЧА";
+        } else if (displayedResult == Result.PROTECTED) {
+            caption = "ЗАЩИТА СРАБОТАЛА";
         } else if (!valid) {
             caption = "УКАЖИТЕ ШАНС";
         } else {

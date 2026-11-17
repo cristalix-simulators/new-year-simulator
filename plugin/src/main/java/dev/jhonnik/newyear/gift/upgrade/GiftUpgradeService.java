@@ -7,6 +7,8 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.View;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.awakening.AwakeningService;
+import dev.matswuuu.simulator.awakening.AwakeningProtectionCatalyst;
 import dev.matswuuu.simulator.number.BigNumber;
 import org.bukkit.event.Listener;
 
@@ -22,12 +24,15 @@ public final class GiftUpgradeService {
 
     private final NewYearPlayerService playerService;
     private final MessageService messageService;
+    private final AwakeningService awakeningService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
 
-    public GiftUpgradeService(NewYearPlayerService playerService, MessageService messageService) {
+    public GiftUpgradeService(NewYearPlayerService playerService, MessageService messageService,
+                              AwakeningService awakeningService) {
         this.playerService = playerService;
         this.messageService = messageService;
+        this.awakeningService = awakeningService;
     }
 
     private static Gift copy(Gift source) {
@@ -101,6 +106,7 @@ public final class GiftUpgradeService {
     private void preview(NewYearPlayer player, Session session, Request request) {
         session.offer = null;
         session.selectedGiftId = request.getGiftId();
+        session.useProtectionCatalyst = request.isUseProtectionCatalyst();
 
         double percent = request.getPercent();
         Gift gift = findGift(player, request.getGiftId());
@@ -138,6 +144,9 @@ public final class GiftUpgradeService {
         }
 
         Gift source = copy(gift);
+        if (session.useProtectionCatalyst && protectionCrystal(player).isEmpty()) {
+            session.useProtectionCatalyst = false;
+        }
         Gift upgraded = copy(gift);
         upgraded.setPrice(gift.getPrice().multiply(GiftUpgradeMath.priceMultiplier(percent)));
 
@@ -147,6 +156,7 @@ public final class GiftUpgradeService {
                 source,
                 upgraded,
                 percent,
+                session.useProtectionCatalyst,
                 System.nanoTime()
         );
 
@@ -158,7 +168,8 @@ public final class GiftUpgradeService {
 
         if (previous != null) {
             if (!Objects.equals(previous.giftId(), request.getGiftId())
-                    || !Objects.equals(previous.offerId(), request.getOfferId())) {
+                    || !Objects.equals(previous.offerId(), request.getOfferId())
+                    || previous.useProtectionCatalyst() != request.isUseProtectionCatalyst()) {
                 send(
                         player, session, request, Result.ERROR,
                         "Некорректный повтор запроса."
@@ -179,6 +190,7 @@ public final class GiftUpgradeService {
         if (offer == null
                 || !Objects.equals(offer.id(), request.getOfferId())
                 || !Objects.equals(offer.source().getId(), request.getGiftId())
+                || offer.useProtectionCatalyst() != request.isUseProtectionCatalyst()
                 || System.nanoTime() - offer.createdAt() > OFFER_LIFETIME_NANOS) {
             session.offer = null;
             send(
@@ -202,6 +214,16 @@ public final class GiftUpgradeService {
             return;
         }
 
+        if (offer.useProtectionCatalyst()) {
+            AwakeningProtectionCatalyst crystal = protectionCrystal(player).orElse(null);
+            if (crystal == null) {
+                session.offer = null;
+                send(player, session, request, Result.ERROR, "Кристалла защиты больше нет. Обновите предложение.");
+                return;
+            }
+            playerService.takeItem(player, crystal, new BigNumber(1));
+        }
+
         player.incrementStatistic("nye:gift-upgrade-attempts", new BigNumber(1));
 
         session.offer = null;
@@ -218,6 +240,9 @@ public final class GiftUpgradeService {
 
             result = Result.SUCCESS;
             message = "Цена повышена до §a" + gift.getFinalPrice().getFormatted();
+        } else if (offer.useProtectionCatalyst()) {
+            result = Result.PROTECTED;
+            message = "Апгрейд не удался. Кристалл защиты сохранил подарок. Цена не изменилась.";
         } else {
             playerService.takeItem(player, gift);
 
@@ -230,6 +255,7 @@ public final class GiftUpgradeService {
                 new Attempt(
                         request.getGiftId(),
                         request.getOfferId(),
+                        offer.useProtectionCatalyst(),
                         result,
                         message
                 )
@@ -274,6 +300,15 @@ public final class GiftUpgradeService {
         view.setGifts(snapshotInventory(player));
         view.setSelectedGiftId(session.selectedGiftId);
         view.setPercent(session.percent);
+        if (protectionCrystal(player).isEmpty()) {
+            session.useProtectionCatalyst = false;
+        }
+        view.setUseProtectionCatalyst(session.useProtectionCatalyst);
+        view.setProtectionCatalyst(awakeningService.getProtectionCatalystName()
+                .flatMap(name -> player.getInventory().<AwakeningProtectionCatalyst>getItem(name))
+                .orElse(null));
+        view.setProtectionCrystals(protectionCrystal(player)
+                .map(AwakeningProtectionCatalyst::getQuantity).orElse(BigNumber.ZERO));
         view.setResult(result);
         view.setMessage(message);
 
@@ -292,12 +327,20 @@ public final class GiftUpgradeService {
 
         return player.getInventory().getItems(Gift.class).stream()
                 .filter(gift -> giftId.equals(gift.getId()))
+                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
                 .findFirst()
                 .orElse(null);
     }
 
+    private Optional<AwakeningProtectionCatalyst> protectionCrystal(NewYearPlayer player) {
+        return awakeningService.getProtectionCatalystName()
+                .flatMap(name -> player.getInventory().<AwakeningProtectionCatalyst>getItem(name))
+                .filter(item -> item.getQuantity() != null && item.getQuantity().greaterThan(BigNumber.ZERO));
+    }
+
     private List<Gift> snapshotInventory(NewYearPlayer player) {
         return player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
                 .sorted((a, b) -> b.getFinalPrice().compareTo(a.getFinalPrice()))
                 .map(GiftUpgradeService::copy)
                 .collect(Collectors.toList());
@@ -312,6 +355,7 @@ public final class GiftUpgradeService {
         private final Map<UUID, Attempt> attempts = new LinkedHashMap<>();
         private UUID selectedGiftId;
         private double percent = 50.0;
+        private boolean useProtectionCatalyst;
         private Offer offer;
     }
 
@@ -320,6 +364,7 @@ public final class GiftUpgradeService {
             Gift source,
             Gift preview,
             double percent,
+            boolean useProtectionCatalyst,
             long createdAt
     ) {
     }
@@ -327,6 +372,7 @@ public final class GiftUpgradeService {
     private record Attempt(
             UUID giftId,
             UUID offerId,
+            boolean useProtectionCatalyst,
             Result result,
             String message
     ) {

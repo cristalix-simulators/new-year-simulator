@@ -532,6 +532,8 @@ public final class GiftThrowService {
     }
 
     private boolean isThrowAllowed(NewYearPlayer player, UUID giftId) {
+        if (player.getCraftDelivery().isReserved(giftId)) return false;
+        if (config.get().getSleigh().isEnabled()) return false;
         return dayNightService.isNight() || guideGiftService.canDeliverAnytime(player, giftId);
     }
 

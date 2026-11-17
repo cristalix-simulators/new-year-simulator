@@ -1,0 +1,707 @@
+package dev.jhonnik.newyear.gift.sleigh;
+
+import dev.jhonnik.newyear.daynight.DayNightService;
+import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.delivery.Chimney;
+import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
+import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
+import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
+import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
+import dev.jhonnik.newyear.guide.GuideGiftService;
+import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
+import dev.jhonnik.newyear.gift.sleigh.route.SleighRoutePlanner;
+import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.tree.Wood;
+import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.menu.MenuService;
+import dev.matswuuu.simulator.menu.exception.MenuException;
+import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
+import dev.matswuuu.simulator.world.SimulatorWorld;
+import dev.matswuuu.simulator.world.SimulatorWorldService;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+
+public final class SleighService {
+
+    private final ConfigSupplier<GiftDeliveryConfig> config;
+    private final DayNightService dayNight;
+    private final GiftDeliveryService delivery;
+    private final SleighOrderService orders;
+    private final NewYearPlayerService players;
+    private final SimulatorWorldService worlds;
+    private final MessageService messages;
+    private final MenuService menuService;
+    private final Plugin plugin;
+    private final SleighStationService stations;
+    private final GuideGiftService guideGifts;
+    private final SleighRoutePlanner routePlanner = new SleighRoutePlanner();
+    private final Map<UUID, Flight> flights = new HashMap<>();
+    private long revision;
+    private long nextIdleCheck;
+    private final Map<UUID, IdleState> idleStates = new HashMap<>();
+
+    public SleighService(
+            ConfigSupplier<GiftDeliveryConfig> config,
+            DayNightService dayNight,
+            GiftDeliveryService delivery,
+            SleighOrderService orders,
+            NewYearPlayerService players,
+            SimulatorWorldService worlds,
+            MessageService messages,
+            Plugin plugin,
+            SleighStationService stations,
+            MenuService menuService,
+            GuideGiftService guideGifts
+    ) {
+        this.config = config;
+        this.dayNight = dayNight;
+        this.delivery = delivery;
+        this.orders = orders;
+        this.players = players;
+        this.worlds = worlds;
+        this.messages = messages;
+        this.menuService = menuService;
+        this.plugin = plugin;
+        this.stations = stations;
+        this.guideGifts = guideGifts;
+    }
+
+    private SleighConfig settings() {
+        return config.get().getSleigh();
+    }
+
+    public void open(NewYearPlayer player) {
+        send(player, null, true, "");
+    }
+
+    public void refresh(NewYearPlayer player) {
+        Flight flight = flights.get(player.getId());
+        if (flight != null && hasUnlimitedFuel(player)) {
+            refundUnusedFuel(player, flight);
+        }
+        send(player, null, false, "");
+    }
+
+    private boolean hasUnlimitedFuel(NewYearPlayer player) {
+        return player.hasPerk(InfiniteFuelDonateProcessor.ID);
+    }
+
+    public Chimney getCurrentTarget(NewYearPlayer player) {
+        Flight flight = flights.get(player.getId());
+        return flight == null || flight.returning ? null : flight.target;
+    }
+
+    public void shutdown() {
+        for (UUID id : List.copyOf(flights.keySet())) {
+            Player bukkit = Bukkit.getPlayer(id);
+            if (bukkit != null) {
+                NewYearPlayer player = bukkit.getBungeePlayer();
+                if (player != null) {
+                    finish(player, "Рейс завершен");
+                }
+            }
+        }
+        flights.clear();
+        orders.clear();
+        idleStates.clear();
+    }
+
+    public void handle(NewYearPlayer player, SleighPayload.Request request) {
+        if (request.getRequestId() == null || request.getAction() == null) {
+            return;
+        }
+        String error = "";
+        String deliveryReward = "";
+        try {
+            require(settings().isEnabled() || request.getAction() == SleighPayload.Action.STOP,
+                    "Доставка на санях временно недоступна");
+            Flight flight = flights.get(player.getId());
+            switch (request.getAction()) {
+                case OPEN -> {
+                    open(player);
+                    return;
+                }
+                case REFRESH -> {
+                }
+                case REFUEL -> refuel(player, request.getWoodCount());
+                case START -> start(player, request.isOrdersMode());
+                case CANCEL_ORDER -> {
+                    require(flight == null, "Нельзя отменить заказ во время рейса");
+                    player.getCraftDelivery().getOrders().removeIf(order -> order.getId().equals(request.getOrderId()));
+                }
+                case STOP -> {
+                    require(flight != null && flight.id.equals(request.getSessionId()), "Рейс уже завершен");
+                    if (!flight.returning) {
+                        returnHome(player, flight, "Возвращаемся на площадку");
+                    }
+                }
+                case HIT -> {
+                    require(flight != null && flight.id.equals(request.getSessionId())
+                            && flight.window && Objects.equals(flight.attempt, request.getAttemptId()), "Попытка уже завершена");
+                    long elapsed = System.currentTimeMillis() - flight.phaseAt;
+                    require(request.getElapsedMillis() >= 0
+                            && request.getElapsedMillis() <= flight.duration
+                            && Math.abs(elapsed - request.getElapsedMillis()) <= settings().getTimingToleranceMillis(),
+                            "Нажатие пришло слишком поздно");
+                    double progress = request.getElapsedMillis() / (double) flight.duration;
+                    boolean hit = Math.abs(progress - flight.center) <= settings().getTargetWidth() / 2;
+                    flight.window = false;
+                    flight.attempt = null;
+                    if (hit) {
+                        Gift gift = findGift(player, flight.giftId);
+                        require(gift != null, "Подарка больше нет");
+                        CraftDeliveryState.Order order = flight.orderId == null ? null : player.getCraftDelivery().getOrders()
+                                .stream().filter(value -> value.getId().equals(flight.orderId)
+                                && gift.getId().equals(value.getGiftId())).findFirst().orElse(null);
+                        require(flight.orderId == null || order != null, "Заказ больше недоступен");
+                        boolean tutorialDelivery = flight.target != null && guideGifts.matchesDelivery(
+                                player, gift.getId(), flight.worldId, flight.target.id());
+                        BigNumber paid = delivery.completeSleighDelivery(player, gift, order == null ? 0 : order.getBonus(), flight.target);
+                        if (order != null) {
+                            player.getCraftDelivery().getOrders().remove(order);
+                        }
+                        deliveryReward = paid.getFormatted();
+                        flight.message = "";
+                        if (tutorialDelivery) {
+                            returnHome(player, flight, "Первый подарок доставлен. Возвращаемся к площадке");
+                            break;
+                        }
+                    } else {
+                        flight.message = "Промах. Подарок остался у вас";
+                    }
+                    flight.lastOrderId = flight.orderId;
+                    nextLeg(player, flight);
+                }
+            }
+
+        } catch (MenuException exception) {
+            error = exception.getMessage();
+        }
+        send(player, request.getRequestId(), false, "", flights.containsKey(player.getId()) ? error : "", deliveryReward);
+        if (!flights.containsKey(player.getId()) && !error.isEmpty()) {
+            menuService.showError(player, error);
+        }
+    }
+
+    private void refuel(NewYearPlayer player, int count) {
+        require(!hasUnlimitedFuel(player), "Сани с бесконечным топливом не требуют заправки");
+        require(!flights.containsKey(player.getId()), "Заправка доступна перед рейсом");
+        require(count > 0 && count <= 100, "Некорректное количество древесины");
+        var world = player.getCurrentWorld();
+        require(world != null && worlds.isAvailable(player, world), "Локация недоступна");
+        String worldId = world.getId();
+        double fuel = fuel(player, worldId);
+        int needed = (int) Math.ceil((settings().getFuelCapacity() - fuel) / settings().getFuelPerWood());
+        int amount = Math.min(count, needed);
+        require(amount > 0, "Бак уже полный");
+        List<Wood> wood = player.getInventory().getItems(Wood.class).stream()
+                .filter(item -> item.getLevel() == world.getIndex() + 1 && item.getQuantity().greaterThan(0)).toList();
+        require(wood.stream().mapToDouble(item -> item.getQuantity().toDouble()).sum() >= amount,
+                "Нужна древесина этой локации: " + amount);
+        int remaining = amount;
+        for (Wood item : wood) {
+            int take = (int) Math.min(remaining, item.getQuantity().toLong());
+            if (take > 0) {
+                players.takeItem(player, item, new BigNumber(take));
+            }
+            remaining -= take;
+            if (remaining == 0) {
+                break;
+            }
+        }
+        setFuel(player, worldId, Math.min(settings().getFuelCapacity(), fuel + amount * settings().getFuelPerWood()));
+    }
+
+    private void start(NewYearPlayer player, boolean ordersMode) {
+        require(!flights.containsKey(player.getId()), "Рейс уже идет");
+        require(dayNight.isNight(), "Сани доступны ночью");
+        require(!ordersMode || !guideGifts.hasPendingDelivery(player), "Сначала доставьте учебный подарок обычным рейсом");
+        require(!settings().isRequireNearStation() || stations.isNear(player), "Подойдите к саням на площадке отправления");
+        var world = player.getCurrentWorld();
+        require(world != null && worlds.isAvailable(player, world), "Локация недоступна");
+        List<Chimney> targets = delivery.getChimneys().stream().filter(target -> world.getId().equals(target.worldId())).toList();
+        require(!targets.isEmpty(), "В локации нет адресов доставки");
+        Flight flight = new Flight(player.getPlayer(), world.getId(), ordersMode, targets,
+                settings().isRequireNearStation() ? stations.find(player) : player.getPlayer().getLocation());
+        flight.height = flight.home.getY() + settings().getAltitude();
+        require(chooseGift(player, flight) != null, ordersMode ? "Сначала изготовьте подарок для заказа" : "Нет обычных подарков для доставки");
+        Location takeoff = flight.home.clone();
+        takeoff.setY(flight.height);
+        double cost = flight.home.distance(takeoff) * settings().getFuelPerBlock();
+        require(hasUnlimitedFuel(player) || fuel(player, flight.worldId) >= cost * 2 + 1, "Недостаточно топлива для рейса");
+        route(player, flight, takeoff, false);
+        flights.put(player.getId(), flight);
+        hideFlyingPlayer(player.getPlayer(), flight);
+        player.getPlayer().setAllowFlight(true);
+        player.getPlayer().setFlying(true);
+    }
+
+    public void tick() {
+        long now = System.currentTimeMillis();
+        boolean updateIdle = now >= nextIdleCheck;
+        if (updateIdle) {
+            nextIdleCheck = now + 1000;
+        }
+        for (Player bukkit : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkit.getBungeePlayer();
+            if (player == null || !player.isModsLoaded()) {
+                continue;
+            }
+            if (settings().isEnabled() && updateIdle) {
+                orders.tick(player, now);
+            }
+            Flight flight = flights.get(player.getId());
+            if (flight == null) {
+                if (!updateIdle) {
+                    continue;
+                }
+                IdleState state = idleState(player);
+                if (!state.equals(idleStates.put(player.getId(), state))) {
+                    send(player, null, false, "");
+                }
+                continue;
+            }
+            if (!settings().isEnabled() || !bukkit.getWorld().equals(flight.home.getWorld())
+
+                    || bukkit.getLocation().distanceSquared(flight.anchor) > 16 || bukkit.isDead()) {
+                finish(player, "Рейс завершен");
+                continue;
+            }
+            hideFlyingPlayer(bukkit, flight);
+            Location nextPosition = position(flight, now);
+            if (!routePlanner.isClear(flight.lastSafe, nextPosition)) {
+                finish(player, "Маршрут перекрыт. Рейс остановлен");
+                continue;
+            }
+            flight.lastSafe = nextPosition;
+            // Only the server anchor follows once a second to keep nearby chunks subscribed.
+            // Smooth movement, the visible passenger and the camera remain client-side.
+            if (now >= flight.nextAnchorAt) {
+                flight.nextAnchorAt = now + 1000;
+                flight.anchor = position(flight, now);
+                if (!bukkit.teleport(flight.anchor)) {
+                    finish(player, "Рейс прерван");
+                    continue;
+                }
+                bukkit.setFallDistance(0);
+            }
+            if ((!dayNight.isNight() || now - flight.startedAt > settings().getMaximumFlightSeconds() * 1000L)
+                    && !flight.returning && !flight.window) {
+                returnHome(player, flight, "Рейс окончен. Возвращаемся");
+                send(player, null, false, "");
+                continue;
+            }
+            if (now < flight.phaseAt + flight.duration) {
+                continue;
+            }
+            if (!flight.window) {
+                flight.reservedFuel = 0;
+            }
+            if (!flight.window && !flight.returning
+                    && flight.history.getLast().distanceSquared(flight.to) > 0.01) {
+                flight.history.add(flight.to.clone());
+            }
+            if (flight.window) {
+                flight.window = false;
+                flight.attempt = null;
+                flight.message = "Подарок не сброшен и остался у вас";
+                flight.lastOrderId = flight.orderId;
+                nextLeg(player, flight);
+
+            } else if (!flight.path.isEmpty()) {
+                leg(player, flight, flight.path.removeFirst(), flight.returning);
+
+            } else if (flight.returning) {
+                finish(player, "Вы вернулись на площадку");
+                continue;
+            }
+            else if (flight.target == null) {
+                nextLeg(player, flight);
+            }
+            else {
+                flight.from = flight.to.clone();
+                flight.window = true;
+                flight.attempt = UUID.randomUUID();
+                flight.phaseAt = now;
+                flight.duration = settings().getWindowMillis();
+                flight.center = ThreadLocalRandom.current().nextDouble(0.25, 0.75);
+            }
+            send(player, null, false, "");
+        }
+    }
+
+    private IdleState idleState(NewYearPlayer player) {
+        return new IdleState(player.getCurrentWorld(), player.getPlayer().getWorld().getUID(),
+                settings(), stations.find(player), dayNight.isNight(), hasUnlimitedFuel(player), player.hasPerk(settings().getFastOrdersPerkId()), fuel(player, player.getCurrentWorld() == null ? "" : player.getCurrentWorld().getId()),
+                player.getCraftDelivery().getOrders().stream()
+                .map(order -> new OrderState(order.getId(), order.getGiftId())).toList());
+    }
+
+    private record OrderState(UUID id, UUID giftId) {
+
+    }
+
+    private record IdleState(SimulatorWorld world, UUID map, SleighConfig settings, Location station, boolean night, boolean unlimitedFuel, boolean fastOrders,
+            double fuel, List<OrderState> orders) {
+    }
+
+    private Gift chooseGift(NewYearPlayer player, Flight flight) {
+        if (!flight.ordersMode && guideGifts.hasPendingDelivery(player)) {
+            require(flight.worldId.equals(player.getGuideGift().getWorldId()), "Учебный подарок нужно доставить в первой локации");
+            flight.orderId = null;
+            return findGift(player, player.getGuideGift().getGiftId());
+        }
+        if (flight.ordersMode) {
+            for (int pass = 0; pass < 2; pass++) {
+                for (CraftDeliveryState.Order order : player.getCraftDelivery().getOrders()) {
+                    if (pass == 0 && order.getId().equals(flight.lastOrderId)) {
+                        continue;
+                    }
+                    Gift gift = findGift(player, order.getGiftId());
+                    if (gift != null) {
+                        flight.orderId = order.getId();
+                        return gift;
+                    }
+                }
+            }
+            return null;
+        }
+        flight.orderId = null;
+        return player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
+                .filter(gift -> !player.getGuideGift().matchesGift(gift.getId()))
+                .min(Comparator.comparing(Gift::getFinalPrice)).orElse(null);
+    }
+
+    private void nextLeg(NewYearPlayer player, Flight flight) {
+        if (!dayNight.isNight()) {
+            returnHome(player, flight, "Наступило утро");
+            return;
+        }
+        Gift gift = chooseGift(player, flight);
+        if (gift == null) {
+            returnHome(player, flight, "Все подготовленные подарки доставлены");
+            return;
+        }
+        flight.giftId = gift.getId();
+        flight.giftName = gift.getDisplayName();
+        flight.giftModel = gift.getDisplay();
+        List<Chimney> candidates = flight.targets.stream()
+                .filter(target -> flight.target == null || !target.id().equals(flight.target.id()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (guideGifts.hasPendingDelivery(player) && player.getGuideGift().matchesGift(flight.giftId)) {
+            candidates = flight.targets.stream()
+                    .filter(target -> target.id().equals(player.getGuideGift().getChimneyId()))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+        Collections.shuffle(candidates);
+        for (Chimney target : candidates) {
+            Location destination = target.location().clone();
+            destination.setY(destination.getY() + settings().getAltitude());
+            try {
+                route(player, flight, destination, false);
+                flight.target = target;
+                return;
+
+            } catch (MenuException ignored) {
+                // Try another house without modifying the active leg or charging fuel.
+            }
+        }
+        returnHome(player, flight, "Нет доступного маршрута с запасом топлива на возвращение");
+    }
+
+    private void route(NewYearPlayer player, Flight flight, Location destination, boolean returning) {
+        List<Location> points;
+        double availableFuel = fuel(player, flight.worldId);
+        if (returning) {
+            points = returnPath(flight);
+            try {
+                List<Location> direct = routePlanner.plan(flight.to, destination, settings().getObstacleClearance());
+                if (routePlanner.distance(flight.to, direct) <= routePlanner.distance(flight.to, points)) {
+                    points = direct;
+                }
+            } catch (MenuException ignored) {
+                // The already traveled route remains a valid fallback without preflighting the whole map.
+            }
+        } else {
+            points = routePlanner.plan(flight.to, destination, settings().getObstacleClearance());
+        }
+        double distance = routePlanner.distance(flight.to, points);
+        double reserve = returning ? 0 : routePlanner.distance(flight.home, flight.history) + distance;
+        require(hasUnlimitedFuel(player) || availableFuel + 1.0E-9 >= (distance + reserve) * settings().getFuelPerBlock(),
+                "Недостаточно топлива для рейса и возвращения");
+        flight.path.clear();
+        flight.path.addAll(points);
+        leg(player, flight, flight.path.removeFirst(), returning);
+    }
+
+    private List<Location> returnPath(Flight flight) {
+        List<Location> points = new ArrayList<>();
+        Location previous = flight.to;
+        for (int index = flight.history.size() - 1; index >= 0; index--) {
+            Location point = flight.history.get(index);
+            if (previous.distanceSquared(point) > 0.01) {
+                points.add(point.clone());
+                previous = point;
+            }
+        }
+        if (points.isEmpty()) {
+            points.add(flight.home.clone());
+        }
+        return points;
+    }
+
+    private void returnHome(NewYearPlayer player, Flight flight, String reason) {
+        Location current = position(flight, System.currentTimeMillis());
+        refundUnusedFuel(player, flight);
+        flight.message = reason;
+        flight.window = false;
+        flight.attempt = null;
+        flight.from = current.clone();
+        flight.to = current;
+        flight.lastSafe = current.clone();
+        flight.phaseAt = System.currentTimeMillis();
+        flight.duration = 0;
+        try {
+            route(player, flight, flight.home, true);
+
+        } catch (MenuException exception) {
+            finish(player, "Безопасный путь назад перекрыт. Рейс остановлен");
+        }
+    }
+
+    private Location position(Flight flight, long now) {
+        double t = Math.max(0, Math.min(1, (now - flight.phaseAt) / (double) Math.max(1, flight.duration)));
+        return flight.from.clone().add(flight.to.toVector().subtract(flight.from.toVector()).multiply(t));
+    }
+
+    private void leg(NewYearPlayer player, Flight flight, Location destination, boolean returning) {
+        flight.from = flight.to.clone();
+        flight.to = destination.clone();
+        flight.returning = returning;
+        double distance = flight.from.distance(destination);
+        flight.reservedFuel = hasUnlimitedFuel(player) ? 0 : distance * settings().getFuelPerBlock();
+        if (flight.reservedFuel > 0) {
+            setFuel(player, flight.worldId, Math.max(0, fuel(player, flight.worldId) - flight.reservedFuel));
+        }
+        flight.phaseAt = System.currentTimeMillis();
+        flight.duration = Math.max(1000L, (long) (distance / settings().getBlocksPerSecond() * 1000));
+    }
+
+    private void finish(NewYearPlayer player, String message) {
+        Flight flight = flights.remove(player.getId());
+        if (flight != null) {
+            refundUnusedFuel(player, flight);
+            restorePlayer(player.getPlayer(), flight, true);
+        }
+        send(player, null, false, message);
+    }
+
+    private void refundUnusedFuel(NewYearPlayer player, Flight flight) {
+        double remaining = flight.window ? 0 : 1 - Math.min(1, viewElapsed(flight) / (double) Math.max(1, flight.duration));
+        double unused = flight.reservedFuel * remaining;
+        if (unused > 0) {
+            setFuel(player, flight.worldId, Math.min(settings().getFuelCapacity(), fuel(player, flight.worldId) + unused));
+        }
+        flight.reservedFuel = 0;
+    }
+
+    private void hideFlyingPlayer(Player target, Flight flight) {
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (viewer.equals(target) || !viewer.canSee(target)) {
+                continue;
+            }
+            flight.hiddenFrom.add(viewer.getUniqueId());
+            viewer.hidePlayer(plugin, target);
+        }
+    }
+
+    private void restorePlayer(Player player, Flight flight, boolean returnToHome) {
+        if (returnToHome && !player.isDead() && player.getWorld().equals(flight.home.getWorld())
+                && player.getLocation().distanceSquared(flight.anchor) <= 16) {
+            player.teleport(flight.home);
+        }
+        player.setAllowFlight(flight.allowedFlight);
+        player.setFlying(flight.wasFlying && flight.allowedFlight);
+        player.setFallDistance(0);
+        for (UUID id : flight.hiddenFrom) {
+            Player viewer = Bukkit.getPlayer(id);
+            if (viewer == null) {
+                continue;
+            }
+            NewYearPlayer viewerState = viewer.getBungeePlayer();
+            if (viewerState != null && viewerState.getSettings().isHidePlayers()) {
+                continue;
+            }
+            viewer.showPlayer(plugin, player);
+        }
+        flight.hiddenFrom.clear();
+    }
+
+    private Gift findGift(NewYearPlayer player, UUID id) {
+        return id == null ? null : player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> id.equals(gift.getId())).findFirst().orElse(null);
+    }
+
+    private double fuel(NewYearPlayer player, String worldId) {
+        return player.getCraftDelivery().getFuelByWorld().getOrDefault(worldId, 0.0);
+    }
+
+    private void setFuel(NewYearPlayer player, String worldId, double amount) {
+        player.getCraftDelivery().getFuelByWorld().put(worldId, amount);
+    }
+
+    private void require(boolean condition, String message) {
+        if (!condition) {
+            throw new MenuException(message);
+        }
+    }
+
+    private double[] coordinates(Location location) {
+        return new double[] {
+            location.getX(), location.getY(), location.getZ()
+        };
+    }
+
+    private long viewElapsed(Flight flight) {
+        return Math.max(0, System.currentTimeMillis() - flight.phaseAt);
+    }
+
+    private void send(NewYearPlayer player, UUID requestId, boolean open, String message) {
+        send(player, requestId, open, message, "");
+    }
+
+    private void send(NewYearPlayer player, UUID requestId, boolean open, String message, String error) {
+        send(player, requestId, open, message, error, "");
+    }
+
+    private void send(NewYearPlayer player, UUID requestId, boolean open, String message, String error, String deliveryReward) {
+        SleighPayload.View view = new SleighPayload.View();
+        view.setError(error);
+        view.setDeliveryReward(deliveryReward);
+        view.setRequestId(requestId);
+        view.setOpen(open);
+        view.setRevision(++revision);
+        view.setNight(dayNight.isNight());
+        view.setMessage(message);
+        view.setCapacity(settings().getFuelCapacity());
+        view.setModel(settings().getModel());
+        view.setCameraHeight(settings().getCameraHeight());
+        view.setCameraSide(settings().getCameraSide());
+        view.setModelYaw(settings().getModelYaw());
+        view.setRequireNearStation(settings().isRequireNearStation());
+        view.setUnlimitedFuel(hasUnlimitedFuel(player));
+        stations.apply(player, view);
+        if (player.getCurrentWorld() != null) {
+            view.setFuel(fuel(player, player.getCurrentWorld().getId()));
+            view.setWoodLevel(player.getCurrentWorld().getIndex() + 1);
+        }
+        view.setNextOrderMillis(player.getCraftDelivery().getRemainingOrderMillis());
+        view.setOrderTimerRate(player.getCraftDelivery().getOrders().size() >= settings().getMaximumOrders() ? 0
+                : player.hasPerk(settings().getFastOrdersPerkId()) ? settings().getFastOrdersMultiplier() : 1);
+        for (CraftDeliveryState.Order order : player.getCraftDelivery().getOrders()) {
+            SleighPayload.OrderView data = new SleighPayload.OrderView();
+            data.setId(order.getId());
+            data.setGiftName(order.getDisplayName());
+            data.setRarity(order.getRarity());
+            data.setBonus(order.getBonus());
+            data.setReady(findGift(player, order.getGiftId()) != null);
+            view.getOrders().add(data);
+        }
+        Flight flight = flights.get(player.getId());
+        if (flight != null) {
+            long remainingMillis = Math.max(0, flight.duration - viewElapsed(flight));
+            double rate = flight.window || hasUnlimitedFuel(player) ? 0 : flight.reservedFuel / Math.max(1, flight.duration);
+            // The leg is reserved up front; display only the fuel consumed along the traveled distance.
+            view.setFuel(fuel(player, flight.worldId) + remainingMillis * rate);
+            view.setFuelPerMillis(rate);
+            view.setFlying(true);
+            view.setSessionId(flight.id);
+            view.setAttemptId(flight.attempt);
+            view.setReturning(flight.returning);
+            view.setOrdersMode(flight.ordersMode);
+            view.setWindow(flight.window);
+            view.setFrom(coordinates(flight.from));
+            view.setTo(coordinates(flight.to));
+            view.setGiftName(flight.giftName);
+            view.setElapsedMillis(Math.max(0, System.currentTimeMillis() - flight.phaseAt));
+            view.setDurationMillis(flight.duration);
+            view.setGiftModel(flight.giftModel);
+            if (flight.target != null) {
+                view.setDropTarget(coordinates(flight.target.location()));
+            }
+            view.setTargetCenter(flight.center);
+            view.setTargetWidth(settings().getTargetWidth());
+            if (message.isEmpty()) {
+                view.setMessage(flight.message);
+            }
+        }
+        if (flight == null) {
+            idleStates.put(player.getId(), idleState(player));
+        }
+        messages.send(player.getPlayer(), SleighPayload.UPDATE, view);
+    }
+
+    public boolean isFlying(UUID playerId) {
+        return flights.containsKey(playerId);
+    }
+
+    public void disconnect(Player player) {
+        Flight flight = flights.remove(player.getUniqueId());
+        if (flight != null) {
+            restorePlayer(player, flight, true);
+        }
+        orders.disconnect(player.getUniqueId());
+        idleStates.remove(player.getUniqueId());
+    }
+
+    private static final class Flight {
+
+        final UUID id = UUID.randomUUID();
+        final Location home;
+        final String worldId;
+        final boolean ordersMode;
+        final List<Chimney> targets;
+        final boolean wasFlying, allowedFlight;
+        final long startedAt = System.currentTimeMillis();
+        Location from, to;
+        Location anchor;
+        Location lastSafe;
+        final Deque<Location> path = new ArrayDeque<>();
+        final List<Location> history = new ArrayList<>();
+        final Set<UUID> hiddenFrom = new HashSet<>();
+        long nextAnchorAt;
+        double height, center;
+        double reservedFuel;
+        long phaseAt, duration;
+        UUID attempt, giftId, orderId, lastOrderId;
+        boolean window, returning;
+        Chimney target;
+        String giftName = "", message = "";
+        ModelDisplay giftModel;
+
+        Flight(Player player, String worldId, boolean ordersMode, List<Chimney> targets, Location home) {
+            this.home = home.clone();
+            this.history.add(home.clone());
+            this.from = home.clone();
+            this.to = home.clone();
+            this.lastSafe = home.clone();
+            this.anchor = player.getLocation().clone();
+            this.wasFlying = player.isFlying();
+            this.allowedFlight = player.getAllowFlight();
+            this.worldId = worldId;
+            this.ordersMode = ordersMode;
+            this.targets = targets;
+        }
+    }
+}

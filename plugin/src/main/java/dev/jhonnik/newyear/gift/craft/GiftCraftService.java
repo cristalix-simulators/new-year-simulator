@@ -291,6 +291,7 @@ public class GiftCraftService {
         sessions.remove(player.getId());
         finishedSessions.put(player.getId(), session);
         player.incrementStatistic(GuideActionRequirement.GIFTS_CRAFTED, new BigNumber(1));
+        player.getCraftDelivery().onCrafted(gift);
         return gift;
     }
 
@@ -425,6 +426,7 @@ public class GiftCraftService {
             return false;
         }
         player.incrementStatistic(GuideActionRequirement.GIFTS_CRAFTED, new BigNumber(1));
+        player.getCraftDelivery().onCrafted(gift);
         return true;
     }
 

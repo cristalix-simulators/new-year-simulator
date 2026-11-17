@@ -60,6 +60,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
     private boolean showing;
     private boolean success;
+    private boolean protectedGift;
     private boolean giftTorn;
     private long shownAt;
 
@@ -112,8 +113,9 @@ public final class GiftUpgradeResultModal extends AbstractModal {
         );
     }
 
-    public void show(Gift gift, boolean success) {
+    public void show(Gift gift, boolean success, boolean protectedGift) {
         this.success = success;
+        this.protectedGift = protectedGift;
         this.showing = true;
         this.shownAt = System.nanoTime();
         giftTorn = false;
@@ -134,8 +136,8 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
         giftDisplay.setEnabled(gift != null);
 
-        fitText(title, success ? "УСПЕХ!" : "НЕУДАЧА", 560, 1.8);
-        title.setColor(success ? Palette.GREEN : Palette.RED);
+        fitText(title, success ? "УСПЕХ!" : protectedGift ? "ПОДАРОК СОХРАНЕН" : "НЕУДАЧА", 560, 1.8);
+        title.setColor(success ? Palette.GREEN : protectedGift ? Palette.CYAN_LIGHT : Palette.RED);
 
         fitText(
                 giftName,
@@ -150,12 +152,12 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                         ? gift == null
                         ? "Подарок улучшен"
                         : "Новая цена " + gift.getFinalPrice().getFormatted()
-                        : "Подарок потерян",
+                        : protectedGift ? "Кристалл использован. Цена не изменилась." : "Подарок потерян",
                 560,
                 1.1
         );
 
-        description.setColor(success ? Palette.GREEN : Palette.RED);
+        description.setColor(success ? Palette.GREEN : protectedGift ? Palette.CYAN_LIGHT : Palette.RED);
 
         continueButton.setActiveInstant(false);
 
@@ -189,7 +191,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
         continueButton.setActiveInstant(elapsed >= (success ? 0.9 : 1.9));
 
-        if (!success) {
+        if (!success && !protectedGift) {
             updateFailureEffect(elapsed);
             return;
         }

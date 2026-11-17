@@ -85,7 +85,7 @@ public class TreeTargetService {
                 continue;
             }
 
-            Tree tree = treeService.getTree(worldId, blockKey).orElse(null);
+            Tree tree = treeService.getTree(player, worldId, blockKey).orElse(null);
             if (tree == null || !tree.isSpawned()) {
                 return null;
             }

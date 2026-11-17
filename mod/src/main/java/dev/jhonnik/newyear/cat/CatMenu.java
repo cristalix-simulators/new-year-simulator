@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.donate.DonateModal;
@@ -246,7 +247,14 @@ public final class CatMenu extends LoadingContainer {
                         .setPos(new V3(0, -32))
                         .setScale(0.95);
 
-                card.setTooltip(cat.getTitle());
+                List<String> tooltipLines = new ArrayList<>();
+                tooltipLines.add(mark);
+                if (cat.getSource() == CatPayload.Source.SNOWFLAKES && !cat.isOwned()) {
+                    tooltipLines.add("Цена: " + cat.getPrice() + " снежинок");
+                }
+                tooltipLines.add("\u0000nye-description");
+                tooltipLines.add(acquisitionText(cat));
+                NewYearTooltips.content(card, cat.getTitle(), tooltipLines, NewYearTooltips.Style.CHRISTMAS_1);
                 card.addChild(image, badge);
 
                 card.registerEvent(ButtonLeftActionEvent.class, event -> {

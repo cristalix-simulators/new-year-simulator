@@ -628,7 +628,7 @@ public final class ElfSimulationService {
             } else {
                 resourceName = switch (worker.section()) {
                     case WOOD -> treeConfig.get().getResourceName();
-                    case FLOWERS -> flowerService.pickRandomDefinition().getName();
+                    case FLOWERS -> flowerService.pickRandomDefinition(player).getName();
                     case GIFTS -> throw new IllegalStateException("Gift workers do not gather resources");
                 };
             }
@@ -659,7 +659,7 @@ public final class ElfSimulationService {
             elf.setInventoryFull(true);
             return;
         }
-        int affordable = (int) Math.min(64, Math.floor(
+        int affordable = isTireless(player) ? 64 : (int) Math.min(64, Math.floor(
                 (player.getElfWorkforce().getEnergy() + 1.0E-9) / stats.energyPerCycle()));
         if (affordable == 0) {
             player.getElfWorkforce().setEnergyLocked(true);
@@ -748,7 +748,14 @@ public final class ElfSimulationService {
         workforce.setEnergy(Math.min(workforceService.getMaximumEnergy(player), workforce.getEnergy() + generated));
     }
 
+    private boolean isTireless(NewYearPlayer player) {
+        return player.hasPerk(config.get().getDonate().getTirelessPerkId());
+    }
+
     private boolean consumeEnergy(NewYearPlayer player, double amount) {
+        if (isTireless(player)) {
+            return true;
+        }
         ElfWorkforceState workforce = player.getElfWorkforce();
 
         if (workforce.getEnergy() + 1.0E-9 < amount) {
@@ -762,12 +769,16 @@ public final class ElfSimulationService {
     private void unlockEnergyIfReady(NewYearPlayer player) {
         ElfWorkforceState workforce = player.getElfWorkforce();
 
-        if (workforce.isEnergyLocked() && workforce.getEnergy() >= config.get().getEnergy().getRestartThreshold()) {
+        if (workforce.isEnergyLocked() && (isTireless(player)
+                || workforce.getEnergy() >= config.get().getEnergy().getRestartThreshold())) {
             workforce.setEnergyLocked(false);
         }
     }
 
     private long millisUntilEnergyRestart(NewYearPlayer player) {
+        if (isTireless(player)) {
+            return 0;
+        }
         ElfWorkforceState workforce = player.getElfWorkforce();
         double threshold = config.get().getEnergy().getRestartThreshold();
 

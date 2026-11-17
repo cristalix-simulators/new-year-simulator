@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
+import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
 import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
 import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
@@ -172,6 +173,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
+        InfiniteFuelDonateProcessor.migratePurchase(simulatorPlayer);
         super.initializeData(simulatorPlayer);
 
         registerRebirthStats(simulatorPlayer);
@@ -188,7 +190,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         log.info(
                 "Initialized tree blocks. playerId={}, treeCount={}, customBlockCount={}",
                 simulatorPlayer.getId(),
-                treeService.getTrees().size(),
+                treeService.getTrees(simulatorPlayer).size(),
                 blockCount
         );
         wrappingPaperCraftService.process(simulatorPlayer, System.currentTimeMillis());
@@ -235,6 +237,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());
+        treeService.destroy(simulatorPlayer);
         zoneToolService.destroy(simulatorPlayer);
         flowerAttackService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);

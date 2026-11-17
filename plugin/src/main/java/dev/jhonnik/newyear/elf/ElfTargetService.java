@@ -67,7 +67,7 @@ public class ElfTargetService {
 
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
-            case WOOD -> collectTrees(world);
+            case WOOD -> collectTrees(player, world);
             case GIFTS -> new ArrayList<>();
         };
 
@@ -98,7 +98,7 @@ public class ElfTargetService {
 
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
-            case WOOD -> collectTrees(world);
+            case WOOD -> collectTrees(player, world);
             case GIFTS -> new ArrayList<>();
         };
 
@@ -132,7 +132,7 @@ public class ElfTargetService {
 
         List<ElfWorkTarget> candidates = switch (section) {
             case FLOWERS -> collectFlowers(player, world, sectionConfig.getResourceLevel());
-            case WOOD -> collectTrees(world);
+            case WOOD -> collectTrees(player, world);
             case GIFTS -> new ArrayList<>();
         };
 
@@ -248,10 +248,10 @@ public class ElfTargetService {
         return result;
     }
 
-    private List<ElfWorkTarget> collectTrees(World world) {
+    private List<ElfWorkTarget> collectTrees(NewYearPlayer player, World world) {
         List<ElfWorkTarget> result = new ArrayList<>();
 
-        for (Tree tree : treeService.getTrees()) {
+        for (Tree tree : treeService.getTrees(player)) {
             if (!tree.isSpawned() || !world.getUID().equals(tree.getPlacement().position().worldId())) {
                 continue;
             }

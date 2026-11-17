@@ -27,7 +27,7 @@ public class Tree {
         this.spawned = true;
     }
 
-    public synchronized TreeHitResult hit(int strength, long now) {
+    public synchronized TreeHitResult hit(int strength, long now, long respawnMillis) {
         if (!spawned || strength <= 0) {
             return TreeHitResult.ignored(durability, maxDurability);
         }
@@ -41,7 +41,7 @@ public class Tree {
         if (destroyed) {
             spawned = false;
 
-            respawnAt = now + placement.definition().getRespawnInterval().toMillis();
+            respawnAt = now + respawnMillis;
         }
 
         return new TreeHitResult(

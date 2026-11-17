@@ -87,7 +87,7 @@ final class ToyMachinePossibleToys extends Container {
                             "Шанс выпадения §a" + chance,
                             "\u0000nye-description",
                             "§7Вес и состояние определяются при получении"
-                    ));
+                    ), NewYearTooltips.Style.CHRISTMAS_1);
             models.put(slot.getIndex(), model);
             scroll.addChild(element);
         }

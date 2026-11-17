@@ -3,6 +3,9 @@ package dev.jhonnik.newyear.guide;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
+import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
+import dev.jhonnik.newyear.gift.sleigh.SleighService;
+import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
 import dev.jhonnik.newyear.guide.requirement.RollPatronRequirement;
 import dev.jhonnik.newyear.patron.PatronService;
@@ -48,6 +51,8 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
     private final ConfigSupplier<AwakeningConfig> awakening;
     private final ConfigSupplier<ToyMachineConfig> toyMachines;
     private final MessageService messages;
+    private final SleighStationService sleighStations;
+    private final SleighService sleighService;
     private final Map<UUID, ShownTarget> shown = new HashMap<>();
 
     public GuideTrainingStageHandler(
@@ -60,7 +65,9 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             ConfigSupplier<LootBoxConfig> lootBoxes,
             ConfigSupplier<AwakeningConfig> awakening,
             ConfigSupplier<ToyMachineConfig> toyMachines,
-            MessageService messages
+            MessageService messages,
+            SleighStationService sleighStations,
+            SleighService sleighService
     ) {
         this.guide = guide;
         this.quests = quests;
@@ -72,6 +79,8 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         this.awakening = awakening;
         this.toyMachines = toyMachines;
         this.messages = messages;
+        this.sleighStations = sleighStations;
+        this.sleighService = sleighService;
     }
 
     @Override
@@ -88,7 +97,9 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
 
     private void update(NewYearPlayer player, Requirement requirement) {
         if (!player.isModsLoaded()) return;
-        if (requirement instanceof HaveGuideItemRequirement item) {
+        if (requirement instanceof DeliverGuideGiftRequirement delivery) {
+            showSleigh(player, delivery);
+        } else if (requirement instanceof HaveGuideItemRequirement item) {
             if (flowers.isConfiguredFlower(item.getItemName())) {
                 showFlower(player, item.getItemName());
             }
@@ -130,6 +141,21 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         }
     }
 
+    private void showSleigh(NewYearPlayer player, DeliverGuideGiftRequirement requirement) {
+        if (sleighService.isFlying(player.getId()) || player.getCurrentWorld() == null
+                || !requirement.getWorldId().equals(player.getCurrentWorld().getId())) {
+            hide(player);
+            return;
+        }
+        Location location = sleighStations.find(player);
+        if (location == null || !location.getWorld().equals(player.getPlayer().getWorld())) {
+            hide(player);
+            return;
+        }
+        showBox(player, "sleigh:" + requirement.getWorldId(), location, new double[]{3, 2, 4}, null,
+                "@color@Нажмите §r@color@ ПКМ, чтобы открыть\n@color@меню саней");
+    }
+
     private void grantOnce(NewYearPlayer player, String key, Runnable action) {
         String id = "nye-guide-aid:" + key;
         if (player.getStatistic(id).greaterThan(BigNumber.ZERO)) return;
@@ -157,13 +183,18 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
 
     private void showBox(NewYearPlayer player, String target, Location location,
                          double[] size, SpawnedFlower flower) {
+        showBox(player, target, location, size, flower, "");
+    }
+
+    private void showBox(NewYearPlayer player, String target, Location location,
+                         double[] size, SpawnedFlower flower, String text) {
         String key = target + ":" + location;
         if (isShown(player, key)) return;
         hide(player);
         WorldHintData hint = new WorldHintData();
         hint.setType(WorldHintData.TYPE);
         hint.setHandlerId("location");
-        hint.setText("");
+        hint.setText(text);
         hint.setPos(MessageUtils.toArray(location));
         hint.setSize(size.clone());
         hint.setShowPathArrow(true);

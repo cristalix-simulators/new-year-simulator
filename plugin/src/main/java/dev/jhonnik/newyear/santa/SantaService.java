@@ -102,6 +102,10 @@ public final class SantaService {
     }
 
     public SantaDrop requirePickupDrop(NewYearPlayer player, UUID dropId) {
+        return requirePickupDrop(player, dropId, false);
+    }
+
+    public SantaDrop requirePickupDrop(NewYearPlayer player, UUID dropId, boolean automatic) {
         applyPendingConfig();
 
         if (!config.isEnabled()) {
@@ -132,7 +136,7 @@ public final class SantaService {
             throw new MenuException("Дождитесь приземления подарка");
         }
 
-        if (drop.getConfig().getPickupMode() != SantaPickupMode.RIGHT_CLICK) {
+        if (!automatic && drop.getConfig().getPickupMode() != SantaPickupMode.RIGHT_CLICK) {
             throw new MenuException("Этот подарок нельзя подобрать нажатием");
         }
 
@@ -150,7 +154,7 @@ public final class SantaService {
 
         double distance = drop.getConfig().getInteractionDistance();
 
-        if (bukkitPlayer.getLocation().distanceSquared(landing) > distance * distance) {
+        if (!automatic && bukkitPlayer.getLocation().distanceSquared(landing) > distance * distance) {
             throw new MenuException("Подойдите ближе к подарку");
         }
 
@@ -196,6 +200,9 @@ public final class SantaService {
         }
 
         for (UUID id : ids) {
+            if (player.getCraftDelivery().isReserved(id)) {
+                throw new MenuException("Подарок закреплён за заказом. Сначала отмените заказ");
+            }
             if (!available.containsKey(id)) {
                 throw new MenuException("Один из подарков больше не находится в инвентаре");
             }

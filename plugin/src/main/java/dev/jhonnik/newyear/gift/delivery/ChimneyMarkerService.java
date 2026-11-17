@@ -8,6 +8,7 @@ import dev.matswuuu.config.ConfigSupplier;
 import gg.cristalix.wada.Wada;
 import gg.cristalix.wada.color.palette.Palette;
 import gg.cristalix.wada.component.worldmarker.data.WorldMarker;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -15,11 +16,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 public final class ChimneyMarkerService {
 
     private final GiftDeliveryService deliveryService;
     private final GiftOrderService orderService;
+    @Setter
+    private Function<NewYearPlayer, Chimney> targetProvider;
 
     private final Map<UUID, Map<String, MarkerState>> worldMarkersByPlayer = new HashMap<>();
 
@@ -30,6 +34,7 @@ public final class ChimneyMarkerService {
     ) {
         this.deliveryService = deliveryService;
         this.orderService = orderService;
+        this.targetProvider = deliveryService::getTarget;
 
         config.onReload(ignored -> reloadMarkers());
     }
@@ -57,7 +62,7 @@ public final class ChimneyMarkerService {
             return;
         }
 
-        Chimney normal = deliveryService.getTarget(player);
+        Chimney normal = targetProvider.apply(player);
         GiftOrder order = orderService.getActive(player);
 
         Chimney urgent = order == null

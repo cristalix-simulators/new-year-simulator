@@ -14,6 +14,7 @@ import lombok.EqualsAndHashCode;
 public class GiftDocument extends IdentifiableGameObjectDocument<Gift> {
 
     private BigNumberDocument price;
+    private long createdAt;
     private double priceBonus;
     private int level = 1;
     private ToyCondition toyCondition;
@@ -33,6 +34,7 @@ public class GiftDocument extends IdentifiableGameObjectDocument<Gift> {
         super.write(gift);
 
         setPrice(BigNumberDocument.from(gift.getPrice()));
+        setCreatedAt(gift.getCreatedAt());
         setPriceBonus(gift.getPriceBonus());
         setLevel(gift.getLevel());
         setToyCondition(gift.getToyCondition());
@@ -51,6 +53,7 @@ public class GiftDocument extends IdentifiableGameObjectDocument<Gift> {
         gift.setPriceBonus(getPriceBonus());
         gift.setLevel(Math.max(1, getLevel()));
         gift.setToyCondition(getToyCondition());
+        gift.setCreatedAt(getCreatedAt());
         gift.setToyWeight(getToyWeight());
         gift.setToyName(getToyName());
         gift.setToyDisplayName(getToyDisplayName());

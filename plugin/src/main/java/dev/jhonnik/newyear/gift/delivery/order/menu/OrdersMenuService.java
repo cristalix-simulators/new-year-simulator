@@ -7,14 +7,22 @@ import dev.jhonnik.newyear.gift.delivery.order.GiftOrder;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.MessageService;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 @Slf4j
 public final class OrdersMenuService {
+
+    @Setter
+    private Consumer<NewYearPlayer> sleighMenuOpener;
+    @Setter
+    private BooleanSupplier sleighEnabled = () -> false;
 
     private final DayNightService dayNightService;
     private final GiftDeliveryService deliveryService;
@@ -34,6 +42,10 @@ public final class OrdersMenuService {
     }
 
     public void open(NewYearPlayer player) {
+        if (sleighMenuOpener != null && sleighEnabled.getAsBoolean()) {
+            sleighMenuOpener.accept(player);
+            return;
+        }
         if (!isCurrentPlayer(player)) {
             return;
         }

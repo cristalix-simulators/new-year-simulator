@@ -9,6 +9,9 @@ import lombok.Data;
 public class ElfDonateConfig {
 
     @NotBlank
+    private String tirelessPerkId = "tireless-elves";
+
+    @NotBlank
     private String offlineWorkPerkId = "offline-elf-income";
 
     @NotBlank

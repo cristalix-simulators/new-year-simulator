@@ -44,7 +44,7 @@ public class TreeHitService {
     }
 
     public TreeHitResult hit(NewYearPlayer player, UUID worldId, long blockKey) {
-        Tree tree = treeService.getTree(worldId, blockKey).orElse(null);
+        Tree tree = treeService.getTree(player, worldId, blockKey).orElse(null);
 
         if (tree == null) {
             return null;

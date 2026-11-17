@@ -17,6 +17,9 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
+import dev.matswuuu.simulator.rare.Rarity;
+import dev.jhonnik.newyear.flower.donate.FlowerLuckDonateProcessor;
+import dev.jhonnik.newyear.nature.donate.NatureRespawnDonateProcessor;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
@@ -48,6 +51,7 @@ public class FlowerService {
     private final MessageService messageService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
+    private WeightedRandomPicker<FlowerDefinition> luckyFlowerPicker;
 
     public FlowerService(
             SimulatorWorldService worldService,
@@ -92,10 +96,14 @@ public class FlowerService {
                 flowerConfig.get().getFlowers(),
                 FlowerDefinition::getSpawnWeight
         );
+        FlowerConfig config = flowerConfig.get();
+        luckyFlowerPicker = new WeightedRandomPicker<>(config.getFlowers(), definition ->
+                definition.getSpawnWeight() * (definition.getRarity() == Rarity.COMMON
+                        ? 1.0 : config.getRareFlowerLuckMultiplier()));
     }
 
-    public FlowerDefinition pickRandomDefinition() {
-        return flowerPicker.pick();
+    public FlowerDefinition pickRandomDefinition(NewYearPlayer player) {
+        return (player.hasPerk(FlowerLuckDonateProcessor.ID) ? luckyFlowerPicker : flowerPicker).pick();
     }
 
     public boolean isConfiguredFlower(String name) {
@@ -149,7 +157,7 @@ public class FlowerService {
         Collection<FlowerVisualObject> visualObjects = new ArrayList<>();
 
         for (FlowerPoint point : points.values()) {
-            SpawnedFlower flower = createFlower(simulatorPlayer.getId(), point);
+            SpawnedFlower flower = createFlower(simulatorPlayer, point);
 
             flowers.put(point.position(), flower);
             visualObjects.add(flower.getVisualObject());
@@ -158,8 +166,9 @@ public class FlowerService {
         visualObjectService.addVisualObjects(visualObjects);
     }
 
-    private SpawnedFlower createFlower(UUID playerId, FlowerPoint point) {
-        FlowerDefinition definition = flowerPicker.pick();
+    private SpawnedFlower createFlower(NewYearPlayer player, FlowerPoint point) {
+        UUID playerId = player.getId();
+        FlowerDefinition definition = pickRandomDefinition(player);
 
         World world = Bukkit.getWorld(point.worldId());
 
@@ -339,7 +348,8 @@ public class FlowerService {
         flower.setSpawned(false);
 
         flower.setRespawnAt(
-                System.currentTimeMillis() + flowerConfig.get().getRespawnInterval().toMillis()
+                System.currentTimeMillis() + NatureRespawnDonateProcessor.getRespawnMillis(
+                        simulatorPlayer, flowerConfig.get().getRespawnInterval().toMillis())
         );
 
         flower.resetHealth();
@@ -376,7 +386,7 @@ public class FlowerService {
     }
 
     private void respawnFlower(NewYearPlayer simulatorPlayer, SpawnedFlower flower) {
-        FlowerDefinition definition = flowerPicker.pick();
+        FlowerDefinition definition = pickRandomDefinition(simulatorPlayer);
 
         flower.setDefinition(definition);
         flower.setSpawned(true);
