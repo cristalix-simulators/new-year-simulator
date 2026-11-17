@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.craft.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.GiftCraftAction;
@@ -136,7 +137,7 @@ public class GiftCraftMenu {
 
     private void sendError(NewYearPlayer player, String message) {
         if (message == null || message.isBlank()) {
-            message = "Не удалось выполнить действие";
+            message = NewYearI18n.COMMON_ACTION_FAILED;
         }
 
         messageService.send(

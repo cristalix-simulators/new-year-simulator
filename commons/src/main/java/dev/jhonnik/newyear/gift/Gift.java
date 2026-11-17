@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.toy.ToyCondition;
 import dev.matswuuu.simulator.game.IdentifiableGameObject;
@@ -60,11 +62,11 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     }
 
     private void describeContents(List<String> description) {
-        description.add("Игрушка §f" + (toyDisplayName == null ? "Неизвестна" : toyDisplayName));
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY, toyDisplayName == null ? NewYearI18n.GIFT_UNKNOWN_TOY : toyDisplayName));
         if (toyRarity != null) {
-            description.add("Редкость игрушки " + toyRarity.getColoredDisplayName());
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_RARITY, SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, toyRarity.getTextColor(), toyRarity.getDisplayName())));
         }
-        description.add("Упаковка §f" + getWrapping().getDisplayName());
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_WRAPPING, getWrapping().getDisplayName()));
     }
 
     public BigNumber getFinalPrice() {
@@ -81,20 +83,20 @@ public class Gift implements IdentifiableGameObject, HasRarity {
         List<String> description = new ArrayList<>();
         description.addAll(HasRarity.super.getExtraDescription());
 
-        description.add("Уровень §a" + level);
+        description.add(SimulatorI18n.of(NewYearI18n.COMMON_LEVEL, level));
         describeContents(description);
 
         if (toyCondition != null) {
-            description.add("Состояние игрушки " + toyCondition.getColor() + toyCondition.getDisplayName());
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_CONDITION, toyCondition.getColor(), toyCondition.getDisplayName()));
         }
 
         if (toyWeight > 0) {
-            description.add(String.format(Locale.US, "Вес игрушки §a%.2f кг", toyWeight));
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_WEIGHT, String.format(Locale.US, "%.2f", toyWeight)));
         }
 
-        description.add("Базовая цена §a" + price.getFormatted());
-        description.add("Бонус к цене §a+" + (int) (priceBonus * 100) + "%");
-        description.add("Итоговая цена §a" + getFinalPrice().getFormatted());
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_BASE_PRICE, price.getFormatted()));
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_PRICE_BONUS, (int)(priceBonus*100)));
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_FINAL_PRICE, getFinalPrice().getFormatted()));
 
         return description;
     }
@@ -103,18 +105,18 @@ public class Gift implements IdentifiableGameObject, HasRarity {
         List<String> description = new ArrayList<>();
 
         description.addAll(HasRarity.super.getExtraDescription());
-        description.add("Уровень §a" + level);
+        description.add(SimulatorI18n.of(NewYearI18n.COMMON_LEVEL, level));
         describeContents(description);
 
         if (toyCondition != null) {
-            description.add("Состояние игрушки " + toyCondition.getColor() + toyCondition.getDisplayName());
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_CONDITION, toyCondition.getColor(), toyCondition.getDisplayName()));
         }
 
         if (toyWeight > 0) {
-            description.add(String.format(Locale.US, "Вес игрушки §a%.2f кг", toyWeight));
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_WEIGHT, String.format(Locale.US, "%.2f", toyWeight)));
         }
 
-        description.add("Цена подарка §a" + getFinalPrice().getFormatted());
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_GIFT_PRICE, getFinalPrice().getFormatted()));
 
         return description;
     }

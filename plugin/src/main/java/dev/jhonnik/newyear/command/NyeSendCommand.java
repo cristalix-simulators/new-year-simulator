@@ -1,6 +1,10 @@
 package dev.jhonnik.newyear.command;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import lombok.extern.slf4j.Slf4j;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.argument.AsyncUserArgument;
 import ru.cristalix.core.commander.argument.StringArgument;
@@ -45,12 +49,12 @@ public final class NyeSendCommand extends BukkitCommand {
         String realmInput = execution.getArgumentValue(realmArgument).trim().toUpperCase(Locale.ROOT);
 
         if (playerId == null) {
-            execution.getSender().sendMessage("§cИгрок не найден.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_PLAYER_NOT_FOUND)});
             return;
         }
 
         if (realmService == null || transferService == null) {
-            execution.getSender().sendMessage("§cСервис перевода игроков недоступен.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_SEND_COMMAND_SERVICE_UNAVAILABLE)});
             return;
         }
 
@@ -59,12 +63,12 @@ public final class NyeSendCommand extends BukkitCommand {
         try {
             targetRealm = RealmId.of(realmInput);
         } catch (IllegalArgumentException exception) {
-            execution.getSender().sendMessage("§cНекорректный идентификатор реалма.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_SEND_COMMAND_INVALID_REALM)});
             return;
         }
 
         if (realmService.getRealmById(targetRealm) == null) {
-            execution.getSender().sendMessage("§cРеалм " + realmInput + " не найден.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_SEND_COMMAND_REALM_NOT_FOUND, realmInput))});
             return;
         }
 
@@ -78,7 +82,7 @@ public final class NyeSendCommand extends BukkitCommand {
                     exception
             );
 
-            execution.getSender().sendMessage("§cНе удалось отправить запрос на перевод.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_SEND_COMMAND_REQUEST_FAILED)});
             return;
         }
 
@@ -88,6 +92,6 @@ public final class NyeSendCommand extends BukkitCommand {
                 realmInput
         );
 
-        execution.getSender().sendMessage("§aЗапрос на перевод отправлен. Реалм: §e" + realmInput);
+        execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_SEND_COMMAND_REQUEST_SENT, realmInput))});
     }
 }

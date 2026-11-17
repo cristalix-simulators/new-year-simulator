@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Action;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
@@ -111,12 +114,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(NewYearMenuTheme.MUTED);
 
-    private final Text emptyInventory = text("Нет подарков", 160, 402).setColor(NewYearMenuTheme.MUTED);
+    private final Text emptyInventory = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_NO_GIFTS, 160, 402).setColor(NewYearMenuTheme.MUTED);
 
     private final VerticalScrollView<GridLayout> inventory =
             new VerticalScrollView<>(GridLayout.class).setSize(new V3(280, 254));
 
-    private final Text targetEmpty = text("Выберите подарок", 160, 277).setColor(NewYearMenuTheme.MUTED);
+    private final Text targetEmpty = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SELECT_GIFT, 160, 277).setColor(NewYearMenuTheme.MUTED);
     private final Text targetTitle = text("", 160, 26)
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(NewYearMenuTheme.TITLE);
@@ -126,10 +129,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(68, 84));
 
     private final Text targetName = text("", 160, 304);
-    private final Text targetPriceLabel = text("Цена после улучшения", 160, 338).setColor(NewYearMenuTheme.MUTED);
+    private final Text targetPriceLabel = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PRICE_AFTER_UPGRADE, 160, 338).setColor(NewYearMenuTheme.MUTED);
     private final Text targetPrice = text("", 160, 366).setColor(Palette.GREEN);
 
-    private final Text percentPlaceholder = new Text("Введите шанс от 0.01 до 99.99")
+    private final Text percentPlaceholder = new Text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INPUT_PLACEHOLDER)
             .setScale(0.8)
             .setColor(NewYearMenuTheme.MUTED)
             .setOriginAndAlign(Relative.LEFT)
@@ -148,10 +151,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setFocusedTextColor(Palette.WHITE)
             .setColor(NewYearMenuTheme.CARD);
 
-    private final Text inputHint = text("Ваш шанс успеха", 168, 500).setColor(NewYearMenuTheme.MUTED);
+    private final Text inputHint = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_YOUR_CHANCE, 168, 500).setColor(NewYearMenuTheme.MUTED);
     private final Text statusText = text("", 168, 534).setColor(NewYearMenuTheme.MUTED);
 
-    private final Button upgradeButton = button("⏫ Улучшить подарок", 296, 44)
+    private final Button upgradeButton = button(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_GIFT_BUTTON, 296, 44)
             .setPos(new V3(20, 326))
             .setButtonColor(NewYearMenuTheme.PRIMARY);
 
@@ -161,7 +164,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setCarveSize(2)
             .setColor(NewYearMenuTheme.CARD)
             .setOutlineColor(NewYearMenuTheme.BORDER);
-    private final Text protectionCount = new Text("Катализаторов: 0")
+    private final Text protectionCount = new Text(SimulatorI18n.of(NewYearI18n.GIFT_PROTECTION_COUNT, 0))
             .setPos(new V3(66, 39))
             .setScale(0.75)
             .setColor(NewYearMenuTheme.MUTED)
@@ -227,7 +230,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         inventory.getLayout().setColumns(3).setSpacing(8);
 
         sourcePanel.addChild(
-                text("ВАШ ПОДАРОК", 160, 24).setFont(Font.MINECRAFT_FIVE),
+                text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_YOUR_GIFT, 160, 24).setFont(Font.MINECRAFT_FIVE),
                 sourceDisplay,
                 sourceName,
                 sourcePrice,
@@ -275,15 +278,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 .setInteractive(false)
                 .addChild(protectionIcon);
         protectionPanel.addChild(crystalBadge,
-                new Text("Защита подарка")
+                new Text(NewYearI18n.GIFT_GIFT_PROTECTION)
                         .setPos(new V3(66, 16))
                         .setScale(0.85)
                         .setColor(NewYearMenuTheme.TITLE)
                         .setInteractive(false),
                 protectionCount, protectionToggle);
         NewYearTooltips.text(protectionPanel,
-                "Использовать катализатор защиты\nСохраняет подарок при неудаче без изменения цены."
-                        + "\nОдин катализатор расходуется за попытку, включая успешную.");
+                NewYearI18n.GIFT_PROTECTION_TIP);
 
         percentInput.addChild(percentPlaceholder);
 
@@ -312,7 +314,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     preset,
-                    "Шанс успеха " + percent + "%\nЦена при успехе ×" + formatMultiplier(percent)
+                    SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INFO, percent, formatMultiplier(percent))
             );
 
             presetButtons.put(percent, preset);
@@ -336,13 +338,12 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 percentInput,
-                "Введите шанс от 0.01 до 99.99%" + "\nНе более двух знаков после точки"
+                NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INPUT_TOOLTIP
         );
 
         NewYearTooltips.text(
                 upgradeButton,
-                () -> "Улучшить выбранный подарок\nПри успехе цена увеличится\n"
-                        + (useProtectionCatalyst ? "При неудаче кристалл сохранит подарок" : "При неудаче подарок исчезнет")
+                () -> useProtectionCatalyst ? NewYearI18n.GIFT_PROTECTED_UPGRADE_TIP : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_TOOLTIP
         );
 
         Container body = new Container()
@@ -350,7 +351,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 .addChild(sourcePanel, center, targetPanel);
 
         getRootElement().addChild(body);
-        setHeader("Улучшение подарков");
+        setHeader(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_TITLE);
 
         getRootElement().registerEvent(
                 PreRenderEvent.class,
@@ -604,9 +605,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         percentInput.setFocused(false, null);
 
         confirm(
-                "Улучшить выбранный подарок?" + "\nШанс успеха " + formatPercent(percent) + "%"
-                        + (protectedAttempt ? "\n§aЗащита включена: подарок сохранится при неудаче.\nРасход: 1 катализатор за попытку."
-                        : "\n§cПри неудаче подарок исчезает."),
+                SimulatorI18n.of(protectedAttempt ? NewYearI18n.GIFT_PROTECTED_UPGRADE_CONFIRM : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_CONFIRM, formatPercent(percent)),
                 confirmed -> {
                     if (!confirmed
                             || Enginex.getCurrentScreen() != this
@@ -622,7 +621,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                             || Double.compare(percent, selectedPercent) != 0
                             || protectedAttempt != useProtectionCatalyst
                             || !hasCurrentOffer()) {
-                        raiseError("Условия улучшения изменились. Подтвердите еще раз.");
+                        raiseError(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CONDITIONS_CHANGED);
                         return;
                     }
 
@@ -982,7 +981,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
         protectionIcon.setEnabled(iconDisplay != null);
         String crystals = payload == null ? "0" : payload.getProtectionCrystals().getFormatted();
-        protectionCount.setValue("Катализаторов: " + crystals);
+        protectionCount.setValue(SimulatorI18n.of(NewYearI18n.GIFT_PROTECTION_COUNT, crystals));
         protectionToggle.setStatusInstant(useProtectionCatalyst, false);
         protectionToggle.setInteractive(payload != null && pending == null && !isLocked());
         protectionPanel.setOutlineColor(useProtectionCatalyst ? Palette.CYAN_LIGHT : NewYearMenuTheme.BORDER);
@@ -1004,7 +1003,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         showGift(sourceDisplay, shownSource);
         showGift(targetDisplay, shownTarget);
 
-        fitText(sourceName, shownSource == null ? "Выберите подарок" : shownSource.getDisplayName(), 286, 1);
+        fitText(sourceName, shownSource == null ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SELECT_GIFT : shownSource.getDisplayName(), 286, 1);
         fitText(sourcePrice, shownSource == null ? "" : shownSource.getFinalPrice().getFormatted(), 286, 1.1);
 
         sourcePanel.setOutlineColor(
@@ -1015,13 +1014,13 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         int count = payload == null || payload.getGifts() == null ? 0 : payload.getGifts().size();
 
-        inventoryTitle.setValue("Ваши подарки (" + count + ")");
+        inventoryTitle.setValue(SimulatorI18n.of(NewYearI18n.COMMON_YOUR_GIFTS_COUNT, count));
         emptyInventory.setEnabled(count == 0);
 
         renderTarget();
         renderWheel(enteredPercent);
 
-        upgradeButton.setText(spinning ? "Улучшение..." : "⏫ Улучшить подарок");
+        upgradeButton.setText(spinning ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADING : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_GIFT_BUTTON);
         upgradeButton.setActiveInstant(pending == null && !locked && hasCurrentOffer());
 
         percentInput.setInteractive(!locked);
@@ -1045,9 +1044,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         boolean error = false;
 
         if (pending != null && timedOut) {
-            status = "Ответ задержался. Повторяем запрос...";
+            status = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_RESPONSE_DELAYED;
         } else if (enteredPercent == null) {
-            status = "Укажите шанс от 0.01 до 99.99%";
+            status = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_RANGE;
             error = true;
         } else if (payload != null && payload.getResult() == Result.ERROR && pending == null && previewDueAt == 0) {
             status = payload.getMessage();
@@ -1094,10 +1093,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             fitText(
                     targetEmpty,
                     shownSource == null
-                            ? "Выберите подарок"
+                            ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SELECT_GIFT
                             : readPercent() == null
-                            ? "Укажите шанс улучшения"
-                            : "Подготавливаем улучшение...",
+                            ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_ENTER_CHANCE
+                            : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PREPARING_UPGRADE,
                     286,
                     1
             );
@@ -1112,7 +1111,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         fitText(
                 targetTitle,
-                spinning ? "УЛУЧШЕНИЕ..." : "ПОСЛЕ УЛУЧШЕНИЯ",
+                spinning ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADING_UPPER : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_AFTER_UPGRADE,
                 286,
                 1.15
         );
@@ -1133,7 +1132,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         fitText(
                 targetMultiplier,
-                "Цена ×" + formatMultiplier(percent),
+                SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PRICE_MULTIPLIER, formatMultiplier(percent)),
                 286,
                 1.2
         );
@@ -1209,21 +1208,21 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         );
         String caption;
         if (spinning) {
-            caption = "УЛУЧШЕНИЕ...";
+            caption = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADING_UPPER;
         } else if (displayedResult == Result.SUCCESS) {
-            caption = "УСПЕХ!";
+            caption = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SUCCESS;
         } else if (displayedResult == Result.FAILURE) {
-            caption = "НЕУДАЧА";
+            caption = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_FAILURE;
         } else if (displayedResult == Result.PROTECTED) {
-            caption = "ЗАЩИТА СРАБОТАЛА";
+            caption = NewYearI18n.GIFT_PROTECTION_WORKED;
         } else if (!valid) {
-            caption = "УКАЖИТЕ ШАНС";
+            caption = NewYearI18n.GIFT_GIFT_UPGRADE_MENU_ENTER_CHANCE_UPPER;
         } else {
-            caption = percent <= 25 ? "НИЗКИЙ ШАНС" : percent <= 60 ? "СРЕДНИЙ ШАНС" : "ВЫСОКИЙ ШАНС";
+            caption = percent <= 25 ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_LOW_CHANCE : percent <= 60 ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_MEDIUM_CHANCE : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_HIGH_CHANCE;
         }
         fitText(chanceCaption, caption, 196, 0.95);
         chanceCaption.setColor(displayedResult == Result.FAILURE ? Palette.RED : displayedResult == Result.SUCCESS ? Palette.GREEN : NewYearMenuTheme.MUTED);
-        fitText(multiplierText, valid ? "Цена ×" + formatMultiplier(percent) : "", 196, 0.95);
+        fitText(multiplierText, valid ? SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PRICE_MULTIPLIER, formatMultiplier(percent)) : "", 196, 0.95);
         paintRing(valid ? percent : 0);
     }
 
@@ -1308,7 +1307,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     static void fitText(Text text, String value, double maxWidth, double preferredScale) {
-        String singleLine = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ');
+        String singleLine = value == null ? "" : TextUtil.getLocalizedText(value).replace('\n', ' ').replace('\r', ' ');
         text.setScale(1);
         text.setValue(singleLine);
         double width = text.getSize().getX();

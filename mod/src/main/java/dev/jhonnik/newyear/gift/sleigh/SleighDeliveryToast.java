@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
@@ -24,7 +25,7 @@ final class SleighDeliveryToast extends Container {
         setPos(new V3(0, BASE_Y));
         setInteractive(false);
         setEnabled(false);
-        addChild(new Text("ПОДАРОК ДОСТАВЛЕН").setFont(Font.MINECRAFT_FIVE).setScale(0.8)
+        addChild(new Text(NewYearI18n.SLEIGH_GIFT_DELIVERED).setFont(Font.MINECRAFT_FIVE).setScale(0.8)
                 .setShadow(true).setColor(Palette.WHITE).setOriginAndAlign(Relative.TOP)
                 .setPos(new V3(0, 8)), reward);
         for (int i = 0; i < sparks.length; i++) {

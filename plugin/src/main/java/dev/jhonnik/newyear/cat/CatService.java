@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.cat.config.CatDefinition;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -65,7 +66,7 @@ public final class CatService {
             if (request.getAction() != CatPayload.Action.STATE
                     && request.getAction() != CatPayload.Action.UNEQUIP
                     && !current.isEnabled()) {
-                throw new MenuException("Котики временно недоступны");
+                throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_CATS_UNAVAILABLE);
             }
 
             switch (request.getAction()) {
@@ -76,7 +77,7 @@ public final class CatService {
                     CatDefinition cat = requireCat(current, request.getCatId());
 
                     if (cat.getSource() != CatPayload.Source.SNOWFLAKES) {
-                        throw new MenuException("Этот котик получается другим способом");
+                        throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_OTHER_SOURCE);
                     }
 
                     if (player.getCats().getOwned().contains(request.getCatId())) {
@@ -84,13 +85,13 @@ public final class CatService {
                     }
 
                     if (request.getQuotedPrice() != cat.getPrice()) {
-                        throw new MenuException("Цена изменилась. Подтвердите покупку еще раз");
+                        throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_PRICE_CHANGED);
                     }
 
                     Map<String, Long> cost = Collections.singletonMap("snowflakes", cat.getPrice());
 
                     if (!playerService.hasEnoughItems(player, cost)) {
-                        throw new MenuException("Недостаточно снежинок");
+                        throw new MenuException(NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES);
                     }
 
                     playerService.takeItems(player, cost);
@@ -101,7 +102,7 @@ public final class CatService {
                     requireCat(current, request.getCatId());
 
                     if (!player.getCats().getOwned().contains(request.getCatId())) {
-                        throw new MenuException("У вас еще нет этого котика");
+                        throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_NOT_OWNED);
                     }
 
                     player.getCats().setEquippedId(request.getCatId());
@@ -116,7 +117,7 @@ public final class CatService {
         } catch (MenuException exception) {
             error = exception.getMessage();
         } catch (Exception exception) {
-            error = "Не удалось выполнить действие";
+            error = NewYearI18n.COMMON_ACTION_FAILED;
 
             log.error(
                     "Failed to handle cat action. playerId={}, action={}, catId={}",
@@ -162,7 +163,7 @@ public final class CatService {
         CatDefinition cat = id == null ? null : current.getCats().get(id);
 
         if (cat == null) {
-            throw new MenuException("Котик сейчас недоступен");
+            throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_CAT_UNAVAILABLE_NOW);
         }
 
         return cat;

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.elf;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.elf.config.ElfLocationConfig;
 import dev.jhonnik.newyear.elf.config.ElfSectionConfig;
@@ -465,25 +467,25 @@ public final class ElfVisualService {
     }
 
     private void updateStatus(VisualState state, ElfSection section, ElfActionState action, ElfState elf) {
-        String resource = section == ElfSection.WOOD ? "дереву" : "цветку";
-        String material = section == ElfSection.WOOD ? "древесину" : "цветы";
+        String resource = section == ElfSection.WOOD ? NewYearI18n.ELF_ELF_VISUAL_SERVICE_TO_TREE : NewYearI18n.ELF_ELF_VISUAL_SERVICE_TO_FLOWER;
+        String material = section == ElfSection.WOOD ? NewYearI18n.ELF_ELF_VISUAL_SERVICE_WOOD_ACCUSATIVE : NewYearI18n.ELF_ELF_VISUAL_SERVICE_FLOWERS_ACCUSATIVE;
 
         String status;
 
         if (section == ElfSection.GIFTS && elf.isInventoryFull()) {
-            status = "§eНет места для подарков";
+            status = NewYearI18n.ELF_ELF_VISUAL_SERVICE_NO_SPACE;
         } else if (section == ElfSection.GIFTS && elf.isWaitingForMaterials()) {
-            status = "§eНет игрушек или бумаги";
+            status = NewYearI18n.ELF_ELF_VISUAL_SERVICE_NO_MATERIALS;
         } else if (section == ElfSection.GIFTS && action != null) {
-            status = "§aУпаковывает подарки";
+            status = NewYearI18n.ELF_ELF_VISUAL_SERVICE_PACKING;
         } else if (action == null) {
-            status = "§7Отдыхает";
+            status = NewYearI18n.ELF_ELF_VISUAL_SERVICE_RESTING;
         } else {
             status = switch (action.getType()) {
-                case TO_WORK -> "§eИдёт к " + resource;
-                case WORK -> "§aДобывает " + material;
-                case TO_DELIVERY -> "§eНесёт ресурсы";
-                case DELIVERY -> "§aСдаёт ресурсы";
+                case TO_WORK -> SimulatorI18n.of(NewYearI18n.ELF_ELF_VISUAL_SERVICE_GOING_TO, resource);
+                case WORK -> SimulatorI18n.of(NewYearI18n.ELF_ELF_VISUAL_SERVICE_HARVESTING, material);
+                case TO_DELIVERY -> NewYearI18n.ELF_ELF_VISUAL_SERVICE_CARRYING;
+                case DELIVERY -> NewYearI18n.ELF_ELF_VISUAL_SERVICE_DELIVERING;
             };
         }
 

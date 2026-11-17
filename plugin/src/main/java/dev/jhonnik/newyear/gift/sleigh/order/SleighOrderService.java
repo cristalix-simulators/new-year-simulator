@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.sleigh.order;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderCatalog;
@@ -81,7 +82,7 @@ public final class SleighOrderService {
         order.setCreatedAt(now);
         order.setBonus(settings().getOrderBonus());
         state.getOrders().add(order);
-        NotificationService.send(player, "§6Новый заказ: §f%s§7. Изготовьте один подарок. Доплата §a+%d%%",
+        NotificationService.send(player, NewYearI18n.SLEIGH_NEW_ORDER,
                 order.getDisplayName(), Math.round(order.getBonus() * 100));
     }
 

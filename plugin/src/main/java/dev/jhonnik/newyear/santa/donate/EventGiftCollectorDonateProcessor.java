@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
@@ -23,10 +24,10 @@ public final class EventGiftCollectorDonateProcessor implements DonateProcessor<
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одного ивентового сборщика");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_ONE_EVENT_COLLECTOR);
         }
         return player.getPurchasedDonate().getOrDefault(ID, 0) > 0
-                ? PurchaseStatus.denied("Ивентовый сборщик уже куплен")
+                ? PurchaseStatus.denied(NewYearI18n.GIFT_EVENT_COLLECTOR_OWNED)
                 : PurchaseStatus.allowed();
     }
 

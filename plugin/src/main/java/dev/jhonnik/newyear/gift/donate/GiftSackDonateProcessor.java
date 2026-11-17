@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.GiftFactory;
 import dev.jhonnik.newyear.gift.config.GiftDefinition;
@@ -40,16 +41,16 @@ public final class GiftSackDonateProcessor implements DonateProcessor<NewYearPla
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("За одну покупку можно приобрести один подарочный мешок");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_SINGLE_SACK);
         }
         var inventory = player.getInventory();
         if (!inventory.isUnlimitedType(Gift.TYPE)
                 && inventory.countItem(Gift.SECTION, Gift.TYPE) + GIFT_COUNT > inventory.getLimit(Gift.TYPE)) {
-            return PurchaseStatus.denied("Освободите 5 мест в инвентаре подарков");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_FIVE_GIFT_SLOTS);
         }
         int level = getGiftLevel(player);
         if (level == 0 || getDefinitions(level).isEmpty()) {
-            return PurchaseStatus.denied("Для вашей локации нет доступных подарков");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_NO_LOCATION_GIFTS);
         }
         return PurchaseStatus.allowed();
     }

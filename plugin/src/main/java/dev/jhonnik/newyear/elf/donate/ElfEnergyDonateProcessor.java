@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.elf.config.ElfDonateConfig;
@@ -42,11 +43,11 @@ public class ElfEnergyDonateProcessor implements DonateProcessor<NewYearPlayer, 
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одно улучшение");
+            return PurchaseStatus.denied(NewYearI18n.COMMON_ONLY_ONE_UPGRADE);
         }
 
         if (player.getPurchasedDonate().getOrDefault(purchase.id(), 0) > 0) {
-            return PurchaseStatus.denied("Это улучшение уже куплено");
+            return PurchaseStatus.denied(NewYearI18n.ELF_ELF_ENERGY_DONATE_PROCESSOR_ALREADY_PURCHASED);
         }
 
         return PurchaseStatus.allowed();
@@ -63,7 +64,7 @@ public class ElfEnergyDonateProcessor implements DonateProcessor<NewYearPlayer, 
         menuUpdateService.sendActionResult(
                 player,
                 true,
-                "Улучшение эльфов активировано"
+                NewYearI18n.ELF_DONATE_ACTIVE
         );
     }
 }

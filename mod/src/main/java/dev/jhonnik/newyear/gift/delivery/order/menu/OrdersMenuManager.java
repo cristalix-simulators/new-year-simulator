@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.message.MessageService;
 import dev.jhonnik.newyear.gift.delivery.order.OrderNotificationPayload;
 import dev.matswuuu.simulator.SimulatorMod;
@@ -28,11 +30,11 @@ public final class OrdersMenuManager implements Bean {
         MessageService.registerListener(OrderNotificationPayload.class, OrderNotificationPayload.CHANNEL,
                 payload -> Enginex.getMinecraft().execute(() -> {
                     String hint = payload.getKeyCode() == 0
-                            ? "§7Назначьте клавишу для заказов в настройках управления"
-                            : "§7Все доставки: §f" + Enginex.getClientApi().settingsManager()
-                                    .getKeyDisplayString(payload.getKeyCode());
+                            ? NewYearI18n.GIFT_ORDERS_KEY_UNBOUND
+                            : SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_KEY_HINT,
+                                    Enginex.getClientApi().settingsManager().getKeyDisplayString(payload.getKeyCode()));
                     SimulatorMod.get().getBean(NotificationService.class).showNotification(
-                            new Notification().setMessage(payload.getMessage() + "\n" + hint));
+                            new Notification().setMessage(SimulatorI18n.of(NewYearI18n.COMMON_JOIN_LINES, payload.getMessage(), hint)));
                 }));
         MessageService.registerListener(
                 OrdersMenuPayload.class,

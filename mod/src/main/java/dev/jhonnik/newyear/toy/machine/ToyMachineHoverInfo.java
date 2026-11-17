@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
@@ -9,7 +11,7 @@ import gg.cristalix.enginex.math.V3;
 
 public class ToyMachineHoverInfo extends VerticalLayout {
 
-    private static final String ACTION_TEXT = "\uE3FF §7Открыть автомат";
+    private static final String ACTION_TEXT = NewYearI18n.TOY_TOY_MACHINE_HOVER_INFO_OPEN_MACHINE;
 
     private final Text nameText;
     private final Text stateText;
@@ -44,15 +46,15 @@ public class ToyMachineHoverInfo extends VerticalLayout {
     }
 
     public void update(ToyMachineVisualData data) {
-        nameText.setValue("§f" + data.getDisplayName());
+        nameText.setValue(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, "§f", data.getDisplayName()));
 
         if (data.isPurchaseRequired()) {
-            stateText.setValue("§eДоступ не куплен");
-            actionText.setValue("\uE3FF §7Купить доступ");
+            stateText.setValue(NewYearI18n.TOY_TOY_MACHINE_HOVER_INFO_ACCESS_NOT_PURCHASED);
+            actionText.setValue(NewYearI18n.TOY_TOY_MACHINE_HOVER_INFO_BUY_ACCESS);
             return;
         }
 
-        stateText.setValue("§aСлучайная игрушка за монеты");
+        stateText.setValue(NewYearI18n.TOY_TOY_MACHINE_HOVER_INFO_RANDOM_TOY_FOR_COINS);
 
         actionText.setValue(ACTION_TEXT);
     }

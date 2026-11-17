@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 
 import com.google.gson.JsonObject;
@@ -99,13 +101,13 @@ public final class CatManager implements Bean {
     public void attach() {
         if (menu != null) return;
 
-        FeatureMenu screen = new FeatureMenu("Котики");
+        FeatureMenu screen = new FeatureMenu(NewYearI18n.CAT_CAT_MANAGER_CATS);
         menu = new CatMenu(screen, this);
         screen.setContent(menu);
         screen.setFooter(Arrays.asList(
-                " Переместить в чате",
-                " Сменить статистику",
-                "Ctrl +  Размер"
+                NewYearI18n.CAT_CAT_MANAGER_MOVE_IN_CHAT,
+                NewYearI18n.CAT_CAT_MANAGER_SWITCH_STAT,
+                NewYearI18n.CAT_CAT_MANAGER_CTRL_SIZE
         ));
         screen.setOnOpen(menu::open);
         MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
@@ -213,7 +215,7 @@ public final class CatManager implements Bean {
 
             if (menu != null) {
                 menu.updateAction();
-                menu.showError("Не удалось отправить запрос");
+                menu.showError(NewYearI18n.COMMON_REQUEST_FAILED);
             }
 
             LoggerUtils.error("Failed to send cat request", exception);
@@ -269,11 +271,11 @@ public final class CatManager implements Bean {
     private void updateStatPlate() {
         statPlate.setEnabled(hudStat != HudStat.HIDDEN);
         if (hudStat == HudStat.FLOWERS) {
-            statText.setValue("Цветы §b" + flowersCollected);
+            statText.setValue(SimulatorI18n.of(NewYearI18n.CAT_CAT_MANAGER_FLOWERS_STAT, flowersCollected));
         } else if (hudStat == HudStat.WOOD) {
-            statText.setValue("Древесина §b" + woodCollected);
+            statText.setValue(SimulatorI18n.of(NewYearI18n.CAT_CAT_MANAGER_WOOD_STAT, woodCollected));
         } else if (hudStat == HudStat.GIFTS) {
-            statText.setValue("Доставок §b" + giftsDelivered);
+            statText.setValue(SimulatorI18n.of(NewYearI18n.CAT_CAT_MANAGER_DELIVERIES_STAT, giftsDelivered));
         }
     }
 
@@ -383,7 +385,7 @@ public final class CatManager implements Bean {
 
             if (menu != null) {
                 menu.updateAction();
-                menu.showError("Нет ответа сервера. Обновляем состояние...");
+                menu.showError(NewYearI18n.CAT_CAT_MANAGER_NO_RESPONSE);
             }
 
             refresh();
@@ -594,10 +596,10 @@ public final class CatManager implements Bean {
     }
 
     enum HudStat {
-        FLOWERS("Цветы"),
-        WOOD("Древесина"),
-        GIFTS("Доставка"),
-        HIDDEN("Скрыть");
+        FLOWERS(NewYearI18n.COMMON_FLOWERS),
+        WOOD(NewYearI18n.COMMON_WOOD),
+        GIFTS(NewYearI18n.COMMON_DELIVERY),
+        HIDDEN(NewYearI18n.CAT_CAT_MANAGER_HIDE);
 
         final String label;
 

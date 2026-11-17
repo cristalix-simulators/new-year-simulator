@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine.config;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.number.BigNumber;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -59,7 +61,7 @@ public class ToyMachineConfig {
     public BigNumber toyPrice(int level) {
         BigNumber price = toyPrices.get(level);
         if (price == null) {
-            throw new IllegalStateException("Не настроена цена игрушки для уровня " + level);
+            throw new IllegalStateException(SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_CONFIG_PRICE_NOT_CONFIGURED, level));
         }
         return price;
     }

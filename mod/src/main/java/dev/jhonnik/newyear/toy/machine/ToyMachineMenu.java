@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.toy.Toy;
@@ -48,7 +50,7 @@ public final class ToyMachineMenu extends AbstractMenu {
 
     public ToyMachineMenu() {
         enableStack = false;
-        setHeader("Автомат игрушек");
+        setHeader(NewYearI18n.TOY_TOY_MACHINE_MENU_TITLE);
         balanceLayout.setPos(new V3(-14, 0)).setOriginAndAlign(Relative.RIGHT);
         getHeader().getBackgroundCarved().addChild(balanceLayout);
 
@@ -58,8 +60,8 @@ public final class ToyMachineMenu extends AbstractMenu {
         amountInput.setAmount(new BigNumber(1));
 
         content.addChild(
-                getBlock(getTitleElement("Количество", contentWidth), amountInput),
-                getBlock(getTitleElement("Возможные игрушки", contentWidth), possibleToys),
+                getBlock(getTitleElement("i18n.simulator.shop.quantity_tooltip", contentWidth), amountInput),
+                getBlock(getTitleElement(NewYearI18n.TOY_TOY_MACHINE_MENU_POSSIBLE_TOYS, contentWidth), possibleToys),
                 take
         );
         content.registerEvent(LayoutRescaleEvent.class, event -> resizePanel());
@@ -190,15 +192,15 @@ public final class ToyMachineMenu extends AbstractMenu {
         updateMaxAmount();
         int amount = amount();
         boolean available = idle() && busyRemaining() == 0;
-        String action = pending != null ? "Ожидаем ответ..."
-                : animating ? "Достаём игрушки..."
-                : revealed ? "Игрушки получены"
-                : busyRemaining() > 0 ? "Дождитесь выдачи..."
-                : view.getSlots().isEmpty() ? "Нет игрушек"
-                : amount > view.getFreeToySlots() ? "Нет места в инвентаре игрушек"
-                : !validAmount(amount) ? "Укажите количество"
-                : !canAfford(amount) ? "Недостаточно монет"
-                : "Купить ×" + amount + " за " + view.getToyPrice().multiply(amount).getFormatted() + " \uE108";
+        String action = pending != null ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAITING_RESPONSE
+                : animating ? NewYearI18n.TOY_TOY_MACHINE_MENU_DISPENSING
+                : revealed ? NewYearI18n.TOY_TOY_MACHINE_MENU_TOYS_RECEIVED
+                : busyRemaining() > 0 ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAIT_DISPENSE
+                : view.getSlots().isEmpty() ? NewYearI18n.TOY_TOY_MACHINE_MENU_NO_TOYS
+                : amount > view.getFreeToySlots() ? NewYearI18n.TOY_TOY_MACHINE_MENU_NO_INVENTORY_SPACE
+                : !validAmount(amount) ? NewYearI18n.TOY_TOY_MACHINE_MENU_ENTER_AMOUNT
+                : !canAfford(amount) ? NewYearI18n.TOY_TOY_MACHINE_MENU_NOT_ENOUGH_COINS
+                : SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_MENU_BUY_FOR, amount, view.getToyPrice().multiply(amount).getFormatted());
         take.setText(action);
         boolean canTake = available && !view.getSlots().isEmpty()
                 && validAmount(amount) && canAfford(amount);

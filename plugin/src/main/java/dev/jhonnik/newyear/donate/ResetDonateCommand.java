@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.donate;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfWorkforceService;
 import dev.jhonnik.newyear.elf.menu.ElfMenuUpdateService;
@@ -9,6 +11,8 @@ import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.matswuuu.simulator.donate.DonateService;
 import dev.matswuuu.simulator.game.perk.PerkService;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.argument.StringArgument;
@@ -73,14 +77,14 @@ public class ResetDonateCommand extends BukkitCommand {
         NewYearPlayer player = bukkitPlayer.getBungeePlayer();
 
         if (player == null) {
-            bukkitPlayer.sendMessage("§cДанные игрока ещё не загружены.");
+            bukkitPlayer.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMON_PLAYER_DATA_NOT_LOADED)});
             return;
         }
 
         String id = execution.getArgumentValue(idArgument);
 
         if (donateService.getProduct(id).isEmpty()) {
-            bukkitPlayer.sendMessage("§cДонат не найден: " + id);
+            bukkitPlayer.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.DONATE_RESET_DONATE_COMMAND_NOT_FOUND, id))});
             return;
         }
 
@@ -89,7 +93,7 @@ public class ResetDonateCommand extends BukkitCommand {
                 .getOrDefault(id, 0) > 0;
 
         if (!purchased && !hasTool) {
-            bukkitPlayer.sendMessage("§cЭтот донат у вас не куплен.");
+            bukkitPlayer.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.DONATE_RESET_DONATE_COMMAND_NOT_PURCHASED)});
             return;
         }
 
@@ -113,9 +117,9 @@ public class ResetDonateCommand extends BukkitCommand {
         menuUpdateService.sendActionResult(
                 player,
                 true,
-                "Донат сброшен: " + id
+                SimulatorI18n.of(NewYearI18n.DONATE_RESET_DONATE_COMMAND_RESET, id)
         );
 
-        bukkitPlayer.sendMessage("§aДонат сброшен: " + id + ". Запись покупки удалена.");
+        bukkitPlayer.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.DONATE_RESET_DONATE_COMMAND_RESET_WITH_RECORD, id))});
     }
 }

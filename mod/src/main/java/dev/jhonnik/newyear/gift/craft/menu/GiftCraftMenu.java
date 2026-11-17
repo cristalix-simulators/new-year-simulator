@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.craft.menu;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.craft.*;
@@ -65,7 +67,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setPos(new V3(48, 0))
             .setSize(new V3(contentWidth + 24, 470))
             .setOriginAndAlign(Relative.LEFT);
-    private final Switcher categories = new Switcher("Бумага", "Игрушки");
+    private final Switcher categories = new Switcher(NewYearI18n.COMMON_PAPER, NewYearI18n.COMMON_TOYS);
     private final CompoundDisplay selectedPaperPreview = new CompoundDisplay()
             .setSize(new V3(32, 32));
     private final Text selectedPaper = new Text();
@@ -101,13 +103,13 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setPos(new V3(-48, 0))
             .setSize(new V3(contentWidth + 24, 470))
             .setOriginAndAlign(Relative.RIGHT);
-    private final TitleElement stagesHeading = sectionTitle("Этапы сборки", 14, 16, contentWidth);
+    private final TitleElement stagesHeading = sectionTitle(NewYearI18n.GIFT_GIFT_CRAFT_MENU_ASSEMBLY_STAGES, 14, 16, contentWidth);
     private final VerticalLayout stages = new VerticalLayout()
             .setSpacing(4)
             .setPos(new V3(14, 52));
     private final Container actionSection = new Container()
             .setSize(new V3(contentWidth + 24, 314));
-    private final TitleElement rightHeading = sectionTitle("Текущее действие", 14, 16, contentWidth);
+    private final TitleElement rightHeading = sectionTitle(NewYearI18n.GIFT_GIFT_CRAFT_MENU_CURRENT_ACTION, 14, 16, contentWidth);
     private final Text instruction = new Text("")
             .setPos(new V3(14, 55))
             .setColor(Palette.WHITE)
@@ -133,14 +135,14 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setPos(new V3(14, 167))
             .setColor(Palette.WHITE)
             .setLineHeight(24);
-    private final Button pressButton = new Button("Удерживать пресс")
+    private final Button pressButton = new Button(NewYearI18n.GIFT_GIFT_CRAFT_MENU_HOLD_PRESS)
             .setPos(new V3(14, 218))
             .setSize(new V3(contentWidth, 42));
     private final Text feedback = new Text("")
             .setPos(new V3(14, 270))
             .setLineHeight(24)
             .setColor(Palette.GREEN_LIGHT);
-    private final Button next = new Button("Начать сборку")
+    private final Button next = new Button(NewYearI18n.GIFT_GIFT_CRAFT_MENU_START_ASSEMBLY)
             .setPos(new V3(-48, -48))
             .setSize(new V3(contentWidth + 24, 42))
             .setOriginAndAlign(Relative.BOTTOM_RIGHT);
@@ -199,11 +201,11 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setColor(Palette.YELLOW_LIGHT)
                 .setOutlineColor(Palette.YELLOW_LIGHT);
 
-        Text selectedPaperTitle = new Text("Бумага")
+        Text selectedPaperTitle = new Text(NewYearI18n.COMMON_PAPER)
                 .setColor(NewYearMenuTheme.MUTED);
-        Text selectedToyTitle = new Text("Игрушка")
+        Text selectedToyTitle = new Text(NewYearI18n.GIFT_GIFT_CRAFT_MENU_TOY)
                 .setColor(NewYearMenuTheme.MUTED);
-        TitleElement leftHeading = sectionTitle("Компоненты", 14, 16, contentWidth);
+        TitleElement leftHeading = sectionTitle(NewYearI18n.GIFT_GIFT_CRAFT_MENU_COMPONENTS, 14, 16, contentWidth);
         leftColumn.addChild(panel(leftColumn),
                 leftHeading,
                 categories,
@@ -284,7 +286,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 send(input(GiftCraftAction.COMPLETE_WRAPPING_STEP));
             }
         });
-        NewYearTooltips.text(from, "Зажмите ЛКМ и выполните движение");
+        NewYearTooltips.text(from, NewYearI18n.GIFT_GIFT_CRAFT_MENU_HOLD_LMB_AND_MOVE);
         NewYearTooltips.item(selectedPaperPreview, () -> currentPaper());
         NewYearTooltips.item(selectedPaper, () -> currentPaper());
         NewYearTooltips.item(selectedToyPreview, () -> currentToy());
@@ -331,9 +333,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     }
 
     private static String paperName(WrappingPaper paper) {
-        return paper
-                .getDisplayName()
-                .replace("упаковочная бумага", "бумага");
+        return TextUtil.getLocalizedText(paper.getDisplayName())
+                .replace(TextUtil.getLocalizedText(NewYearI18n.GIFT_GIFT_CRAFT_MENU_WRAPPING_PAPER_LOWER),
+                        TextUtil.getLocalizedText(NewYearI18n.COMMON_PAPER_LOWER));
     }
 
     private static void setWrapped(Text text, String value, double width,
@@ -341,7 +343,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         int fontWidth = (int) (width / (2 * text
                 .getScale()
                 .getX()));
-        List<String> lines = TextUtil.wrapMessageIntoLines(value, fontWidth);
+        List<String> lines = TextUtil.wrapMessageIntoLines(TextUtil.getLocalizedText(value), fontWidth);
         if (lines.size() > maxLines) {
             lines = new ArrayList<>(lines.subList(0, maxLines));
             int last = maxLines - 1;
@@ -357,17 +359,17 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
     private void registerTutorial(Container ui) {
         UIHintElement components = new UIHintElement("components")
                 .setText(
-                        "@color@Выберите бумагу и подходящую игрушку. Вкладки переключают списки.")
+                        NewYearI18n.GIFT_GIFT_CRAFT_MENU_TUTORIAL_SELECT_COMPONENTS)
                 .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT)
                 .follow(catalog);
         UIHintElement assembly = new UIHintElement("assembly")
                 .setText(
-                        "@color@Работайте с деталями на столе. Справа показано текущее действие.")
+                        NewYearI18n.GIFT_GIFT_CRAFT_MENU_TUTORIAL_WORK_AREA)
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(scene);
         UIHintElement confirm = new UIHintElement("continue")
                 .setText(
-                        "@color@Этой кнопкой начните сборку. В конце она сохранит подарок.")
+                        NewYearI18n.GIFT_GIFT_CRAFT_MENU_TUTORIAL_START_BUTTON)
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(next);
         ui.addChild(components, assembly, confirm);
@@ -487,9 +489,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         stagesHeading.setEnabled(!components);
         stages.setEnabled(!components);
         actionSection.setPos(new V3(0, components ? 0 : 156));
-        next.setText(components ? "Начать сборку" : "Создать подарок");
+        next.setText(components ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_START_ASSEMBLY : NewYearI18n.GIFT_GIFT_CRAFT_MENU_CREATE_GIFT);
         pressButton.setText(step() ==
-                GiftAssemblyStep.STAMP ? "Печать" : "Удерживать пресс");
+                GiftAssemblyStep.STAMP ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_STAMP : NewYearI18n.GIFT_GIFT_CRAFT_MENU_HOLD_PRESS);
         stages.clearChildren();
         int current = components ? 0 : payload.getAssemblyPage() + 1;
         for (int i = 0; i < 4; i++) {
@@ -510,7 +512,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                     .setLineHeight(25)
                     .setColor(color1);
             setWrapped(title,
-                    i == 0 ? "Компоненты" : GiftAssemblyRecipe.pageTitle(
+                    i == 0 ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_COMPONENTS : GiftAssemblyRecipe.pageTitle(
                             wrapping,
                             i - 1),
                     contentWidth - 20,
@@ -528,17 +530,17 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         WrappingPaper paper = currentPaper();
         Toy toy = currentToy();
         setWrapped(pageTitle,
-                components ? (paper == null ? "Выберите бумагу"
-                        : toy == null ? "Выберите игрушку" : "Можно начинать сборку")
+                components ? (paper == null ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_SELECT_PAPER
+                        : toy == null ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_SELECT_TOY : NewYearI18n.GIFT_GIFT_CRAFT_MENU_READY_TO_ASSEMBLE)
                         : GiftAssemblyRecipe.pageTitle(payload.getSelectedWrapping(), payload.getAssemblyPage()),
                 sceneArea.getSizeX(),
                 1);
         setWrapped(selectedPaper,
-                paper != null ? paperName(paper) : "Не выбрана",
+                paper != null ? paperName(paper) : NewYearI18n.GIFT_GIFT_CRAFT_MENU_NOT_SELECTED,
                 paper != null ? slotWidth - 40 : slotWidth,
                 1);
         setWrapped(selectedToy,
-                toy != null ? toy.getDisplayName() : "Не выбрана",
+                toy != null ? toy.getDisplayName() : NewYearI18n.GIFT_GIFT_CRAFT_MENU_NOT_SELECTED,
                 toy != null ? slotWidth - 40 : slotWidth,
                 1);
         selectedPaperPreview.reset();
@@ -552,12 +554,12 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             selectedToyPreview.apply(toy);
         }
         String description = components ? (paper == null && toy == null
-                ? "Выберите бумагу и игрушку одной редкости. Списки показывают только подходящие варианты."
-                : paper == null ? "Выберите бумагу для подарка во вкладке «Бумага»."
-                : toy == null ? "Выберите игрушку для подарка во вкладке «Игрушки»."
-                : "Все компоненты на месте. Нажмите «Начать сборку», чтобы перейти к упаковке.")
-                : isFinalPageComplete() ? "Упаковка закончена. Нажмите «Создать подарок», чтобы положить его в инвентарь."
-                : payload.isPageComplete() ? "Готово. Переходим к следующему действию..."
+                ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_SELECT_PAPER_AND_TOY_HINT
+                : paper == null ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_SELECT_PAPER_HINT
+                : toy == null ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_SELECT_TOY_HINT
+                : NewYearI18n.GIFT_GIFT_CRAFT_MENU_COMPONENTS_READY_HINT)
+                : isFinalPageComplete() ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_WRAPPING_DONE_HINT
+                : payload.isPageComplete() ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_NEXT_ACTION
                 : GiftAssemblyVisuals
                 .instruction(step())
                 .replace('\n', ' ');
@@ -657,7 +659,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             cards.add(catalogCard(item));
         }
         catalog.setEmptyText(category == GiftCraftItemsPayload.Category.TOY
-                ? "Нет подходящих игрушек" : "Нет подходящей бумаги");
+                ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_NO_SUITABLE_TOYS : NewYearI18n.GIFT_GIFT_CRAFT_MENU_NO_SUITABLE_PAPER);
         catalog.renderLoadedChildren(cards);
         boolean more = hasMoreCatalog();
         catalog.updateLazyState(more, catalogItems.isEmpty() && !more);
@@ -823,10 +825,10 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         from.setEnabled(true);
         target.setEnabled(dragTo != null && !align);
         setWrapped(gestureLabel,
-                align ? "Перемещайте коробку до зеленого контура"
+                align ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_MOVE_BOX_TO_OUTLINE
                         : rotationCenter != null ? (
                         action == GiftAssemblyStep.TWIST_LEFT
-                                ? "Вращайте по часовой стрелке" : "Вращайте против часовой стрелки") : "Перенесите деталь в контур",
+                                ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_ROTATE_CLOCKWISE : NewYearI18n.GIFT_GIFT_CRAFT_MENU_ROTATE_COUNTERCLOCKWISE) : NewYearI18n.GIFT_GIFT_CRAFT_MENU_MOVE_PART_TO_OUTLINE,
                 450,
                 1);
     }
@@ -975,7 +977,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             send(input);
         } else if (!Mouse.isButtonDown(0)) {
             dragging = false;
-            setWrapped(feedback, "Прогресс закручивания сохранен", contentWidth, 2);
+            setWrapped(feedback, NewYearI18n.GIFT_GIFT_CRAFT_MENU_TWIST_PROGRESS_SAVED, contentWidth, 2);
         }
     }
 
@@ -1010,8 +1012,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 send(input);
             } else {
                 setWrapped(feedback,
-                        align ? "Отпустите коробку, когда контур станет зеленым"
-                                : "Перенесите деталь в отмеченную область",
+                        align ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_RELEASE_BOX_WHEN_GREEN
+                                : NewYearI18n.GIFT_GIFT_CRAFT_MENU_MOVE_PART_TO_AREA,
                         contentWidth,
                         2);
                 scene.resetToy();
@@ -1063,7 +1065,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             localPressure = localPressureWork = 0;
             feedback.setColor(Palette.YELLOW_LIGHT);
             setWrapped(feedback,
-                    "Слишком сильное давление. Попробуйте еще раз",
+                    NewYearI18n.GIFT_GIFT_CRAFT_MENU_PRESSURE_TOO_HIGH,
                     contentWidth,
                     2);
         } else {
@@ -1108,15 +1110,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                     .setPos(new V3(contentWidth * min / 100, 2))
                     .setSize(new V3(contentWidth * (max - min) / 100, 14));
             meterPin.setPos(new V3(contentWidth * Math.min(100, value) / 100, 0));
-            progress.setValue(pressure ? String.format(Locale.US,
-                    "Усилие: %.0f%%\nВ зоне: %.1f / %.1f с",
-                    value,
-                    localPressureWork,
-                    settings.getPressureWorkSeconds()) : "Поймайте зеленую зону");
-        } else if (rotationCenter != null) progress.setValue("Закручено: " +
-                (int) (turns / payload
-                        .getAssembly()
-                        .getTwistTurns() * 100) + "%");
+            progress.setValue(pressure ? SimulatorI18n.of(NewYearI18n.GIFT_GIFT_CRAFT_MENU_PRESS_STATUS, String.format(Locale.US, "%.0f", value), String.format(Locale.US, "%.1f", localPressureWork), String.format(Locale.US, "%.1f", settings.getPressureWorkSeconds())) : NewYearI18n.GIFT_GIFT_CRAFT_MENU_CATCH_GREEN_ZONE);
+        } else if (rotationCenter != null) progress.setValue(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_CRAFT_MENU_TWISTED_PERCENT, (int)(turns/payload.getAssembly().getTwistTurns()*100)));
         else {
             progress.setValue("");
         }
@@ -1211,7 +1206,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         SoundPlayer.play(NewYearSound.SUCCESS, 0.5f, 1.0f);
         pressureHeld = dragging = false;
         controls();
-        craftedModal.show("Подарок создан", p.getGift());
+        craftedModal.show(NewYearI18n.GIFT_GIFT_CRAFT_MENU_GIFT_CREATED, p.getGift());
     }
 
     @Override

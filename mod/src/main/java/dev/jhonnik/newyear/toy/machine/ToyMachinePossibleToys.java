@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.CompoundDisplay;
@@ -35,7 +37,7 @@ final class ToyMachinePossibleToys extends Container {
                     COLUMNS * ELEMENT_SIZE.getX() + SPACING * (COLUMNS - 1),
                     ROWS * ELEMENT_SIZE.getY() + SPACING * (ROWS - 1)
             ));
-    private final Text empty = new Text("В автомате пока нет игрушек")
+    private final Text empty = new Text(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_EMPTY)
             .setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
     private final Map<Integer, CompoundDisplay> models = new HashMap<>();
     private final List<Integer> animated = new ArrayList<>();
@@ -81,12 +83,12 @@ final class ToyMachinePossibleToys extends Container {
                     .addChild(model, chanceCarved);
             element.setOutlineGradientHeight(0.6);
             element.setOutlineGradientColor(HasRarityElement.fromRarity(slot.getRarity()));
-            NewYearTooltips.content(element, slot.getRarity().getTextColor() + slot.getDisplayName(),
+            NewYearTooltips.content(element, SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, slot.getRarity().getTextColor(), slot.getDisplayName()),
                     Arrays.asList(
-                            "Редкость " + slot.getRarity().getColoredDisplayName(),
-                            "Шанс выпадения §a" + chance,
+                            SimulatorI18n.of("i18n.simulator.common.rarity.label", slot.getRarity().getColoredDisplayName()),
+                            SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_DROP_CHANCE, chance),
                             "\u0000nye-description",
-                            "§7Вес и состояние определяются при получении"
+                            NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_RANDOM_STATS_HINT
                     ), NewYearTooltips.Style.CHRISTMAS_1);
             models.put(slot.getIndex(), model);
             scroll.addChild(element);

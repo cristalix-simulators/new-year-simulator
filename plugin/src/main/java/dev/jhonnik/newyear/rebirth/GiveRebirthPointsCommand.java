@@ -1,7 +1,11 @@
 package dev.jhonnik.newyear.rebirth;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import lombok.extern.slf4j.Slf4j;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
@@ -55,15 +59,15 @@ public final class GiveRebirthPointsCommand extends BukkitCommand {
             amount = Integer.parseInt(amountInput);
         } catch (NumberFormatException exception) {
             execution.getSender().sendMessage(
-                    "§cКоличество поинтов должно быть целым числом."
-            );
+                    new BaseComponent[]{new TranslatableComponent(NewYearI18n.REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_POINTS_INTEGER
+            )});
             return;
         }
 
         if (amount <= 0) {
             execution.getSender().sendMessage(
-                    "§cКоличество поинтов должно быть больше нуля."
-            );
+                    new BaseComponent[]{new TranslatableComponent(NewYearI18n.REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_POINTS_POSITIVE
+            )});
             return;
         }
 
@@ -71,8 +75,8 @@ public final class GiveRebirthPointsCommand extends BukkitCommand {
 
         if (target == null) {
             execution.getSender().sendMessage(
-                    "§cИгрок должен находиться на этом сервере."
-            );
+                    new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMON_PLAYER_MUST_BE_ON_SERVER
+            )});
             return;
         }
 
@@ -80,8 +84,8 @@ public final class GiveRebirthPointsCommand extends BukkitCommand {
 
         if (player == null) {
             execution.getSender().sendMessage(
-                    "§cДанные игрока ещё не загружены."
-            );
+                    new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMON_PLAYER_DATA_NOT_LOADED
+            )});
             return;
         }
 
@@ -92,8 +96,8 @@ public final class GiveRebirthPointsCommand extends BukkitCommand {
             updated = Math.addExact(previous, amount);
         } catch (ArithmeticException exception) {
             execution.getSender().sendMessage(
-                    "§cПревышено максимальное количество поинтов."
-            );
+                    new BaseComponent[]{new TranslatableComponent(NewYearI18n.REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_POINTS_LIMIT
+            )});
             return;
         }
 
@@ -108,11 +112,11 @@ public final class GiveRebirthPointsCommand extends BukkitCommand {
         );
 
         execution.getSender().sendMessage(
-                "§aИгроку " + target.getName() + " выдано " + amount + " поинтов. Всего: " + updated
-        );
+                new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_GIVEN_TO_PLAYER, target.getName(), amount, updated)
+        )});
 
         target.sendMessage(
-                "§aВы получили §e" + amount + " §aпоинтов перерождения. Всего: §e" + updated
-        );
+                new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_RECEIVED, amount, updated)
+        )});
     }
 }

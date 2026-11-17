@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Request;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradePayload.Result;
@@ -79,7 +81,7 @@ public final class GiftUpgradeService {
             response.setSessionId(request.getSessionId());
             response.setGifts(snapshotInventory(player));
             response.setResult(Result.ERROR);
-            response.setMessage("Меню устарело. Откройте его заново.");
+            response.setMessage(NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_MENU_OUTDATED);
 
             messageService.send(
                     player.getPlayer(),
@@ -114,7 +116,7 @@ public final class GiftUpgradeService {
         if (gift == null) {
             send(
                     player, session, request, Result.ERROR,
-                    "Подарка больше нет в инвентаре."
+                    NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_GIFT_MISSING
             );
             return;
         }
@@ -128,7 +130,7 @@ public final class GiftUpgradeService {
                     session,
                     request,
                     Result.ERROR,
-                    "Укажите шанс от 0.01 до 99.99% " + "с точностью до двух знаков."
+                    NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_CHANCE_RANGE
             );
             return;
         }
@@ -138,7 +140,7 @@ public final class GiftUpgradeService {
                 || gift.getFinalPrice().compareTo(BigNumber.ZERO) <= 0) {
             send(
                     player, session, request, Result.ERROR,
-                    "Этот подарок нельзя улучшить."
+                    NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_CANNOT_UPGRADE
             );
             return;
         }
@@ -172,7 +174,7 @@ public final class GiftUpgradeService {
                     || previous.useProtectionCatalyst() != request.isUseProtectionCatalyst()) {
                 send(
                         player, session, request, Result.ERROR,
-                        "Некорректный повтор запроса."
+                        NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_INVALID_RETRY
                 );
                 return;
             }
@@ -195,7 +197,7 @@ public final class GiftUpgradeService {
             session.offer = null;
             send(
                     player, session, request, Result.ERROR,
-                    "Предложение устарело. Выберите шанс заново."
+                    NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_OFFER_OUTDATED
             );
             return;
         }
@@ -209,7 +211,7 @@ public final class GiftUpgradeService {
             session.offer = null;
             send(
                     player, session, request, Result.ERROR,
-                    "Подарок изменился. Обновите предложение."
+                    NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_GIFT_CHANGED
             );
             return;
         }
@@ -218,7 +220,7 @@ public final class GiftUpgradeService {
             AwakeningProtectionCatalyst crystal = protectionCrystal(player).orElse(null);
             if (crystal == null) {
                 session.offer = null;
-                send(player, session, request, Result.ERROR, "Кристалла защиты больше нет. Обновите предложение.");
+                send(player, session, request, Result.ERROR, NewYearI18n.GIFT_PROTECTION_UNAVAILABLE);
                 return;
             }
             playerService.takeItem(player, crystal, new BigNumber(1));
@@ -239,15 +241,15 @@ public final class GiftUpgradeService {
             gift.setPrice(offer.preview().getPrice());
 
             result = Result.SUCCESS;
-            message = "Цена повышена до §a" + gift.getFinalPrice().getFormatted();
+            message = SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_PRICE_INCREASED, gift.getFinalPrice().getFormatted());
         } else if (offer.useProtectionCatalyst()) {
             result = Result.PROTECTED;
-            message = "Апгрейд не удался. Кристалл защиты сохранил подарок. Цена не изменилась.";
+            message = NewYearI18n.GIFT_PROTECTION_USED_FAILURE;
         } else {
             playerService.takeItem(player, gift);
 
             result = Result.FAILURE;
-            message = "Апгрейд не удался. Подарок потерян.";
+            message = NewYearI18n.GIFT_GIFT_UPGRADE_SERVICE_UPGRADE_FAILED;
         }
 
         session.attempts.put(

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -50,7 +52,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
     private final Text description = text("", 300, 374);
 
     private final Button continueButton = new Button()
-            .setText("Продолжить")
+            .setText(NewYearI18n.COMMON_CONTINUE)
             .setSize(new V3(240, 38))
             .setOrigin(Relative.CENTER)
             .setPos(new V3(300, 432))
@@ -136,7 +138,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
         giftDisplay.setEnabled(gift != null);
 
-        fitText(title, success ? "УСПЕХ!" : protectedGift ? "ПОДАРОК СОХРАНЕН" : "НЕУДАЧА", 560, 1.8);
+        fitText(title, success ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SUCCESS : protectedGift ? NewYearI18n.GIFT_GIFT_SAVED : NewYearI18n.GIFT_GIFT_UPGRADE_MENU_FAILURE, 560, 1.8);
         title.setColor(success ? Palette.GREEN : protectedGift ? Palette.CYAN_LIGHT : Palette.RED);
 
         fitText(
@@ -150,9 +152,9 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                 description,
                 success
                         ? gift == null
-                        ? "Подарок улучшен"
-                        : "Новая цена " + gift.getFinalPrice().getFormatted()
-                        : protectedGift ? "Кристалл использован. Цена не изменилась." : "Подарок потерян",
+                        ? NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_GIFT_UPGRADED
+                        : SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_NEW_PRICE, gift.getFinalPrice().getFormatted())
+                        : protectedGift ? NewYearI18n.GIFT_PROTECTION_USED : NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_GIFT_LOST,
                 560,
                 1.1
         );

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.ElfManagementService;
 import dev.jhonnik.newyear.elf.ElfOperationResult;
 import dev.jhonnik.newyear.elf.ElfOperationStatus;
@@ -147,16 +148,16 @@ public final class ElfMenuActionPayloadListener
                 == ElfOperationStatus.SUCCESS) {
             return switch (payload.getAction()) {
                 case PURCHASE_ELF ->
-                        "Эльф приобретён";
+                        NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_ELF_HIRED;
                 case PURCHASE_SLOT ->
-                        "Рабочее место открыто";
+                        NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SLOT_OPENED;
                 case UPGRADE ->
-                        "Улучшение приобретено";
-                case SET_GIFT_SETTINGS -> "Настройки упаковки сохранены";
+                        NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_UPGRADE_PURCHASED;
+                case SET_GIFT_SETTINGS -> NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_PACKING_SETTINGS_SAVED;
                 case SET_PAUSED ->
                         payload.isPaused()
-                                ? "Работа приостановлена"
-                                : "Работа продолжена";
+                                ? NewYearI18n.ELF_ELF_MENU_STATE_PAUSED
+                                : NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_WORK_RESUMED;
                 case CLOSE ->
                         null;
             };
@@ -164,29 +165,29 @@ public final class ElfMenuActionPayloadListener
 
         return switch (status) {
             case NOT_ENOUGH_CURRENCY ->
-                    "Недостаточно снежинок";
+                    NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES;
             case PREVIOUS_SLOT_LOCKED ->
-                    "Сначала откройте предыдущее место";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_OPEN_PREVIOUS_FIRST;
             case SLOT_ALREADY_PURCHASED ->
-                    "Рабочее место уже открыто";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SLOT_ALREADY_OPEN;
             case SLOT_REQUIRES_DONATE ->
-                    "Требуется дополнительное рабочее место";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_EXTRA_SLOT_REQUIRED;
             case SLOT_UNAVAILABLE ->
-                    "Рабочее место недоступно";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SLOT_UNAVAILABLE;
             case ELF_ALREADY_PRESENT ->
-                    "На этом месте уже есть эльф";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SLOT_OCCUPIED;
             case ELF_NOT_FOUND ->
-                    "Эльф не найден";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_ELF_NOT_FOUND;
             case UPGRADE_MAX_LEVEL ->
-                    "Улучшение уже максимального уровня";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_UPGRADE_MAXED;
             case LOCATION_UNAVAILABLE ->
-                    "Локация недоступна";
+                    NewYearI18n.ELF_ELF_MENU_LOCATION_UNAVAILABLE;
             case SECTION_UNAVAILABLE ->
-                    "Секция недоступна";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SECTION_UNAVAILABLE;
             case SLOT_NOT_FOUND ->
-                    "Рабочее место не найдено";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_SLOT_NOT_FOUND;
             case INVALID_REQUEST ->
-                    "Действие сейчас недоступно";
+                    NewYearI18n.ELF_ELF_MENU_ACTION_PAYLOAD_LISTENER_ACTION_UNAVAILABLE;
             case SUCCESS ->
                     throw new IllegalStateException(
                             "SUCCESS handled earlier"

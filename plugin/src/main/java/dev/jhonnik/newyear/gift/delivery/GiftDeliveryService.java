@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.wada.Wada;
 import gg.cristalix.wada.component.soundplayer.data.Sound;
@@ -83,7 +85,7 @@ public class GiftDeliveryService {
     public BigNumber completeSleighDelivery(NewYearPlayer player, Gift gift, double orderBonus, Chimney chimney) {
         if (!Double.isFinite(orderBonus) || orderBonus < 0 || gift.getPrice() == null
                 || !player.getInventory().getItems(Gift.class).contains(gift)) {
-            throw new MenuException("Подарок больше недоступен");
+            throw new MenuException(NewYearI18n.GIFT_GIFT_UNAVAILABLE);
         }
         boolean tutorialDelivery = chimney != null && guideGiftService.matchesDelivery(
                 player, gift.getId(), chimney.worldId(), chimney.id());
@@ -159,11 +161,11 @@ public class GiftDeliveryService {
                 && guideGiftService.matchesDelivery(player, giftId, chimney.worldId(), chimney.id());
 
         if (!dayNightService.isNight() && !tutorialDelivery) {
-            return DeliveryResult.rejected("§cДоставка доступна только ночью.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_NIGHT_ONLY);
         }
 
         if (chimney == null || resolveThrowTarget(player, chimney.id(), orderId) != chimney) {
-            return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_TARGET_UNAVAILABLE);
         }
 
         if (!Double.isFinite(comboBonus) || comboBonus < 0) {
@@ -171,7 +173,7 @@ public class GiftDeliveryService {
         }
 
         if (giftId == null) {
-            return DeliveryResult.rejected("§cВыберите подарок.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_SELECT_GIFT);
         }
 
         Gift gift = player.getInventory()
@@ -182,13 +184,13 @@ public class GiftDeliveryService {
                 .orElse(null);
 
         if (gift == null) {
-            return DeliveryResult.rejected("§cЭтого подарка больше нет в инвентаре.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_GIFT_MISSING);
         }
 
         GiftOrder order = orderId == null ? null : orderService.getActive(player);
 
         if (orderId != null && (order == null || !orderId.equals(order.getId()) || !order.matches(gift))) {
-            return DeliveryResult.rejected("§cДля этого заказа нужен другой подарок.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_WRONG_GIFT);
         }
 
         String worldId = chimney.worldId();
@@ -196,7 +198,7 @@ public class GiftDeliveryService {
         PlayerDeliveryState state = statesByPlayer.get(player.getId());
 
         if (chimneys == null || (state == null && !tutorialDelivery)) {
-            return DeliveryResult.rejected("§cЦель доставки больше недоступна.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_TARGET_UNAVAILABLE);
         }
 
         BigNumber baseReward = newYearStatService.applyBonus(
@@ -208,7 +210,7 @@ public class GiftDeliveryService {
         long deliveredAt = System.currentTimeMillis();
 
         if (order != null && order.isExpired(deliveredAt)) {
-            return DeliveryResult.rejected("§cВремя заказа истекло.");
+            return DeliveryResult.rejected(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_ORDER_EXPIRED);
         }
 
         BigNumber extraReward = order == null
@@ -258,7 +260,7 @@ public class GiftDeliveryService {
 
             return new DeliveryResult(
                     true,
-                    "§aПервый подарок доставлен! Получено §f" + reward.getFormatted(),
+                    SimulatorI18n.of(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_FIRST_DELIVERY, reward.getFormatted()),
                     getTarget(player),
                     reward
             );
@@ -267,7 +269,7 @@ public class GiftDeliveryService {
         if (order != null) {
             return new DeliveryResult(
                     true,
-                    "§aЗаказ выполнен. Получено §f" + reward.getFormatted(),
+                    SimulatorI18n.of(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_ORDER_COMPLETED, reward.getFormatted()),
                     getTarget(player),
                     reward
             );
@@ -279,9 +281,7 @@ public class GiftDeliveryService {
 
         return new DeliveryResult(
                 true,
-                "§aПодарок доставлен. Получено §f"
-                        + reward.getFormatted()
-                        + "§a. Отмечен следующий дом.",
+                SimulatorI18n.of(NewYearI18n.GIFT_GIFT_DELIVERY_SERVICE_GIFT_DELIVERED_NEXT, reward.getFormatted()),
                 next,
                 reward
         );

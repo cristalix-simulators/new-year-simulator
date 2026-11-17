@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.recycler;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
@@ -394,26 +396,23 @@ public final class RecyclerService {
     }
 
     private String createOfflineReport(RecyclerSimulationContext context) {
-        StringBuilder report = new StringBuilder("§bОфлайн-переработка\n");
-
+        String report = NewYearI18n.RECYCLER_RECYCLER_SERVICE_OFFLINE_REPORT_HEADER;
         if (context.getProduction().isEmpty()) {
-            return report.append("\n§7Новые ресурсы не произведены.").toString();
+            return SimulatorI18n.of(NewYearI18n.COMMON_JOIN_TEXT, report,
+                    NewYearI18n.RECYCLER_RECYCLER_SERVICE_OFFLINE_REPORT_EMPTY);
         }
 
-        context.getProduction().forEach((key, amount) -> {
+        for (var entry : context.getProduction().entrySet()) {
+            String key = entry.getKey();
             int separator = key.lastIndexOf(':');
             String name = key.substring(0, separator);
             int level = Integer.parseInt(key.substring(separator + 1));
+            String line = SimulatorI18n.of(NewYearI18n.RECYCLER_OFFLINE_REPORT_LINE,
+                    objects.create(name).getDisplayName(), level, entry.getValue().getFormatted());
+            report = SimulatorI18n.of(NewYearI18n.COMMON_JOIN_TEXT, report, line);
+        }
 
-            report.append("\n§f")
-                    .append(objects.create(name).getDisplayName())
-                    .append(" §7(")
-                    .append(level)
-                    .append(" ур.) §a")
-                    .append(amount.getFormatted());
-        });
-
-        return report.toString();
+        return report;
     }
 
     private double getSpeedMultiplier(NewYearPlayer player) {

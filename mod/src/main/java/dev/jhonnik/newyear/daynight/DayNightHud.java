@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.daynight;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -11,7 +13,7 @@ import gg.cristalix.enginex.Enginex;
 public class DayNightHud implements Bean {
 
     private final StaticValueElement<String> element =
-            new StaticValueElement<String>("daynight", "", "Время до смены дня и ночи", true) {
+            new StaticValueElement<String>("daynight", "", NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_TIME_UNTIL_CHANGE, true) {
         @Override
         public String formatValue(String value) {
             return value;
@@ -72,7 +74,7 @@ public class DayNightHud implements Bean {
         long minutes = remainingSeconds / 60;
         long seconds = remainingSeconds % 60;
 
-        String phaseName = phase == DayNightPhase.DAY ? "День" : "Ночь";
+        String phaseName = phase == DayNightPhase.DAY ? NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_DAY : NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_NIGHT;
         String time = String.format("%02d:%02d", minutes, seconds);
 
         String emoji = phase == DayNightPhase.DAY ? "\uE3A2" : "\uE0AF";
@@ -81,10 +83,10 @@ public class DayNightHud implements Bean {
 
     private String getTooltipText() {
         if (phase == null) {
-            return "Время дня и ночи пока неизвестно";
+            return NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_TIME_UNKNOWN;
         }
         long seconds = Math.max(0L, (endsAtMillis - System.currentTimeMillis() + 999) / 1000);
-        return "До наступления " + (phase == DayNightPhase.DAY ? "ночи" : "дня") + " " + String.format("%02d:%02d", seconds / 60, seconds % 60);
+        return SimulatorI18n.of(NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_UNTIL_PHASE, (phase==DayNightPhase.DAY?NewYearI18n.DAYNIGHT_NIGHT_GENITIVE:NewYearI18n.DAYNIGHT_DAY_GENITIVE), String.format("%02d:%02d",seconds/60,seconds%60));
     }
 
     private void setText(String text) {

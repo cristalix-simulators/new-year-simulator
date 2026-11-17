@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.recycler;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.matswuuu.simulator.game.GameObject;
@@ -107,7 +109,7 @@ public final class RecyclerBar extends WorldVisualObject {
 
         RecyclerItemView view = new RecyclerItemView();
         view.setName(name);
-        view.setDisplayName(resource.getDisplayNameColor() + resource.getDisplayName());
+        view.setDisplayName(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, resource.getDisplayNameColor(), resource.getDisplayName()));
         view.setDisplay(service.getItemDisplay(resource));
         view.setCount(count);
         view.setLevel(level);

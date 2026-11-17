@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -74,7 +75,7 @@ public class GiftSelectionManager implements Bean {
 
             showError(
                     menu,
-                    "Не удалось отправить запрос. Попробуйте еще раз."
+                    NewYearI18n.GIFT_GIFT_SELECTION_MANAGER_REQUEST_FAILED_RETRY
             );
         }
     }
@@ -110,7 +111,7 @@ public class GiftSelectionManager implements Bean {
 
             showError(
                     menu,
-                    message == null || message.isEmpty() ? "Не удалось выбрать подарок." : message
+                    message == null || message.isEmpty() ? NewYearI18n.GIFT_GIFT_SELECTION_MANAGER_SELECT_FAILED : message
             );
             return;
         }
@@ -134,7 +135,7 @@ public class GiftSelectionManager implements Bean {
 
         showError(
                 menu,
-                "Сервер не ответил. Попробуйте выбрать подарок еще раз."
+                NewYearI18n.GIFT_GIFT_SELECTION_MANAGER_SERVER_TIMEOUT
         );
     }
 

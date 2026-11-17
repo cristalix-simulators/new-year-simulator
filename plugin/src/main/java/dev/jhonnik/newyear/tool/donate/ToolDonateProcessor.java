@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.tool.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -29,7 +30,7 @@ public class ToolDonateProcessor implements DonateProcessor<NewYearPlayer, Void>
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только один инструмент");
+            return PurchaseStatus.denied(NewYearI18n.TOOL_TOOL_DONATE_PROCESSOR_ONLY_ONE_TOOL);
         }
 
         ToolDefinition definition = toolService
@@ -37,12 +38,12 @@ public class ToolDonateProcessor implements DonateProcessor<NewYearPlayer, Void>
                 .orElse(null);
 
         if (definition == null) {
-            return PurchaseStatus.denied("Инструмент временно недоступен");
+            return PurchaseStatus.denied(NewYearI18n.TOOL_TOOL_DONATE_PROCESSOR_TOOL_UNAVAILABLE);
         }
 
         if (player.hasTool(definition.getName())) {
             return PurchaseStatus.denied(
-                    "У вас уже есть этот инструмент"
+                    NewYearI18n.TOOL_TOOL_DONATE_PROCESSOR_ALREADY_OWNED
             );
         }
 

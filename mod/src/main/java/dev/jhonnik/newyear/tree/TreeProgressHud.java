@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tree;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
@@ -27,7 +29,7 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
                 .setOriginAndAlign(Relative.CENTER);
         durabilityText = new Text()
                 .setOriginAndAlign(Relative.CENTER);
-        Text actionText = new Text("\uE3FE Для добычи").setOriginAndAlign(Relative.CENTER);
+        Text actionText = new Text(NewYearI18n.TREE_TREE_PROGRESS_HUD_TO_HARVEST).setOriginAndAlign(Relative.CENTER);
 
         setInset(14);
         setSpacing(8);
@@ -59,10 +61,9 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
             return;
         }
 
-        nameText.setValue("§f" + payload.getDisplayName());
+        nameText.setValue(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, "§f", payload.getDisplayName()));
         durabilityText.setValue(
-                "§7Прочность §f" + payload.getDurability() + " / " +
-                        payload.getMaxDurability());
+                SimulatorI18n.of(NewYearI18n.TREE_TREE_PROGRESS_HUD_DURABILITY, payload.getDurability(), payload.getMaxDurability()));
     }
 
 }

@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.daynight.DayNightPhase;
 import dev.jhonnik.newyear.daynight.DayNightStatePayload;
 import dev.jhonnik.newyear.gift.Gift;
@@ -59,7 +62,7 @@ public final class GiftThrowHud extends Container implements Bean {
             .setPos(new V3(-12, 36))
             .setColor(NewYearMenuTheme.TITLE)
             .setInteractive(false);
-    private final Text releaseHint = new Text("Отпустите \uE3FF ПКМ")
+    private final Text releaseHint = new Text(NewYearI18n.GIFT_GIFT_THROW_HUD_RELEASE_RMB)
             .setScale(0.7)
             .setColor(Palette.WHITE)
             .setInteractive(false)
@@ -268,7 +271,7 @@ public final class GiftThrowHud extends Container implements Bean {
 
         fit(
                 giftText,
-                lastGiftName.isEmpty() ? "Подарок" : lastGiftName,
+                lastGiftName.isEmpty() ? NewYearI18n.GIFT_GIFT_THROW_HUD_GIFT : lastGiftName,
                 combo > 0 ? WIDTH - 122 : WIDTH - 20
         );
 
@@ -292,7 +295,7 @@ public final class GiftThrowHud extends Container implements Bean {
 
             fit(
                     actionText,
-                    throwManager.isBusy() ? throwManager.getStatusText() : "Удерживайте \uE3FF ПКМ для броска",
+                    throwManager.isBusy() ? throwManager.getStatusText() : NewYearI18n.GIFT_GIFT_THROW_HUD_HOLD_RMB_TO_THROW,
                     WIDTH - 20
             );
 
@@ -309,27 +312,27 @@ public final class GiftThrowHud extends Container implements Bean {
         switch (state) {
             case PERFECT:
                 color = PERFECT;
-                text = "Идеально!";
+                text = NewYearI18n.GIFT_GIFT_THROW_HUD_PERFECT_EXCLAIM;
                 break;
 
             case HIT:
                 color = SUCCESS;
-                text = "Попадание!";
+                text = NewYearI18n.GIFT_GIFT_THROW_HUD_HIT_EXCLAIM;
                 break;
 
             case BLOCKED:
                 color = ERROR;
-                text = "На пути препятствие";
+                text = NewYearI18n.GIFT_GIFT_THROW_HUD_OBSTACLE;
                 break;
 
             case MISS:
                 color = NewYearMenuTheme.MUTED;
-                text = "Наведите на дымоход";
+                text = NewYearI18n.GIFT_GIFT_THROW_HUD_AIM_AT_CHIMNEY;
                 break;
 
             default:
                 color = NewYearMenuTheme.MUTED;
-                text = "Подготовка...";
+                text = NewYearI18n.GIFT_GIFT_THROW_HUD_PREPARING;
                 break;
         }
 
@@ -374,7 +377,7 @@ public final class GiftThrowHud extends Container implements Bean {
         if (result == null) {
             String error = plain(throwManager.getLastError());
             if (!error.isEmpty()) {
-                showNotice("Не удалось бросить", error, "", ERROR);
+                showNotice(NewYearI18n.GIFT_GIFT_THROW_HUD_THROW_FAILED, error, "", ERROR);
             }
             return;
         }
@@ -394,19 +397,19 @@ public final class GiftThrowHud extends Container implements Bean {
         switch (result.getResult()) {
             case PERFECT:
                 showNotice(
-                        "Идеально",
+                        NewYearI18n.GIFT_GIFT_THROW_HUD_PERFECT,
                         combo > 0
-                                ? "Серия " + combo + "  Бонус +" + Math.round(comboBonus * 100) + "%"
-                                : "Точное попадание",
+                                ? SimulatorI18n.of(NewYearI18n.GIFT_GIFT_THROW_HUD_STREAK_BONUS, combo, Math.round(comboBonus*100))
+                                : NewYearI18n.GIFT_GIFT_THROW_HUD_PRECISE_HIT,
                         reward,
                         PERFECT
                 );
                 break;
             case HIT:
-                showNotice("Доставлено", "Подарок попал в дымоход", reward, SUCCESS);
+                showNotice(NewYearI18n.GIFT_GIFT_THROW_HUD_DELIVERED, NewYearI18n.GIFT_GIFT_THROW_HUD_GIFT_IN_CHIMNEY, reward, SUCCESS);
                 break;
             case MISS:
-                showNotice("Промах", "Подарок остался в инвентаре", "", NewYearMenuTheme.MUTED);
+                showNotice(NewYearI18n.GIFT_GIFT_THROW_HUD_MISS, NewYearI18n.GIFT_GIFT_THROW_HUD_GIFT_KEPT, "", NewYearMenuTheme.MUTED);
                 break;
             case CANCELLED:
                 break;
@@ -472,7 +475,7 @@ public final class GiftThrowHud extends Container implements Bean {
     }
 
     private static String plain(String value) {
-        return value == null ? "" : value.replaceAll("(?i)§[0-9a-fk-or]", "").replaceAll("(?i)¨[0-9a-f]{6}", "").replaceAll("[\\r\\n]+", " ").trim();
+        return value == null ? "" : TextUtil.getLocalizedText(value).replaceAll("(?i)§[0-9a-fk-or]", "").replaceAll("(?i)¨[0-9a-f]{6}", "").replaceAll("[\\r\\n]+", " ").trim();
     }
 
     private static void fit(Text text, String value, double width) {

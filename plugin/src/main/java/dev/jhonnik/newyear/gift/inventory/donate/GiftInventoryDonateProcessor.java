@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.inventory.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
@@ -24,11 +25,11 @@ public class GiftInventoryDonateProcessor implements DonateProcessor<NewYearPlay
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только 1 раз");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_GIFT_INVENTORY_DONATE_PROCESSOR_ONE_PURCHASE_ONLY);
         }
 
         if (player.getPurchasedDonate().getOrDefault(ID, 0) > 0) {
-            return PurchaseStatus.denied("Расширение мешка подарков уже куплено");
+            return PurchaseStatus.denied(NewYearI18n.GIFT_GIFT_INVENTORY_DONATE_PROCESSOR_ALREADY_PURCHASED);
         }
 
         return PurchaseStatus.allowed();

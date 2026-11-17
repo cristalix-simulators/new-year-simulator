@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.elf.menu;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.*;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -85,14 +88,14 @@ public final class ElfMenu extends AbstractMenu {
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER)
             .addChild(detailsContent);
-    private final Text balanceText = new Text("Снежинки: 0");
-    private final Text workingCountText = new Text("Работают: 0")
+    private final Text balanceText = new Text(NewYearI18n.ELF_ELF_MENU_SNOWFLAKES_ZERO);
+    private final Text workingCountText = new Text(NewYearI18n.ELF_ELF_MENU_WORKING_ZERO)
             .setScale(0.85)
             .setColor(Palette.GREEN);
-    private final Text energyDemandText = new Text("Расход: до 0 энергии/мин")
+    private final Text energyDemandText = new Text(NewYearI18n.ELF_ELF_MENU_DEMAND_ZERO)
             .setScale(0.85)
             .setColor(NewYearMenuTheme.MUTED);
-    private final Text energyText = new Text("Общая энергия: 0 / 0")
+    private final Text energyText = new Text(NewYearI18n.ELF_ELF_MENU_ENERGY_ZERO)
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(Palette.GREEN);
     private final Text energyStateText = new Text().setColor(NewYearMenuTheme.MUTED);
@@ -144,28 +147,28 @@ public final class ElfMenu extends AbstractMenu {
     public ElfMenu() {
         NewYearTooltips.text(
                 actionTimerText,
-                "Текущее действие эльфа и оставшееся время до его завершения."
+                NewYearI18n.ELF_ELF_MENU_CURRENT_ACTION_HINT
         );
 
         NewYearTooltips.text(
                 balanceText,
-                "Снежинки\n§7Используются для открытия мест, найма и улучшения эльфов."
+                NewYearI18n.ELF_ELF_MENU_SNOWFLAKES_TOOLTIP
         );
         NewYearTooltips.text(
                 workingCountText,
-                "Работающие эльфы\n§7Количество эльфов, участвующих в работе."
+                NewYearI18n.ELF_ELF_MENU_WORKING_TOOLTIP
         );
         NewYearTooltips.text(
                 energyDemandText,
-                "Расход энергии\n§7Расчетный расход при непрерывной работе эльфов."
+                NewYearI18n.ELF_ELF_MENU_DEMAND_TOOLTIP
         );
         NewYearTooltips.text(
                 energyText,
-                "Общая энергия\n§7Запас энергии, который расходуют работающие эльфы."
+                NewYearI18n.ELF_ELF_MENU_ENERGY_TOOLTIP
         );
         NewYearTooltips.text(
                 energyStateText,
-                "Восстановление энергии\n§7Показывает восстановление или условие возобновления работы."
+                NewYearI18n.ELF_ELF_MENU_REGENERATION_TOOLTIP
         );
 
         mapLayer.addChild(mapBackground, mapShade, slotLayer);
@@ -208,7 +211,7 @@ public final class ElfMenu extends AbstractMenu {
 
         getRootElement().addChild(content);
 
-        setHeader("Управление эльфами");
+        setHeader(NewYearI18n.COMMON_ELF_MANAGEMENT);
         balanceText.setPos(new V3(-14, 0)).setOriginAndAlign(Relative.RIGHT);
         header.getBackgroundCarved().addChild(balanceText);
 
@@ -475,7 +478,7 @@ public final class ElfMenu extends AbstractMenu {
                             (DONATE_BUTTON_HEIGHT - 28) / 2.0
                     ));
 
-            Text price = new Text("Загрузка...")
+            Text price = new Text(NewYearI18n.COMMON_LOADING)
                     .setScale(0.9)
                     .setOriginAndAlign(Relative.LEFT)
                     .setPos(new V3(44, 0));
@@ -499,7 +502,7 @@ public final class ElfMenu extends AbstractMenu {
                                 pendingDonateRequests--;
 
                                 if (error != null || response == null) {
-                                    price.setValue("Недоступно");
+                                    price.setValue("i18n.simulator.common.unavailable");
                 } else {
                                     if (response.getDisplay() != null) {
                                         icon.apply(response.getDisplay());
@@ -520,11 +523,11 @@ public final class ElfMenu extends AbstractMenu {
     private String donateButtonName(String productId) {
         switch (productId) {
             case "offline-elf-income":
-                return "Офлайн-работа эльфов";
+                return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK;
             case "extra-energy":
-                return "Больше энергии";
+                return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY;
             case "fast-energy-recovery":
-                return "Быстрое восстановление энергии";
+                return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION;
             default:
                 throw new IllegalArgumentException(
                         "Unknown elf donate product: " + productId
@@ -535,11 +538,11 @@ public final class ElfMenu extends AbstractMenu {
     private String donateButtonDescription(String productId) {
         switch (productId) {
             case "offline-elf-income":
-                return "Эльфы работают без вас с половиной обычной скорости." + "\nПри входе вы получите отчет о добыче.";
+                return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK_DESCRIPTION;
             case "extra-energy":
-                return "Удваивает максимальную энергию эльфов" + "\nс учетом обычных улучшений.";
+                return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY_DESCRIPTION;
             case "fast-energy-recovery":
-                return "Удваивает скорость восстановления энергии" + "\nс учетом обычных улучшений.";
+                return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION_DESCRIPTION;
             default:
                 throw new IllegalArgumentException(
                         "Unknown elf donate product: " + productId
@@ -561,18 +564,18 @@ public final class ElfMenu extends AbstractMenu {
         double maximum = Math.max(1, payload.getMaximumEnergy());
         double energy = Math.max(0, Math.min(payload.getEnergy(), maximum));
 
-        energyText.setValue("Общая энергия: §f" + formatNumber(energy) + "§7 / §f" + formatNumber(maximum));
+        energyText.setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ENERGY, formatNumber(energy), formatNumber(maximum)));
         updateEnergyBarProgress();
 
         if (payload.isEnergyLocked()) {
             energyBarProgress.setColor(Palette.RED);
             energyStateText
-                    .setValue("Работа возобновится при " + formatNumber(payload.getRestartThreshold()) + " энергии")
+                    .setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_RESUME_THRESHOLD, formatNumber(payload.getRestartThreshold())))
                     .setColor(Palette.RED);
         } else {
             energyBarProgress.setColor(Palette.GREEN);
             energyStateText
-                    .setValue("+" + formatNumber(payload.getRegenerationPerMinute()) + " энергии в минуту")
+                    .setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_REGENERATION_PER_MINUTE, formatNumber(payload.getRegenerationPerMinute())))
                     .setColor(NewYearMenuTheme.MUTED);
         }
 
@@ -606,8 +609,8 @@ public final class ElfMenu extends AbstractMenu {
             }
         }
 
-        workingCountText.setValue("Работают: " + workingCount);
-        energyDemandText.setValue("Расход: до " + formatNumber(energyDemandPerMinute) + " энергии/мин");
+        workingCountText.setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_WORKING, workingCount));
+        energyDemandText.setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_DEMAND, formatNumber(energyDemandPerMinute)));
     }
 
     private void renderLocations() {
@@ -631,7 +634,7 @@ public final class ElfMenu extends AbstractMenu {
         locationTabs.clearChildren();
 
         if (locations().isEmpty()) {
-            locationTabs.addChild(new Text("Нет настроенных локаций").setColor(Palette.RED));
+            locationTabs.addChild(new Text(NewYearI18n.ELF_ELF_MENU_NO_LOCATIONS).setColor(Palette.RED));
             return;
         }
 
@@ -646,9 +649,10 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     button,
-                    location.getDisplayName() + (location.isAvailable()
-                            ? "\n§7Открыть рабочие места этой локации."
-                            : "\n§cЛокация пока недоступна.")
+                    SimulatorI18n.of(NewYearI18n.ELF_LOCATION_HINT, location.getDisplayName(),
+                            location.isAvailable()
+                                    ? NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_OPEN_HINT
+                                    : NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_LOCKED_HINT)
             );
 
             if (!location.isAvailable()) {
@@ -710,7 +714,7 @@ public final class ElfMenu extends AbstractMenu {
 
             if (location == null || !location.isAvailable()) {
                 slotLayer.addChild(
-                        new Text("Локация недоступна")
+                        new Text(NewYearI18n.ELF_ELF_MENU_LOCATION_UNAVAILABLE)
                                 .setScale(1.25)
                                 .setColor(Palette.RED)
                                 .setOriginAndAlign(Relative.CENTER)
@@ -758,7 +762,7 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private CarvedRectangle zoneLabel(ElfSectionView section, int number, double x) {
-        String heading = section.getDisplayName().toUpperCase();
+        String heading = TextUtil.getLocalizedText(section.getDisplayName()).toUpperCase(java.util.Locale.ROOT);
         String resource = sectionResource(section.getSection());
 
         VerticalLayout text = new VerticalLayout()
@@ -768,7 +772,7 @@ public final class ElfMenu extends AbstractMenu {
                         fitText(heading, 1, 228, 17)
                                 .setFont(Font.MINECRAFT_FIVE)
                                 .setColor(NewYearMenuTheme.TITLE),
-                        fitText(resource + " · " + section.getResourceLevel() + " ур.", 0.8, 228, 15)
+                        fitText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_LOCATION_LEVEL, resource, section.getResourceLevel()), 0.8, 228, 15)
                                 .setColor(NewYearMenuTheme.MUTED)
                 );
 
@@ -807,7 +811,7 @@ public final class ElfMenu extends AbstractMenu {
         } else {
             detailsContent.addChild(
                     sectionTitle(
-                            section.getDisplayName() + "  Место " + (slot.getIndex() + 1),
+                            SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECTION_SLOT, section.getDisplayName(), (slot.getIndex()+1)),
                             0
                     )
             );
@@ -893,7 +897,7 @@ public final class ElfMenu extends AbstractMenu {
 
             setTextIfChanged(
                     detailsStatusText,
-                    "Статус: " + statusColor(status) + statusName(status)
+                    SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_STATUS, statusColor(status), statusName(status))
             );
         }
 
@@ -910,15 +914,15 @@ public final class ElfMenu extends AbstractMenu {
     private void renderEmptyDetails() {
         detailsContent.clearChildren();
         detailsContent.addChild(
-                sectionTitle("Рабочее место", 0),
-                simplePreview("Выберите место", "Нажмите на рабочее место в левой панели.")
+                sectionTitle(NewYearI18n.ELF_ELF_MENU_WORKPLACE, 0),
+                simplePreview(NewYearI18n.ELF_ELF_MENU_SELECT_SLOT, NewYearI18n.ELF_ELF_MENU_SELECT_SLOT_HINT)
         );
     }
 
     private void renderLockedSlot(ElfSectionView section, ElfSlotView slot) {
         detailsContent.addChild(
                 simplePreview(
-                        slot.getType() == ElfSlotType.DONATE ? "Дополнительное место" : "Место закрыто",
+                        slot.getType() == ElfSlotType.DONATE ? NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT : NewYearI18n.ELF_ELF_MENU_SLOT_LOCKED,
                         section.getElfDisplayName()
                 )
         );
@@ -926,18 +930,18 @@ public final class ElfMenu extends AbstractMenu {
         if (slot.getType() == ElfSlotType.DONATE) {
             detailsContent.addChild(
                     fitText(
-                            "Покупка открывает дополнительное место в каждой секции каждой локации. Эльфа нужно нанять отдельно.",
+                            NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT_HINT,
                             1, DETAILS_CONTENT_WIDTH, 18
                     )
                             .setColor(NewYearMenuTheme.MUTED)
                             .setPos(new V3(0, 170))
             );
 
-            Button purchase = fullButton("Купить дополнительные места", NewYearMenuTheme.PRIMARY, 36);
+            Button purchase = fullButton(NewYearI18n.ELF_ELF_MENU_BUY_EXTRA_SLOTS, NewYearMenuTheme.PRIMARY, 36);
 
             NewYearTooltips.text(
                     purchase,
-                    "Дополнительные места\n§7Открывает место в каждой секции каждой локации." + "\n§7Эльфа нужно нанять отдельно."
+                    NewYearI18n.ELF_ELF_MENU_EXTRA_SLOTS_TOOLTIP
             );
 
             purchase.setPos(new V3(0, PANEL_HEIGHT - DETAILS_INSET * 2 - 36));
@@ -954,7 +958,7 @@ public final class ElfMenu extends AbstractMenu {
 
         if (cost == null) {
             detailsContent.addChild(
-                    fitText("Сначала откройте предыдущее рабочее место.", 1, DETAILS_CONTENT_WIDTH, 18)
+                    fitText(NewYearI18n.ELF_ELF_MENU_OPEN_PREVIOUS_FIRST, 1, DETAILS_CONTENT_WIDTH, 18)
                             .setColor(NewYearMenuTheme.MUTED)
                             .setPos(new V3(0, 170))
             );
@@ -965,15 +969,15 @@ public final class ElfMenu extends AbstractMenu {
                 .setSpacing(18)
                 .setPos(new V3(0, 170))
                 .addChild(
-                        fitText("После открытия здесь можно будет нанять эльфа.", 1, DETAILS_CONTENT_WIDTH, 18)
+                        fitText(NewYearI18n.ELF_ELF_MENU_HIRE_AFTER_OPEN_HINT, 1, DETAILS_CONTENT_WIDTH, 18)
                                 .setColor(NewYearMenuTheme.MUTED)
                 );
 
-        Button purchase = fullButton("Открыть за " + formatted(cost), NewYearMenuTheme.PRIMARY, 36);
+        Button purchase = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY, 36);
 
         NewYearTooltips.text(
                 purchase,
-                "Открыть рабочее место\n§7Стоимость: §f" + formatted(cost)
+                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_SLOT_TOOLTIP, formatted(cost))
         );
 
         purchase.registerEvent(
@@ -983,7 +987,7 @@ public final class ElfMenu extends AbstractMenu {
                         section,
                         slot,
                         cost,
-                        "Открыть рабочее место"
+                        NewYearI18n.ELF_ELF_MENU_OPEN_SLOT
                 )
         );
 
@@ -993,14 +997,14 @@ public final class ElfMenu extends AbstractMenu {
 
     private void renderFreeSlot(ElfSectionView section, ElfSlotView slot) {
         detailsContent.addChild(
-                simplePreview("Свободное место", section.getElfDisplayName())
+                simplePreview(NewYearI18n.ELF_ELF_MENU_FREE_SLOT, section.getElfDisplayName())
         );
 
         VerticalLayout information = new VerticalLayout()
                 .setSpacing(12)
                 .setPos(new V3(0, 160))
                 .addChild(
-                        sectionTitle("Описание"),
+                        sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
                         fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 18)
                                 .setColor(NewYearMenuTheme.MUTED)
                 );
@@ -1008,10 +1012,10 @@ public final class ElfMenu extends AbstractMenu {
         BigNumber cost = slot.getElfPurchaseCost();
 
         if (cost != null) {
-            Button hire = fullButton("Нанять за " + formatted(cost), NewYearMenuTheme.PRIMARY, 36);
+            Button hire = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_HIRE_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY, 36);
             hire.registerEvent(
                     ButtonLeftActionEvent.class,
-                    event -> confirmPurchase(ElfMenuAction.PURCHASE_ELF, section, slot, cost, "Нанять эльфа")
+                    event -> confirmPurchase(ElfMenuAction.PURCHASE_ELF, section, slot, cost, NewYearI18n.ELF_ELF_MENU_HIRE_ELF)
             );
             information.addChild(hire);
         }
@@ -1022,7 +1026,7 @@ public final class ElfMenu extends AbstractMenu {
     private void renderElf(ElfSectionView section, ElfSlotView slot) {
         ElfStatus displayStatus = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
 
-        Text statusText = new Text("Статус: " + statusColor(displayStatus) + statusName(displayStatus))
+        Text statusText = new Text(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_STATUS, statusColor(displayStatus), statusName(displayStatus)))
                 .setScale(0.9)
                 .setLineHeight(18);
 
@@ -1037,7 +1041,7 @@ public final class ElfMenu extends AbstractMenu {
                                 .setFont(Font.MINECRAFT_FIVE),
                         statusText,
                         fitText(
-                                sectionResource(section.getSection()) + " " + section.getResourceLevel() + " ур.",
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ELF_LEVEL, sectionResource(section.getSection()), section.getResourceLevel()),
                                 0.9, INNER_TEXT_WIDTH, 18
                         )
                 );
@@ -1067,12 +1071,12 @@ public final class ElfMenu extends AbstractMenu {
         boolean giftWorker = selectedSection == ElfSection.GIFTS;
         double width = giftWorker ? (DETAILS_CONTENT_WIDTH - 16) / 3 : (DETAILS_CONTENT_WIDTH - 8) / 2;
 
-        Button overview = new Button("Обзор")
+        Button overview = new Button(NewYearI18n.ELF_ELF_MENU_OVERVIEW)
                 .setSize(new V3(width, 34))
                 .setPos(new V3(0, 150))
                 .setButtonColorInstant(detailsTab == DetailsTab.OVERVIEW ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
 
-        Button upgrades = new Button("Улучшения")
+        Button upgrades = new Button(NewYearI18n.COMMON_UPGRADES)
                 .setSize(new V3(width, 34))
                 .setPos(new V3(width + 8, 150))
                 .setButtonColorInstant(detailsTab == DetailsTab.UPGRADES ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
@@ -1092,7 +1096,7 @@ public final class ElfMenu extends AbstractMenu {
 
         detailsContent.addChild(overview, upgrades);
         if (giftWorker) {
-            Button settings = new Button("Настройки")
+            Button settings = new Button("i18n.simulator.settings.title")
                     .setSize(new V3(width, 34))
                     .setPos(new V3((width + 8) * 2, 150))
                     .setButtonColorInstant(detailsTab == DetailsTab.SETTINGS ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
@@ -1110,33 +1114,33 @@ public final class ElfMenu extends AbstractMenu {
         Container content = new Container()
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 282))
                 .setPos(new V3(0, 198));
-        content.addChild(sectionTitle("Выбор игрушек"));
+        content.addChild(sectionTitle(NewYearI18n.ELF_ELF_MENU_TOY_SELECTION));
 
-        Button rarityOrder = new Button(settings.isRareFirst() ? "Сначала более редкие" : "Сначала менее редкие")
+        Button rarityOrder = new Button(settings.isRareFirst() ? NewYearI18n.ELF_ELF_MENU_RARER_FIRST : NewYearI18n.ELF_ELF_MENU_COMMON_FIRST)
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 26));
-        rarityOrder.setTooltip("Сначала выбирается редкость, затем бонус игрушки внутри этой редкости.");
+        rarityOrder.setTooltip(NewYearI18n.ELF_ELF_MENU_SORT_HINT);
         rarityOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfGiftSettings next = settings.copy();
             next.setRareFirst(!next.isRareFirst());
             sendGiftSettings(section, slot, next);
         });
 
-        Button bonusOrder = new Button(settings.isBestBonusFirst() ? "Сначала больший бонус" : "Сначала меньший бонус")
+        Button bonusOrder = new Button(settings.isBestBonusFirst() ? NewYearI18n.ELF_ELF_MENU_HIGHER_BONUS_FIRST : NewYearI18n.ELF_ELF_MENU_LOWER_BONUS_FIRST)
                 .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 64));
-        bonusOrder.setTooltip("Бонус к цене подарка рассчитывается по весу и состоянию игрушки.");
+        bonusOrder.setTooltip(NewYearI18n.ELF_ELF_MENU_BONUS_HINT);
         bonusOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfGiftSettings next = settings.copy();
             next.setBestBonusFirst(!next.isBestBonusFirst());
             sendGiftSettings(section, slot, next);
         });
-        content.addChild(rarityOrder, bonusOrder, sectionTitle("Разрешенные редкости", 106));
+        content.addChild(rarityOrder, bonusOrder, sectionTitle(NewYearI18n.ELF_ELF_MENU_ALLOWED_RARITIES, 106));
 
         double width = (DETAILS_CONTENT_WIDTH - 8) / 2;
         Rarity[] rarities = Rarity.values();
         for (int index = 0; index < rarities.length; index++) {
             Rarity rarity = rarities[index];
             boolean allowed = settings.getAllowedRarities().contains(rarity);
-            Button button = new Button((allowed ? "✓ " : "✕ ") + rarity.getDisplayName())
+            Button button = new Button(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, allowed ? "✓ " : "✕ ", rarity.getDisplayName()))
                     .setSize(new V3(width, 30))
                     .setPos(new V3((index % 2) * (width + 8), 132 + (index / 2) * 36))
                     .setButtonColorInstant(allowed ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
@@ -1150,7 +1154,7 @@ public final class ElfMenu extends AbstractMenu {
             });
             content.addChild(button);
         }
-        content.addChild(fitText("Изменения - со следующей партии. Если все редкости выключены, эльф ждет.",
+        content.addChild(fitText(NewYearI18n.ELF_ELF_MENU_RARITIES_HINT,
                 0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 244)).setColor(NewYearMenuTheme.MUTED));
         detailsContent.addChild(content);
     }
@@ -1167,17 +1171,17 @@ public final class ElfMenu extends AbstractMenu {
                     .setSpacing(6)
                     .setPos(new V3(0, 198))
                     .addChild(
-                            sectionTitle("Упаковка подарков"),
+                            sectionTitle(NewYearI18n.ELF_ELF_MENU_GIFT_PACKING),
                             actionTimerText,
                             detailsCargoText = workMetric(cargoText(section, slot),
-                                    "Подарки текущего цикла. Результат сохраняется до успешной выдачи."),
-                            workMetric("За цикл: §f" + formatNumber(slot.getEfficiency()),
-                                    "На каждый подарок расходуются одна игрушка и одна бумага одинаковой редкости."),
-                            workMetric("Энергия за подарок: §f" + formatNumber(slot.getEnergyPerCycle()),
-                                    "Расход общей энергии за каждый упакованный подарок."),
-                            workMetric("Упаковка: §f" + formatDuration(slot.getCycleDurationMillis()),
-                                    "Время упаковки одной партии подарков."),
-                            sectionTitle("Описание"),
+                                    NewYearI18n.ELF_ELF_MENU_CURRENT_CYCLE_HINT),
+                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE, formatNumber(slot.getEfficiency())),
+                                    NewYearI18n.ELF_ELF_MENU_PER_CYCLE_HINT),
+                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT, formatNumber(slot.getEnergyPerCycle())),
+                                    NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT_HINT),
+                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PACKING_TIME, formatDuration(slot.getCycleDurationMillis())),
+                                    NewYearI18n.ELF_ELF_MENU_PACKING_TIME_HINT),
+                            sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
                             fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
                                     .setColor(NewYearMenuTheme.MUTED)
                     ));
@@ -1187,29 +1191,29 @@ public final class ElfMenu extends AbstractMenu {
                 .setSpacing(6)
                 .setPos(new V3(0, 198))
                 .addChild(
-                        sectionTitle("Работа"),
+                        sectionTitle(NewYearI18n.ELF_ELF_MENU_WORK),
                         actionTimerText,
                         detailsCargoText = workMetric(
                                 cargoText(section, slot),
-                                "Накопленные ресурсы и максимальная вместимость груза эльфа."
+                                NewYearI18n.ELF_ELF_MENU_CARGO_HINT
                         ),
                         workMetric(
-                                "За цикл: §f" + formatNumber(slot.getEfficiency()),
-                                "Количество ресурсов за один рабочий цикл. Ограничено свободным местом в грузе."
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE, formatNumber(slot.getEfficiency())),
+                                NewYearI18n.ELF_ELF_MENU_PER_CYCLE_RESOURCES_HINT
                         ),
                         workMetric(
-                                "Энергия: §f" + formatNumber(slot.getEnergyPerCycle()),
-                                "Расход общей энергии на один рабочий цикл этого эльфа."
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE, formatNumber(slot.getEnergyPerCycle())),
+                                NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE_HINT
                         ),
                         workMetric(
-                                "Работа: §f" + formatDuration(slot.getCycleDurationMillis()),
-                                "Время выполнения одного рабочего цикла."
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_WORK_TIME, formatDuration(slot.getCycleDurationMillis())),
+                                NewYearI18n.ELF_ELF_MENU_WORK_TIME_HINT
                         ),
                         workMetric(
-                                "Доставка: §f" + formatDuration(slot.getDeliveryDurationMillis()),
-                                "Длительность сдачи ресурсов. Время перемещения учитывается отдельно."
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME, formatDuration(slot.getDeliveryDurationMillis())),
+                                NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME_HINT
                         ),
-                        sectionTitle("Описание"),
+                        sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
                         fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
                                 .setColor(NewYearMenuTheme.MUTED)
                 );
@@ -1255,12 +1259,12 @@ public final class ElfMenu extends AbstractMenu {
         detailsContent.addChild(description);
 
         if (selected.getNextCost() == null) {
-            Button maximum = fullButton("Достигнут максимум", NewYearMenuTheme.NEUTRAL, 32)
+            Button maximum = fullButton(NewYearI18n.ELF_ELF_MENU_MAX_REACHED, NewYearMenuTheme.NEUTRAL, 32)
                     .setPos(new V3(0, 438));
 
             NewYearTooltips.text(
                     maximum,
-                    "Максимальный уровень\n§7Все уровни этого улучшения уже приобретены."
+                    NewYearI18n.ELF_ELF_MENU_MAX_LEVEL_TOOLTIP
             );
 
             maximum.setActiveInstant(false);
@@ -1268,7 +1272,7 @@ public final class ElfMenu extends AbstractMenu {
             return;
         }
 
-        Button purchase = fullButton("Улучшить за " + formatted(selected.getNextCost()), NewYearMenuTheme.PRIMARY, 32)
+        Button purchase = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_FOR, formatted(selected.getNextCost())), NewYearMenuTheme.PRIMARY, 32)
                 .setPos(new V3(0, 438));
 
         purchase.registerEvent(
@@ -1321,7 +1325,7 @@ public final class ElfMenu extends AbstractMenu {
 
     private void renderPauseButton(ElfSectionView section, ElfSlotView slot) {
         Button pause = fullButton(
-                slot.isPaused() ? "Продолжить работу" : "Приостановить работу",
+                slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_RESUME_WORK : NewYearI18n.ELF_ELF_MENU_PAUSE_WORK,
                 slot.isPaused() ? NewYearMenuTheme.PRIMARY : ButtonColor.RED,
                 30
         ).setPos(new V3(0, 478));
@@ -1353,9 +1357,9 @@ public final class ElfMenu extends AbstractMenu {
 
         String message;
         if (actionType == ElfMenuAction.PURCHASE_ELF) {
-            message = "Нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
+            message = SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_HIRE_CONFIRM, section.getElfDisplayName(), costText);
         } else {
-            message = heading + "?\n" + "Здесь можно будет нанять §a«" + section.getElfDisplayName() + "» §rза \uE3C5 " + costText + "?";
+            message = SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_AND_HIRE_CONFIRM, heading, section.getElfDisplayName(), costText);
         }
 
         confirm(message, confirmed -> {
@@ -1395,7 +1399,7 @@ public final class ElfMenu extends AbstractMenu {
         int slotIndex = slot.getIndex();
         ElfUpgradeType type = shownUpgrade.getType();
 
-        String message = "Улучшить «" + shownUpgrade.getDisplayName() + "»?\n" + formatUpgradeValue(type, shownUpgrade.getCurrentValue()) + " → " + formatUpgradeValue(type, shownUpgrade.getNextValue()) + "\nЦена \uE3C5 " + formatted(shownUpgrade.getNextCost());
+        String message = SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_CONFIRM, shownUpgrade.getDisplayName(), formatUpgradeValue(type,shownUpgrade.getCurrentValue()), formatUpgradeValue(type,shownUpgrade.getNextValue()), formatted(shownUpgrade.getNextCost()));
 
         confirm(message, confirmed -> {
             if (!confirmed
@@ -1478,27 +1482,27 @@ public final class ElfMenu extends AbstractMenu {
         ElfSlotView slot = findSlot(selectedSection, selectedSlotIndex);
 
         if (slot != null && slot.getStatus() == ElfStatus.INVENTORY_FULL) {
-            actionTimerText.setValue("Процесс: §eосвободите место для подарков");
+            actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_FREE_SPACE);
             return;
         }
 
         if (slot == null || !slot.isOccupied() || slot.getActionType() == null) {
-            actionTimerText.setValue("Процесс: §7ожидание");
+            actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_WAITING);
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_WORK) {
-            actionTimerText.setValue("Процесс: §fидет к ресурсу");
+            actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_GOING);
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_DELIVERY) {
-            actionTimerText.setValue("Процесс: §fидет сдавать ресурсы");
+            actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_DELIVERING);
             return;
         }
 
         long remaining = Math.max(0, slot.getActionFinishesAt() - System.currentTimeMillis());
-        String action = slot.getActionType() == ElfActionType.DELIVERY ? "Доставка" : "Работа";
+        String action = slot.getActionType() == ElfActionType.DELIVERY ? NewYearI18n.COMMON_DELIVERY : NewYearI18n.ELF_ELF_MENU_WORK;
 
         actionTimerText.setValue(action + ": §f" + formatClock(remaining));
     }
@@ -1624,20 +1628,20 @@ public final class ElfMenu extends AbstractMenu {
 
     private String shortUpgradeName(ElfUpgradeType type) {
         if (type == null) {
-            return "Улучшение";
+            return NewYearI18n.ELF_ELF_MENU_UPGRADE;
         }
 
         switch (type) {
             case ENERGY_EFFICIENCY:
-                return "Энергоэффективность";
+                return NewYearI18n.ELF_ELF_MENU_ENERGY_EFFICIENCY;
             case EFFICIENCY:
-                return "Эффективность";
+                return NewYearI18n.ELF_ELF_MENU_EFFICIENCY;
             case SPEED:
-                return "Скорость работы";
+                return NewYearI18n.ELF_ELF_MENU_WORK_SPEED;
             case CAPACITY:
-                return "Вместимость";
+                return NewYearI18n.ELF_ELF_MENU_CAPACITY;
             case DELIVERY_SPEED:
-                return "Доставка";
+                return NewYearI18n.COMMON_DELIVERY;
             default:
                 return type.name();
         }
@@ -1646,11 +1650,11 @@ public final class ElfMenu extends AbstractMenu {
     private String sectionResource(ElfSection section) {
         switch (section) {
             case WOOD:
-                return "Древесина";
+                return NewYearI18n.COMMON_WOOD;
             case FLOWERS:
-                return "Цветы";
+                return NewYearI18n.COMMON_FLOWERS;
             case GIFTS:
-                return "Подарки";
+                return NewYearI18n.COMMON_GIFTS;
             default:
                 return section.name();
         }
@@ -1658,39 +1662,39 @@ public final class ElfMenu extends AbstractMenu {
 
     private String cargoText(ElfSectionView section, ElfSlotView slot) {
         if (section != null && section.getSection() == ElfSection.GIFTS) {
-            return "В упаковке / ожидают выдачи: §f" + formatted(slot.getStoredAmount());
+            return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PACKING_PENDING, formatted(slot.getStoredAmount()));
         }
-        return "Груз: §f" + formatted(slot.getStoredAmount()) + "§7 / §f" + formatNumber(slot.getCapacity());
+        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_CARGO, formatted(slot.getStoredAmount()), formatNumber(slot.getCapacity()));
     }
 
     private String statusName(ElfStatus status) {
         if (status == null) {
-            return "неизвестно";
+            return NewYearI18n.ELF_ELF_MENU_UNKNOWN_LOWER;
         }
 
         switch (status) {
             case IDLE:
-                return "Готов к работе";
+                return NewYearI18n.ELF_ELF_MENU_STATE_READY;
             case WORKING:
-                return "Работает";
+                return NewYearI18n.ELF_ELF_MENU_STATE_WORKING;
             case DELIVERING:
-                return "Доставляет ресурсы";
+                return NewYearI18n.ELF_ELF_MENU_STATE_DELIVERING;
             case WAITING_FOR_MATERIALS:
-                return "Нет игрушек или бумаги";
+                return NewYearI18n.ELF_ELF_MENU_STATE_NO_MATERIALS;
             case INVENTORY_FULL:
-                return "Нет места для подарков";
+                return NewYearI18n.ELF_ELF_MENU_STATE_NO_SPACE;
             case WAITING_FOR_ENERGY:
-                return "Ожидает энергию";
+                return NewYearI18n.ELF_ELF_MENU_STATE_WAITING_ENERGY;
             case PAUSED:
-                return "Работа приостановлена";
+                return NewYearI18n.ELF_ELF_MENU_STATE_PAUSED;
             case MOVING_TO_WORK:
-                return "идет к ресурсу";
+                return NewYearI18n.ELF_ELF_MENU_GOING_TO_RESOURCE;
             case MOVING_TO_DELIVERY:
-                return "идет сдавать ресурсы";
+                return NewYearI18n.ELF_ELF_MENU_GOING_TO_DELIVER;
             case UNAVAILABLE:
-                return "Недоступен";
+                return NewYearI18n.ELF_ELF_MENU_UNAVAILABLE;
             default:
-                return "Неизвестно";
+                return NewYearI18n.ELF_ELF_MENU_UNKNOWN;
         }
     }
 
@@ -1719,7 +1723,7 @@ public final class ElfMenu extends AbstractMenu {
 
     private String formatUpgradeValue(ElfUpgradeType type, double value) {
         if (type == ElfUpgradeType.SPEED || type == ElfUpgradeType.DELIVERY_SPEED) {
-            return formatNumber(value) + " с";
+            return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(value));
         }
 
         return formatNumber(value);
@@ -1740,7 +1744,7 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private String formatDuration(long milliseconds) {
-        return formatNumber(milliseconds / 1_000.0) + " с";
+        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(milliseconds/1_000.0));
     }
 
     private String formatClock(long milliseconds) {
@@ -1891,14 +1895,14 @@ public final class ElfMenu extends AbstractMenu {
 
             setTextIfChanged(
                     title,
-                    (slot.isOccupied() ? "Эльф " : "Место ") + (slot.getIndex() + 1)
+                    SimulatorI18n.of(slot.isOccupied() ? NewYearI18n.ELF_ELF_MENU_ELF_PREFIX : NewYearI18n.ELF_ELF_MENU_SLOT_PREFIX, slot.getIndex() + 1)
             );
 
             setTextIfChanged(
                     subtitle,
                     slot.isOccupied()
-                            ? formatNumber(slot.getEfficiency()) + " / цикл"
-                            : slot.isAvailable() ? "Свободно" : "Закрыто"
+                            ? SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE_SUFFIX, formatNumber(slot.getEfficiency()))
+                            : slot.isAvailable() ? NewYearI18n.COMMON_FREE : NewYearI18n.ELF_ELF_MENU_CLOSED
             );
 
             indicator.setEnabled(slot.isOccupied());
@@ -1923,16 +1927,19 @@ public final class ElfMenu extends AbstractMenu {
                 indicator.setColor(indicatorColor);
             }
 
-            tooltip = section.getDisplayName() + "\n§7Рабочее место " + (slot.getIndex() + 1);
+            tooltip = TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP,
+                    section.getDisplayName(), slot.getIndex() + 1));
 
             if (donate) {
-                tooltip += "\n§dДополнительное место";
+                tooltip += TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_EXTRA);
             }
 
             if (slot.isOccupied()) {
-                tooltip += "\n§7Статус: §f" + (slot.isPaused() ? "Работа приостановлена" : statusName(slot.getStatus()));
+                tooltip += TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_STATUS,
+                        slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_STATE_PAUSED : statusName(slot.getStatus())));
             } else {
-                tooltip += slot.isAvailable() ? "\n§7Эльф не нанят" : "\n§7Место закрыто";
+                tooltip += TextUtil.getLocalizedText(slot.isAvailable()
+                        ? NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_NOT_HIRED : NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_LOCKED);
             }
         }
     }

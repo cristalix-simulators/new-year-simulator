@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -42,7 +44,7 @@ public final class CatMenu extends LoadingContainer {
     private final CarvedRectangle collectionPanel = panel();
     private final CarvedRectangle detailPanel = panel();
     private final CarvedRectangle previewPanel = panel().setColor(NewYearMenuTheme.PANEL);
-    private final Text heading = new Text("Ваша коллекция");
+    private final Text heading = new Text(NewYearI18n.CAT_CAT_MENU_YOUR_COLLECTION);
     private final Text balance = new Text();
     private final Text source = new Text();
     private final VerticalScrollView<VerticalLayout> details =
@@ -54,9 +56,9 @@ public final class CatMenu extends LoadingContainer {
     private final Text status = new Text();
 
     private final Button action = new Button();
-    private final Text statHeading = new Text("Статистика на плашке");
+    private final Text statHeading = new Text(NewYearI18n.CAT_CAT_MENU_PLATE_STAT);
     private final Map<CatManager.HudStat, Button> statButtons = new EnumMap<>(CatManager.HudStat.class);
-    private final Button resetPosition = new Button("Вернуть над хотбаром");
+    private final Button resetPosition = new Button(NewYearI18n.CAT_CAT_MENU_RESET_POSITION);
     private final List<Button> tabs = new ArrayList<>();
     private final Map<String, Button> cards = new LinkedHashMap<>();
 
@@ -99,7 +101,7 @@ public final class CatMenu extends LoadingContainer {
                 .setColor(NewYearMenuTheme.TITLE)
                 .setOriginAndAlign(Relative.RIGHT)
                 .setPos(new V3(-14, 0));
-        balance.setTooltip("Ваши снежинки");
+        balance.setTooltip(NewYearI18n.CAT_CAT_MENU_YOUR_SNOWFLAKES);
         preview.setOriginAndAlign(Relative.CENTER);
         previewPanel.setOriginAndAlign(Relative.TOP).addChild(preview);
         collectionPanel.addChild(scroll, status);
@@ -112,11 +114,11 @@ public final class CatMenu extends LoadingContainer {
         action.getTextElement().setScale(1);
         resetPosition.setButtonColor(NewYearMenuTheme.NEUTRAL);
         resetPosition.getTextElement().setScale(0.85);
-        resetPosition.setTooltip("Откройте чат и перетащите котика мышью.\nЭта кнопка вернёт его на исходное место.");
+        resetPosition.setTooltip(NewYearI18n.CAT_CAT_MENU_RESET_POSITION_TOOLTIP);
         resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
         action.registerEvent(ButtonLeftActionEvent.class, event -> act());
 
-        String[] names = {"Все", "Мои", "Снежинки", "Награды", "Донат"};
+        String[] names = {"i18n.simulator.common.all", NewYearI18n.CAT_CAT_MENU_OWNED, NewYearI18n.COMMON_SNOWFLAKES, "i18n.simulator.quest.rewards", NewYearI18n.CAT_CAT_MENU_DONATE};
 
         for (int i = 0; i < names.length; i++) {
             final int index = i;
@@ -171,7 +173,7 @@ public final class CatMenu extends LoadingContainer {
 
         if (!isOwnInventory()) {
             reset();
-            status.setValue("Войдите в мир для управления котиками");
+            status.setValue(NewYearI18n.CAT_CAT_MENU_JOIN_WORLD);
             status.setEnabled(true);
             return;
         }
@@ -236,7 +238,7 @@ public final class CatMenu extends LoadingContainer {
                         .setPos(new V3(0, 10));
 
                 String mark = cat.getId().equals(state.getEquippedCatId())
-                        ? "Надет" : cat.isOwned() ? "В коллекции" : sourceText(cat);
+                        ? NewYearI18n.CAT_CAT_MENU_EQUIPPED : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_IN_COLLECTION : sourceText(cat);
                 Text badge = new Text(mark).setScale(0.85)
                         .setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -10))
                         .setColor(cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.MUTED);
@@ -250,7 +252,7 @@ public final class CatMenu extends LoadingContainer {
                 List<String> tooltipLines = new ArrayList<>();
                 tooltipLines.add(mark);
                 if (cat.getSource() == CatPayload.Source.SNOWFLAKES && !cat.isOwned()) {
-                    tooltipLines.add("Цена: " + cat.getPrice() + " снежинок");
+                    tooltipLines.add(SimulatorI18n.of(NewYearI18n.CAT_PRICE, cat.getPrice()));
                 }
                 tooltipLines.add("\u0000nye-description");
                 tooltipLines.add(acquisitionText(cat));
@@ -268,7 +270,7 @@ public final class CatMenu extends LoadingContainer {
             }
 
             counter.setValue(
-                    "Получено " + owned + " из " + state.getCats().size()
+                    SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_COLLECTED_COUNT, owned, state.getCats().size())
             );
             balance.setValue("\uE3C5 " + state.getBalance());
         } else {
@@ -284,8 +286,8 @@ public final class CatMenu extends LoadingContainer {
 
         status.setValue(
                 state == null
-                        ? "Загрузка..."
-                        : cards.isEmpty() ? "В этой категории пока нет котиков" : ""
+                        ? NewYearI18n.COMMON_LOADING
+                        : cards.isEmpty() ? NewYearI18n.CAT_CAT_MENU_CATEGORY_EMPTY : ""
         );
 
         for (int i = 0; i < tabs.size(); i++) {
@@ -328,7 +330,7 @@ public final class CatMenu extends LoadingContainer {
         description.setValue(cat == null ? "" : acquisitionText(cat));
         description.setTooltip(cat == null ? null : acquisitionText(cat));
         source.setValue(cat == null ? "" : cat.getId().equals(state.getEquippedCatId())
-                ? "Сейчас надет" : cat.isOwned() ? "Уже в вашей коллекции" : sourceText(cat));
+                ? NewYearI18n.CAT_CAT_MENU_CURRENTLY_EQUIPPED : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_ALREADY_OWNED : sourceText(cat));
         source.setColor(cat != null && cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.TITLE);
         String nextId = cat == null ? null : cat.getId();
         if (!Objects.equals(detailCatId, nextId)) {
@@ -347,14 +349,14 @@ public final class CatMenu extends LoadingContainer {
             case DONATE:
                 return new BigNumber(cat.getPrice()).getFormatted() + " \uE03A";
             default:
-                return "За награду";
+                return NewYearI18n.CAT_CAT_MENU_REWARD_ONLY;
         }
     }
 
     private String acquisitionText(CatPayload.Cat cat) {
         String text = cat.getDescription();
         return text == null || text.isEmpty()
-                ? "Ваш маленький спутник над хотбаром. Откройте чат, чтобы переместить его."
+                ? NewYearI18n.CAT_CAT_MENU_COMPANION_HINT
                 : text;
     }
 
@@ -365,25 +367,25 @@ public final class CatMenu extends LoadingContainer {
                 && cat != null
                 && !manager.isBusy();
 
-        String text = "Выберите котика";
+        String text = NewYearI18n.CAT_CAT_MENU_SELECT_CAT;
 
         if (manager.isBusy()) {
-            text = "Загрузка...";
+            text = NewYearI18n.COMMON_LOADING;
         } else if (cat != null) {
             if (cat.isOwned()) {
                 text = cat.getId().equals(state.getEquippedCatId())
-                        ? "Снять"
-                        : "Надеть";
+                        ? NewYearI18n.CAT_CAT_MENU_UNEQUIP
+                        : NewYearI18n.CAT_CAT_MENU_EQUIP;
             } else {
                 switch (cat.getSource()) {
                     case SNOWFLAKES:
-                        text = "Купить за " + sourceText(cat);
+                        text = SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_FOR, sourceText(cat));
                         break;
                     case DONATE:
-                        text = "Купить за " + sourceText(cat);
+                        text = SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_FOR, sourceText(cat));
                         break;
                     default:
-                        text = "Получается за награду";
+                        text = NewYearI18n.CAT_CAT_MENU_OBTAINED_AS_REWARD;
                         enabled = false;
                 }
             }
@@ -411,7 +413,7 @@ public final class CatMenu extends LoadingContainer {
 
         if (cat.getSource() == CatPayload.Source.SNOWFLAKES) {
             menu.confirm(
-                    "Купить «" + cat.getTitle() + "» за " + cat.getPrice() + " снежинок?",
+                    SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_CONFIRM, cat.getTitle(), cat.getPrice()),
                     confirmed -> {
                         if (confirmed && isOwnInventory()) {
                             manager.request(

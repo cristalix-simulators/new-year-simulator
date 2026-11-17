@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.guide.GuideGiftService;
@@ -55,7 +56,7 @@ public class GiftSelectionService {
                     player,
                     request.getRequestId(),
                     false,
-                    "Этого подарка больше нет в инвентаре.",
+                    NewYearI18n.GIFT_GIFT_SELECTION_SERVICE_GIFT_MISSING,
                     getSelectedGift(player)
             );
             return;
@@ -72,7 +73,7 @@ public class GiftSelectionService {
                     player,
                     request.getRequestId(),
                     false,
-                    sleighEnabled.getAsBoolean() ? "Для доставки подойдите к саням и откройте меню" : "Подарки можно брать в руки только ночью.",
+                    sleighEnabled.getAsBoolean() ? NewYearI18n.GIFT_OPEN_SLEIGH_MENU : NewYearI18n.GIFT_GIFT_SELECTION_SERVICE_NIGHT_ONLY,
                     null
             );
             return;
@@ -85,7 +86,7 @@ public class GiftSelectionService {
                     player,
                     request.getRequestId(),
                     false,
-                    "В зоне сбора цветов и растений нельзя держать подарок.",
+                    NewYearI18n.GIFT_GIFT_SELECTION_SERVICE_NOT_IN_HARVEST_ZONE,
                     null
             );
             return;

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
@@ -94,7 +95,7 @@ public final class OrdersMenuService {
             view.setStatus(DeliveryOrderView.Status.ACTIVE);
             view.setWorldId(normal.worldId());
             view.setChimneyId(normal.id());
-            view.setGiftDisplayName("Любой подарок");
+            view.setGiftDisplayName(NewYearI18n.GIFT_ORDERS_MENU_ANY_GIFT);
             view.setDistance(distance(bukkitPlayer, normal));
             view.setTargetX(normal.location().getBlockX());
             view.setTargetY(normal.location().getBlockY());

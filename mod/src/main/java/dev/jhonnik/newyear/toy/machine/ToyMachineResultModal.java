@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.menu.AbstractModal;
@@ -28,7 +29,7 @@ final class ToyMachineResultModal extends AbstractModal {
     private final VerticalScrollView<VerticalLayout> scroll =
             new VerticalScrollView<>(VerticalLayout.class)
                     .setSize(new V3(312, VIEWPORT_HEIGHT));
-    private final Button next = new Button("Продолжить")
+    private final Button next = new Button(NewYearI18n.COMMON_CONTINUE)
             .setSize(new V3(248, 38)).setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private boolean showing;
 
@@ -39,7 +40,7 @@ final class ToyMachineResultModal extends AbstractModal {
         scroll.setPos(new V3(14, 14));
         content.addChild(background, scroll, next);
         root.addChild(content);
-        setHeader("Ваши игрушки");
+        setHeader(NewYearI18n.TOY_TOY_MACHINE_RESULT_MODAL_YOUR_TOYS);
         next.getTextElement().setScale(1.1);
         next.registerEvent(ButtonLeftActionEvent.class, event -> close());
         root.registerEvent(PreRenderEvent.class, event -> {

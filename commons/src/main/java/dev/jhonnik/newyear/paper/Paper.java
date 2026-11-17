@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.paper;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
@@ -42,6 +44,6 @@ public class Paper implements NewYearResourceObject, LevelledGameObject {
 
     @Override
     public List<String> getExtraDescription() {
-        return Collections.singletonList("Уровень §a" + level);
+        return Collections.singletonList(SimulatorI18n.of(NewYearI18n.COMMON_LEVEL, level));
     }
 }

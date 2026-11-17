@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
@@ -213,35 +214,35 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         );
 
         HudService hudService = getBean(HudService.class);
-        StaticValueElement<?> moneyElement = new StaticValueElement<>("money", "\uE108", "Деньги");
+        StaticValueElement<?> moneyElement = new StaticValueElement<>("money", "\uE108", NewYearI18n.COMMON_MONEY);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
                 .addBindElement(OPEN_INVENTORY, SimulatorTexture.INVENTORY_BIND)
                 .addValueElement(0, NewYearTooltips.text(
-                        new StaticValueElement<>("rebirth", "\uE0CE", "Перерождения"),
-                        "Перерождения",
+                        new StaticValueElement<>("rebirth", "\uE0CE", NewYearI18n.COMMON_REBIRTHS),
+                        NewYearI18n.COMMON_REBIRTHS,
                         true
                 ))
                 .addValueElement(0, NewYearTooltips.text(
-                        new StaticValueElement<>("snowflakes", "\uE3C5", "Снежинки"),
-                        "Снежинки",
+                        new StaticValueElement<>("snowflakes", "\uE3C5", NewYearI18n.COMMON_SNOWFLAKES),
+                        NewYearI18n.COMMON_SNOWFLAKES,
                         true
                 ))
                 .addValueElement(1, NewYearTooltips.text(
                         moneyElement,
-                        "Деньги",
+                        NewYearI18n.COMMON_MONEY,
                         true
                 ));
 
         getBean(ResourcePickupHud.class).attach(mainHud);
 
         UIHintElement moneyHint = new UIHintElement("money")
-                .setText("@color@Деньги на первую игрушку")
+                .setText(NewYearI18n.COMMON_FIRST_TOY_MONEY)
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(moneyElement.asElement());
         UIHintElement inventoryHint = new UIHintElement("inventory-bind")
-                .setText("@color@Открой инвентарь и возьми подарок")
+                .setText(NewYearI18n.COMMON_OPEN_INVENTORY_TAKE_GIFT)
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(mainHud.getBind2());
         GiftSelectionManager giftSelection = getBean(GiftSelectionManager.class);
@@ -259,20 +260,20 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                                 new StaticValueElement<>(
                                         "playtime",
                                         "\uE0C3",
-                                        "Время, проведенное в игре",
+                                        NewYearI18n.COMMON_PLAYTIME,
                                         true
                                 ),
-                                "Время, проведенное в игре",
+                                NewYearI18n.COMMON_PLAYTIME,
                                 true
                         ),
                         NewYearTooltips.text(
                                 new StaticValueElement<>(
                                         "top",
                                         "\uE120",
-                                        "Ваше место в топе",
+                                        NewYearI18n.COMMON_TOP_PLACE,
                                         true
                                 ),
-                                "Ваше место в топе",
+                                NewYearI18n.COMMON_TOP_PLACE,
                                 true
                         ),
                         dayNightHud.getElement()

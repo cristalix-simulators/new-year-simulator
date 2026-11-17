@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.stat;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.friend.FriendBoostService;
 import dev.matswuuu.simulator.booster.Booster;
 import dev.matswuuu.simulator.booster.BoosterService;
@@ -81,7 +82,7 @@ public class NewYearStatService {
         );
 
         if (!Double.isFinite(amount) || amount >= Integer.MAX_VALUE) {
-            throw new IllegalStateException("Некорректный бонус к добыче");
+            throw new IllegalStateException(NewYearI18n.STAT_NEW_YEAR_STAT_SERVICE_INVALID_HARVEST_BONUS);
         }
 
         int whole = (int) Math.floor(amount);

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
@@ -9,7 +10,7 @@ import gg.cristalix.enginex.math.V3;
 
 final class SleighHoverInfo extends VerticalLayout {
 
-    private final Text action = new Text("\uE3FF §7Чтобы открыть").setOriginAndAlign(Relative.CENTER);
+    private final Text action = new Text(NewYearI18n.SLEIGH_OPEN_HINT).setOriginAndAlign(Relative.CENTER);
 
     SleighHoverInfo() {
         setInset(14);
@@ -22,7 +23,7 @@ final class SleighHoverInfo extends VerticalLayout {
         setSkipRenderWhenDebugInfoOpen(true);
         setInteractive(false);
         setEnabled(false);
-        addChild(new Text("Сани для доставки").setFont(Font.MINECRAFT_FIVE).setScale(1.24)
+        addChild(new Text(NewYearI18n.SLEIGH_SLEIGH_NAME).setFont(Font.MINECRAFT_FIVE).setScale(1.24)
                 .setColor(Palette.WHITE).setOriginAndAlign(Relative.CENTER), action);
     }
 

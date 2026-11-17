@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.requirement.RequirementData;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -108,7 +110,7 @@ public class ToolUpgradeViewFactory {
 
             RequirementDescription description =
                     RequirementDescription.builder()
-                            .displayName(cost.getFormattedValue() + " " + cost.getDisplayName())
+                            .displayName(SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_COST_NAME, cost.getFormattedValue(), cost.getDisplayName()))
                             .build();
 
             RequirementData condition = new RequirementData();

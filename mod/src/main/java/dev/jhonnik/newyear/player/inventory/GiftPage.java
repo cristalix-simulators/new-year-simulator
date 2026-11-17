@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.inventory;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.GiftSelectionManager;
@@ -24,7 +25,7 @@ public class GiftPage extends SelectablePage<Gift> {
     private final GiftSelectionManager selectionManager;
 
     public GiftPage(InventoryMenu menu, GiftSelectionManager selectionManager) {
-        super(menu, Gift.SECTION, "Подарки");
+        super(menu, Gift.SECTION, NewYearI18n.COMMON_GIFTS);
 
         this.inventoryMenu = menu;
         this.selectionManager = selectionManager;
@@ -33,7 +34,7 @@ public class GiftPage extends SelectablePage<Gift> {
                 .setTexture(NewYearTexture.INVENTORY_GIFT)
                 .setSize(new V3(48, 48));
 
-        emptyTextElement.setValue("У Вас пока нет подарков");
+        emptyTextElement.setValue(NewYearI18n.PLAYER_GIFT_PAGE_EMPTY);
 
         setSelectionEnabled(false);
         setDeletionEnabled(true);
@@ -54,7 +55,7 @@ public class GiftPage extends SelectablePage<Gift> {
             }
 
             if (element.isMarkedForDeletion()) {
-                inventoryMenu.raiseError("Сначала снимите отметку удаления с подарка.");
+                inventoryMenu.raiseError(NewYearI18n.PLAYER_GIFT_PAGE_UNMARK_DELETE_FIRST);
                 return;
             }
 

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.inventory;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.level.LevelledGameObject;
@@ -23,11 +24,11 @@ import java.util.stream.Collectors;
 public class ResourcePage extends SelectablePage<NewYearResourceObject> {
 
     public ResourcePage(InventoryMenu menu) {
-        super(menu, NewYearResourceObject.SECTION, "Ресурсы");
+        super(menu, NewYearResourceObject.SECTION, NewYearI18n.PLAYER_RESOURCE_PAGE_TITLE);
         iconElement.getDisplay()
                 .setTexture(NewYearTexture.INVENTORY_RESOURCES)
                 .setSize(new V3(48, 48));
-        emptyTextElement.setValue("У Вас пока нет ресурсов");
+        emptyTextElement.setValue(NewYearI18n.PLAYER_RESOURCE_PAGE_EMPTY);
 
         setSelectionEnabled(false);
         setDeletionEnabled(false);

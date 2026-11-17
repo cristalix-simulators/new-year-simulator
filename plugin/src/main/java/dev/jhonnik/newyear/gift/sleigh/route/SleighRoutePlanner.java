@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.sleigh.route;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -28,7 +29,7 @@ public final class SleighRoutePlanner {
 
     public List<Location> plan(Location from, Location to, double clearance) {
         if (!from.getWorld().equals(to.getWorld())) {
-            throw new MenuException("Площадка находится в другом мире");
+            throw new MenuException(NewYearI18n.SLEIGH_DIFFERENT_WORLD);
         }
         Space space = new Space(from.getWorld());
         Location destination = findArrival(space, to);
@@ -79,7 +80,7 @@ public final class SleighRoutePlanner {
                 open.add(new Node(cell, position, cost, cost + position.distance(destination), node));
             }
         }
-        throw new MenuException("Не удалось найти обход препятствия рядом с санями");
+        throw new MenuException(NewYearI18n.SLEIGH_NO_DETOUR);
     }
 
     private Location findArrival(Space space, Location desired) {
@@ -102,7 +103,7 @@ public final class SleighRoutePlanner {
             }
         }
         if (closest == null) {
-            throw new MenuException("Рядом с точкой доставки нет свободного места");
+            throw new MenuException(NewYearI18n.SLEIGH_DELIVERY_POINT_OBSTRUCTED);
         }
         return closest;
     }

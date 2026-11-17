@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.recycler.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.matswuuu.simulator.donate.DonateProcessor;
@@ -23,11 +24,11 @@ public class RecyclerOfflineDonateProcessor implements DonateProcessor<NewYearPl
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одно улучшение");
+            return PurchaseStatus.denied(NewYearI18n.COMMON_ONLY_ONE_UPGRADE);
         }
 
         if (player.getPurchasedDonate().getOrDefault(purchase.id(), 0) > 0) {
-            return PurchaseStatus.denied("Офлайн-переработка уже куплена");
+            return PurchaseStatus.denied(NewYearI18n.RECYCLER_RECYCLER_OFFLINE_DONATE_PROCESSOR_ALREADY_PURCHASED);
         }
 
         return PurchaseStatus.allowed();

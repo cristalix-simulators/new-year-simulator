@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrder;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
@@ -109,8 +111,8 @@ public final class ChimneyMarkerService {
                         0
                 ))
                 .ownerName(order == null
-                        ? "Доставка подарка"
-                        : "Срочный заказ: " + order.getGiftDisplayName())
+                        ? NewYearI18n.GIFT_CHIMNEY_MARKER_SERVICE_GIFT_DELIVERY
+                        : SimulatorI18n.of(NewYearI18n.GIFT_CHIMNEY_MARKER_SERVICE_URGENT_ORDER, order.getGiftDisplayName()))
                 .color(order == null ? Palette.GREEN : Palette.YELLOW)
                 .build();
 

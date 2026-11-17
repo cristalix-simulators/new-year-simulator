@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.glossary;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.toy.ToyCondition;
 import dev.matswuuu.simulator.element.StatsLayout;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
@@ -49,10 +51,10 @@ public class ToyGlossaryPage extends GlossaryPage {
     private AbstractElement<?> createCharacteristicsBlock() {
         VerticalLayout layout = new VerticalLayout()
                 .addChild(
-                        createRow(0, "\uE1A6 Вес (кг)", weightText),
-                        createRow(1, "\uE34C Бонус от состояния", conditionBonusText),
-                        createRow(2, "\uE1A6 Бонус от веса", weightBonusText),
-                        createRow(3, "\uE1CF Бонус к цене подарка", totalBonusText)
+                        createRow(0, NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_COLUMN_WEIGHT, weightText),
+                        createRow(1, NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_COLUMN_CONDITION_BONUS, conditionBonusText),
+                        createRow(2, NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_COLUMN_WEIGHT_BONUS, weightBonusText),
+                        createRow(3, NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_COLUMN_PRICE_BONUS, totalBonusText)
                 );
 
         Mask mask = new Mask()
@@ -65,7 +67,7 @@ public class ToyGlossaryPage extends GlossaryPage {
                 event -> mask.setSize(layout.getSize())
         );
 
-        return AbstractMenu.getBlock("Характеристики", 766 - 28, mask)
+        return AbstractMenu.getBlock(NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_STATS, 766 - 28, mask)
                 .setInset(14)
                 .setColor(AbstractMenu.BACKGROUND_COLOR);
     }
@@ -82,7 +84,7 @@ public class ToyGlossaryPage extends GlossaryPage {
         );
 
         return AbstractMenu.getBlock(
-                        "Состояния игрушки",
+                        NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_TOY_CONDITIONS,
                         766 - 28,
                         mask
                 )
@@ -112,7 +114,7 @@ public class ToyGlossaryPage extends GlossaryPage {
             conditionsLayout.addChild(
                     createRow(
                             index++,
-                            "\uE34C " + condition.getColor() + condition.getDisplayName() + "§r",
+                            SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, "\uE34C " + condition.getColor(), condition.getDisplayName()),
                             new Text(bonusText)
                     )
             );
@@ -186,11 +188,7 @@ public class ToyGlossaryPage extends GlossaryPage {
         String from = format(min, multiplier) + suffix;
         String to = format(max, multiplier) + suffix;
 
-        return String.format(
-                "от %s%s§r до %s%s§r",
-                Stat.getColor(min * multiplier), from,
-                Stat.getColor(max * multiplier), to
-        );
+        return SimulatorI18n.of(NewYearI18n.GLOSSARY_TOY_GLOSSARY_PAGE_RANGE, Stat.getColor(min * multiplier), from, Stat.getColor(max * multiplier), to);
     }
 
     private static String format(double value, double multiplier) {

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
@@ -23,10 +24,10 @@ public final class FlowerLuckDonateProcessor implements DonateProcessor<NewYearP
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одно улучшение");
+            return PurchaseStatus.denied(NewYearI18n.COMMON_ONLY_ONE_UPGRADE);
         }
         return player.getPurchasedDonate().getOrDefault(ID, 0) > 0
-                ? PurchaseStatus.denied("Удача цветовода уже куплена")
+                ? PurchaseStatus.denied(NewYearI18n.FLOWER_LUCK_OWNED)
                 : PurchaseStatus.allowed();
     }
 

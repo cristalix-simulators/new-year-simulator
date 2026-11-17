@@ -1,5 +1,9 @@
 package dev.jhonnik.newyear.command;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
@@ -33,8 +37,8 @@ public final class NyeHistoryCommand extends BukkitCommand {
             .withZone(ZoneId.of("Europe/Moscow"));
 
     private final IOnlineService online;
-    private final AsyncUserArgument targetArgument = AsyncUserArgument.builder().name("ник").build();
-    private final StringArgument countArgument = StringArgument.builder().name("количество").build();
+    private final AsyncUserArgument targetArgument = AsyncUserArgument.builder().name(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_ARG_NICK).build();
+    private final StringArgument countArgument = StringArgument.builder().name("i18n.simulator.shop.quantity").build();
 
     public NyeHistoryCommand(IOnlineService online) {
         super("nye-history");
@@ -48,7 +52,7 @@ public final class NyeHistoryCommand extends BukkitCommand {
         var sender = execution.getSender();
         UUID playerId = execution.getArgumentValue(targetArgument);
         if (playerId == null) {
-            sender.sendMessage("§cИгрок не найден.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_PLAYER_NOT_FOUND)});
             return;
         }
 
@@ -56,17 +60,17 @@ public final class NyeHistoryCommand extends BukkitCommand {
         try {
             count = Integer.parseInt(execution.getArgumentValue(countArgument));
         } catch (NumberFormatException exception) {
-            sender.sendMessage("§cКоличество должно быть целым числом от 1 до 1000.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_AMOUNT_INTEGER)});
             return;
         }
         if (count < 1 || count > 1000) {
-            sender.sendMessage("§cКоличество должно быть от 1 до 1000.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_AMOUNT_RANGE)});
             return;
         }
 
         String name = execution.getArguments()[0];
         Instant now = Instant.now();
-        sender.sendMessage("§7Загружаю последние посещения реалмов §f" + name + "§7...");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_LOADING, name))});
 
         try {
             CompletableFuture<Presence> presence = ILocateService.get().findPlayer(playerId)
@@ -80,30 +84,28 @@ public final class NyeHistoryCommand extends BukkitCommand {
                     .whenCompleteAsync((report, error) -> {
                         if (error != null) {
                             log.error("Failed to load realm history. playerId={}", playerId, error);
-                            sender.sendMessage("§cНе удалось получить историю перемещений.");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_LOAD_FAILED)});
                             return;
                         }
-                        sender.sendMessage("§6Последние посещения §f" + name + " §7(" + report.visits().size()
-                                + ", время МСК)");
+                        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_HEADER, name, report.visits().size()))});
                         if (report.visits().isEmpty()) {
-                            sender.sendMessage("§7История за последний год не найдена.");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_EMPTY)});
                             return;
                         }
                         for (Visit visit : report.visits()) {
                             boolean current = visit.left() == null && report.presence().known()
                                     && visit.realm().equals(report.presence().realm());
                             String end = visit.left() != null ? "§7" + DATE.format(visit.left())
-                                    : current ? "§aсейчас онлайн" : "§7выход не записан";
+                                    : current ? NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_ONLINE_NOW : NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_NO_EXIT;
                             String duration = visit.left() != null ? duration(visit.joined(), visit.left())
-                                    : current ? duration(visit.joined(), Instant.now()) : "нет данных";
+                                    : current ? duration(visit.joined(), Instant.now()) : NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_NO_DATA;
                             sender.sendMessage("§f" + DATE.format(visit.joined()) + " §8— " + end);
-                            sender.sendMessage("§7  Сервер §8» §e" + visit.realm().getRealmName()
-                                    + " §7(" + duration + ")");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_SERVER_LINE, visit.realm().getRealmName(), duration))});
                         }
                     }, MinecraftServer.SERVER::postToMainThread);
         } catch (RuntimeException exception) {
             log.error("Failed to request realm history. playerId={}", playerId, exception);
-            sender.sendMessage("§cНе удалось запросить историю перемещений.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_REQUEST_FAILED)});
         }
     }
 
@@ -174,9 +176,9 @@ public final class NyeHistoryCommand extends BukkitCommand {
     private static String duration(Instant from, Instant to) {
         long seconds = Math.max(0, Duration.between(from, to).getSeconds());
         if (seconds >= 3600) {
-            return seconds / 3600 + "ч " + seconds % 3600 / 60 + "м " + seconds % 60 + "с";
+            return SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_DURATION_HMS, seconds/3600, seconds%3600/60, seconds%60);
         }
-        return seconds >= 60 ? seconds / 60 + "м " + seconds % 60 + "с" : seconds + "с";
+        return seconds >= 60 ? SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_DURATION_MS, seconds/60, seconds%60) : SimulatorI18n.of(NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_DURATION_S, seconds);
     }
 
     private record Visit(RealmId realm, Instant joined, Instant left) {}

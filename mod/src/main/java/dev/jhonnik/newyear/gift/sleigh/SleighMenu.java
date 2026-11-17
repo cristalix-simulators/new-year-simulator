@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.BlockElement;
@@ -48,10 +50,10 @@ public final class SleighMenu extends AbstractMenu {
         this.manager = manager;
         fuel.setColor(NewYearMenuTheme.CARD);
         fuel.getBar().setColor(Palette.GREEN);
-        refuelOne = button("1 древесина", () -> manager.refuel(1));
-        refuelTen = button("До 10 древесины", () -> manager.refuel(10));
-        normal = button("Доставка подарков", () -> manager.start(false));
-        contracted = button("Доставка заказов", () -> manager.start(true));
+        refuelOne = button(NewYearI18n.SLEIGH_REFUEL_ONE, () -> manager.refuel(1));
+        refuelTen = button(NewYearI18n.SLEIGH_REFUEL_TEN, () -> manager.refuel(10));
+        normal = button(NewYearI18n.SLEIGH_GIFT_DELIVERY_BUTTON, () -> manager.start(false));
+        contracted = button(NewYearI18n.SLEIGH_ORDERS_DELIVERY_BUTTON, () -> manager.start(true));
         normal.setButtonColor(NewYearMenuTheme.PRIMARY);
         contracted.setButtonColor(NewYearMenuTheme.PRIMARY);
         orders.getLayout().setSpacing(8);
@@ -64,15 +66,15 @@ public final class SleighMenu extends AbstractMenu {
         nextOrder.setClientAutoSkip(WIDTH / 1.6);
         status.setClientAutoSkip((WIDTH * 2 + 70) / 1.6);
         VerticalLayout preparation = new VerticalLayout().setSpacing(14).addChild(
-                panel("Подготовка саней", new VerticalLayout().setSpacing(10).addChild(
+                panel(NewYearI18n.SLEIGH_PREPARATION, new VerticalLayout().setSpacing(10).addChild(
                 fuel, wood, new HorizontalLayout().setSpacing(8).addChild(refuelOne, refuelTen))),
-                panel("Отправление", new VerticalLayout().setSpacing(10).addChild(
+                panel(NewYearI18n.SLEIGH_DEPARTURE, new VerticalLayout().setSpacing(10).addChild(
                 hint, normal, contracted)));
         getRootElement().addChild(new HorizontalLayout().setSpacing(14).addChild(
                 preparation,
-                panel("Заказы", new VerticalLayout().setSpacing(10).addChild(
+                panel(NewYearI18n.SLEIGH_ORDERS, new VerticalLayout().setSpacing(10).addChild(
                 new Wrapper(orders), nextOrder))), status);
-        setHeader("Сани и заказы");
+        setHeader(NewYearI18n.SLEIGH_MENU_TITLE);
     }
 
     private static Text muted() {
@@ -112,15 +114,15 @@ public final class SleighMenu extends AbstractMenu {
         setActionActive(refuelTen, canRefuel);
         fuel.setProgressInstant(view.isUnlimitedFuel() ? 1 : view.getCapacity() <= 0 ? 0
                 : Math.max(0, Math.min(1, view.getFuel() / view.getCapacity())));
-        fuel.setText(view.isUnlimitedFuel() ? "Бесконечное топливо"
-                : String.format(Locale.ROOT, "Топливо: %.1f / %.0f", view.getFuel(), view.getCapacity()));
-        wood.setValue(view.isUnlimitedFuel() ? "Заправка не требуется"
-                : "Древесина для заправки: " + view.getWoodLevel() + " ур.");
-        String departureHint = view.isUnlimitedFuel() ? "Можно вылетать. Топливо не расходуется."
-                : "Можно вылетать. Топливо нужно и на обратный путь.";
-        hint.setValue(!stationAllowed ? "Для вылета подойдите к саням у площадки отправления."
+        fuel.setText(view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_UNLIMITED_FUEL
+                : SimulatorI18n.of(NewYearI18n.SLEIGH_FUEL_CAPACITY, String.format(Locale.ROOT, "%.1f", view.getFuel()), String.format(Locale.ROOT, "%.0f", view.getCapacity())));
+        wood.setValue(view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_NO_REFUEL_REQUIRED
+                : SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_LEVEL, view.getWoodLevel()));
+        String departureHint = view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_FREE_FUEL_DEPARTURE
+                : NewYearI18n.SLEIGH_FUEL_DEPARTURE;
+        hint.setValue(!stationAllowed ? NewYearI18n.SLEIGH_APPROACH_STATION
                 : view.isNight() ? departureHint
-                : "Рейсы начнутся ночью. Подготовьте подарки к доставке.");
+                : NewYearI18n.SLEIGH_NIGHT_DEPARTURE);
         setActionActive(normal, canLaunch && view.isNight() && hasFuel);
         boolean ready = false;
         boolean sameOrders = ordersInitialized && orderRows.size() == view.getOrders().size();
@@ -143,8 +145,8 @@ public final class SleighMenu extends AbstractMenu {
             }
             if (orderRows.isEmpty()) {
                 orders.addChild(new VerticalLayout().setSpacing(8).addChild(
-                        new Text("Пока нет заказов").setColor(Palette.WHITE),
-                        muted().setValue("Заказы появятся автоматически.")));
+                        new Text(NewYearI18n.SLEIGH_NO_ORDERS).setColor(Palette.WHITE),
+                        muted().setValue(NewYearI18n.SLEIGH_AUTOMATIC_ORDERS)));
             }
             ordersInitialized = true;
             orders.setScrollProgress(progress);
@@ -155,15 +157,14 @@ public final class SleighMenu extends AbstractMenu {
             orderRows.get(i).update(order, available);
         }
         setActionActive(contracted, canLaunch && view.isNight() && hasFuel && ready);
-        nextOrder.setValue("Следующий заказ через " + Math.max(0, view.getNextOrderMillis() / 1000)
-                + " сек.");
-        status.setValue(pending ? "Выполняем действие..." : view.getMessage() == null ? "" : view.getMessage());
+        nextOrder.setValue(SimulatorI18n.of(NewYearI18n.SLEIGH_NEXT_ORDER, Math.max(0, view.getNextOrderMillis() / 1000)));
+        status.setValue(pending ? NewYearI18n.SLEIGH_ACTION_PENDING : view.getMessage() == null ? "" : view.getMessage());
     }
 
     void updateCountdown(SleighPayload.View view, long sinceUpdate) {
         long remaining = Math.max(0, view.getNextOrderMillis() - (long) (sinceUpdate * view.getOrderTimerRate()));
-        nextOrder.setValue(view.getOrderTimerRate() == 0 ? "Все места для заказов заняты"
-                : "Следующий заказ через " + remaining / 1000 + " сек.");
+        nextOrder.setValue(view.getOrderTimerRate() == 0 ? NewYearI18n.SLEIGH_ORDER_SLOTS_FULL
+                : SimulatorI18n.of(NewYearI18n.SLEIGH_NEXT_ORDER, remaining / 1000));
     }
 
     private void setActionActive(Button button, boolean available) {
@@ -186,7 +187,7 @@ public final class SleighMenu extends AbstractMenu {
         private OrderRow(SleighPayload.OrderView order) {
             id = order.getId();
             name.setClientAutoSkip((ORDER_WIDTH - 20) / 1.8);
-            cancel = new Button().setText("Отказаться").setSize(new V3(116, 26))
+            cancel = new Button().setText(NewYearI18n.SLEIGH_CANCEL).setSize(new V3(116, 26))
                     .setButtonColor(NewYearMenuTheme.NEUTRAL);
             cancel.registerEvent(ButtonLeftActionEvent.class, event -> {
                 if (manager.isPending()) {
@@ -203,8 +204,8 @@ public final class SleighMenu extends AbstractMenu {
 
         private void update(SleighPayload.OrderView order, boolean available) {
             name.setValue(order.getGiftName());
-            details.setValue("Доплата: +" + Math.round(order.getBonus() * 100) + "%");
-            state.setValue(order.isReady() ? "Готов" : "Изготовить");
+            details.setValue(SimulatorI18n.of(NewYearI18n.SLEIGH_ORDER_BONUS, Math.round(order.getBonus() * 100)));
+            state.setValue(order.isReady() ? NewYearI18n.SLEIGH_READY : NewYearI18n.SLEIGH_CRAFT);
             state.setColor(order.isReady() ? Palette.GREEN : Palette.YELLOW_LIGHT);
             setActionActive(cancel, available);
         }

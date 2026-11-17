@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.elf;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
@@ -108,21 +110,19 @@ public final class ElfSimulationService {
             action.setFinishesAt(saturatedAdd(now, onlineRemaining));
         }
 
-        StringBuilder report = new StringBuilder(
-                "§bОфлайн-работа эльфов\n"
-        );
-
+        String report = NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_HEADER;
         if (production.isEmpty()) {
-            report.append("\n§7Новые ресурсы не добыты.");
+            report = SimulatorI18n.of(NewYearI18n.COMMON_JOIN_TEXT, report,
+                    NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_EMPTY);
         } else {
-            production.forEach((name, amount) -> report
-                    .append("\n§f")
-                    .append(name)
-                    .append(" §a")
-                    .append(amount.getFormatted()));
+            for (var entry : production.entrySet()) {
+                String line = SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_LINE,
+                        entry.getKey(), entry.getValue().getFormatted());
+                report = SimulatorI18n.of(NewYearI18n.COMMON_JOIN_TEXT, report, line);
+            }
         }
 
-        player.setPendingElfOfflineReport(report.toString());
+        player.setPendingElfOfflineReport(report);
     }
 
     public void tick() {
@@ -441,10 +441,7 @@ public final class ElfSimulationService {
                 if (production != null) {
                     GameObject resource = objects.create(action.getResourceName());
 
-                    String label = resource.getDisplayName()
-                            + " §7("
-                            + worker.sectionConfig().getResourceLevel()
-                            + " ур.)";
+                    String label = SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_LINE, resource.getDisplayName(), worker.sectionConfig().getResourceLevel());
 
                     production.merge(label, action.getProducedAmount(), BigNumber::add);
                 }
@@ -689,7 +686,7 @@ public final class ElfSimulationService {
             }
             iterator.remove();
             if (production != null) {
-                production.merge("Подарки §7(" + worker.sectionConfig().getResourceLevel() + " ур.)",
+                production.merge(SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_GIFTS, worker.sectionConfig().getResourceLevel()),
                         new BigNumber(1), BigNumber::add);
             }
         }

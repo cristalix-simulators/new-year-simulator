@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.patron;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import org.bukkit.World;
 import dev.jhonnik.newyear.patron.config.PatronConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -92,19 +93,19 @@ public final class PatronService {
         String error = null;
 
         try {
-            require(session != null && session.id().equals(request.getSessionId()), "Откройте меню через NPC.");
-            require(System.currentTimeMillis() <= session.expiresAt(), "Откройте меню через NPC повторно.");
+            require(session != null && session.id().equals(request.getSessionId()), NewYearI18n.PATRON_PATRON_SERVICE_OPEN_VIA_NPC);
+            require(System.currentTimeMillis() <= session.expiresAt(), NewYearI18n.PATRON_PATRON_SERVICE_REOPEN_VIA_NPC);
 
             Location currentLocation = bukkitPlayer.getLocation();
-            require(currentLocation.getWorld().equals(session.anchor().getWorld()) && currentLocation.distanceSquared(session.anchor()) <= MAX_SESSION_DISTANCE_SQUARED, "Вы отошли слишком далеко от NPC.");
+            require(currentLocation.getWorld().equals(session.anchor().getWorld()) && currentLocation.distanceSquared(session.anchor()) <= MAX_SESSION_DISTANCE_SQUARED, NewYearI18n.PATRON_PATRON_SERVICE_TOO_FAR);
 
             PatronState state = player.getPatrons();
 
             if (request.getAction() == PatronPayload.Action.ROLL && state.getRolls().containsKey(request.getRequestId())) {
                 result = state.getRolls().get(request.getRequestId());
             } else if (request.getAction() != PatronPayload.Action.REFRESH) {
-                require(request.getRevision() == state.getRevision(), "Состояние изменилось. Повторите действие.");
-                require(System.currentTimeMillis() >= state.getRollingUntil(), "Дождитесь окончания прокрутки.");
+                require(request.getRevision() == state.getRevision(), NewYearI18n.PATRON_PATRON_SERVICE_STATE_CHANGED);
+                require(System.currentTimeMillis() >= state.getRollingUntil(), NewYearI18n.PATRON_PATRON_SERVICE_WAIT_SPIN);
 
                 switch (request.getAction()) {
                     case ROLL -> result = roll(player, request.getRequestId());
@@ -130,17 +131,17 @@ public final class PatronService {
 
             require(
                     simulatorWorld != null,
-                    "Локация ещё не загружена."
+                    NewYearI18n.PATRON_PATRON_SERVICE_LOCATION_NOT_LOADED
             );
 
             require(
                     System.currentTimeMillis() >= player.getPatrons().getRollingUntil(),
-                    "Дождитесь окончания призыва."
+                    NewYearI18n.PATRON_PATRON_SERVICE_WAIT_SUMMON
             );
 
             require(
                     request.getSlot() >= 0 && request.getSlot() <= 2,
-                    "Слот не найден."
+                    NewYearI18n.PATRON_PATRON_SERVICE_SLOT_NOT_FOUND
             );
 
             PatronConfig.Podium podium = config.get()
@@ -150,7 +151,7 @@ public final class PatronService {
                             simulatorWorld.getId().equals(value.getWorldId()) && value.getSlot() == request.getSlot()
                     )
                     .findFirst()
-                    .orElseThrow(() -> new MenuException("Подиум не найден."));
+                    .orElseThrow(() -> new MenuException(NewYearI18n.PATRON_PATRON_SERVICE_PODIUM_NOT_FOUND));
 
             Location location = SimulatorWorldService.requireLocation(
                     List.of(simulatorWorld.getMap()),
@@ -161,7 +162,7 @@ public final class PatronService {
 
             require(
                     current.getWorld().equals(location.getWorld()) && current.distanceSquared(location) <= 36,
-                    "Подойдите ближе к покровителю."
+                    NewYearI18n.PATRON_PATRON_SERVICE_COME_CLOSER
             );
 
             session = new Session(
@@ -202,7 +203,7 @@ public final class PatronService {
                     session,
                     request,
                     null,
-                    "Подиум временно недоступен.",
+                    NewYearI18n.PATRON_PATRON_SERVICE_PODIUM_UNAVAILABLE,
                     false
             );
         }
@@ -217,7 +218,7 @@ public final class PatronService {
     }
 
     public void grantKeys(NewYearPlayer player, long amount) {
-        require(amount > 0, "Количество ключей должно быть положительным.");
+        require(amount > 0, NewYearI18n.PATRON_PATRON_SERVICE_KEYS_MUST_BE_POSITIVE);
         PatronState state = player.getPatrons();
         state.setKeys(Math.addExact(state.getKeys(), amount));
         state.setRevision(state.getRevision() + 1);
@@ -365,7 +366,7 @@ public final class PatronService {
         PatronState state = player.getPatrons();
         PatronConfig current = config.get();
 
-        require(state.getKeys() > 0, "Нет ключей покровителей.");
+        require(state.getKeys() > 0, NewYearI18n.PATRON_PATRON_SERVICE_NO_KEYS);
 
         String winnerId = new WeightedRandomPicker<>(current.getPatrons().keySet(), id -> current.getPatrons().get(id).getWeight()).pick();
         boolean duplicate = state.getOwned().contains(winnerId);
@@ -407,12 +408,12 @@ public final class PatronService {
     private void equip(NewYearPlayer player, int slot, String patronId) {
         PatronState state = player.getPatrons();
 
-        require(getUnlockedSlots(player).contains(slot), "Слот недоступен.");
-        require(patronId != null && config.get().getPatrons().containsKey(patronId), "Покровитель не найден.");
-        require(state.getOwned().contains(patronId), "Этот покровитель ещё не открыт.");
+        require(getUnlockedSlots(player).contains(slot), NewYearI18n.PATRON_PATRON_SERVICE_SLOT_UNAVAILABLE);
+        require(patronId != null && config.get().getPatrons().containsKey(patronId), NewYearI18n.PATRON_PATRON_SERVICE_PATRON_NOT_FOUND);
+        require(state.getOwned().contains(patronId), NewYearI18n.PATRON_PATRON_SERVICE_PATRON_LOCKED);
 
         for (var entry : state.getEquipped().entrySet()) {
-            require(entry.getKey() == slot || !Objects.equals(entry.getValue(), patronId), "Этот покровитель уже установлен в другом слоте.");
+            require(entry.getKey() == slot || !Objects.equals(entry.getValue(), patronId), NewYearI18n.PATRON_PATRON_SERVICE_PATRON_IN_OTHER_SLOT);
         }
 
         state.getEquipped().put(slot, patronId);
@@ -421,7 +422,7 @@ public final class PatronService {
     }
 
     private void unequip(NewYearPlayer player, int slot) {
-        require(getUnlockedSlots(player).contains(slot), "Слот недоступен.");
+        require(getUnlockedSlots(player).contains(slot), NewYearI18n.PATRON_PATRON_SERVICE_SLOT_UNAVAILABLE);
         PatronState state = player.getPatrons();
         state.getEquipped().remove(slot);
         state.setRevision(state.getRevision() + 1);

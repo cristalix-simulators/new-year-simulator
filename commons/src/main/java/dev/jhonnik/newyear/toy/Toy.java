@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.level.LevelledGameObject;
 import dev.matswuuu.simulator.game.IdentifiableGameObject;
@@ -49,9 +51,9 @@ public class Toy implements IdentifiableGameObject, HasRarity, LevelledGameObjec
     public List<String> getExtraDescription() {
         List<String> extraDescription = new ArrayList<>();
         extraDescription.addAll(HasRarity.super.getExtraDescription());
-        extraDescription.add("Состояние " + condition.getColor() + condition.getDisplayName());
-        extraDescription.add(String.format(Locale.US, "Вес §a%.2f кг", weight));
-        extraDescription.add("Уровень §a" + level);
+        extraDescription.add(SimulatorI18n.of(NewYearI18n.TOY_TOY_CONDITION, condition.getColor(), condition.getDisplayName()));
+        extraDescription.add(SimulatorI18n.of(NewYearI18n.TOY_TOY_WEIGHT, String.format(Locale.US, "%.2f", weight)));
+        extraDescription.add(SimulatorI18n.of(NewYearI18n.COMMON_LEVEL, level));
 
         return extraDescription;
     }

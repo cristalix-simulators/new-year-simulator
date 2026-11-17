@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
@@ -34,11 +35,11 @@ public class ToyMachineDonateProcessor implements DonateProcessor<NewYearPlayer,
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только один раз");
+            return PurchaseStatus.denied(NewYearI18n.TOY_TOY_MACHINE_DONATE_PROCESSOR_ONE_PURCHASE_ONLY);
         }
 
         if (player.getPurchasedDonate().getOrDefault(purchase.id(), 0) > 0) {
-            return PurchaseStatus.denied("Этот автомат уже доступен");
+            return PurchaseStatus.denied(NewYearI18n.TOY_TOY_MACHINE_DONATE_PROCESSOR_ALREADY_AVAILABLE);
         }
 
         return PurchaseStatus.allowed();

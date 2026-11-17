@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.friend;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.friend.config.FriendBoostConfig;
 import gg.cristalix.wada.color.Color;
 import gg.cristalix.wada.color.palette.Palette;
@@ -114,6 +116,11 @@ public final class FriendBoostDisplayService {
     }
 
     private String render(String template, FriendBoostService.View view) {
+        if (NewYearI18n.FRIEND_FRIEND_BOOST_CONFIG_DESCRIPTION.equals(template)) {
+            return SimulatorI18n.of(template, view.friendCount(), view.countedFriends(), config.getMaxFriends(),
+                    number((view.multiplier() - 1.0) * 100.0));
+        }
+
         return template
                 .replace("{friends}", Integer.toString(view.friendCount()))
                 .replace("{countedFriends}", Integer.toString(view.countedFriends()))

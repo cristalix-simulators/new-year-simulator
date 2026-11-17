@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.fortune;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
@@ -34,9 +36,9 @@ public final class FortuneWheelPage extends LoadingContainer {
 
     private final FeatureMenu menu;
     private final FortuneWheelManager manager;
-    private final Button hourly = button("Каждый час", 208);
-    private final Button daily = button("Каждый день", 208);
-    private final Button spin = button("Крутить бесплатно", 256);
+    private final Button hourly = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_HOURLY, 208);
+    private final Button daily = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_DAILY, 208);
+    private final Button spin = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_SPIN_FREE, 256);
     private final Text title = centered("", 1.16).setFont(Font.MINECRAFT_FIVE);
     private final Text status = centered("", 0.75);
     private final Text cooldown = centered("", 0.75);
@@ -169,7 +171,7 @@ public final class FortuneWheelPage extends LoadingContainer {
         receivedAt = System.nanoTime();
         remainingAtReceive = Math.max(0, payload.getNextAvailableAt() - payload.getServerTime());
 
-        title.setValue(payload.getTitle() == null ? "Колесо фортуны" : payload.getTitle());
+        title.setValue(payload.getTitle() == null ? NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_TITLE : payload.getTitle());
         status.setValue("");
 
         wheel.setSections(payload.getSections());
@@ -189,11 +191,11 @@ public final class FortuneWheelPage extends LoadingContainer {
 
         FortuneWheelPayload.Section winner = wheel.findSection(payload.getWinnerId());
         if (winner == null) {
-            status.setValue("§cНе удалось показать результат");
+            status.setValue(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_RESULT_FAILED);
             return;
         }
 
-        status.setValue("§bПолучено §f" + winner.getTitle());
+        status.setValue(SimulatorI18n.of(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_RECEIVED, winner.getTitle()));
         if (isVisiblePage()) {
             SoundPlayer.play(RESULT_SOUND, 0.4f, 1.0f);
         }
@@ -213,24 +215,24 @@ public final class FortuneWheelPage extends LoadingContainer {
 
         if (remaining > 0) {
             long seconds = (remaining + 999) / 1000;
-            cooldown.setValue(String.format(Locale.ROOT, "Будет доступно через %02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60));
+            cooldown.setValue(SimulatorI18n.of(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_AVAILABLE_IN, String.format(Locale.ROOT, "%02d", seconds / 3600), String.format(Locale.ROOT, "%02d", seconds / 60 % 60), String.format(Locale.ROOT, "%02d", seconds % 60)));
         } else {
-            cooldown.setValue(payload == null ? "" : "Бесплатная попытка доступна");
+            cooldown.setValue(payload == null ? "" : NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_FREE_SPIN_AVAILABLE);
         }
 
         if (busy) {
             spin.setActiveInstant(false);
-            spin.setText(wheel.isSpinning() ? "Колесо вращается..." : "Загрузка...");
+            spin.setText(wheel.isSpinning() ? NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_SPINNING : NewYearI18n.COMMON_LOADING);
             return;
         }
 
         if (payload == null) {
-            spin.setText("Обновить");
+            spin.setText(NewYearI18n.COMMON_REFRESH);
             spin.setActiveInstant(true);
             return;
         }
 
-        spin.setText(remaining == 0 ? "Крутить бесплатно" : "Попытка использована");
+        spin.setText(remaining == 0 ? NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_SPIN_FREE : NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_SPIN_USED);
         spin.setActiveInstant(remaining == 0 && wheel.hasSections());
     }
 
@@ -375,7 +377,7 @@ public final class FortuneWheelPage extends LoadingContainer {
                         icon,
                         section.getTitle(),
                         Collections.singletonList(
-                                "§7Шанс получения §b" + String.format(Locale.ROOT, "%.1f%%", chance)
+                                SimulatorI18n.of(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_CHANCE, String.format(Locale.ROOT,"%.1f%%",chance))
                         ),
                         NewYearTooltips.Style.CHRISTMAS_3
                 );

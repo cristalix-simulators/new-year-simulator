@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa.menu;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -35,19 +37,19 @@ public final class SantaBagMenu extends AbstractMenu {
                     .setSize(new V3(792, 352));
 
     private final TitleElement heading =
-            getTitleElement("Ваши подарки", 792);
+            getTitleElement(NewYearI18n.SANTA_SANTA_BAG_MENU_YOUR_GIFTS, 792);
 
     private final Text count = new Text().setPos(new V3(14, 420));
     private final Text progress = new Text()
             .setPos(new V3(806, 420))
             .setOrigin(Relative.TOP_RIGHT);
 
-    private final Text empty = new Text("§7У вас пока нет подарков")
+    private final Text empty = new Text(NewYearI18n.SANTA_SANTA_BAG_MENU_NO_GIFTS)
             .setOriginAndAlign(Relative.CENTER);
 
-    private final Button all = action("Выбрать все", 14, 180);
-    private final Button clear = action("Снять выбор", 202, 180);
-    private final Button handIn = action("Сдать подарки", 394, 412)
+    private final Button all = action(NewYearI18n.SANTA_SANTA_BAG_MENU_SELECT_ALL, 14, 180);
+    private final Button clear = action(NewYearI18n.SANTA_SANTA_BAG_MENU_DESELECT, 202, 180);
+    private final Button handIn = action(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT, 394, 412)
             .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private SantaBagMenuPayload payload;
@@ -110,7 +112,7 @@ public final class SantaBagMenu extends AbstractMenu {
         );
 
         getRootElement().addChild(panel);
-        setHeader("Мешок Санты");
+        setHeader(NewYearI18n.SANTA_SANTA_BAG_MENU_TITLE);
         getHeader().getBackgroundCarved()
                 .setCarveSize(2)
                 .setOutline(2);
@@ -187,8 +189,8 @@ public final class SantaBagMenu extends AbstractMenu {
             scroll.addChild(slot);
         }
 
-        heading.setTitle("Ваши подарки (" + gifts.size() + ")");
-        progress.setValue("Мешок: §b" + payload.getProgress() + " / " + payload.getTarget());
+        heading.setTitle(SimulatorI18n.of(NewYearI18n.COMMON_YOUR_GIFTS_COUNT, gifts.size()));
+        progress.setValue(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_BAG_FILL, payload.getProgress(), payload.getTarget()));
 
         empty.setEnabled(gifts.isEmpty());
     }
@@ -224,7 +226,7 @@ public final class SantaBagMenu extends AbstractMenu {
                 selected.remove(gift.getId());
             } else {
                 if (selected.size() >= getFreeBagSlots()) {
-                    raiseError("§cВ мешке нет места для еще одного подарка");
+                    raiseError(NewYearI18n.SANTA_SANTA_BAG_MENU_BAG_FULL);
                     return;
                 }
 
@@ -255,12 +257,12 @@ public final class SantaBagMenu extends AbstractMenu {
         clear.setActiveInstant(enabled && !selected.isEmpty());
         handIn.setActiveInstant(enabled && !selected.isEmpty());
 
-        count.setValue("Выбрано подарков: §b" + selected.size());
+        count.setValue(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_SELECTED_COUNT, selected.size()));
 
         handIn.setText(
                 pendingRequest != null
-                        ? "Сдаём подарки..."
-                        : "Сдать подарки (" + selected.size() + ")"
+                        ? NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMITTING
+                        : SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT_COUNT, selected.size())
         );
     }
 
@@ -273,7 +275,7 @@ public final class SantaBagMenu extends AbstractMenu {
         final Set<UUID> selection = new LinkedHashSet<>(selected);
 
         confirm(
-                "Сдать выбранные подарки в мешок Санты? " + "Подарки будут потрачены. " + "Лишние останутся в инвентаре.",
+                NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT_CONFIRM,
                 confirmed -> {
                     if (!confirmed
                             || pendingRequest != null
@@ -305,7 +307,7 @@ public final class SantaBagMenu extends AbstractMenu {
             pendingRequest = null;
             updateSelection();
 
-            raiseError("Не удалось отправить запрос. Закройте и откройте мешок повторно.");
+            raiseError(NewYearI18n.SANTA_SANTA_BAG_MENU_REQUEST_FAILED);
         }
     }
 

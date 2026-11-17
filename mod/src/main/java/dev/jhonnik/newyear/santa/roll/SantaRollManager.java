@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.TopHud;
@@ -130,7 +132,7 @@ public final class SantaRollManager implements Bean {
                     pending.request
             );
         } catch (RuntimeException exception) {
-            fail(pending, "Не удалось отправить запрос");
+            fail(pending, NewYearI18n.COMMON_REQUEST_FAILED);
         }
     }
 
@@ -169,7 +171,7 @@ public final class SantaRollManager implements Bean {
             if (wasActive) {
                 enqueue(errorPayload(
                         pending,
-                        "Не удалось отобразить результат подарка"
+                        NewYearI18n.SANTA_SANTA_ROLL_MANAGER_RESULT_FAILED
                 ));
             }
 
@@ -360,7 +362,7 @@ public final class SantaRollManager implements Bean {
             }
 
             if (now - pending.createdAt >= TIMEOUT_NANOS) {
-                fail(pending, "Нет ответа сервера. Попробуйте ещё раз");
+                fail(pending, NewYearI18n.SANTA_SANTA_ROLL_MANAGER_NO_RESPONSE);
 
             } else if (now - pending.lastSentAt >= RETRY_NANOS) {
                 send(pending);
@@ -416,7 +418,7 @@ public final class SantaRollManager implements Bean {
             }
         }
 
-        queued.setValue(count > 0 ? "В очереди §f" + count : "");
+        queued.setValue(count > 0 ? SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_MANAGER_QUEUED, count) : "");
         queued.setEnabled(count > 0);
     }
 

@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
@@ -107,7 +109,7 @@ public final class SleighService {
             if (bukkit != null) {
                 NewYearPlayer player = bukkit.getBungeePlayer();
                 if (player != null) {
-                    finish(player, "Рейс завершен");
+                    finish(player, NewYearI18n.SLEIGH_FLIGHT_COMPLETE);
                 }
             }
         }
@@ -124,7 +126,7 @@ public final class SleighService {
         String deliveryReward = "";
         try {
             require(settings().isEnabled() || request.getAction() == SleighPayload.Action.STOP,
-                    "Доставка на санях временно недоступна");
+                    NewYearI18n.SLEIGH_DELIVERY_UNAVAILABLE);
             Flight flight = flights.get(player.getId());
             switch (request.getAction()) {
                 case OPEN -> {
@@ -136,34 +138,34 @@ public final class SleighService {
                 case REFUEL -> refuel(player, request.getWoodCount());
                 case START -> start(player, request.isOrdersMode());
                 case CANCEL_ORDER -> {
-                    require(flight == null, "Нельзя отменить заказ во время рейса");
+                    require(flight == null, NewYearI18n.SLEIGH_CANCEL_DURING_FLIGHT);
                     player.getCraftDelivery().getOrders().removeIf(order -> order.getId().equals(request.getOrderId()));
                 }
                 case STOP -> {
-                    require(flight != null && flight.id.equals(request.getSessionId()), "Рейс уже завершен");
+                    require(flight != null && flight.id.equals(request.getSessionId()), NewYearI18n.SLEIGH_FLIGHT_ALREADY_COMPLETE);
                     if (!flight.returning) {
-                        returnHome(player, flight, "Возвращаемся на площадку");
+                        returnHome(player, flight, NewYearI18n.SLEIGH_RETURN_TO_STATION);
                     }
                 }
                 case HIT -> {
                     require(flight != null && flight.id.equals(request.getSessionId())
-                            && flight.window && Objects.equals(flight.attempt, request.getAttemptId()), "Попытка уже завершена");
+                            && flight.window && Objects.equals(flight.attempt, request.getAttemptId()), NewYearI18n.SLEIGH_ATTEMPT_COMPLETE);
                     long elapsed = System.currentTimeMillis() - flight.phaseAt;
                     require(request.getElapsedMillis() >= 0
                             && request.getElapsedMillis() <= flight.duration
                             && Math.abs(elapsed - request.getElapsedMillis()) <= settings().getTimingToleranceMillis(),
-                            "Нажатие пришло слишком поздно");
+                            NewYearI18n.SLEIGH_ATTEMPT_TOO_LATE);
                     double progress = request.getElapsedMillis() / (double) flight.duration;
                     boolean hit = Math.abs(progress - flight.center) <= settings().getTargetWidth() / 2;
                     flight.window = false;
                     flight.attempt = null;
                     if (hit) {
                         Gift gift = findGift(player, flight.giftId);
-                        require(gift != null, "Подарка больше нет");
+                        require(gift != null, NewYearI18n.SLEIGH_GIFT_MISSING);
                         CraftDeliveryState.Order order = flight.orderId == null ? null : player.getCraftDelivery().getOrders()
                                 .stream().filter(value -> value.getId().equals(flight.orderId)
                                 && gift.getId().equals(value.getGiftId())).findFirst().orElse(null);
-                        require(flight.orderId == null || order != null, "Заказ больше недоступен");
+                        require(flight.orderId == null || order != null, NewYearI18n.SLEIGH_ORDER_MISSING);
                         boolean tutorialDelivery = flight.target != null && guideGifts.matchesDelivery(
                                 player, gift.getId(), flight.worldId, flight.target.id());
                         BigNumber paid = delivery.completeSleighDelivery(player, gift, order == null ? 0 : order.getBonus(), flight.target);
@@ -173,11 +175,11 @@ public final class SleighService {
                         deliveryReward = paid.getFormatted();
                         flight.message = "";
                         if (tutorialDelivery) {
-                            returnHome(player, flight, "Первый подарок доставлен. Возвращаемся к площадке");
+                            returnHome(player, flight, NewYearI18n.SLEIGH_FIRST_GIFT_DELIVERED);
                             break;
                         }
                     } else {
-                        flight.message = "Промах. Подарок остался у вас";
+                        flight.message = NewYearI18n.SLEIGH_MISSED_GIFT;
                     }
                     flight.lastOrderId = flight.orderId;
                     nextLeg(player, flight);
@@ -194,20 +196,20 @@ public final class SleighService {
     }
 
     private void refuel(NewYearPlayer player, int count) {
-        require(!hasUnlimitedFuel(player), "Сани с бесконечным топливом не требуют заправки");
-        require(!flights.containsKey(player.getId()), "Заправка доступна перед рейсом");
-        require(count > 0 && count <= 100, "Некорректное количество древесины");
+        require(!hasUnlimitedFuel(player), NewYearI18n.SLEIGH_UNLIMITED_REFUEL);
+        require(!flights.containsKey(player.getId()), NewYearI18n.SLEIGH_REFUEL_BEFORE_FLIGHT);
+        require(count > 0 && count <= 100, NewYearI18n.SLEIGH_INVALID_WOOD_AMOUNT);
         var world = player.getCurrentWorld();
-        require(world != null && worlds.isAvailable(player, world), "Локация недоступна");
+        require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         String worldId = world.getId();
         double fuel = fuel(player, worldId);
         int needed = (int) Math.ceil((settings().getFuelCapacity() - fuel) / settings().getFuelPerWood());
         int amount = Math.min(count, needed);
-        require(amount > 0, "Бак уже полный");
+        require(amount > 0, NewYearI18n.SLEIGH_TANK_FULL);
         List<Wood> wood = player.getInventory().getItems(Wood.class).stream()
                 .filter(item -> item.getLevel() == world.getIndex() + 1 && item.getQuantity().greaterThan(0)).toList();
         require(wood.stream().mapToDouble(item -> item.getQuantity().toDouble()).sum() >= amount,
-                "Нужна древесина этой локации: " + amount);
+                SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_NEEDED, amount));
         int remaining = amount;
         for (Wood item : wood) {
             int take = (int) Math.min(remaining, item.getQuantity().toLong());
@@ -223,22 +225,22 @@ public final class SleighService {
     }
 
     private void start(NewYearPlayer player, boolean ordersMode) {
-        require(!flights.containsKey(player.getId()), "Рейс уже идет");
-        require(dayNight.isNight(), "Сани доступны ночью");
-        require(!ordersMode || !guideGifts.hasPendingDelivery(player), "Сначала доставьте учебный подарок обычным рейсом");
-        require(!settings().isRequireNearStation() || stations.isNear(player), "Подойдите к саням на площадке отправления");
+        require(!flights.containsKey(player.getId()), NewYearI18n.SLEIGH_FLIGHT_ALREADY_STARTED);
+        require(dayNight.isNight(), NewYearI18n.SLEIGH_NIGHT_ONLY);
+        require(!ordersMode || !guideGifts.hasPendingDelivery(player), NewYearI18n.SLEIGH_TUTORIAL_GIFT_FIRST);
+        require(!settings().isRequireNearStation() || stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
         var world = player.getCurrentWorld();
-        require(world != null && worlds.isAvailable(player, world), "Локация недоступна");
+        require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         List<Chimney> targets = delivery.getChimneys().stream().filter(target -> world.getId().equals(target.worldId())).toList();
-        require(!targets.isEmpty(), "В локации нет адресов доставки");
+        require(!targets.isEmpty(), NewYearI18n.SLEIGH_NO_DELIVERY_ADDRESSES);
         Flight flight = new Flight(player.getPlayer(), world.getId(), ordersMode, targets,
                 settings().isRequireNearStation() ? stations.find(player) : player.getPlayer().getLocation());
         flight.height = flight.home.getY() + settings().getAltitude();
-        require(chooseGift(player, flight) != null, ordersMode ? "Сначала изготовьте подарок для заказа" : "Нет обычных подарков для доставки");
+        require(chooseGift(player, flight) != null, ordersMode ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT : NewYearI18n.SLEIGH_NO_REGULAR_GIFTS);
         Location takeoff = flight.home.clone();
         takeoff.setY(flight.height);
         double cost = flight.home.distance(takeoff) * settings().getFuelPerBlock();
-        require(hasUnlimitedFuel(player) || fuel(player, flight.worldId) >= cost * 2 + 1, "Недостаточно топлива для рейса");
+        require(hasUnlimitedFuel(player) || fuel(player, flight.worldId) >= cost * 2 + 1, NewYearI18n.SLEIGH_INSUFFICIENT_DEPARTURE_FUEL);
         route(player, flight, takeoff, false);
         flights.put(player.getId(), flight);
         hideFlyingPlayer(player.getPlayer(), flight);
@@ -274,13 +276,13 @@ public final class SleighService {
             if (!settings().isEnabled() || !bukkit.getWorld().equals(flight.home.getWorld())
 
                     || bukkit.getLocation().distanceSquared(flight.anchor) > 16 || bukkit.isDead()) {
-                finish(player, "Рейс завершен");
+                finish(player, NewYearI18n.SLEIGH_FLIGHT_COMPLETE);
                 continue;
             }
             hideFlyingPlayer(bukkit, flight);
             Location nextPosition = position(flight, now);
             if (!routePlanner.isClear(flight.lastSafe, nextPosition)) {
-                finish(player, "Маршрут перекрыт. Рейс остановлен");
+                finish(player, NewYearI18n.SLEIGH_BLOCKED_ROUTE);
                 continue;
             }
             flight.lastSafe = nextPosition;
@@ -290,14 +292,14 @@ public final class SleighService {
                 flight.nextAnchorAt = now + 1000;
                 flight.anchor = position(flight, now);
                 if (!bukkit.teleport(flight.anchor)) {
-                    finish(player, "Рейс прерван");
+                    finish(player, NewYearI18n.SLEIGH_FLIGHT_ABORTED);
                     continue;
                 }
                 bukkit.setFallDistance(0);
             }
             if ((!dayNight.isNight() || now - flight.startedAt > settings().getMaximumFlightSeconds() * 1000L)
                     && !flight.returning && !flight.window) {
-                returnHome(player, flight, "Рейс окончен. Возвращаемся");
+                returnHome(player, flight, NewYearI18n.SLEIGH_RETURN_AFTER_FLIGHT);
                 send(player, null, false, "");
                 continue;
             }
@@ -314,7 +316,7 @@ public final class SleighService {
             if (flight.window) {
                 flight.window = false;
                 flight.attempt = null;
-                flight.message = "Подарок не сброшен и остался у вас";
+                flight.message = NewYearI18n.SLEIGH_GIFT_RETAINED;
                 flight.lastOrderId = flight.orderId;
                 nextLeg(player, flight);
 
@@ -322,7 +324,7 @@ public final class SleighService {
                 leg(player, flight, flight.path.removeFirst(), flight.returning);
 
             } else if (flight.returning) {
-                finish(player, "Вы вернулись на площадку");
+                finish(player, NewYearI18n.SLEIGH_STATION_REACHED);
                 continue;
             }
             else if (flight.target == null) {
@@ -357,7 +359,7 @@ public final class SleighService {
 
     private Gift chooseGift(NewYearPlayer player, Flight flight) {
         if (!flight.ordersMode && guideGifts.hasPendingDelivery(player)) {
-            require(flight.worldId.equals(player.getGuideGift().getWorldId()), "Учебный подарок нужно доставить в первой локации");
+            require(flight.worldId.equals(player.getGuideGift().getWorldId()), NewYearI18n.SLEIGH_TUTORIAL_FIRST_LOCATION);
             flight.orderId = null;
             return findGift(player, player.getGuideGift().getGiftId());
         }
@@ -385,12 +387,12 @@ public final class SleighService {
 
     private void nextLeg(NewYearPlayer player, Flight flight) {
         if (!dayNight.isNight()) {
-            returnHome(player, flight, "Наступило утро");
+            returnHome(player, flight, NewYearI18n.SLEIGH_MORNING);
             return;
         }
         Gift gift = chooseGift(player, flight);
         if (gift == null) {
-            returnHome(player, flight, "Все подготовленные подарки доставлены");
+            returnHome(player, flight, NewYearI18n.SLEIGH_ALL_GIFTS_DELIVERED);
             return;
         }
         flight.giftId = gift.getId();
@@ -417,7 +419,7 @@ public final class SleighService {
                 // Try another house without modifying the active leg or charging fuel.
             }
         }
-        returnHome(player, flight, "Нет доступного маршрута с запасом топлива на возвращение");
+        returnHome(player, flight, NewYearI18n.SLEIGH_NO_SAFE_FUEL_ROUTE);
     }
 
     private void route(NewYearPlayer player, Flight flight, Location destination, boolean returning) {
@@ -439,7 +441,7 @@ public final class SleighService {
         double distance = routePlanner.distance(flight.to, points);
         double reserve = returning ? 0 : routePlanner.distance(flight.home, flight.history) + distance;
         require(hasUnlimitedFuel(player) || availableFuel + 1.0E-9 >= (distance + reserve) * settings().getFuelPerBlock(),
-                "Недостаточно топлива для рейса и возвращения");
+                NewYearI18n.SLEIGH_INSUFFICIENT_ROUND_TRIP_FUEL);
         flight.path.clear();
         flight.path.addAll(points);
         leg(player, flight, flight.path.removeFirst(), returning);
@@ -476,7 +478,7 @@ public final class SleighService {
             route(player, flight, flight.home, true);
 
         } catch (MenuException exception) {
-            finish(player, "Безопасный путь назад перекрыт. Рейс остановлен");
+            finish(player, NewYearI18n.SLEIGH_UNSAFE_RETURN);
         }
     }
 

@@ -1,6 +1,10 @@
 package dev.jhonnik.newyear.command;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import lombok.extern.slf4j.Slf4j;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import ru.cristalix.core.cdncache.ICdnCacheService;
 import ru.cristalix.core.commander.BukkitCommand;
@@ -54,11 +58,11 @@ public final class NyeCdnCommand extends BukkitCommand {
         }
 
         if (cdnCacheService == null) {
-            execution.getSender().sendMessage("§cСервис сброса CDN-кэша не зарегистрирован.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_SERVICE_MISSING)});
             return;
         }
 
-        execution.getSender().sendMessage("§7Отправляем запрос на сброс CDN-кэша...");
+        execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_SENDING)});
 
         try {
             cdnCacheService.purge(url)
@@ -71,23 +75,23 @@ public final class NyeCdnCommand extends BukkitCommand {
                                     error
                             );
 
-                            execution.getSender().sendMessage("§cНе удалось сбросить CDN-кэш");
+                            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_RESET_FAILED)});
                             return;
                         }
 
                         if (result == null) {
-                            execution.getSender().sendMessage("§cСервис вернул пустой ответ.");
+                            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_EMPTY_RESPONSE)});
                             return;
                         }
 
                         if (!result.isSuccess()) {
-                            execution.getSender().sendMessage("§cКэш не сброшен: " + result.getErrorMessage());
+                            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_CDN_COMMAND_NOT_RESET, result.getErrorMessage()))});
                             return;
                         }
 
                         log.info("CDN cache purge accepted. url={}", url);
 
-                        execution.getSender().sendMessage("§aЗапрос принят. Обновление CDN обычно занимает до минуты.");
+                        execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_ACCEPTED)});
                     }, MinecraftServer.SERVER::postToMainThread);
         } catch (RuntimeException exception) {
             log.error(
@@ -96,36 +100,36 @@ public final class NyeCdnCommand extends BukkitCommand {
                     exception
             );
 
-            execution.getSender().sendMessage("§cНе удалось отправить запрос на сброс CDN-кэша.");
+            execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_REQUEST_FAILED)});
         }
     }
 
     private void sendHelp(BukkitCommandExecution execution) {
         var sender = execution.getSender();
 
-        sender.sendMessage("§6§lCDN-кэш §8— §f/nyecdn");
-        sender.sendMessage("§7Сброс кэша файла или папки после обновления ресурсов.");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_HEADER)});
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_DESCRIPTION)});
         sender.sendMessage("");
 
-        sender.sendMessage("§e/nyecdn <ссылка>");
-        sender.sendMessage("§7Полная HTTP/HTTPS-ссылка на ресурс.");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_USAGE_URL)});
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_URL)});
 
-        sender.sendMessage("§e/nyecdn <путь>");
-        sender.sendMessage("§7Путь относительно:");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_USAGE_PATH)});
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_PATH)});
         sender.sendMessage("§f" + BASE_URL);
 
         sender.sendMessage("§e/nyecdn .");
-        sender.sendMessage("§7Сброс всей папки nye-dev.");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_WHOLE_FOLDER)});
 
         sender.sendMessage("");
-        sender.sendMessage("§6Примеры:");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_EXAMPLES)});
         sender.sendMessage("§f/nyecdn textures/gift.png");
         sender.sendMessage("§f/nyecdn textures/");
         sender.sendMessage("§f/nyecdn " + BASE_URL + "textures/gift.png");
 
         sender.sendMessage("");
-        sender.sendMessage("§7Для папки обязательно укажите §f/ §7в конце.");
-        sender.sendMessage("§7Сброс CDN обычно занимает до минуты.");
-        sender.sendMessage("§7Уже загруженные ресурсы клиента не перезагружаются.");
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_FOLDER_SLASH)});
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_DURATION)});
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_CDN_COMMAND_HELP_CLIENT_CACHE)});
     }
 }

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.elf.menu.ElfMenuUpdateService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
@@ -27,11 +28,11 @@ public class ExtraElfSlotDonateProcessor implements DonateProcessor<NewYearPlaye
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одно расширение");
+            return PurchaseStatus.denied(NewYearI18n.COMMON_ONLY_ONE_EXPANSION);
         }
 
         if (player.getPurchasedDonate().getOrDefault(ID, 0) > 0) {
-            return PurchaseStatus.denied("Дополнительное место для эльфов уже куплено");
+            return PurchaseStatus.denied(NewYearI18n.ELF_EXTRA_ELF_SLOT_DONATE_PROCESSOR_ALREADY_PURCHASED);
         }
 
         return PurchaseStatus.allowed();
@@ -43,7 +44,7 @@ public class ExtraElfSlotDonateProcessor implements DonateProcessor<NewYearPlaye
         menuUpdateService.sendActionResult(
                 player,
                 true,
-                "Дополнительные места для эльфов открыты"
+                NewYearI18n.ELF_EXTRA_ELF_SLOT_DONATE_PROCESSOR_ACTIVATED
         );
     }
 }

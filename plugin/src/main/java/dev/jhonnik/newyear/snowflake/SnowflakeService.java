@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.snowflake;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -74,7 +75,7 @@ public class SnowflakeService {
         if (notify) {
             NotificationService.send(
                     player,
-                    "§bВы получили снежинки: §f\uE3C5 %s",
+                    NewYearI18n.SNOWFLAKE_SNOWFLAKE_SERVICE_RECEIVED,
                     amount.getFormatted()
             );
         }

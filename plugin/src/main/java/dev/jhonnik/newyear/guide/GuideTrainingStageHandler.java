@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.guide;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
@@ -153,7 +154,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             return;
         }
         showBox(player, "sleigh:" + requirement.getWorldId(), location, new double[]{3, 2, 4}, null,
-                "@color@Нажмите §r@color@ ПКМ, чтобы открыть\n@color@меню саней");
+                NewYearI18n.SLEIGH_TUTORIAL_OPEN);
     }
 
     private void grantOnce(NewYearPlayer player, String key, Runnable action) {

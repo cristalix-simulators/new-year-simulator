@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.patron;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 
 import dev.matswuuu.message.LoggerUtils;
@@ -106,9 +108,9 @@ public final class PatronManager implements Bean {
             MessageService.get().sendJson(PatronPayload.REQUEST_CHANNEL, pending);
         } catch (RuntimeException exception) {
             if (pending.getAction() == PatronPayload.Action.OPEN_PODIUM) {
-                hoverInfo.showError("Не удалось отправить запрос");
+                hoverInfo.showError(NewYearI18n.COMMON_REQUEST_FAILED);
             } else {
-                menu.showStatus("Не удалось отправить запрос. Повторяем...");
+                menu.showStatus(NewYearI18n.PATRON_PATRON_MANAGER_REQUEST_FAILED_RETRYING);
             }
             LoggerUtils.error("Failed to send patron request. requestId=" + pending.getRequestId(), exception);
         }
@@ -369,12 +371,12 @@ public final class PatronManager implements Bean {
         private final Rectangle accent = new Rectangle().setInteractive(false);
         private final CarvedRectangle[] slotMarks = new CarvedRectangle[3];
         private final Text[] slotNumbers = new Text[3];
-        private final Text heading = text(0.67, MUTED).setValue("ПОКРОВИТЕЛИ");
+        private final Text heading = text(0.67, MUTED).setValue(NewYearI18n.PATRON_PATRON_MANAGER_PATRONS_UPPER);
         private final Text name = text(1.1, WHITE).setFont(Font.MINECRAFT_FIVE);
         private final Text rarity = text(0.78, MUTED);
-        private final Text equipped = text(0.72, GREEN).setValue("Установлен");
+        private final Text equipped = text(0.72, GREEN).setValue(NewYearI18n.PATRON_PATRON_MANAGER_INSTALLED);
         private final CarvedRectangle details = panel(NewYearMenuTheme.PATRON_DETAILS);
-        private final Text detailsTitle = text(0.62, MUTED).setValue("БОНУСЫ");
+        private final Text detailsTitle = text(0.62, MUTED).setValue(NewYearI18n.PATRON_PATRON_MANAGER_BONUSES_UPPER);
         private final Text description = text(0.86, WHITE);
         private final Text measure = new Text();
         private final Container footer = new Container().setInteractive(false);
@@ -464,9 +466,9 @@ public final class PatronManager implements Bean {
             }
 
             String value = hasError ? error
-                    : pending ? "Открытие меню"
-                    : !data.isUnlocked() ? data.getSlot() == 2 ? "Открыть слот" : "Посмотреть условия"
-                    : data.isEmpty() ? "Выбрать покровителя" : "Открыть покровителя";
+                    : pending ? NewYearI18n.PATRON_PATRON_MANAGER_OPENING_MENU
+                    : !data.isUnlocked() ? data.getSlot() == 2 ? NewYearI18n.PATRON_PATRON_MANAGER_OPEN_SLOT : NewYearI18n.PATRON_PATRON_MANAGER_VIEW_CONDITIONS
+                    : data.isEmpty() ? NewYearI18n.PATRON_PATRON_MANAGER_SELECT_PATRON : NewYearI18n.PATRON_PATRON_MANAGER_UNLOCK_PATRON;
 
             if (!Objects.equals(shownAction, value) || shownPending != pending || shownError != hasError) {
                 shownAction = value;
@@ -482,7 +484,7 @@ public final class PatronManager implements Bean {
         private void applyContent(PatronPayload.Podium data) {
             boolean occupied = !data.isEmpty();
 
-            String slotName = data.getSlot() == 0 ? "Основной слот" : data.getSlot() == 1 ? "Квестовый слот" : "Донатный слот";
+            String slotName = data.getSlot() == 0 ? NewYearI18n.PATRON_PATRON_MANAGER_MAIN_SLOT : data.getSlot() == 1 ? NewYearI18n.PATRON_PATRON_MANAGER_QUEST_SLOT : NewYearI18n.PATRON_PATRON_MANAGER_DONATE_SLOT;
 
             Color currentAccent = occupied ? rarityColor(data.getRarity()) : data.getSlot() == 2 ? GOLD : Palette.CYAN_LIGHT;
 
@@ -499,7 +501,7 @@ public final class PatronManager implements Bean {
             String title = occupied ? plain(data.getDisplayName()) : slotName;
 
             if (title.isEmpty()) {
-                title = "Покровитель";
+                title = NewYearI18n.PATRON_PATRON_MANAGER_PATRON;
             }
 
             name.setColor(WHITE);
@@ -541,7 +543,7 @@ public final class PatronManager implements Bean {
                 }
             }
 
-            String body = lines.isEmpty() ? "Нет дополнительных бонусов" : String.join("\n", lines);
+            String body = lines.isEmpty() ? NewYearI18n.PATRON_PATRON_MANAGER_NO_EXTRA_BONUSES : String.join("\n", lines);
 
             wrap(description, body, CONTENT_WIDTH - 20, 0.86, 4);
 
@@ -574,7 +576,7 @@ public final class PatronManager implements Bean {
             double available = width / scale;
             List<String> lines = new ArrayList<>();
             boolean truncated = false;
-            String[] paragraphs = value.replace("\r", "").split("\n", -1);
+            String[] paragraphs = TextUtil.getLocalizedText(value).replace("\r", "").split("\n", -1);
 
             outer:
             for (String paragraph : paragraphs) {
@@ -622,7 +624,7 @@ public final class PatronManager implements Bean {
         }
 
         private static String plain(String value) {
-            return value == null ? "" : value.replaceAll("§[0-9a-fk-orxA-FK-ORX]", "").trim();
+            return value == null ? "" : TextUtil.getLocalizedText(value).replaceAll("§[0-9a-fk-orxA-FK-ORX]", "").trim();
         }
 
         private void animate() {

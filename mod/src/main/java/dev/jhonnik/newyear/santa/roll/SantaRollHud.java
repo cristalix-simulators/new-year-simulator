@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 
 import dev.jhonnik.newyear.NewYearSound;
@@ -110,7 +113,7 @@ public final class SantaRollHud extends VerticalLayout {
 
     private static String resultText(SantaRollEntry entry) {
         SantaRollEntry.Part part = entry.getParts().get(0);
-        String name = part.getName() == null ? "Награда" : part.getName().replace('\n', ' ');
+        String name = part.getName() == null ? TextUtil.getLocalizedText("i18n.simulator.rebirth.talent.reward_label") : TextUtil.getLocalizedText(part.getName()).replace('\n', ' ');
         StringBuilder text = new StringBuilder("§f").append(name);
         String quantity = part.getQuantity();
 
@@ -120,7 +123,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         int additional = entry.getParts().size() - 1;
         if (additional > 0) {
-            text.append(" §8• §7ещё ").append(additional);
+            text.append(TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_HUD_MORE_SUFFIX, additional)));
         }
 
         return text.toString();
@@ -387,7 +390,7 @@ public final class SantaRollHud extends VerticalLayout {
                     quantityText = "×" + quantity.replace('\n', ' ');
                 }
             } else {
-                quantityText = entry.getParts().size() + " награды";
+                quantityText = SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_HUD_REWARDS, entry.getParts().size());
             }
 
             Text quantity = new Text(quantityText)
@@ -409,14 +412,14 @@ public final class SantaRollHud extends VerticalLayout {
 
             List<String> lines = new ArrayList<>();
             for (SantaRollEntry.Part part : entry.getParts()) {
-                String name = part.getName() == null ? "Награда" : part.getName();
+                String name = part.getName() == null ? TextUtil.getLocalizedText("i18n.simulator.rebirth.talent.reward_label") : part.getName();
                 String quantityValue = part.getQuantity();
                 lines.add("§f" + name + (quantityValue == null || quantityValue.isEmpty() ? "" : " §b×" + quantityValue));
             }
 
             lines.add("");
-            lines.add(String.format(Locale.ROOT, "§7Шанс §b%.1f%%", chance));
-            NewYearTooltips.content(this, "Содержимое подарка", lines, NewYearTooltips.Style.CHRISTMAS_3);
+            lines.add(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_HUD_CHANCE, String.format(Locale.ROOT, "%.1f", chance)));
+            NewYearTooltips.content(this, NewYearI18n.SANTA_SANTA_ROLL_HUD_GIFT_CONTENTS, lines, NewYearTooltips.Style.CHRISTMAS_3);
             setInteractive(false);
         }
 

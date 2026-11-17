@@ -1,18 +1,19 @@
 package dev.jhonnik.newyear.gift;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import com.google.gson.annotations.SerializedName;
 import lombok.Getter;
 
 @Getter
 public enum GiftWrapping {
-    @SerializedName("CLASSIC") CLASSIC("Коробка с лентой"),
-    @SerializedName("SACK") SACK("Подарочный мешочек"),
-    @SerializedName("PRESS") PRESS("Упаковочный пресс"),
-    @SerializedName("CANDY") CANDY("Подарок-конфета"),
+    @SerializedName("CLASSIC") CLASSIC(NewYearI18n.GIFT_GIFT_WRAPPING_RIBBON_BOX),
+    @SerializedName("SACK") SACK(NewYearI18n.GIFT_GIFT_WRAPPING_GIFT_POUCH),
+    @SerializedName("PRESS") PRESS(NewYearI18n.GIFT_GIFT_WRAPPING_WRAPPING_PRESS),
+    @SerializedName("CANDY") CANDY(NewYearI18n.GIFT_GIFT_WRAPPING_CANDY_GIFT),
 
-    @SerializedName("SNOWFLAKES") SNOWFLAKES("Снежинки"),
-    @SerializedName("STARS") STARS("Звезды"),
-    @SerializedName("FIR_TREES") FIR_TREES("Елочки");
+    @SerializedName("SNOWFLAKES") SNOWFLAKES(NewYearI18n.COMMON_SNOWFLAKES),
+    @SerializedName("STARS") STARS(NewYearI18n.GIFT_GIFT_WRAPPING_STARS),
+    @SerializedName("FIR_TREES") FIR_TREES(NewYearI18n.GIFT_GIFT_WRAPPING_FIR_TREES);
 
     private final String displayName;
 

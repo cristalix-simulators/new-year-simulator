@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa.visual;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.santa.SantaEventPhase;
 import dev.jhonnik.newyear.NewYearSound;
 import dev.xdark.clientapi.resource.ResourceLocation;
@@ -167,8 +169,8 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
 
             progressBar.setText(
                     seconds > 0
-                            ? "Следующий мешок через " + TimeUtils.formatDuration(TimeUnit.SECONDS, seconds)
-                            : "Мешок появляется..."
+                            ? SimulatorI18n.of(NewYearI18n.SANTA_SANTA_VISUAL_NEXT_BAG_IN, TimeUtils.formatDuration(TimeUnit.SECONDS,seconds))
+                            : NewYearI18n.SANTA_SANTA_VISUAL_BAG_APPEARING
             );
 
             return;
@@ -179,7 +181,7 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
         );
 
         if (data.getPhase() == SantaEventPhase.LAUNCHING) {
-            progressBar.setText("Санта отправляется!");
+            progressBar.setText(NewYearI18n.SANTA_SANTA_VISUAL_SANTA_DEPARTING);
         } else {
             progressBar.setText(data.getProgress() + " / " + data.getTarget());
         }

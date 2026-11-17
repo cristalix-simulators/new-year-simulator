@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
@@ -92,7 +93,7 @@ public final class GiftThrowService {
         }
 
         if (session.charge != null || session.flight != null) {
-            reject(player, attemptId, "Предыдущий бросок ещё не завершён.");
+            reject(player, attemptId, NewYearI18n.GIFT_GIFT_THROW_SERVICE_PREVIOUS_THROW);
             return;
         }
 
@@ -100,12 +101,12 @@ public final class GiftThrowService {
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer == null || gift == null || hitService.getTargets(player).isEmpty()) {
-            reject(player, attemptId, "Выберите подарок и доступную доставку.");
+            reject(player, attemptId, NewYearI18n.GIFT_GIFT_THROW_SERVICE_SELECT_GIFT_AND_DELIVERY);
             return;
         }
 
         if (!isThrowAllowed(player, gift.getId())) {
-            reject(player, attemptId, "Доставка доступна только ночью.");
+            reject(player, attemptId, NewYearI18n.GIFT_GIFT_THROW_SERVICE_NIGHT_ONLY);
             return;
         }
 

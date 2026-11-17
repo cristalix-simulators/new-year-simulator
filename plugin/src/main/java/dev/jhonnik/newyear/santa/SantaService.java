@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.santa.config.SantaPickupMode;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.gift.Gift;
@@ -63,39 +64,39 @@ public final class SantaService {
         applyPendingConfig();
 
         if (!config.isEnabled()) {
-            throw new MenuException("Событие сейчас недоступно");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_EVENT_UNAVAILABLE);
         }
 
         if (player == null) {
-            throw new MenuException("Игрок недоступен");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_PLAYER_UNAVAILABLE);
         }
 
         SantaBag bag = bags.get(worldId);
 
         if (bag == null) {
-            throw new MenuException("На этой локации нет мешка Санты");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_NO_BAG_HERE);
         }
 
         if (bag.getPhase() != SantaEventPhase.COLLECTING) {
-            throw new MenuException("Мешок уже наполнен. Дождитесь следующего цикла");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_BAG_ALREADY_FULL);
         }
 
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
-            throw new MenuException("Игрок недоступен");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_PLAYER_UNAVAILABLE);
         }
 
         Location location = bag.getLocation();
 
         if (!bukkitPlayer.getWorld().equals(location.getWorld())) {
-            throw new MenuException("Вы находитесь на другой локации");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_OTHER_LOCATION);
         }
 
         double distance = bag.getConfig().getBag().getInteractionDistance();
 
         if (bukkitPlayer.getLocation().distanceSquared(location) > distance * distance) {
-            throw new MenuException("Подойдите ближе к мешку");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_COME_CLOSER_BAG);
         }
 
         return bag;
@@ -109,53 +110,53 @@ public final class SantaService {
         applyPendingConfig();
 
         if (!config.isEnabled()) {
-            throw new MenuException("Событие сейчас недоступно");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_EVENT_UNAVAILABLE);
         }
 
         if (player == null || dropId == null) {
-            throw new MenuException("Подарок недоступен");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_GIFT_UNAVAILABLE);
         }
 
         SantaDrop drop = drops.get(dropId);
 
         if (drop == null) {
-            throw new MenuException("Подарок уже подобран или исчез");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_GIFT_TAKEN);
         }
 
         if (!drop.getOwnerId().equals(player.getId())) {
-            throw new MenuException("Этот подарок предназначен другому игроку");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_GIFT_FOR_OTHER);
         }
 
         long now = System.currentTimeMillis();
 
         if (drop.isExpired(now)) {
-            throw new MenuException("Подарок уже исчез");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_GIFT_GONE);
         }
 
         if (!drop.isLanded(now)) {
-            throw new MenuException("Дождитесь приземления подарка");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_WAIT_LANDING);
         }
 
         if (!automatic && drop.getConfig().getPickupMode() != SantaPickupMode.RIGHT_CLICK) {
-            throw new MenuException("Этот подарок нельзя подобрать нажатием");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_CANNOT_PICK_UP);
         }
 
         Player bukkitPlayer = player.getPlayer();
 
         if (bukkitPlayer == null || !bukkitPlayer.isOnline() || !player.isModsLoaded()) {
-            throw new MenuException("Игрок недоступен");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_PLAYER_UNAVAILABLE);
         }
 
         Location landing = drop.getLandingLocation();
 
         if (!bukkitPlayer.getWorld().equals(landing.getWorld())) {
-            throw new MenuException("Вы находитесь на другой локации");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_OTHER_LOCATION);
         }
 
         double distance = drop.getConfig().getInteractionDistance();
 
         if (!automatic && bukkitPlayer.getLocation().distanceSquared(landing) > distance * distance) {
-            throw new MenuException("Подойдите ближе к подарку");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_COME_CLOSER_GIFT);
         }
 
         return drop;
@@ -178,19 +179,19 @@ public final class SantaService {
         SantaBag bag = requireUsableBag(player, worldId);
 
         if (requestedIds == null || requestedIds.isEmpty()) {
-            throw new MenuException("Выберите подарки");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_SELECT_GIFTS);
         }
 
         Collection<Gift> inventoryGifts = player.getInventory().getItems(Gift.class);
 
         if (requestedIds.size() > inventoryGifts.size()) {
-            throw new MenuException("Состав инвентаря изменился. Выберите подарки повторно");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_INVENTORY_CHANGED);
         }
 
         Set<UUID> ids = new LinkedHashSet<>(requestedIds);
 
         if (ids.contains(null)) {
-            throw new MenuException("Некорректный список подарков");
+            throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_INVALID_GIFT_LIST);
         }
 
         Map<UUID, Gift> available = new HashMap<>();
@@ -201,10 +202,10 @@ public final class SantaService {
 
         for (UUID id : ids) {
             if (player.getCraftDelivery().isReserved(id)) {
-                throw new MenuException("Подарок закреплён за заказом. Сначала отмените заказ");
+                throw new MenuException(NewYearI18n.SANTA_RESERVED_GIFT);
             }
             if (!available.containsKey(id)) {
-                throw new MenuException("Один из подарков больше не находится в инвентаре");
+                throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_GIFT_MISSING);
             }
         }
 

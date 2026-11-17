@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.toy.Toy;
@@ -156,7 +158,7 @@ public class ToyMachineService
         try {
             if (!isNear(player, session.machine)) {
                 throw new IllegalStateException(
-                        "Подойдите к автомату ближе"
+                        NewYearI18n.TOY_TOY_MACHINE_SERVICE_COME_CLOSER
                 );
             }
 
@@ -164,7 +166,7 @@ public class ToyMachineService
 
             if (System.currentTimeMillis() < session.availableAt) {
                 throw new IllegalStateException(
-                        "Дождитесь выдачи игрушек"
+                        NewYearI18n.TOY_TOY_MACHINE_SERVICE_WAIT_DISPENSE
                 );
             }
 
@@ -172,7 +174,7 @@ public class ToyMachineService
 
             if (input.getAction() != ToyMachineMenuPayload.Action.TAKE) {
                 throw new IllegalArgumentException(
-                        "Неизвестное действие"
+                        NewYearI18n.TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION
                 );
             }
 
@@ -198,7 +200,7 @@ public class ToyMachineService
 
             response = view(player, session, input.getRequestId());
             response.setError(
-                    "Не удалось выполнить действие. Попробуйте ещё раз."
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_ACTION_FAILED
             );
         }
 
@@ -226,7 +228,7 @@ public class ToyMachineService
 
         if (amount < 1) {
             throw new IllegalArgumentException(
-                    "Укажите корректное количество игрушек"
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_INVALID_AMOUNT
             );
         }
 
@@ -235,12 +237,12 @@ public class ToyMachineService
         int level = session.machine.definition().getLevel();
         boolean guidePurchase = FirstGiftGuide.isStage(player, "toy-machines");
         if (guidePurchase && (level != 1 || amount != 1)) {
-            throw new IllegalArgumentException("Для обучения получите одну игрушку из автомата первого уровня");
+            throw new IllegalArgumentException(NewYearI18n.TOY_TUTORIAL_FIRST_MACHINE);
         }
         if (guidePurchase) {
             pool = pool.stream().filter(toy -> toy.getRarity() == Rarity.COMMON).toList();
             if (pool.isEmpty()) {
-                throw new IllegalStateException("Для обучения не настроены обычные игрушки");
+                throw new IllegalStateException(NewYearI18n.TOY_TUTORIAL_MISSING_TOYS);
             }
         }
         BigNumber price = config.get().toyPrice(level);
@@ -248,7 +250,7 @@ public class ToyMachineService
         if (input.getUnitPrice() == null
                 || price.compareTo(input.getUnitPrice()) != 0) {
             throw new IllegalStateException(
-                    "Цена изменилась. Подтвердите покупку заново"
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_PRICE_CHANGED
             );
         }
 
@@ -256,14 +258,14 @@ public class ToyMachineService
 
         if (player.requireResource("money").getValue().lessThan(total)) {
             throw new IllegalStateException(
-                    "Недостаточно монет для покупки " + amount + " игрушек"
+                    SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SERVICE_NOT_ENOUGH_COINS, amount)
             );
         }
 
         int freeSlots = freeToySlots(player);
         if (amount > freeSlots) {
             throw new IllegalStateException(
-                    "Освободите место в инвентаре игрушек. Не хватает ячеек: " + (amount - freeSlots)
+                    SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SERVICE_FREE_INVENTORY_SPACE, (amount-freeSlots))
             );
         }
 
@@ -282,7 +284,7 @@ public class ToyMachineService
             for (Toy toy : results) {
                 if (!playerService.addItem(player, toy)) {
                     throw new IllegalStateException(
-                            "Не удалось выдать всю пачку игрушек"
+                            NewYearI18n.TOY_TOY_MACHINE_SERVICE_DISPENSE_FAILED
                     );
                 }
 
@@ -347,7 +349,7 @@ public class ToyMachineService
 
         if (pool.isEmpty()) {
             throw new IllegalStateException(
-                    "В этой локации нет доступных игрушек"
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_NO_TOYS_IN_LOCATION
             );
         }
 
@@ -388,7 +390,7 @@ public class ToyMachineService
 
         if (pool.isEmpty()) {
             view.setError(
-                    "В этой локации нет доступных игрушек"
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_NO_TOYS_IN_LOCATION
             );
         }
 
@@ -475,7 +477,7 @@ public class ToyMachineService
                 && !perk.isBlank()
                 && !player.hasPerk(perk)) {
             throw new IllegalStateException(
-                    "Сначала купите доступ к этому автомату"
+                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_BUY_ACCESS_FIRST
             );
         }
     }

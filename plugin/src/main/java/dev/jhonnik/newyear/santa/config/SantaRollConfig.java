@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.config;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -11,7 +12,7 @@ import java.time.Duration;
 public class SantaRollConfig {
 
     @NotBlank
-    private String title = "Подарок Санты";
+    private String title = NewYearI18n.SANTA_SANTA_ROLL_CONFIG_SANTA_GIFT;
 
     @NotNull
     @DurationMin(millis = 100)

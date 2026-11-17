@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.fortune;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.fortune.config.FortuneWheelConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -91,14 +92,14 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
             FortuneWheelConfig config = configSupplier.get();
 
             if (!config.isEnabled()) {
-                throw new MenuException("Колёса фортуны сейчас недоступны");
+                throw new MenuException(NewYearI18n.FORTUNE_FORTUNE_WHEEL_SERVICE_WHEELS_UNAVAILABLE);
             }
 
             FortuneWheelConfig.Wheel wheel =
                     config.getWheels().get(request.getWheelId());
 
             if (wheel == null) {
-                throw new MenuException("Колесо не найдено");
+                throw new MenuException(NewYearI18n.FORTUNE_FORTUNE_WHEEL_SERVICE_WHEEL_NOT_FOUND);
             }
 
             response.setTitle(wheel.getTitle());
@@ -121,7 +122,7 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
 
             if (request.getAction() == FortuneWheelPayload.Action.SPIN) {
                 if (now < nextAvailable) {
-                    throw new MenuException("Следующая прокрутка ещё недоступна");
+                    throw new MenuException(NewYearI18n.FORTUNE_FORTUNE_WHEEL_SERVICE_SPIN_ON_COOLDOWN);
                 }
 
                 FortuneWheelConfig.Section winner =
@@ -161,7 +162,7 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
                 );
 
                 response.setWinnerId(null);
-                response.setError("Ошибка выдачи награды");
+                response.setError(NewYearI18n.FORTUNE_FORTUNE_WHEEL_SERVICE_REWARD_FAILED);
             } else {
                 response.setError(exception.getMessage());
             }
@@ -175,7 +176,7 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
             );
 
             response.setWinnerId(null);
-            response.setError("Не удалось обработать прокрутку");
+            response.setError(NewYearI18n.FORTUNE_FORTUNE_WHEEL_SERVICE_SPIN_FAILED);
         }
 
         receipts.put(

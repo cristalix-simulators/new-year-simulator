@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.jhonnik.newyear.santa.visual.SantaVisualManager;
@@ -139,7 +140,7 @@ public final class GiftThrowManager implements Bean {
             send(GiftThrowInputPayload.Action.CANCEL);
 
             lastResult = null;
-            lastError = "Нет ответа сервера на бросок.";
+            lastError = NewYearI18n.GIFT_GIFT_THROW_MANAGER_THROW_NO_RESPONSE;
             feedbackVersion++;
 
             resetAttempt();
@@ -265,19 +266,19 @@ public final class GiftThrowManager implements Bean {
     public String getStatusText() {
         switch (phase) {
             case WAITING_START:
-                return "Готовим бросок...";
+                return NewYearI18n.GIFT_GIFT_THROW_MANAGER_PREPARING_THROW;
 
             case CHARGING:
-                return "Отпустите \uE3FF ПКМ";
+                return NewYearI18n.GIFT_GIFT_THROW_HUD_RELEASE_RMB;
 
             case WAITING_FLIGHT:
-                return "Отправляем бросок...";
+                return NewYearI18n.GIFT_GIFT_THROW_MANAGER_SENDING_THROW;
 
             case FLYING:
-                return "В полёте";
+                return NewYearI18n.GIFT_GIFT_THROW_MANAGER_IN_FLIGHT;
 
             default:
-                return "Зажмите ПКМ для броска";
+                return NewYearI18n.GIFT_GIFT_THROW_MANAGER_PRESS_RMB_TO_THROW;
         }
     }
 

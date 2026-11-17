@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tool.upgrade;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.requirement.RequirementData;
 
 import dev.jhonnik.newyear.NewYearChannel;
@@ -96,10 +98,10 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .setScale(1.55)
                 .setColor(NewYearMenuTheme.TITLE);
 
-        this.selectedLevelText = new Text("Уровень —")
+        this.selectedLevelText = new Text(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_LEVEL_EMPTY)
                 .setScale(1);
 
-        this.selectedValueText = new Text("Выберите улучшение")
+        this.selectedValueText = new Text(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_SELECT_UPGRADE)
                 .setScale(1);
 
         VerticalLayout toolInfoLayout = new VerticalLayout()
@@ -126,8 +128,8 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 }
         );
 
-        this.upgradesTitle = getTitleElement("Улучшения", CONTENT_WIDTH);
-        this.requirementsTitle = getTitleElement("Требования", CONTENT_WIDTH);
+        this.upgradesTitle = getTitleElement(NewYearI18n.COMMON_UPGRADES, CONTENT_WIDTH);
+        this.requirementsTitle = getTitleElement("i18n.simulator.quest.requirements", CONTENT_WIDTH);
 
         this.upgradesScroll = new VerticalScrollView<>(VerticalLayout.class)
                 .setSize(UPGRADES_SCROLL_SIZE);
@@ -146,14 +148,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
         this.requirementsWrapper = new Wrapper(requirementsScroll);
 
         UIHintElement upgradesHint = new UIHintElement("upgrades", upgradesWrapper)
-                .setText("@color@Нажмите §r\uE3FE @color@ЛКМ на улучшение, чтобы выбрать его")
+                .setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TUTORIAL_SELECT)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         UIHintElement requirementsHint = new UIHintElement("requirements", requirementsWrapper)
-                .setText("@color@Здесь показаны требования для выбранного улучшения. " + "Проверьте ресурсы и необходимые условия")
+                .setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TUTORIAL_REQUIREMENTS)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
-        this.upgradeButton = new Button("Выберите улучшение")
+        this.upgradeButton = new Button(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_SELECT_UPGRADE)
                 .setSize(new V3(CONTENT_WIDTH, UPGRADE_BUTTON_HEIGHT))
                 .setButtonColor(NewYearMenuTheme.PRIMARY);
 
@@ -164,7 +166,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         );
 
         UIHintElement purchaseHint = new UIHintElement("purchase", upgradeButton)
-                .setText("@color@Когда требования выполнены, нажмите §r\uE3FE @color@ЛКМ, чтобы купить улучшение")
+                .setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TUTORIAL_BUY)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout content = new VerticalLayout()
@@ -196,7 +198,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         getRootElement().addChild(panel);
 
-        setHeader("Улучшение инструментов");
+        setHeader(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TITLE);
 
         balanceLayout
                 .setPos(new V3(-14, 0))
@@ -229,9 +231,9 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private static String getLevelTransition(ToolUpgradeView upgrade) {
         if (upgrade.isMaximumLevel()) {
-            return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " · MAX";
+            return SimulatorI18n.of(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_LEVEL_MAX, formatLevel(upgrade.getCurrentLevel()));
         }
-        return "Уровень " + formatLevel(upgrade.getCurrentLevel()) + " §b§r " + formatLevel(upgrade.getNextLevel());
+        return SimulatorI18n.of(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_LEVEL_NEXT, formatLevel(upgrade.getCurrentLevel()), formatLevel(upgrade.getNextLevel()));
     }
 
     private static String formatLevel(int level) {
@@ -241,7 +243,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private static String getProgressText(RequirementData condition) {
         String value = condition.getProgressText();
         if (value == null || value.isEmpty()) {
-            return "Нет данных";
+            return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_DATA;
         }
         return value;
     }
@@ -313,23 +315,23 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private void renderMissingTool() {
         toolDisplay.reset();
-        toolNameText.setValue("Инструмент не найден");
+        toolNameText.setValue(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TOOL_NOT_FOUND);
         selectedLevelText.setValue("");
         selectedValueText.setValue("");
         updateScrollHeights();
 
-        upgradeButton.setText("Недоступно");
+        upgradeButton.setText("i18n.simulator.common.unavailable");
         upgradeButton.setActiveInstant(false);
     }
 
     private void renderNoUpgrades() {
-        selectedLevelText.setValue("Уровень —");
-        selectedValueText.setValue("Нет доступных улучшений");
+        selectedLevelText.setValue(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_LEVEL_EMPTY);
+        selectedValueText.setValue(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_UPGRADES);
 
-        addStatusElement("Нет доступных улучшений", false);
+        addStatusElement(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_UPGRADES, false);
         updateScrollHeights();
 
-        upgradeButton.setText("Нет доступных улучшений");
+        upgradeButton.setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_UPGRADES);
         upgradeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
         upgradeButton.setActiveInstant(false);
     }
@@ -387,7 +389,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         NewYearTooltips.text(
                 element,
-                upgrade.getDisplayName() + "\n§7" + (upgrade.getDescription() == null ? "" : upgrade.getDescription())
+                SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_NAME_DESCRIPTION, upgrade.getDisplayName(), upgrade.getDescription() == null ? "" : upgrade.getDescription())
         );
 
         element.registerEvent(
@@ -487,23 +489,23 @@ public class ToolUpgradeMenu extends AbstractMenu {
         selectedLevelText.setValue(getLevelTransition(upgrade));
 
         if (upgrade.isMaximumLevel()) {
-            selectedValueText.setValue(upgrade.getDisplayName() + ": " + upgrade.getCurrentValue());
+            selectedValueText.setValue(SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_CURRENT_VALUE, upgrade.getDisplayName(), upgrade.getCurrentValue()));
             return;
         }
 
-        selectedValueText.setValue(upgrade.getDisplayName() + ": " + upgrade.getCurrentValue() + " §b§r " + upgrade.getNextValue());
+        selectedValueText.setValue(SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_NEXT_VALUE, upgrade.getDisplayName(), upgrade.getCurrentValue(), upgrade.getNextValue()));
     }
 
     private void renderRequirements(ToolUpgradeView upgrade) {
         clearRequirements();
 
         if (upgrade.isMaximumLevel()) {
-            addStatusElement("Достигнут максимальный уровень", true);
+            addStatusElement(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_MAX_LEVEL_REACHED, true);
             return;
         }
 
         if (upgrade.getConditions() == null || upgrade.getConditions().isEmpty()) {
-            addStatusElement("Дополнительных требований нет", true);
+            addStatusElement(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_REQUIREMENTS, true);
             return;
         }
 
@@ -516,7 +518,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         RequirementDescription description = condition.getDescription();
         boolean completed = condition.getProgress() >= 1.0;
 
-        Text nameText = new Text(getConditionIcon(completed) + " §r" + description.getDisplayName())
+        Text nameText = new Text(SimulatorI18n.of(NewYearI18n.TOOL_CONDITION_NAME, getConditionIcon(completed), description.getDisplayName()))
                 .setScale(1)
                 .setPos(new V3(0, 0))
                 .setOriginAndAlign(Relative.LEFT);
@@ -556,9 +558,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
                 .addChild(layout);
 
         String tooltip =
-                description.getDisplayName() + "\n§7Прогресс §f" + condition.getProgressText() + "\n" + (completed
-                        ? "§aТребование выполнено"
-                        : "§cТребование не выполнено");
+                SimulatorI18n.of(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_REQUIREMENT_TOOLTIP, description.getDisplayName(), condition.getProgressText(), (completed?NewYearI18n.TOOL_CONDITION_COMPLETE:NewYearI18n.TOOL_CONDITION_INCOMPLETE));
 
         NewYearTooltips.text(
                 element,
@@ -588,7 +588,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private void updateUpgradeButton(ToolUpgradeView upgrade) {
         if (upgrade.isMaximumLevel()) {
-            upgradeButton.setText("Максимальный уровень");
+            upgradeButton.setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_MAX_LEVEL);
             upgradeButton.setButtonColorInstant(NewYearMenuTheme.NEUTRAL);
             upgradeButton.setActiveInstant(false);
             return;
@@ -597,12 +597,12 @@ public class ToolUpgradeMenu extends AbstractMenu {
         upgradeButton.setButtonColorInstant(NewYearMenuTheme.PRIMARY);
 
         if (!upgrade.isPurchasable()) {
-            upgradeButton.setText("Не выполнены требования");
+            upgradeButton.setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_REQUIREMENTS_NOT_MET);
             upgradeButton.setActiveInstant(false);
             return;
         }
 
-        upgradeButton.setText("Улучшить до " + formatLevel(upgrade.getNextLevel()));
+        upgradeButton.setText(SimulatorI18n.of(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_UPGRADE_TO, formatLevel(upgrade.getNextLevel())));
         upgradeButton.setActiveInstant(true);
     }
 
@@ -616,7 +616,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
         }
 
         upgradeButton.setActiveInstant(false);
-        upgradeButton.setText("Улучшаем...");
+        upgradeButton.setText(NewYearI18n.TOOL_TOOL_UPGRADE_MENU_UPGRADING);
 
         MessageService.get().sendJson(
                 NewYearChannel.BUY_TOOL_UPGRADE,
@@ -629,18 +629,18 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private String getUpgradeTooltip() {
         if (payload == null || payload.getTool() == null) {
-            return "Инструмент не найден";
+            return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_TOOL_NOT_FOUND;
         }
         if (selectedUpgrade == null) {
-            return "Нет доступных улучшений";
+            return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_NO_UPGRADES;
         }
         if (selectedUpgrade.isMaximumLevel()) {
-            return "Максимальный уровень\n§7Это улучшение больше нельзя повысить.";
+            return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_MAX_LEVEL_TOOLTIP;
         }
         if (!selectedUpgrade.isPurchasable()) {
-            return "Улучшение недоступно\n§7Выполните требования, перечисленные выше.";
+            return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_UNAVAILABLE_TOOLTIP;
         }
-        return "Улучшить инструмент\n§7Повысить выбранную характеристику.";
+        return NewYearI18n.TOOL_TOOL_UPGRADE_MENU_UPGRADE_TOOLTIP;
     }
 
     public String getSelectedUpgradeId() {

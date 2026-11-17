@@ -1,5 +1,9 @@
 package dev.jhonnik.newyear.daynight;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.execution.BukkitCommandExecution;
@@ -33,16 +37,12 @@ public class DayNightPhaseCommand extends BukkitCommand {
 
         Player player = execution.getSender().getPlayer();
         player.sendMessage(
-                "§7" + phaseName(previousPhase)
-                        + " пройден: §f" + formatTime(previousElapsed)
-                        + " §7из §f" + formatTime(previousDuration)
-                        + "§7. " + phaseName(nextPhase)
-                        + " запущен на §f" + formatTime(nextDuration) + "§7."
-        );
+                new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.DAYNIGHT_DAY_NIGHT_PHASE_COMMAND_PHASE_SKIPPED, phaseName(previousPhase), formatTime(previousElapsed), formatTime(previousDuration), phaseName(nextPhase), formatTime(nextDuration))
+        )});
     }
 
     private static String phaseName(DayNightPhase phase) {
-        return phase == DayNightPhase.DAY ? "День" : "Ночь";
+        return phase == DayNightPhase.DAY ? NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_DAY : NewYearI18n.DAYNIGHT_DAY_NIGHT_HUD_NIGHT;
     }
 
     private static String formatTime(long millis) {

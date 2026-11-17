@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.fortune;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.jhonnik.newyear.ui.FeatureMenu;
@@ -20,7 +21,7 @@ public final class FortuneWheelManager implements Bean {
         if (page != null) {
             return;
         }
-        FeatureMenu screen = new FeatureMenu("Колесо фортуны");
+        FeatureMenu screen = new FeatureMenu(NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_TITLE);
         page = new FortuneWheelPage(screen, this);
         screen.setContent(page);
         screen.setOnOpen(page::open);
@@ -66,7 +67,7 @@ public final class FortuneWheelManager implements Bean {
             MessageService.get().sendJson(FortuneWheelPayload.REQUEST_CHANNEL, pending);
         } catch (RuntimeException exception) {
             pending = null;
-            page.showError("Не удалось отправить запрос");
+            page.showError(NewYearI18n.COMMON_REQUEST_FAILED);
         }
     }
 
@@ -90,7 +91,7 @@ public final class FortuneWheelManager implements Bean {
             return;
         }
         if (payload.getSections().size() < 2) {
-            page.showError("Колесо настроено некорректно");
+            page.showError(NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_MISCONFIGURED);
             return;
         }
         if (payload.getWinnerId() == null) {
@@ -118,7 +119,7 @@ public final class FortuneWheelManager implements Bean {
         if (pending != null) {
             if (now - requestedAt >= 15_000_000_000L) {
                 pending = null;
-                page.showError("Нет ответа сервера. Откройте меню ещё раз");
+                page.showError(NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_NO_RESPONSE);
             } else if (now - lastSentAt >= 2_000_000_000L) {
                 send();
             }

@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
@@ -95,11 +98,11 @@ public final class OrdersMenu extends AbstractMenu {
 
         getRootElement().addChild(panel);
 
-        setHeader("Доставка подарков");
+        setHeader(NewYearI18n.GIFT_ORDERS_MENU_GIFT_DELIVERY);
 
         showState(
-                "Загрузка заказов",
-                "Получаем данные о доступных доставках"
+                NewYearI18n.GIFT_ORDERS_MENU_LOADING_ORDERS,
+                NewYearI18n.GIFT_ORDERS_MENU_LOADING_ORDERS_HINT
         );
 
         TutorialSequence info = new TutorialSequence("new-year-orders");
@@ -113,8 +116,8 @@ public final class OrdersMenu extends AbstractMenu {
         normalCard.update(null);
 
         showState(
-                "Загрузка заказов",
-                "Получаем данные о доступных доставках"
+                NewYearI18n.GIFT_ORDERS_MENU_LOADING_ORDERS,
+                NewYearI18n.GIFT_ORDERS_MENU_LOADING_ORDERS_HINT
         );
 
     }
@@ -125,7 +128,7 @@ public final class OrdersMenu extends AbstractMenu {
         }
 
         if (payload.getError() != null) {
-            showState("Не удалось загрузить заказы", plain(payload.getError()));
+            showState(NewYearI18n.GIFT_ORDERS_MENU_ORDERS_LOAD_FAILED, plain(payload.getError()));
         } else {
             updateActive(payload);
         }
@@ -166,16 +169,16 @@ public final class OrdersMenu extends AbstractMenu {
 
         if (!payload.isNight()) {
             showState(
-                    "Доставки доступны ночью",
-                    "Возвращайтесь ночью, чтобы доставлять подарки"
+                    NewYearI18n.GIFT_ORDERS_MENU_DELIVERIES_AT_NIGHT,
+                    NewYearI18n.GIFT_ORDERS_MENU_COME_BACK_AT_NIGHT
             );
             return;
         }
 
         if (urgent == null && normal == null) {
             showState(
-                    "Пока нет доступных доставок",
-                    "Новые заказы появятся здесь автоматически"
+                    NewYearI18n.GIFT_ORDERS_MENU_NO_ORDERS,
+                    NewYearI18n.GIFT_ORDERS_MENU_NO_ORDERS_HINT
             );
             return;
         }
@@ -254,7 +257,7 @@ public final class OrdersMenu extends AbstractMenu {
             return "";
         }
 
-        return value
+        return TextUtil.getLocalizedText(value)
                 .replaceAll("(?i)§[0-9a-fk-or]", "")
                 .replaceAll("(?i)¨[0-9a-f]{6}", "")
                 .replaceAll("[\\r\\n]+", " ")
@@ -308,17 +311,19 @@ public final class OrdersMenu extends AbstractMenu {
     private static List<String> requirementLines(DeliveryOrderView view) {
         List<String> lines = new ArrayList<>();
         if (view.getGiftRarity() != null) {
-            lines.add("§7Редкость " + view.getGiftRarity().getColoredDisplayName());
+            lines.add(TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_RARITY,
+                    SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME,
+                            view.getGiftRarity().getTextColor(), view.getGiftRarity().getDisplayName()))));
         }
         if (view.getGiftLevel() > 0) {
-            lines.add("§7Уровень §f" + view.getGiftLevel());
+            lines.add(TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_LEVEL, view.getGiftLevel())));
         }
         return lines;
     }
 
     private static String giftName(DeliveryOrderView view) {
         String name = plain(view.getGiftDisplayName());
-        return name.isEmpty() ? "Подарок" : name;
+        return name.isEmpty() ? NewYearI18n.GIFT_GIFT_THROW_HUD_GIFT : name;
     }
 
     private static final class ActiveCard extends CarvedRectangle {
@@ -389,7 +394,7 @@ public final class OrdersMenu extends AbstractMenu {
             setOutlineColor(urgent ? URGENT_BORDER : NewYearMenuTheme.BORDER);
 
             heading.setValue(
-                    urgent ? "Срочная доставка" : "Обычная доставка"
+                    urgent ? NewYearI18n.GIFT_ORDERS_MENU_URGENT_DELIVERY : NewYearI18n.GIFT_ORDERS_MENU_REGULAR_DELIVERY
             );
 
             heading.setColor(
@@ -432,8 +437,8 @@ public final class OrdersMenu extends AbstractMenu {
             NewYearTooltips.text(
                     payment,
                     urgent
-                            ? "Доплата к обычной награде за доставку.\n" + "Чем быстрее выполнен заказ, " + "тем выше процент."
-                            : "Награда зависит от стоимости " + "доставленного подарка.",
+                            ? NewYearI18n.GIFT_ORDERS_MENU_URGENT_BONUS_HINT
+                            : NewYearI18n.GIFT_ORDERS_MENU_REWARD_HINT,
                     NewYearTooltips.Style.CHRISTMAS_3
             );
 
@@ -474,8 +479,8 @@ public final class OrdersMenu extends AbstractMenu {
 
                 waiting.setValue(
                         urgent
-                                ? "Ожидаем срочную доставку"
-                                : "Ожидаем адрес доставки"
+                                ? NewYearI18n.GIFT_ORDERS_MENU_WAITING_URGENT
+                                : NewYearI18n.GIFT_ORDERS_MENU_WAITING_ADDRESS
                 );
 
                 updateDisplay(null);
@@ -493,7 +498,7 @@ public final class OrdersMenu extends AbstractMenu {
             fit(
                     gift,
                     color,
-                    urgent ? giftName(view) : "Любой подарок",
+                    urgent ? giftName(view) : NewYearI18n.GIFT_ORDERS_MENU_ANY_GIFT,
                     CARD_WIDTH - 88 - 220
             );
 
@@ -504,12 +509,12 @@ public final class OrdersMenu extends AbstractMenu {
 
             distance.setValue(
                     view.getDistance() < 0
-                            ? "На другой локации"
-                            : "До цели §f" + Math.round(view.getDistance()) + " §7м"
+                            ? NewYearI18n.GIFT_ORDERS_MENU_OTHER_LOCATION
+                            : SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_DISTANCE, Math.round(view.getDistance()))
             );
 
             if (!urgent) {
-                payment.setValue("§7По цене подарка");
+                payment.setValue(NewYearI18n.GIFT_ORDERS_MENU_BY_GIFT_PRICE);
             }
 
             tick();
@@ -567,10 +572,10 @@ public final class OrdersMenu extends AbstractMenu {
             }
 
             if (!urgent) {
-                return "Любой подарок\n" + "Подходит любой подарок из вашего инвентаря";
+                return NewYearI18n.GIFT_ORDERS_MENU_ANY_GIFT_TOOLTIP;
             }
 
-            return giftName(view) + "\n" + String.join("\n", requirementLines(view)) + "\n§7Создайте подарок или возьмите готовый с нужным содержимым" + "\n§7Доставьте его до окончания времени";
+            return SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_REQUIRED_GIFT_TOOLTIP, giftName(view), String.join("\n",requirementLines(view)));
         }
 
         private String destinationTooltip() {
@@ -578,9 +583,7 @@ public final class OrdersMenu extends AbstractMenu {
                 return null;
             }
 
-            return "Цель доставки\n" + "X: " + view.getTargetX() + "  Y: " + view.getTargetY() + "  Z: " + view.getTargetZ() + (view.getDistance() < 0
-                    ? "\nЛокация " + plain(view.getWorldId())
-                    : "");
+            return SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_TARGET_TOOLTIP, view.getTargetX(), view.getTargetY(), view.getTargetZ(), (view.getDistance()<0?SimulatorI18n.of(NewYearI18n.GIFT_ORDER_WORLD, plain(view.getWorldId())):""));
         }
 
         private void tick() {
@@ -608,7 +611,7 @@ public final class OrdersMenu extends AbstractMenu {
             timer.setColor(accent);
             timer.setValue(
                     remaining == 0
-                            ? "Время вышло"
+                            ? NewYearI18n.GIFT_ORDERS_MENU_TIME_UP
                             : time(seconds)
             );
 
@@ -627,7 +630,7 @@ public final class OrdersMenu extends AbstractMenu {
             double bonus = view.getMinBonus() + (view.getMaxBonus() - view.getMinBonus()) * fraction;
 
             payment.setValue(
-                    "§7Доплата §e+" + Math.round(bonus * 100) + "%"
+                    SimulatorI18n.of(NewYearI18n.GIFT_ORDERS_MENU_BONUS_PERCENT, Math.round(bonus*100))
             );
         }
     }

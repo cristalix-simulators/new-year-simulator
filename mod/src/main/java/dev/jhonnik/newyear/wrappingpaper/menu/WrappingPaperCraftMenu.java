@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.wrappingpaper.menu;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearChannel;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -76,7 +78,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private final Text batchDurationText = new Text();
     private final Button enqueueButton = new Button().setButtonColorInstant(
             NewYearMenuTheme.PRIMARY);
-    private final Text emptyQueueText = new Text("Очередь свободна")
+    private final Text emptyQueueText = new Text(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_QUEUE_EMPTY)
             .setScale(1.55)
             .setColor(NewYearMenuTheme.MUTED)
             .setOriginAndAlign(Relative.CENTER);
@@ -134,20 +136,20 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         amountInput.setSize(new V3(LEFT_CONTENT_WIDTH, 38));
 
         NewYearTooltips.text(unitDurationText,
-                "Время одной бумаги\n§7Длительность создания одной единицы.");
+                NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_UNIT_TIME_TOOLTIP);
         NewYearTooltips.text(batchDurationText,
-                "Время партии\n§7Длительность создания выбранного количества.");
+                NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_BATCH_TIME_TOOLTIP);
         NewYearTooltips.text(queueTimeText,
-                "Время очереди\n§7Оставшееся время выполнения всей очереди.");
+                NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_QUEUE_TIME_TOOLTIP);
 
         VerticalLayout amountSection = new VerticalLayout()
                 .setSpacing(7)
-                .addChild(getTitleElement("Количество", LEFT_CONTENT_WIDTH),
+                .addChild(getTitleElement("i18n.simulator.shop.quantity_tooltip", LEFT_CONTENT_WIDTH),
                         amountInput);
 
         VerticalLayout ingredientsSection = new VerticalLayout()
                 .setSpacing(7)
-                .addChild(getTitleElement("Ингредиенты для партии",
+                .addChild(getTitleElement(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_BATCH_INGREDIENTS,
                                 LEFT_WIDTH - INSET * 2),
                         createIngredientRow(paintNameText,
                                 paintRequirementText),
@@ -156,10 +158,10 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         VerticalLayout durationRows = new VerticalLayout()
                 .setSpacing(7)
-                .addChild(createDurationRow("Одна бумага", unitDurationText),
-                        createDurationRow("Вся партия", batchDurationText));
+                .addChild(createDurationRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ONE_PAPER, unitDurationText),
+                        createDurationRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_WHOLE_BATCH, batchDurationText));
 
-        BlockElement<VerticalLayout> durationSection = getBlock("Время создания", LEFT_CONTENT_WIDTH, durationRows);
+        BlockElement<VerticalLayout> durationSection = getBlock(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFT_TIME, LEFT_CONTENT_WIDTH, durationRows);
 
         enqueueButton
                 .setSize(new V3(LEFT_WIDTH - INSET * 2, 38))
@@ -171,29 +173,29 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         UIHintElement recipeHint = new UIHintElement("recipe", recipeArea)
                 .setText(
-                        "@color@Нажмите §r\uE3FE @color@ЛКМ на бумагу, которую хотите изготовить")
+                        NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TUTORIAL_SELECT)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         UIHintElement amountHint = new UIHintElement("amount", amountSection)
                 .setText(
-                        "@color@Укажите размер партии в поле или используйте кнопки количества")
+                        NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TUTORIAL_AMOUNT)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         UIHintElement ingredientsHint = new UIHintElement("ingredients",
                 ingredientsSection)
                 .setText(
-                        "@color@Здесь показано, сколько краски и обычной бумаги потребуется для партии")
+                        NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TUTORIAL_INGREDIENTS)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         UIHintElement enqueueHint = new UIHintElement("enqueue", enqueueButton)
                 .setText(
-                        "@color@Нажмите §r\uE3FE @color@ЛКМ, чтобы добавить выбранную партию в очередь")
+                        NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TUTORIAL_ADD)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         VerticalLayout leftContent = new VerticalLayout()
                 .setSpacing(12)
                 .setPos(new V3(INSET, INSET))
-                .addChild(getTitleElement("бумага", LEFT_WIDTH - INSET * 2),
+                .addChild(getTitleElement(NewYearI18n.COMMON_PAPER_LOWER, LEFT_WIDTH - INSET * 2),
                         recipeHint,
                         amountHint,
                         ingredientsHint,
@@ -213,17 +215,17 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         VerticalLayout queueMetrics = new VerticalLayout()
                 .setSpacing(4)
-                .addChild(createValueRow("Осталось создать", queueCountText, RIGHT_WIDTH - INSET * 2),
-                        createValueRow("До конца очереди", queueTimeText, RIGHT_WIDTH - INSET * 2));
+                .addChild(createValueRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_REMAINING, queueCountText, RIGHT_WIDTH - INSET * 2),
+                        createValueRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_UNTIL_QUEUE_END, queueTimeText, RIGHT_WIDTH - INSET * 2));
 
         rightContent
                 .setSpacing(12)
                 .setPos(new V3(INSET, INSET))
-                .addChild(getTitleElement("Производство",
+                .addChild(getTitleElement(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_PRODUCTION,
                                 RIGHT_WIDTH - INSET * 2),
                         queueMetrics,
                         activeCraft,
-                        getTitleElement("Очередь создания",
+                        getTitleElement(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFT_QUEUE,
                                 RIGHT_WIDTH - INSET * 2));
 
         double queueScrollHeight = CONTENT_HEIGHT - INSET * 2 - rightContent.getSizeY() - rightContent.getSpacing();
@@ -231,8 +233,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
         UIHintElement queueHint = new UIHintElement("queue",
                 new Wrapper(queueScroll))
-                .setText("@color@Здесь показана очередь изготовления. " +
-                        "Выше можно посмотреть текущую работу и время до завершения")
+                .setText(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TUTORIAL_QUEUE)
                 .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
 
         rightContent.addChild(queueHint);
@@ -248,7 +249,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 .addChild(leftPanel, rightPanel);
 
         getRootElement().addChild(body);
-        setHeader("Упаковочная бумага");
+        setHeader(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_TITLE);
         registerEvent(PreTickEvent.class, event -> updateTimers());
         renderEmptyState();
         setQueueEmpty(true);
@@ -472,7 +473,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                         selectedAmount.toLong())));
 
         enqueueButton.setButtonColorInstant(canCraft ? NewYearMenuTheme.PRIMARY : AbstractMenu.DANGER_BUTTON);
-        enqueueButton.setText(canCraft ? "Добавить в очередь" : "Не хватает ингредиентов");
+        enqueueButton.setText(canCraft ? NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ADD_TO_QUEUE : NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_NOT_ENOUGH_INGREDIENTS);
         enqueueButton.setActiveInstant(canCraft);
     }
 
@@ -493,7 +494,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
 
     private String getEnqueueTooltip() {
         if (selectedRecipe == null) {
-            return "Нет доступной бумаги";
+            return NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_NO_PAPER;
         }
         boolean enoughPaint = selectedRecipe
                 .getPaintInInventory()
@@ -501,9 +502,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         boolean enoughPaper = selectedRecipe
                 .getPaperInInventory()
                 .greaterThanOrEqual(selectedAmount.multiply(selectedRecipe.getPaperPerUnit()));
-        return enoughPaint && enoughPaper ? "Добавить в очередь\n§7Создать " +
-                selectedAmount.getFormatted() +
-                " шт. обёрточной бумаги." : "Не хватает ингредиентов\n§7Уменьшите количество или соберите ресурсы.";
+        return enoughPaint && enoughPaper ? SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ADD_TO_QUEUE_TOOLTIP, selectedAmount.getFormatted()) : NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_NOT_ENOUGH_INGREDIENTS_TOOLTIP;
     }
 
     private void rebuildQueue() {
@@ -543,7 +542,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
             queueScroll.addChild(createQueueRow(order));
         }
 
-        queueCountText.setValue(totalAmount.getFormatted() + "шт.");
+        queueCountText.setValue(SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_PIECES, totalAmount.getFormatted()));
 
         WrappingPaperCraftOrderView activeOrder = payload
                 .getOrders()
@@ -569,8 +568,8 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         Text quantityText = new Text("§7x" + order.getAmount().getFormatted())
                 .setPos(new V3(-14, 0))
                 .setOriginAndAlign(Relative.RIGHT);
-        Text level = new Text(String.format("Уровень %s", paper.getLevel()) +
-                (order.isActive() ? " (текущая партия)" : " (в очереди)")).setColor(
+        Text level = new Text(TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_LEVEL, paper.getLevel())) +
+                (order.isActive() ? NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CURRENT_BATCH_SUFFIX : NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_QUEUED_SUFFIX)).setColor(
                 NewYearMenuTheme.MUTED);
 
         VerticalLayout text = new VerticalLayout()
@@ -614,8 +613,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         activeDisplay.apply(paper);
 
         activeNameText.setValue(paper.getDisplayName());
-        activeDescriptionText.setValue(String.format("Создаётся (Уровень %s)",
-                paper.getLevel()));
+        activeDescriptionText.setValue(SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFTING_LEVEL, paper.getLevel()));
     }
 
     private CarvedRectangle createIngredientRow(Text titleText, Text value) {
@@ -674,15 +672,15 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
     private void renderEmptyState() {
         selectedRecipe = null;
 
-        paintNameText.setValue("Краска");
-        paperNameText.setValue("Бумага");
+        paintNameText.setValue(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_PAINT);
+        paperNameText.setValue(NewYearI18n.COMMON_PAPER);
         paintRequirementText.setValue("");
         paperRequirementText.setValue("");
 
         unitDurationText.setValue("-");
         batchDurationText.setValue("-");
 
-        enqueueButton.setText("Недоступно");
+        enqueueButton.setText("i18n.simulator.common.unavailable");
         enqueueButton.setActiveInstant(false);
     }
 

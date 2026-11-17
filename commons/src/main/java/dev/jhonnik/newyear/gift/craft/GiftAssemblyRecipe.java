@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.craft;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import static dev.jhonnik.newyear.gift.craft.GiftAssemblyStep.*;
 
@@ -46,19 +47,19 @@ public final class GiftAssemblyRecipe {
     public static String pageTitle(GiftWrapping wrapping, int page) {
         switch (wrapping.canonical()) {
             case SACK: return new String[]{
-                "Наполните мешочек", "Стяните горловину", "Завяжите узел"
+                NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_FILL_POUCH, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_TIGHTEN_NECK, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_TIE_KNOT
             }
             [page];
             case PRESS: return new String[]{
-                "Выровняйте коробку", "Удержите усилие", "Поставьте печать"
+                NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_ALIGN_BOX, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_HOLD_PRESSURE, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_STAMP_SEAL
             }
             [page];
             case CANDY: return new String[]{
-                "Оберните игрушку", "Закрутите левый край", "Закрутите правый край"
+                NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_WRAP_TOY, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_TWIST_LEFT_EDGE, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_TWIST_RIGHT_EDGE
             }
             [page];
             default: return new String[]{
-                "Положите игрушку", "Сложите коробку", "Завяжите ленту"
+                NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_PLACE_TOY, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_FOLD_BOX, NewYearI18n.GIFT_GIFT_ASSEMBLY_RECIPE_TIE_RIBBON
             }
             [page];
         }

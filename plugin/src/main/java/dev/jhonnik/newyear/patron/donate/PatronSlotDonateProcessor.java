@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.patron.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
@@ -22,15 +23,15 @@ public final class PatronSlotDonateProcessor implements DonateProcessor<NewYearP
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (!player.isModsLoaded() || player.getPatrons() == null) {
-            return PurchaseStatus.denied("Данные ещё не загружены");
+            return PurchaseStatus.denied(NewYearI18n.PATRON_PATRON_KEY_DONATE_PROCESSOR_DATA_NOT_LOADED);
         }
 
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только один дополнительный слот");
+            return PurchaseStatus.denied(NewYearI18n.PATRON_PATRON_SLOT_DONATE_PROCESSOR_ONLY_ONE_SLOT);
         }
 
         if (player.getPurchasedDonate().getOrDefault(purchase.id(), 0) > 0) {
-            return PurchaseStatus.denied("Этот слот уже открыт");
+            return PurchaseStatus.denied(NewYearI18n.PATRON_PATRON_SLOT_DONATE_PROCESSOR_SLOT_ALREADY_OPEN);
         }
 
         return PurchaseStatus.allowed();

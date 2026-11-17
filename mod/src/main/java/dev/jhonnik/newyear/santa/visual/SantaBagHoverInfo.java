@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.santa.visual;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
@@ -13,7 +15,7 @@ public final class SantaBagHoverInfo extends VerticalLayout {
     private final Text actionText;
 
     public SantaBagHoverInfo() {
-        Text nameText = new Text("§fМешок Санты")
+        Text nameText = new Text(NewYearI18n.SANTA_SANTA_BAG_HOVER_INFO_TITLE)
                 .setFont(Font.MINECRAFT_FIVE)
                 .setScale(1.24)
                 .setOriginAndAlign(Relative.CENTER);
@@ -42,9 +44,9 @@ public final class SantaBagHoverInfo extends VerticalLayout {
 
     public void update(SantaVisualData data, boolean withinDistance) {
         progressText.setValue(
-                "§7Подарков в мешке: §f" + data.getProgress() + "§7/§f" + data.getTarget()
+                SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_HOVER_INFO_BAG_FILL, data.getProgress(), data.getTarget())
         );
 
-        actionText.setValue(withinDistance ? "\uE3FF §7Чтобы открыть" : "§7Подойдите ближе к мешку");
+        actionText.setValue(withinDistance ? NewYearI18n.SANTA_SANTA_BAG_HOVER_INFO_TO_OPEN : NewYearI18n.SANTA_SANTA_BAG_HOVER_INFO_COME_CLOSER);
     }
 }

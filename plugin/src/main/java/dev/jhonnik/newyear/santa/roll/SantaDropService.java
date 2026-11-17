@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.roll;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.santa.SantaDrop;
@@ -92,7 +93,7 @@ public final class SantaDropService {
 
         Receipt receipt = receipts.get(request.getDropId());
         if (receipt != null && !receipt.ownerId.equals(player.getId())) {
-            sendError(player, request, "Этот подарок предназначен другому игроку");
+            sendError(player, request, NewYearI18n.SANTA_SANTA_SERVICE_GIFT_FOR_OTHER);
             return;
         }
 
@@ -139,11 +140,11 @@ public final class SantaDropService {
             );
 
             if (receipt == null) {
-                if (!automatic) sendError(player, request, "Не удалось открыть подарок");
+                if (!automatic) sendError(player, request, NewYearI18n.SANTA_SANTA_DROP_SERVICE_OPEN_FAILED);
                 return;
             }
 
-            receipt.payload.setError("Ошибка выдачи подарка.");
+            receipt.payload.setError(NewYearI18n.SANTA_SANTA_DROP_SERVICE_GIVE_ERROR);
         }
 
         try {
@@ -191,7 +192,7 @@ public final class SantaDropService {
                 roll.getResultDuration().toMillis(),
                 entries,
                 winner.getId(),
-                "Выдача подарка не завершена"
+                NewYearI18n.SANTA_SANTA_DROP_SERVICE_GIVE_INCOMPLETE
         );
 
         Receipt receipt = new Receipt(
@@ -229,7 +230,7 @@ public final class SantaDropService {
             }
 
             parts.add(new SantaRollEntry.Part(
-                    name == null ? "Награда" : name,
+                    name == null ? "i18n.simulator.rebirth.talent.reward_label" : name,
                     quantity == null ? "" : BigNumber.format(quantity),
                     display
             ));
@@ -250,7 +251,7 @@ public final class SantaDropService {
             }
             if (player.getInventory().isLimitReached(player.getInventory().getSection(object), object)
                     || !playerService.addItem(player, object)) {
-                throw new MenuException("Освободите место в инвентаре и подберите подарок повторно");
+                throw new MenuException(NewYearI18n.SANTA_SANTA_DROP_SERVICE_FREE_INVENTORY_SPACE);
             }
         } else {
             rewardService.reward(List.of(reward), player);

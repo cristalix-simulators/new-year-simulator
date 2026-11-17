@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.delivery.order;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
@@ -82,7 +84,7 @@ public class GiftOrderService {
 
         NotificationService.send(
                 player,
-                "§aЗаказ выполнен! §7Доплата §a+%s",
+                NewYearI18n.GIFT_GIFT_ORDER_SERVICE_ORDER_COMPLETED_BONUS,
                 extraReward.getFormatted()
         );
     }
@@ -159,9 +161,9 @@ public class GiftOrderService {
         session.order = order;
 
         String message = NotificationService.format(
-                "§6Новый заказ! §f%s\n" + "§7Редкость %s§7, уровень §f%d\n" + "§7Время §f%d сек. §7Доплата до §a+%d%%",
+                NewYearI18n.GIFT_NEW_ORDER_NOTIFICATION,
                 order.getGiftDisplayName(),
-                order.getGiftRarity().getColoredDisplayName(),
+                SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, order.getGiftRarity().getTextColor(), order.getGiftRarity().getDisplayName()),
                 order.getGiftLevel(),
                 settings.getDurationSeconds(),
                 Math.round(order.getMaxBonus() * 100.0)

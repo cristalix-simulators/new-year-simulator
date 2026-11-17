@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.recycler;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.TimeUtils;
@@ -36,7 +38,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
             .setCarveSize(0.5)
             .setOutline(4)
             .setPosZ(-0.02);
-    private final Text idle = new Text("§aСвободен")
+    private final Text idle = new Text(NewYearI18n.RECYCLER_RECYCLER_BAR_IDLE)
             .setFont(Font.MINECRAFT_FIVE)
             .setScale(0.24)
             .setPosZ(-0.02)
@@ -111,7 +113,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
                     .setSize(new V3(4, 4))
                     .apply(item.getDisplay());
 
-            Text count = new Text(String.format("%s §fx%s",
+            Text count = new Text(SimulatorI18n.of(NewYearI18n.RECYCLER_ITEM_COUNT,
                     item.getDisplayName(),
                     item.getCount().getFormatted()
             ))
@@ -145,10 +147,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
     private void updateReadyText() {
         if (data.getReadyCount() != null
                 && data.getReadyCount().greaterThan(0)) {
-            ready.setValue(String.format(
-                    "Готово, ожидает места: %s",
-                    data.getReadyCount().getFormatted()
-            ));
+            ready.setValue(SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WAITING_SPACE, data.getReadyCount().getFormatted()));
             ready.setEnabled(true);
         } else {
             ready.setEnabled(false);
@@ -170,7 +169,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         }
 
         if (working) {
-            progress.setText(String.format("§eРаботает§r \uE0C4 %s", formatTime(remaining)));
+            progress.setText(SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining)));
         }
     }
 

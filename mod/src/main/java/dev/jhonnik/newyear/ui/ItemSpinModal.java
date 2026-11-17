@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.ui;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.element.menu.AbstractModal;
@@ -43,7 +45,7 @@ public class ItemSpinModal extends AbstractModal {
 
     private final Button continueButton = new Button()
             .setButtonColor(AbstractMenu.PRIMARY_BUTTON)
-            .setText("Продолжить")
+            .setText(NewYearI18n.COMMON_CONTINUE)
             .setSize(new V3(240, 38))
             .setOriginAndAlign(Relative.CENTER)
             .setPos(new V3(0, SPIN_SIZE / 2 + 72));
@@ -73,7 +75,7 @@ public class ItemSpinModal extends AbstractModal {
         spin.getDisplay().reset();
         spin.apply(object);
 
-        name.setValue(object == null ? "" : object.getDisplayNameColor() + object.getDisplayName());
+        name.setValue(object == null ? "" : SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, object.getDisplayNameColor(), object.getDisplayName()));
 
         Color rarityColor = object instanceof HasRarity
                 ? HasRarityElement.fromRarity(((HasRarity) object).getRarity())

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.guide.requirement;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.guide.GuideGiftState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.guide.GuideRequirementContext;
@@ -35,7 +36,7 @@ public final class DeliverGuideGiftRequirementHandler
     @Override
     public RequirementDescription getDescription(GuideRequirementContext context, DeliverGuideGiftRequirement requirement) {
         return RequirementDescription.builder()
-                .displayName("Доставь первый подарок на санях")
+                .displayName(NewYearI18n.GIFT_FIRST_SLEIGH_DELIVERY)
                 .build();
     }
 }

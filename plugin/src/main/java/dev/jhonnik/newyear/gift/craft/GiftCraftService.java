@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.craft;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
 import dev.jhonnik.newyear.guide.FirstGiftGuide;
 
@@ -54,14 +56,14 @@ public class GiftCraftService {
 
     public GiftCraftSession open(NewYearPlayer player, int stationLevel, GiftAssemblySettings settings) {
         if (stationLevel < 1) {
-            throw new IllegalArgumentException("Уровень стана должен быть больше нуля");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_STATION_LEVEL_POSITIVE);
         }
 
         cancel(player);
 
         if (FirstGiftGuide.isStage(player, "gift-crafting")) {
             if (stationLevel != 1) {
-                throw new IllegalArgumentException("Соберите учебный подарок на станции первого уровня");
+                throw new IllegalArgumentException(NewYearI18n.GIFT_TUTORIAL_STATION_REQUIRED);
             }
         }
 
@@ -85,11 +87,11 @@ public class GiftCraftService {
         GiftCraftSession session = sessions.get(player.getId());
 
         if (session == null) {
-            throw new IllegalStateException("Сессия упаковки подарка не открыта");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_SESSION_NOT_OPEN);
         }
 
         if (!session.getId().equals(sessionId)) {
-            throw new IllegalArgumentException("Сессия упаковки не принадлежит игроку");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_SESSION_NOT_OWNED);
         }
 
         return session;
@@ -119,33 +121,33 @@ public class GiftCraftService {
 
     private void reserveComponents(NewYearPlayer player, GiftCraftSession session, String paperName, UUID toyId) {
         if (session.getReservedPaper() != null || session.getReservedToy() != null) {
-            throw new IllegalStateException("Компоненты уже выбраны");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_COMPONENTS_ALREADY_SELECTED);
         }
         if (paperName == null || paperName.isBlank()) {
-            throw new IllegalArgumentException("Не выбрана упаковочная бумага");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_PAPER_NOT_SELECTED);
         }
         if (toyId == null) {
-            throw new IllegalArgumentException("Не выбрана игрушка");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_TOY_NOT_SELECTED);
         }
 
         WrappingPaper paper = getAvailablePapers(player, session, null)
                 .stream()
                 .filter(item -> paperName.equals(item.getName()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Бумага нужного уровня недоступна"));
+                .orElseThrow(() -> new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_PAPER_UNAVAILABLE));
 
         Toy toy = player.getInventory()
                 .getItems(Toy.class)
                 .stream()
                 .filter(item -> toyId.equals(item.getId()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Игрушка недоступна"));
+                .orElseThrow(() -> new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_TOY_UNAVAILABLE));
 
         if (toy.getLevel() != session.getStationLevel()) {
-            throw new IllegalArgumentException("Уровень игрушки не подходит стану");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_TOY_LEVEL_MISMATCH);
         }
         if (toy.getRarity() != paper.getRarity()) {
-            throw new IllegalArgumentException("Редкость игрушки не совпадает с редкостью бумаги");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_RARITY_MISMATCH);
         }
 
         GiftDefinition definition = requireGiftDefinition(paper.getRarity());
@@ -183,12 +185,12 @@ public class GiftCraftService {
             }
             case ASSEMBLY -> {
                 if (!isPageComplete(session)) {
-                    throw new IllegalStateException("Сначала завершите действия этого этапа");
+                    throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_FINISH_STAGE_FIRST);
                 }
                 if (System.currentTimeMillis() < session.getActionAvailableAtMillis())
-                    throw new IllegalStateException("Дождитесь завершения анимации");
+                    throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_WAIT_ANIMATION);
                 if (session.getAssemblyPage() == 2) {
-                    throw new IllegalStateException("Подарок уже можно создать");
+                    throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_GIFT_READY);
                 }
                 session.setAssemblyPage(session.getAssemblyPage() + 1);
                 startPage(session);
@@ -204,7 +206,7 @@ public class GiftCraftService {
         long now = System.currentTimeMillis();
         session.setFeedback(null);
         if (now < session.getActionAvailableAtMillis()) {
-            throw new IllegalStateException("Дождитесь завершения анимации");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_WAIT_ANIMATION);
         }
         if (step == GiftAssemblyStep.PRESS_FORCE) {
             GiftAssemblySettings settings = session.getSettings();
@@ -213,21 +215,21 @@ public class GiftCraftService {
                     || !Double.isFinite(input.getProgress()) || input.getProgress() < settings.getPressureWorkSeconds()
                     || !Double.isFinite(input.getPressure()) || input.getPressure() < settings.getPressureMin()
                     || input.getPressure() > settings.getPressureMax())
-                throw new IllegalArgumentException("Удержите усилие пресса в зеленой зоне");
+                throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_HOLD_PRESS_GREEN);
         }
         if (step == GiftAssemblyStep.ALIGN_BOX && !GiftAssemblyRecipe.isBoxAligned(
                 input.getInputX(), input.getInputZ(), session.getSettings().getAlignTolerance())) {
-            session.setFeedback("Перенесите коробку в отмеченную область");
+            session.setFeedback(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_MOVE_BOX_TO_AREA);
             return session;
         }
         if ((step == GiftAssemblyStep.TWIST_LEFT || step == GiftAssemblyStep.TWIST_RIGHT)
                 && (!Double.isFinite(input.getProgress()) || input.getProgress() < session.getSettings().getTwistTurns()))
-            throw new IllegalArgumentException("Закрутите край полностью");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_TWIST_EDGE_FULLY);
         if (step == GiftAssemblyStep.STAMP) {
             double phase = ((now - session.getPageStartedAtMillis()) / 1000.0 / session.getSettings().getStampPeriodSeconds()) % 1;
             double pointer = (phase < .5 ? phase * 2 : (1 - phase) * 2) * 100;
             if (pointer < session.getSettings().getStampMin() || pointer > session.getSettings().getStampMax()) {
-                session.setFeedback("Поймайте зеленую зону");
+                session.setFeedback(NewYearI18n.GIFT_GIFT_CRAFT_MENU_CATCH_GREEN_ZONE);
                 return session;
             }
         }
@@ -240,7 +242,7 @@ public class GiftCraftService {
         GiftCraftSession session = requireSession(player, input.getSessionId());
         if (session.getStage() != GiftCraftStage.ASSEMBLY || isPageComplete(session)
                 || input.getWrappingStep() != session.getCompletedWrappingSteps())
-            throw new IllegalStateException("Этап сборки уже изменился");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_STAGE_CHANGED);
         return session;
     }
 
@@ -264,15 +266,15 @@ public class GiftCraftService {
         GiftCraftSession session = requireSession(player, sessionId);
 
         if (session.getStage() != GiftCraftStage.ASSEMBLY || session.getAssemblyPage() != 2 || !isPageComplete(session)) {
-            throw new IllegalStateException("Упаковка подарка ещё не завершена");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_WRAPPING_NOT_FINISHED);
         }
 
         if (System.currentTimeMillis() < session.getActionAvailableAtMillis())
-            throw new IllegalStateException("Дождитесь завершения анимации");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_WAIT_ANIMATION);
         WrappingPaper paper = session.getReservedPaper();
         Toy toy = session.getReservedToy();
         if (paper == null || toy == null) {
-            throw new IllegalStateException("Не найдены компоненты подарка");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_COMPONENTS_NOT_FOUND);
         }
 
         Gift gift = session.getPreviewGift();
@@ -285,7 +287,7 @@ public class GiftCraftService {
         requireGiftSlot(player);
 
         if (!playerService.addItem(player, gift)) {
-            throw new IllegalStateException("Не удалось поместить подарок в инвентарь");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_GIFT_TO_INVENTORY_FAILED);
         }
 
         sessions.remove(player.getId());
@@ -299,7 +301,7 @@ public class GiftCraftService {
         GiftCraftSession finished = finishedSessions.get(player.getId());
 
         if (finished == null || !finished.getId().equals(finishedSessionId)) {
-            throw new IllegalStateException("Сессия упаковки подарка не завершена");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_SESSION_NOT_FINISHED);
         }
 
         finishedSessions.remove(player.getId());
@@ -334,7 +336,7 @@ public class GiftCraftService {
         }
 
         if (!playerService.addItem(player, toy)) {
-            throw new IllegalStateException("Не удалось вернуть игрушку в инвентарь");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_TOY_RETURN_FAILED);
         }
 
         session.setReservedToy(null);
@@ -344,7 +346,7 @@ public class GiftCraftService {
 
     private void requireGiftSlot(NewYearPlayer player) {
         if (getAvailableGiftSlots(player) == 0) {
-            throw new IllegalStateException("В инвентаре нет места для подарка");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_NO_INVENTORY_SPACE);
         }
     }
 
@@ -444,13 +446,13 @@ public class GiftCraftService {
 
     private GiftDefinition requireGiftDefinition(Rarity rarity) {
         if (rarity == null) {
-            throw new IllegalArgumentException("У бумаги не задана редкость");
+            throw new IllegalArgumentException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_PAPER_RARITY_MISSING);
         }
 
         return giftConfig.get().getGifts().stream()
                 .filter(definition -> definition.getRarity() == rarity)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Для редкости " + rarity + " не настроен подарок"));
+                .orElseThrow(() -> new IllegalArgumentException(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_GIFT_NOT_CONFIGURED, rarity)));
     }
 
     private void restorePaper(NewYearPlayer player, WrappingPaper reservedPaper) {
@@ -473,7 +475,7 @@ public class GiftCraftService {
         restored.setQuantity(new BigNumber(1));
 
         if (!playerService.addItem(player, restored)) {
-            throw new IllegalStateException("Не удалось вернуть бумагу в инвентарь");
+            throw new IllegalStateException(NewYearI18n.GIFT_GIFT_CRAFT_SERVICE_PAPER_RETURN_FAILED);
         }
     }
 }

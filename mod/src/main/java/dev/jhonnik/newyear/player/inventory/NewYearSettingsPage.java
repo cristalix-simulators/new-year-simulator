@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.inventory;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayerSettings;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.player.InventoryMenu;
@@ -22,13 +23,13 @@ public class NewYearSettingsPage extends SettingsPage<NewYearPlayerSettings> {
     @Override
     protected List<AbstractElement<?>> build(NewYearPlayerSettings settings) {
         List<AbstractElement<?>> rows = super.build(settings);
-        rows.add(group("Визуальные эффекты", NewYearTooltips.text(
-                row("Падающий снег", toggle(settings.isFallingSnow(), this.settings::setFallingSnow)),
-                "Показывает падающий снег вокруг вас."
+        rows.add(group(NewYearI18n.COMMON_VISUAL_EFFECTS, NewYearTooltips.text(
+                row(NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL, toggle(settings.isFallingSnow(), this.settings::setFallingSnow)),
+                NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL_DESCRIPTION
         ), NewYearTooltips.text(
-                row("Подарки других игроков",
+                row(NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS,
                         toggle(settings.isShowOtherGiftThrows(), this.settings::setShowOtherGiftThrows)),
-                "Показывает подарки в руках и их полет.\nРаботает, когда игроки не скрыты."
+                NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS_DESCRIPTION
         )));
         return rows;
     }

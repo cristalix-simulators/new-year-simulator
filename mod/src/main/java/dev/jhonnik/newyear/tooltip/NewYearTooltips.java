@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.tooltip;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.tooltip.Tooltip;
@@ -486,7 +488,7 @@ public final class NewYearTooltips {
 
         String title = gameObject.getDisplayName();
         if (title == null || title.trim().isEmpty()) {
-            title = "Неизвестный предмет";
+            title = NewYearI18n.TOOLTIP_NEW_YEAR_TOOLTIPS_UNKNOWN_ITEM;
         }
 
         return TexturedTooltipData.builder()
@@ -502,7 +504,7 @@ public final class NewYearTooltips {
             return "";
         }
 
-        return text.replaceAll("(?im)[.…]+(?=(?:§[0-9a-fk-or])*[ \\t]*$)", "");
+        return TextUtil.getLocalizedText(text).replaceAll("(?im)[.…]+(?=(?:§[0-9a-fk-or])*[ \\t]*$)", "");
     }
 
     private static List<String> cleanLines(Collection<String> lines) {

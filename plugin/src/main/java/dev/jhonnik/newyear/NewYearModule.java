@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.booster.NewYearBoosterThxHandler;
 import dev.jhonnik.newyear.cat.CatService;
 import dev.jhonnik.newyear.cat.donate.CatDonateProcessor;
@@ -1058,7 +1059,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         glossaryService.addCategory(GlossaryCategory.PET);
         glossaryService.addCategory(GlossaryCategory.AURA);
-        glossaryService.addCategory(new GlossaryCategory(Toy.TYPE, "Игрушки", ToyDefinition.class));
+        glossaryService.addCategory(new GlossaryCategory(Toy.TYPE, NewYearI18n.COMMON_TOYS, ToyDefinition.class));
     }
 
     @Override
@@ -1235,7 +1236,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         KeyBinding ordersKeyBinding = KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
                         .defaultKey(0x18)
-                        .description("Заказы доставки")
+                        .description(NewYearI18n.SLEIGH_DELIVERY_ORDERS)
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
                             if (player != null) {
@@ -1250,7 +1251,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
                         .defaultKey(0x31)
-                        .description("Управление эльфами")
+                        .description(NewYearI18n.COMMON_ELF_MANAGEMENT)
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player =
                                     bukkitPlayer.getBungeePlayer();

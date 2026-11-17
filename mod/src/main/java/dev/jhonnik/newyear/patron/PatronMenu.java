@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.patron;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -107,10 +109,10 @@ public final class PatronMenu extends AbstractMenu {
     private final Text[] slotBadges = new Text[3];
     private final Rectangle[] slotMarkers = new Rectangle[3];
 
-    private final Button equip = button("Установить", 214);
-    private final Button remove = button("Убрать", 214);
-    private final Button roll = button("Призвать " + KEY + " 1", 210);
-    private final Button paidRoll = button("Призвать 149 " + CRYSTAL, 210);
+    private final Button equip = button(NewYearI18n.PATRON_PATRON_MENU_INSTALL, 214);
+    private final Button remove = button(NewYearI18n.PATRON_PATRON_MENU_REMOVE, 214);
+    private final Button roll = button(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SUMMON_ONE, KEY), 210);
+    private final Button paidRoll = button(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SUMMON_PRICE, CRYSTAL), 210);
 
     private final DonateModal slotModal = new DonateModal();
     private final DonateModal paidModal = new DonateModal();
@@ -127,7 +129,7 @@ public final class PatronMenu extends AbstractMenu {
     private final Container keyReward = new Container().setSize(new V3(220, 150)).setOrigin(Relative.CENTER).setInteractive(false);
     private final Image keyGlow = effectImage(160);
     private final Text rewardKey = centered(KEY, 3.8).setPos(new V3(110, 62)).setColor(GOLD);
-    private final Text rewardTitle = centered("КЛЮЧ СОБРАН", 0.95).setFont(Font.MINECRAFT_FIVE).setPos(new V3(110, 115)).setColor(GOLD);
+    private final Text rewardTitle = centered(NewYearI18n.PATRON_PATRON_MENU_KEY_ASSEMBLED, 0.95).setFont(Font.MINECRAFT_FIVE).setPos(new V3(110, 115)).setColor(GOLD);
     private final Text rewardCount = centered("", 0.9).setPos(new V3(110, 138)).setColor(Palette.WHITE);
     private final List<Rectangle> keyShards = new ArrayList<>();
 
@@ -193,14 +195,14 @@ public final class PatronMenu extends AbstractMenu {
         paidRoll.setButtonColor(ButtonColor.BLUE_86);
         paidRoll.getTextElement().setScale(1.05);
 
-        roll.setTooltip("Расходует 1 ключ и призывает покровителя.\nПовторный покровитель превращается в осколок.");
-        paidRoll.setTooltip("Покупает 1 ключ за кристаллики\nи сразу запускает призыв.\nПеред покупкой появится подтверждение.");
+        roll.setTooltip(NewYearI18n.PATRON_PATRON_MENU_SUMMON_TOOLTIP);
+        paidRoll.setTooltip(NewYearI18n.PATRON_PATRON_MENU_BUY_AND_SUMMON_TOOLTIP);
 
         summonFooter.addChild(roll, paidRoll);
         body.addChild(left, right, scene, summonFooter);
         getRootElement().addChild(body);
 
-        setHeader("Покровители");
+        setHeader(NewYearI18n.PATRON_PATRON_MENU_PATRONS);
         header.getBackgroundCarved().addChild(headerBalance);
 
         addModal(slotModal);
@@ -255,7 +257,7 @@ public final class PatronMenu extends AbstractMenu {
 
     private void createLeftPanel() {
         CarvedRectangle slotsPanel = panel(LEFT_WIDTH, 254);
-        slotsPanel.addChild(heading("Слоты", LEFT_WIDTH - 32, 16, 16));
+        slotsPanel.addChild(heading(NewYearI18n.PATRON_PATRON_MENU_SLOTS, LEFT_WIDTH - 32, 16, 16));
 
         for (int index = 0; index < slots.length; index++) {
             final int slot = index;
@@ -279,7 +281,7 @@ public final class PatronMenu extends AbstractMenu {
         }
 
         CarvedRectangle bonuses = panel(LEFT_WIDTH, 342).setPos(new V3(0, 268));
-        bonuses.addChild(heading("Бонусы", LEFT_WIDTH - 32, 16, 16));
+        bonuses.addChild(heading(NewYearI18n.PATRON_PATRON_MENU_BONUSES, LEFT_WIDTH - 32, 16, 16));
 
         configureScroll(activeStats, LEFT_WIDTH - 32, 190);
         activeStats.setPos(new V3(16, 48));
@@ -294,7 +296,7 @@ public final class PatronMenu extends AbstractMenu {
 
     private void createRightPanel() {
         CarvedRectangle background = panel(RIGHT_WIDTH, HEIGHT);
-        background.addChild(heading("Коллекция", RIGHT_WIDTH - 32, 16, 16), collectionCount);
+        background.addChild(heading(NewYearI18n.PATRON_PATRON_MENU_COLLECTION, RIGHT_WIDTH - 32, 16, 16), collectionCount);
 
         configureScroll(collection, RIGHT_WIDTH - 28, 342);
         collection.setPos(new V3(14, 67));
@@ -303,7 +305,7 @@ public final class PatronMenu extends AbstractMenu {
         configureScroll(previewStats, RIGHT_WIDTH - 32, 136);
         previewStats.setPos(new V3(16, 458));
 
-        background.addChild(collection, separator(RIGHT_WIDTH - 32).setPos(new V3(16, 423)), heading("Бонусы", RIGHT_WIDTH - 32, 16, 436), previewStats);
+        background.addChild(collection, separator(RIGHT_WIDTH - 32).setPos(new V3(16, 423)), heading(NewYearI18n.PATRON_PATRON_MENU_BONUSES, RIGHT_WIDTH - 32, 16, 436), previewStats);
         right.addChild(background);
     }
 
@@ -469,10 +471,10 @@ public final class PatronMenu extends AbstractMenu {
             selectedSlot = 0;
         }
 
-        renderStats(activeStats, next.getActiveStats(), "Нет активных бонусов", LEFT_WIDTH - 52);
+        renderStats(activeStats, next.getActiveStats(), NewYearI18n.PATRON_PATRON_MENU_NO_ACTIVE_BONUSES, LEFT_WIDTH - 52);
 
-        fragments.setValue("Осколки §f" + next.getFragments() + " / " + next.getFragmentsPerKey());
-        fragments.setTooltip("За повторного покровителя выдаётся 1 осколок.\nПри накоплении " + next.getFragmentsPerKey() + " осколков ключ создаётся автоматически.\nОставшиеся осколки сохраняются.");
+        fragments.setValue(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SHARDS, next.getFragments(), next.getFragmentsPerKey()));
+        fragments.setTooltip(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SHARDS_TOOLTIP, next.getFragmentsPerKey()));
 
         fragmentProgress.setProgressInstant(clamp(next.getFragments() / (double) Math.max(1, next.getFragmentsPerKey())));
         collectionCount.setValue(next.getPatrons().stream().filter(p -> next.getOwned().contains(p.getId())).count() + " / " + next.getPatrons().size());
@@ -575,7 +577,7 @@ public final class PatronMenu extends AbstractMenu {
             Text badge = new Text().setPos(new V3(90, 79)).setScale(0.78).setColor(ACTIVE);
             Text chance = new Text(String.format(Locale.ROOT, "%.3f%%", patron.getChance())).setOrigin(Relative.TOP_RIGHT).setPos(new V3(314, 79)).setScale(0.82).setColor(NewYearMenuTheme.MUTED);
 
-            chance.setTooltip("Вероятность получить этого покровителя\nпри каждом отдельном призыве.\nПовторное выпадение даёт осколок ключа.");
+            chance.setTooltip(NewYearI18n.PATRON_PATRON_MENU_CHANCE_TOOLTIP);
 
             row.addChild(icon, name, rarity, badge, chance);
 
@@ -694,7 +696,7 @@ public final class PatronMenu extends AbstractMenu {
 
             collectionRarities.get(id).setPos(new V3(90, rarityY));
             collectionBadges.get(id).setPos(new V3(90, rowHeight - 21));
-            collectionBadges.get(id).setValue(equippedSlot == null ? "" : "Слот " + (equippedSlot + 1));
+            collectionBadges.get(id).setValue(equippedSlot == null ? "" : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SLOT, (equippedSlot+1)));
             collectionChances.get(id).setPos(new V3(314, rowHeight - 21));
 
             icons.get(id).silhouette = !known;
@@ -706,11 +708,11 @@ public final class PatronMenu extends AbstractMenu {
             row.setOutlineGradientColor(Objects.equals(previewId, id) ? NewYearMenuTheme.TITLE : equippedSlot != null ? ACTIVE : NewYearMenuTheme.BORDER);
 
             if (!known) {
-                row.setTooltip("Этот покровитель ещё не открыт.\nЕго имя и бонусы появятся после получения.\nНажмите, чтобы посмотреть силуэт.");
+                row.setTooltip(NewYearI18n.PATRON_PATRON_MENU_LOCKED_PATRON_TOOLTIP);
             } else if (equippedSlot != null) {
-                row.setTooltip("Покровитель активен в слоте " + (equippedSlot + 1) + ".\nОдин покровитель занимает только один слот.\nДля переноса сначала уберите его из слота.");
+                row.setTooltip(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_ACTIVE_IN_SLOT_TOOLTIP, (equippedSlot+1)));
             } else {
-                row.setTooltip("Нажмите для предпросмотра бонусов.\nЗатем выберите слот слева\nи нажмите «Установить».");
+                row.setTooltip(NewYearI18n.PATRON_PATRON_MENU_PREVIEW_TOOLTIP);
             }
         }
     }
@@ -725,7 +727,7 @@ public final class PatronMenu extends AbstractMenu {
                 slotModal.load(SLOT_PRODUCT);
                 slotModal.open();
             } else {
-                showStatus("Слот откроется после квеста");
+                showStatus(NewYearI18n.PATRON_PATRON_MENU_SLOT_AFTER_QUEST);
             }
             return;
         }
@@ -756,25 +758,25 @@ public final class PatronMenu extends AbstractMenu {
             renderStats(
                     previewStats,
                     Collections.<String>emptyList(),
-                    "Выберите покровителя",
+                    NewYearI18n.PATRON_PATRON_MENU_SELECT_PATRON,
                     RIGHT_WIDTH - 52
             );
         } else if (state.getOwned().contains(previewId)) {
             renderStats(
                     previewStats,
                     patron.getStats(),
-                    "Нет бонусов",
+                    NewYearI18n.PATRON_PATRON_MENU_NO_BONUSES,
                     RIGHT_WIDTH - 52
             );
         } else {
             previewStats.clearChildren();
 
             previewStats.addChild(
-                    new Text("Бонусы пока неизвестны")
+                    new Text(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN)
                             .setScale(0.9)
                             .setColor(NewYearMenuTheme.MUTED),
 
-                    new Text("Откроются после получения\nэтого покровителя")
+                    new Text(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN_HINT)
                             .setScale(0.85)
                             .setColor(NewYearMenuTheme.MUTED)
             );
@@ -945,16 +947,16 @@ public final class PatronMenu extends AbstractMenu {
         characterShownAt = now;
 
         if (state.isDuplicate()) {
-            showStatus("+1 осколок " + KEY);
+            showStatus(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_SHARD, KEY));
             play(SELECT_SOUND, 0.6f, 0.9f);
         } else {
-            showStatus("Новый покровитель");
+            showStatus(NewYearI18n.PATRON_PATRON_MENU_NEW_PATRON);
             play(RESULT_SOUND, 0.8f, 1f);
         }
 
         statusExpiresAt = now + RESULT_TIME;
 
-        rewardCount.setValue(state.getCreatedKeys() > 1 ? "+" + state.getCreatedKeys() + " ключей" : "+1 ключ");
+        rewardCount.setValue(state.getCreatedKeys() > 1 ? SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_KEYS, state.getCreatedKeys()) : NewYearI18n.PATRON_PATRON_MENU_PLUS_KEY);
 
         nextBalanceRefresh = 0;
         updateControls();
@@ -1223,17 +1225,17 @@ public final class PatronMenu extends AbstractMenu {
             String tooltip;
 
             if (!unlocked) {
-                name = index == 2 ? "Донатный слот" : "Квестовый слот";
-                caption = index == 2 ? "Открыть слот" : "После квеста";
-                tooltip = index == 2 ? "Открывает третий активный слот.\nПокровитель в покупку не входит.\nНажмите, чтобы посмотреть цену." : "Этот слот откроется после выполнения квеста.";
+                name = index == 2 ? NewYearI18n.PATRON_PATRON_MANAGER_DONATE_SLOT : NewYearI18n.PATRON_PATRON_MANAGER_QUEST_SLOT;
+                caption = index == 2 ? NewYearI18n.PATRON_PATRON_MANAGER_OPEN_SLOT : NewYearI18n.PATRON_PATRON_MENU_AFTER_QUEST;
+                tooltip = index == 2 ? NewYearI18n.PATRON_PATRON_MENU_DONATE_SLOT_TOOLTIP : NewYearI18n.PATRON_PATRON_MENU_QUEST_SLOT_TOOLTIP;
             } else if (occupied) {
                 name = installed.getDisplayName();
                 caption = installed.getRarity();
-                tooltip = "Покровитель уже даёт свои бонусы.\nНажмите, чтобы выбрать слот.\nКнопка «Убрать» освободит слот,\nпокровитель останется в коллекции.";
+                tooltip = NewYearI18n.PATRON_PATRON_MENU_FILLED_SLOT_TOOLTIP;
             } else {
-                name = "Свободно";
+                name = NewYearI18n.COMMON_FREE;
                 caption = "";
-                tooltip = "Нажмите, чтобы выбрать этот слот.\nЗатем выберите открытого покровителя\nв коллекции и нажмите «Установить».";
+                tooltip = NewYearI18n.PATRON_PATRON_MENU_EMPTY_SLOT_TOOLTIP;
             }
 
             slotNames[index].setValue(name);
@@ -1255,25 +1257,25 @@ public final class PatronMenu extends AbstractMenu {
         String equipTooltip;
 
         if (!owned) {
-            equipText = "Не открыт";
-            equipTooltip = "Сначала получите этого покровителя при призыве.";
+            equipText = NewYearI18n.PATRON_PATRON_MENU_LOCKED;
+            equipTooltip = NewYearI18n.PATRON_PATRON_MENU_OBTAIN_FIRST;
         } else if (installedSlot != null) {
-            equipText = installedSlot == selectedSlot ? "Установлен" : "В слоте " + (installedSlot + 1);
-            equipTooltip = "Покровитель уже активен в слоте " + (installedSlot + 1) + ".\nДля переноса выберите этот слот\nи сначала нажмите «Убрать».";
+            equipText = installedSlot == selectedSlot ? NewYearI18n.PATRON_PATRON_MANAGER_INSTALLED : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_IN_SLOT, (installedSlot+1));
+            equipTooltip = SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_ALREADY_IN_SLOT_TOOLTIP, (installedSlot+1));
         } else {
-            equipText = "Установить";
-            equipTooltip = state.getEquipped().containsKey(selectedSlot) ? "Заменит покровителя в слоте " + (selectedSlot + 1) + ".\nПредыдущий останется в коллекции." : "Установит покровителя в слот " + (selectedSlot + 1) + ".\nЕго бонусы начнут действовать сразу.";
+            equipText = NewYearI18n.PATRON_PATRON_MENU_INSTALL;
+            equipTooltip = state.getEquipped().containsKey(selectedSlot) ? SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_REPLACE_TOOLTIP, (selectedSlot+1)) : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_INSTALL_TOOLTIP, (selectedSlot+1));
         }
 
         equip.getTextElement().setValue(equipText);
         equip.setTooltip(equipTooltip);
         equip.setActiveInstant(canEquip());
 
-        remove.setTooltip(state.getEquipped().containsKey(selectedSlot) ? "Освободит выбранный слот.\nБонусы этого покровителя перестанут действовать.\nСам покровитель останется в коллекции." : "В выбранном слоте пока нет покровителя.");
+        remove.setTooltip(state.getEquipped().containsKey(selectedSlot) ? NewYearI18n.PATRON_PATRON_MENU_REMOVE_TOOLTIP : NewYearI18n.PATRON_PATRON_MENU_SLOT_EMPTY);
         remove.setActiveInstant(available && state.getUnlockedSlots().contains(selectedSlot) && state.getEquipped().containsKey(selectedSlot));
 
-        roll.getTextElement().setValue("Призвать " + KEY + " 1");
-        paidRoll.getTextElement().setValue("Призвать " + paidPrice + " " + CRYSTAL);
+        roll.getTextElement().setValue(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SUMMON_ONE, KEY));
+        paidRoll.getTextElement().setValue(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SUMMON, paidPrice, CRYSTAL));
 
         roll.setActiveInstant(available && state.getKeys() > 0 && !state.getPatrons().isEmpty());
         paidRoll.setActiveInstant(available && paidPriceReady && !state.getPatrons().isEmpty());

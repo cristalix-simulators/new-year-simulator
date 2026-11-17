@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.friend.config;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -79,13 +80,11 @@ public final class FriendBoostConfig {
         private String title = "×{multiplier}";
 
         @NotBlank
-        private String ownerName = "Друзья";
+        private String ownerName = NewYearI18n.FRIEND_FRIEND_BOOST_CONFIG_OWNER_NAME;
 
         @NotNull
         private String description =
-                "Друзей на режиме: {friends}\n"
-                        + "Учитывается для бонуса: {countedFriends}/{maxFriends}\n"
-                        + "Доход и снежинки: +{bonusPercent}%";
+                NewYearI18n.FRIEND_FRIEND_BOOST_CONFIG_DESCRIPTION;
 
         @NotBlank
         private String color = "GREEN";

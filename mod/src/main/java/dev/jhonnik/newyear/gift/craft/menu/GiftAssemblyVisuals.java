@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.craft.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.GiftWrapping;
 import dev.jhonnik.newyear.gift.craft.GiftAssemblyStep;
 
@@ -46,23 +47,23 @@ final class GiftAssemblyVisuals {
 
     static String instruction(GiftAssemblyStep step) {
         if (step == null) {
-            return "Этап завершен. Нажмите «Продолжить».";
+            return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_STAGE_DONE_PRESS_CONTINUE;
         }
         switch (step) {
-            case PLACE_TOY: case FILL_SACK: return "Зажмите ЛКМ на игрушке.\nПеренесите ее в отмеченную область\nи отпустите кнопку.";
-            case ALIGN_BOX: return "Зажмите ЛКМ на коробке.\nПеренесите ее в контур.\nОтпустите в зеленой области.";
-            case PRESS_FORCE: return "Зажимайте ЛКМ на кнопке пресса\nдля усиления. Отпускайте\nдля ослабления.";
-            case STAMP: return "Нажмите «Печать», когда\nуказатель окажется\nв зеленой зоне.";
-            case TWIST_LEFT: return "Зажмите круглую точку.\nВращайте по часовой стрелке.\nМожно отпускать и продолжать.";
-            case TWIST_RIGHT: return "Зажмите круглую точку.\nВращайте против часовой стрелки.\nЛевый край уже зафиксирован.";
-            case TIGHTEN_LEFT: return "Потяните левый шнурок\nдо отметки и отпустите ЛКМ.";
-            case TIGHTEN_RIGHT: return "Потяните правый шнурок\nдо отметки и отпустите ЛКМ.";
-            case CROSS_CORDS: return "Перенесите левый конец\nповерх правого шнурка.";
-            case TIE_KNOT: return "Вытяните свободный конец\nвниз через отмеченную петлю.";
-            case WRAP_RIBBON: return "Зажмите конец ленты\nи протяните через коробку\nдо противоположной отметки.";
-            case TIE_BOW: return "Перенесите левую петлю\nк правой, чтобы завязать бант.";
-            case WRAP_CENTER: return "Зажмите край бумаги.\nПротяните его через игрушку\nдо противоположной отметки.";
-            default: return "Зажмите подсвеченный клапан.\nПеренесите его к отметке\nи отпустите ЛКМ.";
+            case PLACE_TOY: case FILL_SACK: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_DRAG_TOY;
+            case ALIGN_BOX: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_DRAG_BOX;
+            case PRESS_FORCE: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_PRESS;
+            case STAMP: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_STAMP;
+            case TWIST_LEFT: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_ROTATE_CLOCKWISE;
+            case TWIST_RIGHT: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_ROTATE_COUNTERCLOCKWISE;
+            case TIGHTEN_LEFT: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_PULL_LEFT_LACE;
+            case TIGHTEN_RIGHT: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_PULL_RIGHT_LACE;
+            case CROSS_CORDS: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_CROSS_LACES;
+            case TIE_KNOT: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_PULL_LOOSE_END;
+            case WRAP_RIBBON: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_STRETCH_RIBBON;
+            case TIE_BOW: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_TIE_BOW;
+            case WRAP_CENTER: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_WRAP_PAPER;
+            default: return NewYearI18n.GIFT_GIFT_ASSEMBLY_VISUALS_HINT_FOLD_FLAP;
         }
     }
 }

@@ -1,6 +1,9 @@
 package dev.jhonnik.newyear.command;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import lombok.extern.slf4j.Slf4j;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
@@ -39,6 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+
 @Slf4j
 public final class NyeStaffCommand extends BukkitCommand {
 
@@ -48,7 +52,7 @@ public final class NyeStaffCommand extends BukkitCommand {
 
     private final IOnlineService online;
     private final StringArgument filterArgument = StringArgument.builder()
-            .name("реалм|префикс|here|all|help").required(false).build();
+            .name(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_ARG_HINT).required(false).build();
 
     public NyeStaffCommand(IOnlineService online) {
         super("nye-staff");
@@ -62,18 +66,18 @@ public final class NyeStaffCommand extends BukkitCommand {
         var sender = execution.getSender();
         String input = execution.getArgumentValue(filterArgument);
         if (input != null && (input.equalsIgnoreCase("help") || input.equals("?"))) {
-            sender.sendMessage("§6/nye-staff §7: весь персонал онлайн по группам реалмов");
-            sender.sendMessage("§6/nye-staff <реалм или префикс> §7: фильтр, например ARCL или ARCL-1*");
-            sender.sendMessage("§6/nye-staff here §7: персонал на текущем сервере");
-            sender.sendMessage("§7Время: текущая сессия на проекте и пребывание на текущем реалме.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_HELP_ALL)});
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_HELP_FILTER)});
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_HELP_HERE)});
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_HELP_TIME)});
             return;
         }
         if (online == null || IRealmService.get() == null) {
-            sender.sendMessage("§cСервис онлайна или реалмов недоступен.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_SERVICE_UNAVAILABLE)});
             return;
         }
         if (IPermissionService.get() == null) {
-            sender.sendMessage("§cСервис прав не зарегистрирован.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_PERMISSIONS_MISSING)});
             return;
         }
         String filter = input == null || input.equalsIgnoreCase("all") ? "" : input.trim().toUpperCase(Locale.ROOT);
@@ -81,7 +85,7 @@ public final class NyeStaffCommand extends BukkitCommand {
         if (filter.equals("HERE")) {
             RealmInfo current = IRealmService.get() == null ? null : IRealmService.get().getCurrentRealmInfo();
             if (current == null) {
-                sender.sendMessage("§cНе удалось определить текущий реалм.");
+                sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_CURRENT_REALM_UNKNOWN)});
                 return;
             }
             filter = current.getRealmId().getRealmName();
@@ -92,13 +96,13 @@ public final class NyeStaffCommand extends BukkitCommand {
         }
         String realmFilter = filter;
         boolean exactRealm = exact;
-        String search = realmFilter.isEmpty() ? "все реалмы"
-                : exactRealm ? "реалм " + realmFilter : "префикс " + realmFilter + "*";
+        String search = realmFilter.isEmpty() ? NewYearI18n.COMMAND_NYE_STAFF_COMMAND_ALL_REALMS
+                : exactRealm ? SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_REALM, realmFilter) : SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_PREFIX, realmFilter);
         if (!running.compareAndSet(false, true)) {
-            sender.sendMessage("§7Поиск персонала уже выполняется. Дождитесь результата.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_SEARCH_IN_PROGRESS)});
             return;
         }
-        sender.sendMessage("§7Поиск персонала: §f" + search);
+        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_SEARCHING, search))});
         try {
             loadPlayers(realmFilter, exactRealm)
                     .orTimeout(8, TimeUnit.SECONDS)
@@ -106,7 +110,7 @@ public final class NyeStaffCommand extends BukkitCommand {
                         if (error != null) {
                             running.set(false);
                             log.error("Failed to locate online players. filter={}", realmFilter, error);
-                            sender.sendMessage("§cНе удалось получить игроков выбранных реалмов.");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_PLAYERS_FAILED)});
                             return;
                         }
                         listStaff(execution, realmFilter, exactRealm, players);
@@ -114,7 +118,7 @@ public final class NyeStaffCommand extends BukkitCommand {
         } catch (RuntimeException exception) {
             running.set(false);
             log.error("Failed to locate online players. filter={}", realmFilter, exception);
-            sender.sendMessage("§cНе удалось запросить текущий онлайн сети.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_ONLINE_REQUEST_FAILED)});
         }
     }
 
@@ -131,7 +135,7 @@ public final class NyeStaffCommand extends BukkitCommand {
                 .<OnlineSnapshotRequestPackage>writeAndAwaitResponse(new OnlineSnapshotRequestPackage())
                 .thenApply(snapshot -> {
                     if (!snapshot.isSuccess() || snapshot.getOnlinePlayers() == null)
-                        throw new IllegalStateException("Не получен снимок онлайна: " + snapshot.getErrorMessage());
+                        throw new IllegalStateException(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_SNAPSHOT_MISSING, snapshot.getErrorMessage()));
                     return snapshot.getOnlinePlayers();
                 });
     }
@@ -162,7 +166,7 @@ public final class NyeStaffCommand extends BukkitCommand {
         }
         if (locations.isEmpty()) {
             running.set(false);
-            sender.sendMessage("§7На подходящих реалмах никого нет.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_NOBODY)});
             return;
         }
         try {
@@ -198,7 +202,7 @@ public final class NyeStaffCommand extends BukkitCommand {
                         running.set(false);
                         if (error != null) {
                             log.error("Failed to list online staff", error);
-                            sender.sendMessage("§cНе удалось получить список персонала.");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_LIST_FAILED)});
                             return;
                         }
                         Map<String, List<StaffEntry>> groups = new TreeMap<>();
@@ -206,12 +210,12 @@ public final class NyeStaffCommand extends BukkitCommand {
                             groups.computeIfAbsent(entry.location().group(), ignored -> new ArrayList<>()).add(entry);
                         }
                         int count = groups.values().stream().mapToInt(List::size).sum();
-                        sender.sendMessage("§6Персонал онлайн: §e" + count);
+                        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_HEADER, count))});
                         if (entries.isEmpty()) {
-                            sender.sendMessage("§7Персонал на проверенных реалмах не найден.");
+                            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_NOT_FOUND)});
                             return;
                         }
-                        sender.sendMessage("§7В сети: с последнего входа. На реалме: с последнего перехода.");
+                        sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_LEGEND)});
                         Instant now = Instant.now();
                         for (var group : groups.entrySet()) {
                             sender.sendMessage("§6" + group.getKey() + " §7(" + group.getValue().size() + ")");
@@ -224,9 +228,7 @@ public final class NyeStaffCommand extends BukkitCommand {
                                 sender.sendMessage(realmHeading(realm.getKey(), realm.getValue().size()));
                                 realm.getValue().sort(Comparator.comparing(StaffEntry::name, String.CASE_INSENSITIVE_ORDER));
                                 for (StaffEntry entry : realm.getValue()) {
-                                    sender.sendMessage("    " + entry.displayName()
-                                            + " §8| §7в сети §a" + elapsed(entry.joined(), now)
-                                            + " §8| §7на реалме §e" + elapsed(entry.realmJoined(), now));
+                                    sender.sendMessage(new BaseComponent[]{new TranslatableComponent(SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_ENTRY, entry.displayName(), elapsed(entry.joined(),now), elapsed(entry.realmJoined(),now)))});
                                 }
                             }
                         }
@@ -234,7 +236,7 @@ public final class NyeStaffCommand extends BukkitCommand {
         } catch (RuntimeException exception) {
             running.set(false);
             log.error("Failed to request online staff", exception);
-            sender.sendMessage("§cНе удалось запросить список персонала.");
+            sender.sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_LIST_REQUEST_FAILED)});
         }
     }
 
@@ -310,14 +312,14 @@ public final class NyeStaffCommand extends BukkitCommand {
         line.addExtra(new TextComponent(TextComponent.fromLegacyText("§7  ▸ ")));
         line.addExtra(realmText);
         line.addExtra(new TextComponent(TextComponent.fromLegacyText(
-                " §7Персонал: §f" + count)));
+                SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_GROUP_STAFF, count))));
         return new BaseComponent[]{line};
     }
 
     private static String elapsed(Instant from, Instant to) {
-        if (from == null) return "нет данных";
+        if (from == null) return NewYearI18n.COMMAND_NYE_HISTORY_COMMAND_NO_DATA;
         long seconds = Math.max(0, Duration.between(from, to).getSeconds());
-        return seconds / 3600 + " ч " + seconds % 3600 / 60 + " мин";
+        return SimulatorI18n.of(NewYearI18n.COMMAND_NYE_STAFF_COMMAND_DURATION_HM, seconds/3600, seconds%3600/60);
     }
 
     private record LocationSnapshot(RealmId realm, String group) {}

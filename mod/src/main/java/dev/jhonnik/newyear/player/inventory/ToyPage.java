@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player.inventory;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
@@ -17,13 +18,13 @@ import java.util.stream.Collectors;
 public class ToyPage extends SelectablePage<Toy> {
 
     public ToyPage(InventoryMenu menu) {
-        super(menu, Toy.SECTION, "Игрушки");
+        super(menu, Toy.SECTION, NewYearI18n.COMMON_TOYS);
 
         iconElement.getDisplay()
                 .setTexture(NewYearTexture.INVENTORY_TOYS)
                 .setSize(new V3(48, 48));
 
-        emptyTextElement.setValue("У Вас пока нет игрушек");
+        emptyTextElement.setValue(NewYearI18n.PLAYER_TOY_PAGE_EMPTY);
 
         setSelectionEnabled(false);
         setDeletionEnabled(true);

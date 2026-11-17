@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import gg.cristalix.enginex.util.TextUtil;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -66,10 +69,10 @@ final class ToyMachineScene extends Container {
             Container details = new Container().setSize(new V3(width, 100))
                     .setPos(new V3(0, 192));
             details.addChild(
-                    centered(toy.getRarity().getTextColor() + toy.getRarity().getDisplayName(), width / 2, 0, .95),
-                    centered(String.format(Locale.US, "Вес: %.2f кг", toy.getWeight()),
+                    centered(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, toy.getRarity().getTextColor(), toy.getRarity().getDisplayName()), width / 2, 0, .95),
+                    centered(SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SCENE_WEIGHT, String.format(Locale.US, "%.2f", toy.getWeight())),
                             width / 2, 28, .9),
-                    centered(toy.getCondition().getColor() + toy.getCondition().getDisplayName(), width / 2, 56, .85)
+                    centered(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, toy.getCondition().getColor(), toy.getCondition().getDisplayName()), width / 2, 56, .85)
             );
             Card card = new Card(model);
             card.rays = rays;
@@ -134,7 +137,8 @@ final class ToyMachineScene extends Container {
 
     static void setWrappedName(Text text, String value, double width, double scale) {
         Text measure = new Text().setFont(text.getFont());
-        String wrapped = wrapName(value, width, candidate -> {
+        String localized = value == null ? "" : TextUtil.getLocalizedText(value);
+        String wrapped = wrapName(localized, width, candidate -> {
             measure.setValue(candidate);
             return measure.getSizeX() * scale;
         });

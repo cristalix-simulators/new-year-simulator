@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.nature.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
@@ -27,10 +28,10 @@ public final class NatureRespawnDonateProcessor implements DonateProcessor<NewYe
     @Override
     public PurchaseStatus canPurchase(NewYearPlayer player, PurchaseData<Void> purchase) {
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одно улучшение");
+            return PurchaseStatus.denied(NewYearI18n.COMMON_ONLY_ONE_UPGRADE);
         }
         return player.getPurchasedDonate().getOrDefault(ID, 0) > 0
-                ? PurchaseStatus.denied("Быстрое восстановление природы уже куплено")
+                ? PurchaseStatus.denied(NewYearI18n.COMMON_NATURE_RESPAWN_OWNED)
                 : PurchaseStatus.allowed();
     }
 

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.wrappingpaper;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.guide.FirstGiftGuide;
 import dev.jhonnik.newyear.paint.Paint;
@@ -62,7 +63,7 @@ public class WrappingPaperCraftService {
         if (FirstGiftGuide.isStage(player, "wrapping-paper")
                 && (level != 1 || result.getRarity() != Rarity.COMMON
                 || amount.compareTo(new BigNumber(1)) != 0)) {
-            throw new IllegalArgumentException("Для обучения создайте одну обычную упаковку первого уровня");
+            throw new IllegalArgumentException(NewYearI18n.WRAPPINGPAPER_TUTORIAL_FIRST_WRAPPING);
         }
 
         Paint paint = findPaint(player, result.getRarity(), level);

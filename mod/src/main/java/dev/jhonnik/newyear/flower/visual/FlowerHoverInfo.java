@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.flower.visual;
 
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
@@ -10,8 +12,8 @@ import gg.cristalix.enginex.math.V3;
 
 public class FlowerHoverInfo extends VerticalLayout {
 
-    private static final String ACTION_TEXT = "\uE3FF Удерживайте для добычи";
-    private static final String ATTACKING_TEXT = "Идёт добыча...";
+    private static final String ACTION_TEXT = NewYearI18n.FLOWER_FLOWER_HOVER_INFO_HOLD_TO_HARVEST;
+    private static final String ATTACKING_TEXT = NewYearI18n.FLOWER_FLOWER_HOVER_INFO_HARVESTING;
     private final Text nameText;
     private final Text actionText;
 
@@ -38,7 +40,7 @@ public class FlowerHoverInfo extends VerticalLayout {
     }
 
     public void update(FlowerVisualData data, boolean attacking) {
-        nameText.setValue(data.getRarity().getTextColor() + data.getDisplayName());
+        nameText.setValue(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, data.getRarity().getTextColor(), data.getDisplayName()));
         actionText.setValue(attacking ? ATTACKING_TEXT : ACTION_TEXT);
     }
 

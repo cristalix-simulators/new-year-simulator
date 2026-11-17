@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.menu;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.santa.SantaBag;
@@ -41,7 +42,7 @@ public final class SantaBagMenuService {
                     exception
             );
 
-            error = "Не удалось открыть мешок Санты";
+            error = NewYearI18n.SANTA_SANTA_BAG_MENU_SERVICE_OPEN_FAILED;
         }
 
         send(player, requestId, worldId, 0, error);
@@ -63,7 +64,7 @@ public final class SantaBagMenuService {
                     exception
             );
 
-            error = "Не удалось завершить сдачу подарков";
+            error = NewYearI18n.SANTA_SANTA_BAG_MENU_SERVICE_SUBMIT_FAILED;
         }
 
         send(player, requestId, worldId, acceptedCount, error);
@@ -95,7 +96,7 @@ public final class SantaBagMenuService {
             );
 
             if (error == null) {
-                error = "Не удалось проверить состояние мешка";
+                error = NewYearI18n.SANTA_SANTA_BAG_MENU_SERVICE_CHECK_FAILED;
             }
         }
 

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.cat.donate;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.cat.CatService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.donate.DonateProcessor;
@@ -24,15 +25,15 @@ public final class CatDonateProcessor implements DonateProcessor<NewYearPlayer, 
         String catId = service.findByProductId(purchase.id()).orElse(null);
 
         if (!service.isEnabled() || catId == null) {
-            return PurchaseStatus.denied("Котик временно недоступен");
+            return PurchaseStatus.denied(NewYearI18n.CAT_CAT_DONATE_PROCESSOR_CAT_UNAVAILABLE);
         }
 
         if (purchase.count() != 1) {
-            return PurchaseStatus.denied("Можно купить только одного котика");
+            return PurchaseStatus.denied(NewYearI18n.CAT_CAT_DONATE_PROCESSOR_ONLY_ONE_CAT);
         }
 
         if (player.getCats().getOwned().contains(catId)) {
-            return PurchaseStatus.denied("У вас уже есть этот котик");
+            return PurchaseStatus.denied(NewYearI18n.CAT_CAT_DONATE_PROCESSOR_ALREADY_OWNED);
         }
 
         return PurchaseStatus.allowed();
