@@ -13,6 +13,7 @@ import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.xdark.clientapi.gui.Screen;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
@@ -34,7 +35,8 @@ public final class ToyMachineMenu extends AbstractMenu {
             .setPos(new V3(14, 14));
     private final ResourceLayout balanceLayout = new ResourceLayout();
     private final AmountInput amountInput = new AmountInput();
-    private final Button freeSpin = button("", 0, 0, contentWidth, 42);
+    private final Button freeSpin = button("", 0, 0, contentWidth, 42)
+            .setButtonColorInstant(ButtonColor.GREEN);
     private final Button take = button("", 0, 0, contentWidth, 42)
             .setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private final ToyMachineResultModal resultModal =

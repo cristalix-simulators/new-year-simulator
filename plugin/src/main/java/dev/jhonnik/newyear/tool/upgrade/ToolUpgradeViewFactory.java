@@ -108,9 +108,15 @@ public class ToolUpgradeViewFactory {
 
             double progress = calculateProgress(current, required);
 
+            var textDisplay = cost.getTextDisplay();
+            String resourceLabel = textDisplay != null && textDisplay.isValid()
+                    ? textDisplay.getText()
+                    : cost.getDisplayName();
             RequirementDescription description =
                     RequirementDescription.builder()
-                            .displayName(SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_COST_NAME, cost.getFormattedValue(), cost.getDisplayName()))
+                            .displayName(SimulatorI18n.of(
+                                    NewYearI18n.TOOL_UPGRADE_COST_NAME, cost.getFormattedValue(), resourceLabel
+                            ))
                             .build();
 
             RequirementData condition = new RequirementData();
