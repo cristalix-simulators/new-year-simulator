@@ -25,7 +25,6 @@ import dev.matswuuu.simulator.rare.HasRarity;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
-import dev.xdark.clientapi.game.Minecraft;
 import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.render.ScaledResolution;
 import dev.xdark.clientapi.resource.ResourceLocation;
@@ -252,9 +251,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 stagesHeading,
                 stages,
                 actionSection);
-        Container ui = new Container()
-                .setSize(new V3(1920, 1080))
-                .setOriginAndAlign(Relative.CENTER);
+        Container ui = getRootElement().setSize(new V3(1920, 1080));
         ui.addChild(leftColumn, sceneArea, rightColumn, next);
 
         from.registerEvent(MouseClickEvent.class, e -> {
@@ -297,7 +294,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         setSpacingX(0);
         setSpacingY(0);
         setUseVanillaBackgroundFormat(false);
-        getRootElement().addChild(ui);
         craftedModal.setOnDismiss(this::restart);
         addModal(craftedModal);
         registerEvent(PreRenderEvent.class, e -> tick());
@@ -1207,16 +1203,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         pressureHeld = dragging = false;
         controls();
         craftedModal.show(NewYearI18n.GIFT_GIFT_CRAFT_MENU_GIFT_CREATED, p.getGift());
-    }
-
-    @Override
-    public void resize(Screen screen, Minecraft mc, int w, int h) {
-        if (getRootElement() != null) {
-            ScaledResolution resolution = Enginex.getClientApi().resolution();
-            getRootElement().setSize(new V3(resolution.getScaledWidth_double(), resolution.getScaledHeight_double())
-                    .multiply(resolution.getScaleFactor()));
-        }
-        super.resize(screen, mc, w, h);
     }
 
     @Override
