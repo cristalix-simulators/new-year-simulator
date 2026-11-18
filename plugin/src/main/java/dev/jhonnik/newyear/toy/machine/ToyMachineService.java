@@ -170,15 +170,12 @@ public class ToyMachineService
                 );
             }
 
-            List<Toy> results;
-
-            if (input.getAction() != ToyMachineMenuPayload.Action.TAKE) {
-                throw new IllegalArgumentException(
-                        NewYearI18n.TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION
-                );
+            if (input.getAction() != ToyMachineMenuPayload.Action.TAKE
+                    && input.getAction() != ToyMachineMenuPayload.Action.FREE_SPIN) {
+                throw new IllegalArgumentException(NewYearI18n.TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION);
             }
 
-            results = take(player, session, input);
+            List<Toy> results = take(player, session, input);
 
             response = view(player, session, input.getRequestId());
 
@@ -224,7 +221,12 @@ public class ToyMachineService
             Session session,
             ToyMachineMenuPayload.Request input
     ) {
-        int amount = input.getAmount();
+        boolean freeSpin = input.getAction() == ToyMachineMenuPayload.Action.FREE_SPIN;
+        int amount = freeSpin ? 1 : input.getAmount();
+
+        if (freeSpin && freeSpinRemaining(player) > 0) {
+            throw new IllegalStateException(NewYearI18n.TOY_TOY_MACHINE_SERVICE_FREE_SPIN_UNAVAILABLE);
+        }
 
         if (amount < 1) {
             throw new IllegalArgumentException(
@@ -245,22 +247,8 @@ public class ToyMachineService
                 throw new IllegalStateException(NewYearI18n.TOY_TUTORIAL_MISSING_TOYS);
             }
         }
-        BigNumber price = config.get().toyPrice(level);
-
-        if (input.getUnitPrice() == null
-                || price.compareTo(input.getUnitPrice()) != 0) {
-            throw new IllegalStateException(
-                    NewYearI18n.TOY_TOY_MACHINE_SERVICE_PRICE_CHANGED
-            );
-        }
-
-        BigNumber total = price.multiply(amount);
-
-        if (player.requireResource("money").getValue().lessThan(total)) {
-            throw new IllegalStateException(
-                    SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SERVICE_NOT_ENOUGH_COINS, amount)
-            );
-        }
+        BigNumber total = freeSpin ? null : requirePurchasePrice(player, input, level, amount);
+        long cooldownMillis = freeSpin ? config.get().getFreeSpinCooldown().toMillis() : 0L;
 
         int freeSlots = freeToySlots(player);
         if (amount > freeSlots) {
@@ -298,7 +286,11 @@ public class ToyMachineService
             throw exception;
         }
 
-        player.subtractResource("money", total);
+        if (freeSpin) {
+            player.setNextFreeToySpinAt(System.currentTimeMillis() + cooldownMillis);
+        } else {
+            player.subtractResource("money", total);
+        }
         player.incrementStatistic(GuideActionRequirement.TOY_MACHINE_USES, new BigNumber(amount));
 
         session.revision++;
@@ -306,6 +298,27 @@ public class ToyMachineService
                 System.currentTimeMillis() + animationMillis();
 
         return results;
+    }
+
+    private BigNumber requirePurchasePrice(
+            NewYearPlayer player, ToyMachineMenuPayload.Request input, int level, int amount
+    ) {
+        BigNumber price = config.get().toyPrice(level);
+        if (input.getUnitPrice() == null || price.compareTo(input.getUnitPrice()) != 0) {
+            throw new IllegalStateException(NewYearI18n.TOY_TOY_MACHINE_SERVICE_PRICE_CHANGED);
+        }
+
+        BigNumber total = price.multiply(amount);
+        if (player.requireResource("money").getValue().lessThan(total)) {
+            throw new IllegalStateException(
+                    SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SERVICE_NOT_ENOUGH_COINS, amount)
+            );
+        }
+        return total;
+    }
+
+    private long freeSpinRemaining(NewYearPlayer player) {
+        return Math.max(0L, player.getNextFreeToySpinAt() - System.currentTimeMillis());
     }
 
     private long animationMillis() {
@@ -427,6 +440,7 @@ public class ToyMachineService
                 session.machine.definition().getLevel()
         ));
         view.setAnimationMillis(animationMillis());
+        view.setFreeSpinRemainingMillis(freeSpinRemaining(player));
 
         view.setBusyRemainingMillis(
                 Math.max(

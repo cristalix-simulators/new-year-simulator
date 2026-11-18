@@ -35,6 +35,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private Map<Integer, RecyclerState> woodRecyclers = new LinkedHashMap<>();
 
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
+    private long nextFreeToySpinAt;
 
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
 
@@ -79,6 +80,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setWoodRecyclers(new LinkedHashMap<>(player.getWoodRecyclers()));
 
         setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
+        setNextFreeToySpinAt(player.getNextFreeToySpinAt());
 
         setWrappingPaperCraft(player.getWrappingPaperCraft());
 
@@ -123,6 +125,8 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
                         ? new HashMap<>()
                         : new HashMap<>(toyMachineCooldownEndsAt)
         );
+
+        player.setNextFreeToySpinAt(nextFreeToySpinAt);
 
         player.setWrappingPaperCraft(
                 wrappingPaperCraft == null

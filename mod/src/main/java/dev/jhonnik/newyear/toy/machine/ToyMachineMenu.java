@@ -34,6 +34,7 @@ public final class ToyMachineMenu extends AbstractMenu {
             .setPos(new V3(14, 14));
     private final ResourceLayout balanceLayout = new ResourceLayout();
     private final AmountInput amountInput = new AmountInput();
+    private final Button freeSpin = button("", 0, 0, contentWidth, 42);
     private final Button take = button("", 0, 0, contentWidth, 42)
             .setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private final ToyMachineResultModal resultModal =
@@ -44,6 +45,7 @@ public final class ToyMachineMenu extends AbstractMenu {
     private int renderedRevision = Integer.MIN_VALUE;
     private long receivedAt;
     private long lastSendAt;
+    private long renderedFreeSeconds = -1;
     private boolean animating;
     private boolean revealed;
     private boolean closed;
@@ -62,6 +64,7 @@ public final class ToyMachineMenu extends AbstractMenu {
         content.addChild(
                 getBlock(getTitleElement("i18n.simulator.shop.quantity_tooltip", contentWidth), amountInput),
                 getBlock(getTitleElement(NewYearI18n.TOY_TOY_MACHINE_MENU_POSSIBLE_TOYS, contentWidth), possibleToys),
+                freeSpin,
                 take
         );
         content.registerEvent(LayoutRescaleEvent.class, event -> resizePanel());
@@ -70,6 +73,7 @@ public final class ToyMachineMenu extends AbstractMenu {
         getRootElement().addChild(panel);
         addModal(resultModal);
 
+        freeSpin.registerEvent(ButtonLeftActionEvent.class, event -> spinForFree());
         take.registerEvent(ButtonLeftActionEvent.class, event -> take());
         registerEvent(PreRenderEvent.class, event -> {
             possibleToys.tick();
@@ -121,7 +125,8 @@ public final class ToyMachineMenu extends AbstractMenu {
             receivedAt = System.nanoTime();
             balanceLayout.setResources(view.getBalances());
         }
-        if (reply && completedAction == ToyMachineMenuPayload.Action.TAKE
+        if (reply && (completedAction == ToyMachineMenuPayload.Action.TAKE
+                || completedAction == ToyMachineMenuPayload.Action.FREE_SPIN)
                 && incoming.getError() == null && !incoming.getResults().isEmpty()) {
             final List<Toy> results = new ArrayList<>(incoming.getResults());
             animating = true;
@@ -153,6 +158,21 @@ public final class ToyMachineMenu extends AbstractMenu {
         request.setAmount(amount);
         request.setUnitPrice(view.getToyPrice());
         send(request);
+    }
+
+    private void spinForFree() {
+        if (canSpinForFree()) {
+            send(request(ToyMachineMenuPayload.Action.FREE_SPIN));
+        }
+    }
+
+    private boolean canSpinForFree() {
+        return idle() && busyRemaining() == 0 && freeSpinRemaining() == 0
+                && !view.getSlots().isEmpty() && view.getFreeToySlots() > 0;
+    }
+
+    private long freeSpinRemaining() {
+        return Math.max(0L, view.getFreeSpinRemainingMillis() - elapsedMillis());
     }
 
     private void dismissResults() {
@@ -192,20 +212,37 @@ public final class ToyMachineMenu extends AbstractMenu {
         updateMaxAmount();
         int amount = amount();
         boolean available = idle() && busyRemaining() == 0;
+        boolean validPurchaseAmount = validAmount(amount);
+        BigNumber total = validPurchaseAmount && view.getToyPrice() != null
+                ? view.getToyPrice().multiply(amount) : null;
+        boolean enoughCoins = total != null && view.getMoney() != null
+                && view.getMoney().greaterThanOrEqual(total);
         String action = pending != null ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAITING_RESPONSE
                 : animating ? NewYearI18n.TOY_TOY_MACHINE_MENU_DISPENSING
                 : revealed ? NewYearI18n.TOY_TOY_MACHINE_MENU_TOYS_RECEIVED
                 : busyRemaining() > 0 ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAIT_DISPENSE
                 : view.getSlots().isEmpty() ? NewYearI18n.TOY_TOY_MACHINE_MENU_NO_TOYS
                 : amount > view.getFreeToySlots() ? NewYearI18n.TOY_TOY_MACHINE_MENU_NO_INVENTORY_SPACE
-                : !validAmount(amount) ? NewYearI18n.TOY_TOY_MACHINE_MENU_ENTER_AMOUNT
-                : !canAfford(amount) ? NewYearI18n.TOY_TOY_MACHINE_MENU_NOT_ENOUGH_COINS
-                : SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_MENU_BUY_FOR, amount, view.getToyPrice().multiply(amount).getFormatted());
+                : !validPurchaseAmount ? NewYearI18n.TOY_TOY_MACHINE_MENU_ENTER_AMOUNT
+                : total == null ? SimulatorI18n.COMMON_UNAVAILABLE
+                : !enoughCoins ? SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_MENU_NOT_ENOUGH_COINS, total.getFormatted())
+                : SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_MENU_BUY_FOR, amount, total.getFormatted());
         take.setText(action);
-        boolean canTake = available && !view.getSlots().isEmpty()
-                && validAmount(amount) && canAfford(amount);
+        boolean canTake = available && !view.getSlots().isEmpty() && enoughCoins;
         take.setActiveInstant(canTake);
         take.setInteractive(canTake);
+
+        long freeSeconds = (freeSpinRemaining() + 999) / 1000;
+        if (freeSeconds != renderedFreeSeconds) {
+            freeSpin.setText(freeSeconds == 0
+                    ? NewYearI18n.TOY_TOY_MACHINE_MENU_PLAY_FREE
+                    : SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_MENU_FREE_SPIN_IN,
+                            String.format(Locale.ROOT, "%d:%02d", freeSeconds / 60, freeSeconds % 60)));
+            renderedFreeSeconds = freeSeconds;
+        }
+        boolean canSpin = canSpinForFree();
+        freeSpin.setActiveInstant(canSpin);
+        freeSpin.setInteractive(canSpin);
     }
 
     private int amount() {

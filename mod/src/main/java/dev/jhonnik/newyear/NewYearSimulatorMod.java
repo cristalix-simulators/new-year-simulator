@@ -311,12 +311,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         hudService.registerHudUpdater(
                 "snowflakes",
                 BigNumber.class,
-                value -> mainHud.updateText(
-                        "snowflakes",
-                        value,
-                        ValueElement.NUMBER,
-                        ValueElement.NUMBER_DIFF
-                )
+                value -> mainHud.updateText("snowflakes", value.getFormatted())
         );
 
         hudService.registerHudUpdater(

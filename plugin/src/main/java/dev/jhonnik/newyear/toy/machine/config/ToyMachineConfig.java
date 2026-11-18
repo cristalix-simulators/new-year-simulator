@@ -26,6 +26,9 @@ public class ToyMachineConfig {
     @NotNull
     private Duration animationDuration = Duration.ofMillis(4500);
 
+    @NotNull
+    private Duration freeSpinCooldown = Duration.ofMinutes(5);
+
     @AssertTrue(message = "toyPrices must have positive integer levels and positive prices")
     public boolean isToyPricesValid() {
         return toyPrices == null || toyPrices.entrySet().stream().allMatch(e -> e.getKey() != null
@@ -52,6 +55,11 @@ public class ToyMachineConfig {
     public boolean isAnimationDurationValid() {
         return animationDuration == null || animationDuration.compareTo(Duration.ofSeconds(1)) >= 0
                 && animationDuration.compareTo(Duration.ofSeconds(15)) <= 0;
+    }
+
+    @AssertTrue(message = "freeSpinCooldown must be at least PT0.001S")
+    public boolean isFreeSpinCooldownValid() {
+        return freeSpinCooldown == null || freeSpinCooldown.compareTo(Duration.ofMillis(1)) >= 0;
     }
 
     @Valid

@@ -36,6 +36,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -87,10 +88,9 @@ public final class PatronMenu extends AbstractMenu {
     private final List<Rectangle> particles = new ArrayList<>();
     private final List<Rectangle> halo = new ArrayList<>();
     private final List<Rectangle> platform = new ArrayList<>();
-    private final List<Rectangle> progressDots = new ArrayList<>();
-    private final List<Color> rollHistoryColors = new ArrayList<>();
-
-    private final Container summonProgress = new Container().setSize(new V3(240, 12)).setOrigin(Relative.CENTER).setInteractive(false);
+    private final ProgressBar summonProgress = new ProgressBar()
+            .setSize(new V3(240, 8)).setOrigin(Relative.CENTER)
+            .setCarveSize(1).setInset(1).setInteractive(false);
     private final Text patronName = centered("", 1.3).setFont(Font.MINECRAFT_FIVE).setColor(NewYearMenuTheme.TITLE);
     private final Text patronRarity = centered("", 1).setColor(NewYearMenuTheme.MUTED);
     private final Text status = centered("", 1).setColor(NewYearMenuTheme.TITLE);
@@ -330,11 +330,9 @@ public final class PatronMenu extends AbstractMenu {
             scene.addChild(particle);
         }
 
-        for (int index = 0; index < 12; index++) {
-            Rectangle dot = effectRectangle().setSize(new V3(12, 3)).setPos(new V3(10 + index * 20, 6));
-            progressDots.add(dot);
-            summonProgress.addChild(dot);
-        }
+        summonProgress.setColor(NewYearMenuTheme.CARD);
+        summonProgress.getBar().setColor(GOLD);
+        summonProgress.setText("");
 
         equip.setPos(new V3(16, 444));
         remove.setPos(new V3(238, 444));
@@ -772,12 +770,9 @@ public final class PatronMenu extends AbstractMenu {
             previewStats.clearChildren();
 
             previewStats.addChild(
-                    new Text(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN)
-                            .setScale(0.9)
+                    wrappedStat(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN, RIGHT_WIDTH - 52, 0.9)
                             .setColor(NewYearMenuTheme.MUTED),
-
-                    new Text(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN_HINT)
-                            .setScale(0.85)
+                    wrappedStat(NewYearI18n.PATRON_PATRON_MENU_BONUSES_UNKNOWN_HINT, RIGHT_WIDTH - 52, 0.85)
                             .setColor(NewYearMenuTheme.MUTED)
             );
         }
@@ -815,27 +810,6 @@ public final class PatronMenu extends AbstractMenu {
         }
     }
 
-    private void prepareProgressDots(int count) {
-        summonProgress.clearChildren();
-        progressDots.clear();
-        rollHistoryColors.clear();
-
-        double spacing = count > 24 ? 10 : 13;
-
-        summonProgress.setSize(new V3(count * spacing, 12));
-
-        for (int index = 0; index < count; index++) {
-            Rectangle dot = effectRectangle()
-                    .setSize(new V3(spacing - 4, 3))
-                    .setPos(new V3(spacing / 2 + index * spacing, 6))
-                    .setColor(NewYearMenuTheme.MUTED)
-                    .setAlpha(0.18);
-
-            progressDots.add(dot);
-            summonProgress.addChild(dot);
-        }
-    }
-
     private void startRoll() {
         rolling = true;
         revealHold = false;
@@ -863,7 +837,7 @@ public final class PatronMenu extends AbstractMenu {
         }
 
         sequence.add(winnerId);
-        prepareProgressDots(sequence.size());
+        summonProgress.setProgressInstant(0);
 
         double total = 0;
         double[] intervals = new double[count];
@@ -919,10 +893,6 @@ public final class PatronMenu extends AbstractMenu {
 
         if (next == sequenceIndex || next < 0) {
             return;
-        }
-
-        for (int index = sequenceIndex + 1; index <= next; index++) {
-            rollHistoryColors.add(rarityColor(find(sequence.get(index))));
         }
 
         sequenceIndex = next;
@@ -1067,17 +1037,7 @@ public final class PatronMenu extends AbstractMenu {
             segment.setAlpha(expandedScene ? 0.45 + revealPulse * 0.35 : 0.13);
         }
 
-        for (int index = 0; index < progressDots.size(); index++) {
-            Rectangle dot = progressDots.get(index);
-
-            if (index < rollHistoryColors.size()) {
-                dot.setColor(rollHistoryColors.get(index));
-                dot.setAlpha(0.95);
-            } else {
-                dot.setColor(NewYearMenuTheme.MUTED);
-                dot.setAlpha(0.18);
-            }
-        }
+        summonProgress.setProgressInstant(progress);
 
         Model model = previews.get(displayedId);
 
@@ -1189,7 +1149,7 @@ public final class PatronMenu extends AbstractMenu {
         equip.setEnabled(!expanded);
         remove.setEnabled(!expanded);
 
-        summonProgress.setEnabled(expanded);
+        summonProgress.setEnabled(rolling);
         status.setEnabled(!rolling);
         patronRarity.setEnabled(!rolling);
 
@@ -1337,14 +1297,20 @@ public final class PatronMenu extends AbstractMenu {
 
         if (values == null || values.isEmpty()) {
             if (empty != null && !empty.isEmpty()) {
-                scroll.addChild(new Text(empty).setScale(0.95).setClientAutoSkip(width / 0.95).setColor(NewYearMenuTheme.MUTED));
+                scroll.addChild(wrappedStat(empty, width, 0.95).setColor(NewYearMenuTheme.MUTED));
             }
             return;
         }
 
         for (String value : values) {
-            scroll.addChild(new Text(value).setScale(1).setClientAutoSkip(width));
+            scroll.addChild(wrappedStat(value, width, 1));
         }
+    }
+
+    private static Text wrappedStat(String value, double width, double scale) {
+        int fontWidth = Math.max(1, (int) (width / (2 * scale)));
+        List<String> lines = TextUtil.wrapMessageIntoLines(TextUtil.getLocalizedText(value), fontWidth);
+        return new Text(String.join("\n", lines)).setScale(scale);
     }
 
     private static int setWrappedName(Text text, String value, double width, double scale) {
@@ -1430,7 +1396,7 @@ public final class PatronMenu extends AbstractMenu {
         sequence.clear();
         switchTimes = new double[0];
         ownedBeforeRoll.clear();
-        rollHistoryColors.clear();
+        summonProgress.setProgressInstant(0);
 
         releaseModels();
 

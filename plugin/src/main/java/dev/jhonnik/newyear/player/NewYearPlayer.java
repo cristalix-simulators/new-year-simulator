@@ -72,6 +72,10 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     @Setter
+    private long nextFreeToySpinAt;
+
+    @Getter
+    @Setter
     private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
 
     @Getter

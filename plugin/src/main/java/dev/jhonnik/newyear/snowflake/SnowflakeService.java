@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.snowflake;
 
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -9,8 +8,8 @@ import dev.jhonnik.newyear.snowflake.config.SnowflakesConfig;
 import dev.jhonnik.newyear.snowflake.config.TreeSnowflakeRate;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
-import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
+import gg.cristalix.wada.Wada;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -39,7 +38,7 @@ public class SnowflakeService {
 
         BigNumber amount = applyMultipliers(player, new BigNumber(baseAmount), toolMultiplier);
 
-        return give(player, amount, false);
+        return give(player, amount);
     }
 
     public BigNumber giveForTree(
@@ -53,7 +52,7 @@ public class SnowflakeService {
         BigNumber baseAmount = collectedWood.divide(rate.getWoodRequired()).floor();
         BigNumber amount = applyMultipliers(player, baseAmount, toolMultiplier);
 
-        return give(player, amount, true);
+        return give(player, amount);
     }
 
     private BigNumber applyMultipliers(NewYearPlayer player, BigNumber baseAmount, double toolMultiplier) {
@@ -62,7 +61,7 @@ public class SnowflakeService {
         return newYearStatService.applyBonus(player, amount, NewYearStat.SNOWFLAKE_BONUS);
     }
 
-    private BigNumber give(NewYearPlayer player, BigNumber amount, boolean notify) {
+    private BigNumber give(NewYearPlayer player, BigNumber amount) {
         if (!amount.greaterThan(BigNumber.ZERO)) {
             return BigNumber.ZERO;
         }
@@ -72,11 +71,11 @@ public class SnowflakeService {
 
         player.addResource(resourceName, amount);
 
-        if (notify) {
-            NotificationService.send(
-                    player,
-                    NewYearI18n.SNOWFLAKE_SNOWFLAKE_SERVICE_RECEIVED,
-                    amount.getFormatted()
+        var bukkitPlayer = player.getPlayer();
+        if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
+            Wada.get().getAlertManager().sendCursorMessage(
+                    bukkitPlayer,
+                    "§b+" + amount.getFormatted() + " \uE3C5"
             );
         }
 

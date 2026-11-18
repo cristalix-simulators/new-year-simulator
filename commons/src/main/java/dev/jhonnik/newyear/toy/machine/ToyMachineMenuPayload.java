@@ -23,6 +23,7 @@ public final class ToyMachineMenuPayload {
 
     public enum Action {
         @SerializedName("TAKE") TAKE,
+        @SerializedName("FREE_SPIN") FREE_SPIN,
         @SerializedName("CLOSE") CLOSE
     }
 
@@ -88,6 +89,8 @@ public final class ToyMachineMenuPayload {
         private long animationMillis;
         @SerializedName("busyRemainingMillis")
         private long busyRemainingMillis;
+        @SerializedName("freeSpinRemainingMillis")
+        private long freeSpinRemainingMillis;
 
         @SerializedName("error")
         private String error;

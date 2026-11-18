@@ -290,6 +290,8 @@ public final class NewYearI18n {
     public static final String TOY_TOY_MACHINE_HOVER_INFO_ACCESS_NOT_PURCHASED = "i18n.simulator.new_year.toy.toy_machine_hover_info.access_not_purchased";
     public static final String TOY_TOY_MACHINE_HOVER_INFO_BUY_ACCESS = "i18n.simulator.new_year.toy.toy_machine_hover_info.buy_access";
     public static final String TOY_TOY_MACHINE_HOVER_INFO_RANDOM_TOY_FOR_COINS = "i18n.simulator.new_year.toy.toy_machine_hover_info.random_toy_for_coins";
+    public static final String TOY_TOY_MACHINE_MENU_PLAY_FREE = "i18n.simulator.new_year.toy.toy_machine_menu.play_free";
+    public static final String TOY_TOY_MACHINE_MENU_FREE_SPIN_IN = "i18n.simulator.new_year.toy.toy_machine_menu.free_spin_in";
     public static final String TOY_TOY_MACHINE_MENU_TITLE = "i18n.simulator.new_year.toy.toy_machine_menu.title";
     public static final String TOY_TOY_MACHINE_MENU_POSSIBLE_TOYS = "i18n.simulator.new_year.toy.toy_machine_menu.possible_toys";
     public static final String TOY_TOY_MACHINE_MENU_WAITING_RESPONSE = "i18n.simulator.new_year.toy.toy_machine_menu.waiting_response";
@@ -307,6 +309,7 @@ public final class NewYearI18n {
     public static final String TOY_TOY_MACHINE_RESULT_MODAL_YOUR_TOYS = "i18n.simulator.new_year.toy.toy_machine_result_modal.your_toys";
     public static final String TOY_TOY_MACHINE_SCENE_WEIGHT = "i18n.simulator.new_year.toy.toy_machine_scene.weight";
     public static final String TOY_TOY_MACHINE_SERVICE_COME_CLOSER = "i18n.simulator.new_year.toy.toy_machine_service.come_closer";
+    public static final String TOY_TOY_MACHINE_SERVICE_FREE_SPIN_UNAVAILABLE = "i18n.simulator.new_year.toy.toy_machine_service.free_spin_unavailable";
     public static final String TOY_TOY_MACHINE_SERVICE_WAIT_DISPENSE = "i18n.simulator.new_year.toy.toy_machine_service.wait_dispense";
     public static final String TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION = "i18n.simulator.new_year.toy.toy_machine_service.unknown_action";
     public static final String TOY_TOY_MACHINE_SERVICE_ACTION_FAILED = "i18n.simulator.new_year.toy.toy_machine_service.action_failed";
