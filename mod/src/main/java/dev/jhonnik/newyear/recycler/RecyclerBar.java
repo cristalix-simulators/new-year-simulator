@@ -141,6 +141,8 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         long elapsed = Math.max(0, data.getSnapshotAt() - data.getActiveStartedAt());
         long remaining = Math.max(0, data.getActiveFinishesAt() - data.getSnapshotAt());
 
+        double duration = (double) elapsed + remaining;
+        progress.setProgressInstant(duration > 0 ? remaining / duration : 0);
         progress.setTimer(receivedAt - elapsed, receivedAt + remaining);
     }
 
