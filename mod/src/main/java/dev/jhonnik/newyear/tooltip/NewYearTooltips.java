@@ -428,7 +428,7 @@ public final class NewYearTooltips {
                 && descriptionValue != null
                 && !descriptionValue.trim().isEmpty()) {
             lines.add(DESCRIPTION_MARKER);
-            lines.add("§7" + descriptionValue);
+            lines.add("§7" + TextUtil.getLocalizedText(descriptionValue));
         }
 
         root.setEnabled(false);
@@ -483,7 +483,7 @@ public final class NewYearTooltips {
 
         if (description != null && !description.trim().isEmpty()) {
             lines.add(DESCRIPTION_MARKER);
-            lines.add("§7" + description);
+            lines.add("§7" + TextUtil.getLocalizedText(description));
         }
 
         String title = gameObject.getDisplayName();
@@ -515,7 +515,7 @@ public final class NewYearTooltips {
         List<String> result = new ArrayList<>(lines.size());
         for (String line : lines) {
             if (line != null) {
-                result.add(cleanText(line));
+                result.add(DESCRIPTION_MARKER.equals(line) ? line : cleanText(line));
             }
         }
         return result;

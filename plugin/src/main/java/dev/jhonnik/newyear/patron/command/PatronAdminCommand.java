@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.menu.exception.MenuException;
+import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TranslatableComponent;
 import org.bukkit.Bukkit;
@@ -109,7 +110,14 @@ public final class PatronAdminCommand extends BukkitCommand {
         } catch (NumberFormatException exception) {
             execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.PATRON_PATRON_ADMIN_COMMAND_AMOUNT_MUST_BE_INTEGER)});
         } catch (MenuException exception) {
-            execution.getSender().sendMessage("§c" + exception.getMessage());
+            String message = exception.getMessage();
+            if (message != null && message.startsWith("i18n.")) {
+                TranslatableComponent component = new TranslatableComponent(message);
+                component.setColor(ChatColor.RED);
+                execution.getSender().sendMessage(new BaseComponent[]{component});
+            } else {
+                execution.getSender().sendMessage("§c" + message);
+            }
         } catch (ArithmeticException exception) {
             execution.getSender().sendMessage(new BaseComponent[]{new TranslatableComponent(NewYearI18n.PATRON_PATRON_ADMIN_COMMAND_TOO_MANY_KEYS)});
         }

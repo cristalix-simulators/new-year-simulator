@@ -5,6 +5,7 @@ import dev.matswuuu.simulator.Bean;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import dev.xdark.clientapi.math.RayTraceResult;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.util.TextUtil;
 import org.lwjgl.input.Mouse;
 
 public final class ElfMenuManager implements Bean {
@@ -44,7 +45,7 @@ public final class ElfMenuManager implements Bean {
         }
 
         if (!payload.isActionSuccessful() && payload.getMessage() != null && !payload.getMessage().isEmpty()) {
-            menu.raiseError("§c" + payload.getMessage());
+            menu.raiseError("§c" + TextUtil.getLocalizedText(payload.getMessage()));
         }
     }
 

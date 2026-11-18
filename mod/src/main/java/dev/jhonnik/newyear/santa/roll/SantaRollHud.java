@@ -118,7 +118,7 @@ public final class SantaRollHud extends VerticalLayout {
         String quantity = part.getQuantity();
 
         if (quantity != null && !quantity.isEmpty()) {
-            text.append(" §b×").append(quantity.replace('\n', ' '));
+            text.append(" §b×").append(TextUtil.getLocalizedText(quantity).replace('\n', ' '));
         }
 
         int additional = entry.getParts().size() - 1;
@@ -222,7 +222,7 @@ public final class SantaRollHud extends VerticalLayout {
     public void showError(String message) {
         reset();
         stage.setEnabled(false);
-        result.setValue("§c" + message);
+        result.setValue("§c" + TextUtil.getLocalizedText(message));
         result.setEnabled(true);
         setEnabled(true);
     }
@@ -387,7 +387,7 @@ public final class SantaRollHud extends VerticalLayout {
             if (entry.getParts().size() == 1) {
                 String quantity = entry.getParts().get(0).getQuantity();
                 if (quantity != null && !quantity.isEmpty()) {
-                    quantityText = "×" + quantity.replace('\n', ' ');
+                    quantityText = "×" + TextUtil.getLocalizedText(quantity).replace('\n', ' ');
                 }
             } else {
                 quantityText = SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_HUD_REWARDS, entry.getParts().size());
@@ -412,9 +412,11 @@ public final class SantaRollHud extends VerticalLayout {
 
             List<String> lines = new ArrayList<>();
             for (SantaRollEntry.Part part : entry.getParts()) {
-                String name = part.getName() == null ? TextUtil.getLocalizedText("i18n.simulator.rebirth.talent.reward_label") : part.getName();
+                String name = TextUtil.getLocalizedText(part.getName() == null
+                        ? "i18n.simulator.rebirth.talent.reward_label" : part.getName());
                 String quantityValue = part.getQuantity();
-                lines.add("§f" + name + (quantityValue == null || quantityValue.isEmpty() ? "" : " §b×" + quantityValue));
+                lines.add("§f" + name + (quantityValue == null || quantityValue.isEmpty()
+                        ? "" : " §b×" + TextUtil.getLocalizedText(quantityValue)));
             }
 
             lines.add("");

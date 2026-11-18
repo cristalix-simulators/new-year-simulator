@@ -36,6 +36,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.element.LayoutRescaleEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -574,7 +575,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
     }
 
     private CarvedRectangle createStatusElement(String message, boolean completed) {
-        Text text = new Text(getConditionIcon(completed) + " §r" + message)
+        Text text = new Text(getConditionIcon(completed) + " §r" + TextUtil.getLocalizedText(message))
                 .setScale(1)
                 .setPos(new V3(10, 0))
                 .setOriginAndAlign(Relative.LEFT);

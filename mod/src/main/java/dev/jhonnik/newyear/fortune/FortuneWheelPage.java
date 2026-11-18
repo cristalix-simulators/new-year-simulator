@@ -27,6 +27,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -203,7 +204,7 @@ public final class FortuneWheelPage extends LoadingContainer {
 
     public void showError(String message) {
         setBusy(false);
-        status.setValue("§c" + message);
+        status.setValue("§c" + TextUtil.getLocalizedText(message));
     }
 
     public void tick() {

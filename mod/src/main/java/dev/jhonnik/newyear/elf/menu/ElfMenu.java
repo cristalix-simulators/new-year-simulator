@@ -468,7 +468,8 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     button,
-                    donateButtonName(productId) + "\n§7" + donateButtonDescription(productId)
+                    () -> TextUtil.getLocalizedText(donateButtonName(productId))
+                            + "\n§7" + TextUtil.getLocalizedText(donateButtonDescription(productId))
             );
 
             CompoundDisplay icon = new CompoundDisplay()
@@ -1504,7 +1505,7 @@ public final class ElfMenu extends AbstractMenu {
         long remaining = Math.max(0, slot.getActionFinishesAt() - System.currentTimeMillis());
         String action = slot.getActionType() == ElfActionType.DELIVERY ? NewYearI18n.COMMON_DELIVERY : NewYearI18n.ELF_ELF_MENU_WORK;
 
-        actionTimerText.setValue(action + ": §f" + formatClock(remaining));
+        actionTimerText.setValue(TextUtil.getLocalizedText(action) + ": §f" + formatClock(remaining));
     }
 
     private void sendSlotAction(ElfMenuAction actionType, ElfSectionView section, ElfSlotView slot) {
