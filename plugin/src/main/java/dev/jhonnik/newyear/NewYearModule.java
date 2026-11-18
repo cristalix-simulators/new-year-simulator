@@ -1237,7 +1237,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         KeyBinding ordersKeyBinding = KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
-                        .defaultKey(0x18)
+                        .defaultKey(0x25) // K
                         .description(NewYearI18n.SLEIGH_DELIVERY_ORDERS)
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
