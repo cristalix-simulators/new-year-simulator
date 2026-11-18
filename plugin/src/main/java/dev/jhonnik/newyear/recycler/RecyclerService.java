@@ -24,11 +24,15 @@ import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class RecyclerService {
@@ -42,7 +46,9 @@ public final class RecyclerService {
     public static final String OFFLINE_DONATE_ID = "offline-processing";
 
     private static final int MAX_COMPLETIONS_PER_TICK = 500;
+    private static final long MILLIS_PER_TICK = 50;
 
+    private final Plugin plugin;
     private final ConfigSupplier<RecyclerConfig> config;
     private final GameObjectService objects;
     private final NewYearPlayerService players;
@@ -50,14 +56,17 @@ public final class RecyclerService {
     private final NewYearStatService newYearStatService;
 
     private final Map<Station, List<RecyclerBar>> bars = new EnumMap<>(Station.class);
+    private final Map<UUID, ScheduledCompletion> scheduledCompletions = new HashMap<>();
 
     public RecyclerService(
+            Plugin plugin,
             ConfigSupplier<RecyclerConfig> config,
             GameObjectService objects,
             NewYearPlayerService players,
             VisualObjectService visuals,
             NewYearStatService newYearStatService
     ) {
+        this.plugin = plugin;
         this.config = config;
         this.objects = objects;
         this.players = players;
@@ -222,6 +231,7 @@ public final class RecyclerService {
 
         if (context == null) {
             accepted.stream().map(Accepted::station).distinct().forEach(station -> refresh(player, station));
+            scheduleNextCompletion(player);
         }
 
         return true;
@@ -257,11 +267,63 @@ public final class RecyclerService {
                 continue;
             }
             process(player, now, null, MAX_COMPLETIONS_PER_TICK);
+            scheduleNextCompletion(player);
         }
     }
 
     public void processUntil(NewYearPlayer player, long now) {
+        cancelCompletion(player.getId());
         process(player, now, null, Integer.MAX_VALUE);
+    }
+
+    private void scheduleNextCompletion(NewYearPlayer player) {
+        UUID playerId = player.getId();
+        long deadline = Long.MAX_VALUE;
+        for (Station station : Station.values()) {
+            for (RecyclerState state : states(player, station).values()) {
+                if (state.getActiveStock() != null) {
+                    deadline = Math.min(deadline, state.getActiveFinishesAt());
+                }
+            }
+        }
+
+        ScheduledCompletion scheduled = scheduledCompletions.get(playerId);
+        if (scheduled != null && scheduled.deadline() == deadline) {
+            return;
+        }
+        cancelCompletion(playerId);
+        if (deadline == Long.MAX_VALUE || !player.isModsLoaded()) {
+            return;
+        }
+
+        long remaining = Math.max(0, deadline - System.currentTimeMillis());
+        long delay = Math.max(1, Math.ceilDiv(remaining, MILLIS_PER_TICK));
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> completeDueWork(playerId), delay);
+        scheduledCompletions.put(playerId, new ScheduledCompletion(deadline, task));
+    }
+
+    private void completeDueWork(UUID playerId) {
+        scheduledCompletions.remove(playerId);
+        Player bukkitPlayer = Bukkit.getPlayer(playerId);
+        NewYearPlayer player = bukkitPlayer == null ? null : bukkitPlayer.getBungeePlayer();
+        if (player == null || !bukkitPlayer.isOnline() || !player.isModsLoaded()) {
+            return;
+        }
+
+        process(player, System.currentTimeMillis(), null, MAX_COMPLETIONS_PER_TICK);
+        scheduleNextCompletion(player);
+    }
+
+    private void cancelCompletion(UUID playerId) {
+        ScheduledCompletion scheduled = scheduledCompletions.remove(playerId);
+        if (scheduled != null) {
+            scheduled.task().cancel();
+        }
+    }
+
+    public void shutdown() {
+        scheduledCompletions.values().forEach(completion -> completion.task().cancel());
+        scheduledCompletions.clear();
     }
 
     private void process(NewYearPlayer player, long now, RecyclerSimulationContext context, int completionLimit) {
@@ -579,12 +641,19 @@ public final class RecyclerService {
     }
 
     public void resetForRebirth(NewYearPlayer player) {
+        cancelCompletion(player.getId());
         player.getFlowerRecyclers().clear();
         player.getWoodRecyclers().clear();
         player.setPendingRecyclerOfflineReport(null);
 
         refresh(player, Station.FLOWERS);
         refresh(player, Station.WOOD);
+    }
+
+    private record ScheduledCompletion(
+            long deadline,
+            BukkitTask task
+    ) {
     }
 
     private long saturatedAdd(long a, long b) {
