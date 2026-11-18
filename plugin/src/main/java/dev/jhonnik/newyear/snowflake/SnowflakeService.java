@@ -10,6 +10,7 @@ import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.number.BigNumber;
 import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.alert.data.CursorMessage;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -73,10 +74,10 @@ public class SnowflakeService {
 
         var bukkitPlayer = player.getPlayer();
         if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
-            Wada.get().getAlertManager().sendCursorMessage(
-                    bukkitPlayer,
-                    "§b+" + amount.getFormatted() + " \uE3C5"
-            );
+            CursorMessage message = CursorMessage.builder()
+                    .messages("§b+" + amount.getFormatted() + " \uE3C5")
+                    .build();
+            Wada.get().getAlertManager().sendCursorMessage(message, bukkitPlayer);
         }
 
         return amount;
