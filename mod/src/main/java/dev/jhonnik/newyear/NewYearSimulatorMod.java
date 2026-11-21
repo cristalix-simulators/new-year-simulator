@@ -37,7 +37,6 @@ import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenuManager;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.toy.Toy;
-import dev.jhonnik.newyear.toy.machine.ToyMachineHintHandler;
 import dev.jhonnik.newyear.toy.machine.ToyMachineMenuManager;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
@@ -95,7 +94,6 @@ public final class NewYearSimulatorMod extends SimulatorMod {
     protected void registerBeans() {
         super.registerBeans();
         registerBean(new RecyclerPlateHintHandler(getBean(TutorialService.class)));
-        registerBean(new ToyMachineHintHandler(getBean(TutorialService.class)));
 
         getBean(GlossaryMenuManager.class).getMenu().registerPage(Toy.TYPE, ToyGlossaryPage::new);
         getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
