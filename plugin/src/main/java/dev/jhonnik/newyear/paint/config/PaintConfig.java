@@ -13,9 +13,8 @@ import java.util.Set;
 @Data
 public class PaintConfig implements GameObjectConfig {
 
-    @Valid
     @NotEmpty
-    private Set<PaintDefinition> paints = new LinkedHashSet<>();
+    private Set<@Valid PaintDefinition> paints = new LinkedHashSet<>();
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

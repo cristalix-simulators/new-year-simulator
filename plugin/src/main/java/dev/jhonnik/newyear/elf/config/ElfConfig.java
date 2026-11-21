@@ -38,9 +38,8 @@ public class ElfConfig {
     @Min(1)
     private int maximumCompletionsPerTick = 100;
 
-    @Valid
     @NotEmpty
-    private List<ElfLocationConfig> locations = new ArrayList<>();
+    private List<@Valid ElfLocationConfig> locations = new ArrayList<>();
 
     public Optional<ElfLocationConfig> getLocation(String worldId) {
         return locations.stream()

@@ -17,17 +17,15 @@ import java.util.Set;
 @Data
 public class GiftConfig implements GameObjectConfig {
 
-    @Valid
     @NotEmpty
-    private Set<GiftDefinition> gifts;
+    private Set<@Valid GiftDefinition> gifts;
 
     @Valid
     @NotNull
     private GiftPriceBonusesDefinition priceBonuses;
 
-    @Valid
     @NotNull
-    private Map<GiftWrapping, ModelDisplay> wrappingModels = new EnumMap<>(GiftWrapping.class);
+    private Map<GiftWrapping, @Valid ModelDisplay> wrappingModels = new EnumMap<>(GiftWrapping.class);
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

@@ -67,9 +67,8 @@ public class ElfSectionConfig {
 
     private List<@NotNull BigNumber> slotPurchaseCosts = new ArrayList<>();
 
-    @Valid
     @NotEmpty
-    private List<@NotNull ElfSlotConfig> slots = new ArrayList<>();
+    private List<@NotNull @Valid ElfSlotConfig> slots = new ArrayList<>();
 
 
     public ElfSlotConfig requireSlot(int slotIndex) {
@@ -85,9 +84,8 @@ public class ElfSectionConfig {
         return slot;
     }
 
-    @Valid
     @NotEmpty
-    private Map<ElfUpgradeType, ElfUpgradeConfig> upgrades = new EnumMap<>(ElfUpgradeType.class);
+    private Map<ElfUpgradeType, @Valid ElfUpgradeConfig> upgrades = new EnumMap<>(ElfUpgradeType.class);
 
     public ElfUpgradeConfig requireUpgrade(ElfUpgradeType type) {
         ElfUpgradeConfig result = upgrades.get(type);

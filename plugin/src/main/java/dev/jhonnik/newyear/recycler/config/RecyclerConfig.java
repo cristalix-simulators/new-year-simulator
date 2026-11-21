@@ -16,11 +16,9 @@ public class RecyclerConfig {
     @NotBlank
     private String inputTextureBaseUrl;
 
-    @Valid
     @NotEmpty
     private List<@Valid RecyclerStationConfig> flowers;
 
-    @Valid
     @NotEmpty
     private List<@Valid RecyclerStationConfig> wood;
 

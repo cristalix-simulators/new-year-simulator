@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.guide;
 
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
@@ -109,7 +108,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             grantOnce(player, "toy-machine-money", () ->
                     player.addResource("money", toyMachines.get().getToyPrices().get(1)));
         } else if (requirement instanceof RollPatronRequirement) {
-            grantOnce(player, "patron-key", () -> patrons.grantKeys(player, 1));
+            patrons.ensureGuideKey(player);
         } else if (requirement instanceof OpenLootBoxRequirement lootBox) {
             var definition = lootBoxes.get().getLootBoxes().stream()
                     .filter(box -> lootBox.matchesLootBox(box.getId())).findFirst().orElseThrow();
@@ -143,7 +142,8 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
     }
 
     private void showSleigh(NewYearPlayer player, DeliverGuideGiftRequirement requirement) {
-        if (sleighService.isFlying(player.getId()) || player.getCurrentWorld() == null
+        var config = requirement.getSleighHint();
+        if (config == null || sleighService.isFlying(player.getId()) || player.getCurrentWorld() == null
                 || !requirement.getWorldId().equals(player.getCurrentWorld().getId())) {
             hide(player);
             return;
@@ -153,8 +153,19 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             hide(player);
             return;
         }
-        showBox(player, "sleigh:" + requirement.getWorldId(), location, new double[]{3, 2, 4}, null,
-                NewYearI18n.SLEIGH_TUTORIAL_OPEN);
+        String key = "sleigh:" + requirement.getWorldId() + ":" + location;
+        if (isShown(player, key)) return;
+        WorldHintData hint = new WorldHintData();
+        hint.setHandlerId(config.getHandlerId());
+        hint.setText(config.getText());
+        hint.setSize(config.getSize());
+        hint.setOrigin(config.getOrigin());
+        hint.setAlign(config.getAlign());
+        hint.setRotation(config.getRotation());
+        hint.setShowPathArrow(config.isShowPathArrow());
+        hint.setShowMarker(config.isShowMarker());
+        hint.setShowWaypointArrow(config.isShowWaypointArrow());
+        showBox(player, key, location, hint, null);
     }
 
     private void grantOnce(NewYearPlayer player, String key, Runnable action) {
@@ -178,27 +189,21 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         double[] size = flower.getDefinition().getModelDisplay().getSize();
         if (size == null || size.length != 3) size = new double[]{1, 1.6, 1};
         double width = Math.hypot(size[0], size[2]) + 0.1;
-        showBox(player, "flower:" + flower.getVisualObject().getId(),
-                flower.getVisualObject().getLocation(), new double[]{width, size[1] + 0.1, width}, flower);
-    }
-
-    private void showBox(NewYearPlayer player, String target, Location location,
-                         double[] size, SpawnedFlower flower) {
-        showBox(player, target, location, size, flower, "");
-    }
-
-    private void showBox(NewYearPlayer player, String target, Location location,
-                         double[] size, SpawnedFlower flower, String text) {
-        String key = target + ":" + location;
+        Location location = flower.getVisualObject().getLocation();
+        String key = "flower:" + flower.getVisualObject().getId() + ":" + location;
         if (isShown(player, key)) return;
-        hide(player);
         WorldHintData hint = new WorldHintData();
-        hint.setType(WorldHintData.TYPE);
         hint.setHandlerId("location");
-        hint.setText(text);
-        hint.setPos(MessageUtils.toArray(location));
-        hint.setSize(size.clone());
+        hint.setText("");
+        hint.setSize(new double[]{width, size[1] + 0.1, width});
         hint.setShowPathArrow(true);
+        showBox(player, key, location, hint, flower);
+    }
+
+    private void showBox(NewYearPlayer player, String key, Location location, WorldHintData hint, SpawnedFlower flower) {
+        hide(player);
+        hint.setType(WorldHintData.TYPE);
+        hint.setPos(MessageUtils.toArray(location));
         messages.send(player.getPlayer(), ShowTutorialHintPayload.SHOW,
                 new ShowTutorialHintPayload(List.of(hint)));
         shown.put(player.getId(), new ShownTarget(key, hint, flower));

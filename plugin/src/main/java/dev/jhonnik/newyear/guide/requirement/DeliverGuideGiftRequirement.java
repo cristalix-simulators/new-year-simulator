@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.guide.requirement;
 
 import dev.matswuuu.simulator.requirement.config.Requirement;
+import dev.matswuuu.simulator.tutorial.hint.LocationHint;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -16,4 +18,7 @@ public final class DeliverGuideGiftRequirement extends Requirement {
 
     @NotBlank
     private String chimneyId;
+
+    @Valid
+    private LocationHint sleighHint;
 }

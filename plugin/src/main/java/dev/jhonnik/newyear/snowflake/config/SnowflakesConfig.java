@@ -14,13 +14,11 @@ public class SnowflakesConfig {
     @NotBlank
     private String resourceName;
 
-    @Valid
     @NotEmpty
-    private Map<Integer, Map<Rarity, SnowflakeRange>> flowers;
+    private Map<Integer, Map<Rarity, @Valid SnowflakeRange>> flowers;
 
-    @Valid
     @NotEmpty
-    private Map<Integer, TreeSnowflakeRate> trees;
+    private Map<Integer, @Valid TreeSnowflakeRate> trees;
 
     public SnowflakeRange requireFlowerRange(int level, Rarity rarity) {
         Map<Rarity, SnowflakeRange> ranges = flowers.get(level);

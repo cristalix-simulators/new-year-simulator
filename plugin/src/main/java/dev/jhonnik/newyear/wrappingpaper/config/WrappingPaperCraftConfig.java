@@ -10,11 +10,9 @@ import java.util.List;
 @Data
 public class WrappingPaperCraftConfig {
 
-    @Valid
     @NotEmpty
-    private List<WrappingPaperCraftRecipeDefinition> recipes;
+    private List<@Valid WrappingPaperCraftRecipeDefinition> recipes;
 
-    @Valid
     @NotEmpty
-    private List<WrappingPaperCraftStationDefinition> stations;
+    private List<@Valid WrappingPaperCraftStationDefinition> stations;
 }

@@ -16,11 +16,9 @@ import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.tree.TreeAttackService;
-import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftState;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.resource.GameResource;
-import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rebirth.RebornHandler;
 import dev.matswuuu.simulator.rebirth.config.RebirthConfig;
 import dev.matswuuu.simulator.rebirth.config.RebirthLevelProperties;
@@ -94,7 +92,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     private void clearProduction(NewYearPlayer player) {
         for (GameResource resource : player.getInventory().getItems(GameResource.class)) {
-            resource.setValue(BigNumber.ZERO);
+            player.subtractResource(resource.getName(), resource.getValue());
         }
 
         for (GameObject item : new ArrayList<>(player.getInventory().getItems().values())) {
@@ -106,7 +104,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         }
 
         recyclerService.resetForRebirth(player);
-        player.setWrappingPaperCraft(new WrappingPaperCraftState());
+        player.getWrappingPaperCrafts().clear();
         player.getToyMachineCooldownEndsAt().clear();
 
 

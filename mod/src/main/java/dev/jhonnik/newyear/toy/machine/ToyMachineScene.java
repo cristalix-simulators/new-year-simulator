@@ -20,6 +20,7 @@ import gg.cristalix.enginex.math.V3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 final class ToyMachineScene extends Container {
@@ -36,7 +37,7 @@ final class ToyMachineScene extends Container {
         setSize(new V3(width, 356));
     }
 
-    void showResults(List<Toy> toys) {
+    void showResults(List<Toy> toys, Set<String> bannedNames) {
         reset();
         clearChildren();
         cards.clear();
@@ -91,6 +92,14 @@ final class ToyMachineScene extends Container {
                 column.addChild(spark);
             }
             column.addChild(model, name, details);
+            if (bannedNames.contains(toy.getName())) {
+                card.ban = new Image(SimulatorTexture.BAN)
+                        .setSize(new V3(96, 96))
+                        .setOrigin(Relative.CENTER)
+                        .setPos(new V3(width / 2, 62))
+                        .setInteractive(false);
+                column.addChild(card.ban);
+            }
             cards.add(card);
             addChild(column);
             NewYearTooltips.item(model, () -> toy);
@@ -118,6 +127,9 @@ final class ToyMachineScene extends Container {
         double t = clamp(elapsed / 420);
         double ease = 1 - Math.pow(1 - t, 3);
         card.model.setAlpha(ease);
+        if (card.ban != null) {
+            card.ban.setAlpha(ease);
+        }
         card.model.setScale(.84 + .16 * ease + Math.sin(t * Math.PI) * .07);
         card.model.setPos(new V3(card.modelX, card.modelY + 14 * (1 - ease)));
         card.name.setAlpha(clamp((elapsed - 80) / 220));
@@ -202,6 +214,7 @@ final class ToyMachineScene extends Container {
     private static final class Card {
         private final CompoundDisplay model;
         private Image rays;
+        private Image ban;
         private Text name;
         private Container details;
         private Rectangle[] sparks;

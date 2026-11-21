@@ -24,6 +24,7 @@ public final class ToyMachineMenuPayload {
     public enum Action {
         @SerializedName("TAKE") TAKE,
         @SerializedName("FREE_SPIN") FREE_SPIN,
+        @SerializedName("SET_BANNED") SET_BANNED,
         @SerializedName("CLOSE") CLOSE
     }
 
@@ -43,6 +44,11 @@ public final class ToyMachineMenuPayload {
 
         @SerializedName("unitPrice")
         private BigNumber unitPrice;
+
+        @SerializedName("toyName")
+        private String toyName;
+        @SerializedName("banned")
+        private boolean banned;
     }
 
     @Data
@@ -59,6 +65,8 @@ public final class ToyMachineMenuPayload {
         private String displayName;
         @SerializedName("display")
         private ModelDisplay display;
+        @SerializedName("banned")
+        private boolean banned;
     }
 
     @Data
@@ -72,6 +80,9 @@ public final class ToyMachineMenuPayload {
         private String title;
         @SerializedName("revision")
         private int revision;
+
+        @SerializedName("banEnabled")
+        private boolean banEnabled;
 
         @SerializedName("slots")
         private List<Slot> slots = new ArrayList<>();
@@ -97,6 +108,8 @@ public final class ToyMachineMenuPayload {
 
         @SerializedName("results")
         private List<Toy> results = new ArrayList<>();
+        @SerializedName("skippedCount")
+        private int skippedCount;
         @SerializedName("claimedSlots")
         private List<Integer> claimedSlots = new ArrayList<>();
     }

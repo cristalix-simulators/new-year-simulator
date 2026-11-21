@@ -7,23 +7,26 @@ import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
+import dev.matswuuu.simulator.SimulatorTexture;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.GridLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.event.input.MouseClickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 final class ToyMachinePossibleToys extends Container {
 
@@ -40,6 +43,7 @@ final class ToyMachinePossibleToys extends Container {
     private final Text empty = new Text(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_EMPTY)
             .setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
     private final Map<Integer, CompoundDisplay> models = new HashMap<>();
+    private final Map<String, Image> banImages = new HashMap<>();
     private final List<Integer> animated = new ArrayList<>();
     private boolean running;
     private long startedAt;
@@ -54,10 +58,13 @@ final class ToyMachinePossibleToys extends Container {
         addChild(wrapper, empty);
     }
 
-    void setSlots(List<ToyMachineMenuPayload.Slot> slots) {
+    void setSlots(List<ToyMachineMenuPayload.Slot> slots, boolean banEnabled,
+                  Consumer<String> toggleBan) {
+        double progress = scroll.getScrollProgress();
         reset();
         scroll.clearChildren();
         models.clear();
+        banImages.clear();
         List<ToyMachineMenuPayload.Slot> sortedSlots = new ArrayList<>(slots);
         sortedSlots.sort(Comparator.comparingDouble(ToyMachineMenuPayload.Slot::getChance).reversed());
         for (ToyMachineMenuPayload.Slot slot : sortedSlots) {
@@ -83,17 +90,45 @@ final class ToyMachinePossibleToys extends Container {
                     .addChild(model, chanceCarved);
             element.setOutlineGradientHeight(0.6);
             element.setOutlineGradientColor(HasRarityElement.fromRarity(slot.getRarity()));
+            List<String> lines = new ArrayList<>();
+            lines.add(SimulatorI18n.of("i18n.simulator.common.rarity.label", slot.getRarity().getColoredDisplayName()));
+            lines.add(SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_DROP_CHANCE, chance));
+            lines.add("\u0000nye-description");
+            lines.add(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_RANDOM_STATS_HINT);
+            if (banEnabled) {
+                element.clearEventListeners(MouseClickEvent.class);
+                element.registerEvent(MouseClickEvent.class, event -> {
+                    if (event.getMouse() == 1) toggleBan.accept(slot.getName());
+                });
+                Image ban = new Image(SimulatorTexture.BAN)
+                        .setSize(new V3(72, 72))
+                        .setPosY(30)
+                        .setOriginAndAlign(Relative.TOP)
+                        .setInteractive(false)
+                        .setEnabled(slot.isBanned());
+                banImages.put(slot.getName(), ban);
+                element.addChild(ban);
+            }
             NewYearTooltips.content(element, SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, slot.getRarity().getTextColor(), slot.getDisplayName()),
-                    Arrays.asList(
-                            SimulatorI18n.of("i18n.simulator.common.rarity.label", slot.getRarity().getColoredDisplayName()),
-                            SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_DROP_CHANCE, chance),
-                            "\u0000nye-description",
-                            NewYearI18n.TOY_TOY_MACHINE_POSSIBLE_TOYS_RANDOM_STATS_HINT
-                    ), NewYearTooltips.Style.CHRISTMAS_1);
+                    lines, NewYearTooltips.Style.CHRISTMAS_1);
             models.put(slot.getIndex(), model);
             scroll.addChild(element);
         }
         empty.setEnabled(slots.isEmpty());
+        scroll.setScrollProgress(progress);
+    }
+
+    void updateBans(List<ToyMachineMenuPayload.Slot> slots) {
+        for (ToyMachineMenuPayload.Slot slot : slots) {
+            Image ban = banImages.get(slot.getName());
+            if (ban != null) {
+                ban.setEnabled(slot.isBanned());
+            }
+        }
+    }
+
+    void resetScroll() {
+        scroll.setScrollProgress(0);
     }
 
     void animate(List<Integer> indices, long millis, Runnable completed) {

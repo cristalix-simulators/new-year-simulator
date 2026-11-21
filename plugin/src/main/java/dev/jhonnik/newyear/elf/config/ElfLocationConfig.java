@@ -17,9 +17,8 @@ public class ElfLocationConfig {
 
     private boolean enabled = true;
 
-    @Valid
     @NotEmpty
-    private Map<ElfSection, ElfSectionConfig> sections = new EnumMap<>(ElfSection.class);
+    private Map<ElfSection, @Valid ElfSectionConfig> sections = new EnumMap<>(ElfSection.class);
 
     public ElfSectionConfig requireSection(ElfSection section) {
         ElfSectionConfig result = sections.get(section);

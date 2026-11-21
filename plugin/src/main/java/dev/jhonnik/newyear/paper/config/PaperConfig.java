@@ -13,9 +13,8 @@ import java.util.Set;
 @Data
 public class PaperConfig implements GameObjectConfig {
 
-    @Valid
     @NotEmpty
-    private Set<PaperDefinition> papers = new LinkedHashSet<>();
+    private Set<@Valid PaperDefinition> papers = new LinkedHashSet<>();
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

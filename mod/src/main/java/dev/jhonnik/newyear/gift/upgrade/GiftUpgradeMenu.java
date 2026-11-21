@@ -52,7 +52,7 @@ import java.util.*;
 public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final int[] PRESETS = {
-        10, 25, 50, 75
+        10, 25, 50, GiftUpgradeMath.MAX_PERCENT
     };
 
     private static final double WHEEL_SIZE = 296;
@@ -158,14 +158,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setPos(new V3(20, 326))
             .setButtonColor(NewYearMenuTheme.PRIMARY);
 
-    private final CarvedRectangle protectionPanel = new CarvedRectangle()
-            .setSize(new V3(292, 68))
-            .setPos(new V3(14, 466))
-            .setCarveSize(2)
-            .setColor(NewYearMenuTheme.CARD)
-            .setOutlineColor(NewYearMenuTheme.BORDER);
     private final Text protectionCount = new Text(SimulatorI18n.of(NewYearI18n.GIFT_PROTECTION_COUNT, 0))
-            .setPos(new V3(66, 39))
+            .setPos(new V3(36, 19))
             .setScale(0.75)
             .setColor(NewYearMenuTheme.MUTED)
             .setInteractive(false);
@@ -176,12 +170,11 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             return this;
         }
     }
-            .setOriginAndAlign(Relative.RIGHT)
-            .setPos(new V3(-12, 0));
+            .setOriginAndAlign(Relative.RIGHT);
     private boolean useProtectionCatalyst;
     private final CompoundDisplay protectionIcon = new CompoundDisplay()
-            .setOriginAndAlign(Relative.CENTER)
-            .setSize(new V3(32, 32))
+            .setOriginAndAlign(Relative.LEFT)
+            .setSize(new V3(26, 26))
             .setInteractive(false);
     private TextureDisplay protectionIconDisplay;
 
@@ -266,26 +259,25 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                 targetName,
                 targetPriceLabel,
                 targetPrice,
-                targetMultiplier,
-                protectionPanel
+                targetMultiplier
         );
 
-        CarvedRectangle crystalBadge = new CarvedRectangle()
-                .setSize(new V3(40, 40))
-                .setPos(new V3(12, 14))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.PANEL)
-                .setInteractive(false)
-                .addChild(protectionIcon);
-        protectionPanel.addChild(crystalBadge,
-                new Text(NewYearI18n.GIFT_GIFT_PROTECTION)
-                        .setPos(new V3(66, 16))
-                        .setScale(0.85)
-                        .setColor(NewYearMenuTheme.TITLE)
-                        .setInteractive(false),
-                protectionCount, protectionToggle);
-        NewYearTooltips.text(protectionPanel,
-                NewYearI18n.GIFT_PROTECTION_TIP);
+        Text protectionLabel = new Text(NewYearI18n.GIFT_GIFT_PROTECTION)
+                .setPos(new V3(36, 1))
+                .setScale(0.85)
+                .setColor(NewYearMenuTheme.TITLE)
+                .setInteractive(false);
+        Container protectionRow = new Container()
+                .setSize(new V3(280, 38))
+                .setPos(new V3(20, 498))
+                .addChild(protectionIcon, protectionLabel, protectionCount, protectionToggle);
+        NewYearTooltips.text(protectionRow, NewYearI18n.GIFT_PROTECTION_TIP);
+        Rectangle protectionDivider = new Rectangle()
+                .setSize(new V3(280, 1))
+                .setPos(new V3(20, 484))
+                .setColor(NewYearMenuTheme.BORDER)
+                .setInteractive(false);
+        targetPanel.addChild(protectionDivider, protectionRow);
 
         percentInput.addChild(percentPlaceholder);
 
@@ -314,7 +306,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     preset,
-                    SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INFO, percent, formatMultiplier(percent))
+                    SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INFO,
+                            percent, "\u00D7" + formatMultiplier(percent))
             );
 
             presetButtons.put(percent, preset);
@@ -857,13 +850,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
 
         try {
-            BigDecimal percent = new BigDecimal(value.replace(',', '.'));
-
-            if (percent.compareTo(new BigDecimal("0.01")) < 0 || percent.compareTo(new BigDecimal("99.99")) > 0) {
-                return null;
-            }
-
-            return percent.doubleValue();
+            double percent = Double.parseDouble(value.replace(',', '.'));
+            return GiftUpgradeMath.isPercentInRange(percent) ? percent : null;
         } catch (NumberFormatException ignored) {
             return null;
         }
@@ -885,7 +873,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             return 50.0;
         }
 
-        double limited = Math.max(0.01, Math.min(99.99, percent));
+        double limited = Math.max(GiftUpgradeMath.MIN_PERCENT, Math.min(GiftUpgradeMath.MAX_PERCENT, percent));
 
         return Math.round(limited * 100.0) / 100.0;
     }
@@ -941,7 +929,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
                     .apply(gift);
 
             Text price = text("", 44, 82);
-            fitText(price, gift.getFinalPrice().getFormatted(), 78, 0.82);
+            fitText(price, gift.formatPrice(), 78, 0.82);
 
             boolean selected = Objects.equals(gift.getId(), selectedGiftId);
 
@@ -984,7 +972,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         protectionCount.setValue(SimulatorI18n.of(NewYearI18n.GIFT_PROTECTION_COUNT, crystals));
         protectionToggle.setStatusInstant(useProtectionCatalyst, false);
         protectionToggle.setInteractive(payload != null && pending == null && !isLocked());
-        protectionPanel.setOutlineColor(useProtectionCatalyst ? Palette.CYAN_LIGHT : NewYearMenuTheme.BORDER);
         percentPlaceholder.setEnabled(percentInputValue == null || percentInputValue.isEmpty());
 
         boolean locked = isLocked();
@@ -1004,7 +991,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         showGift(targetDisplay, shownTarget);
 
         fitText(sourceName, shownSource == null ? NewYearI18n.GIFT_GIFT_UPGRADE_MENU_SELECT_GIFT : shownSource.getDisplayName(), 286, 1);
-        fitText(sourcePrice, shownSource == null ? "" : shownSource.getFinalPrice().getFormatted(), 286, 1.1);
+        fitText(sourcePrice, shownSource == null ? "" : shownSource.formatPrice(), 286, 1.1);
 
         sourcePanel.setOutlineColor(
                 shownSource == null
@@ -1125,14 +1112,14 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         fitText(
                 targetPrice,
-                shownTarget.getFinalPrice().getFormatted(),
+                shownTarget.formatPrice(),
                 286,
                 1.4
         );
 
         fitText(
                 targetMultiplier,
-                SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PRICE_MULTIPLIER, formatMultiplier(percent)),
+                "\u00D7" + formatMultiplier(percent),
                 286,
                 1.2
         );

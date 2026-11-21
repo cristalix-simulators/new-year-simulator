@@ -19,7 +19,6 @@ public class SantaRewardEntryDefinition {
     @Min(1)
     private int weight = 1;
 
-    @Valid
     @NotEmpty
     private List<@NotNull @Valid Reward> rewards;
 }

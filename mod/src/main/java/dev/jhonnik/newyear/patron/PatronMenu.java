@@ -917,7 +917,9 @@ public final class PatronMenu extends AbstractMenu {
         characterShownAt = now;
 
         if (state.isDuplicate()) {
-            showStatus(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_SHARD, KEY));
+            int awardedFragments = state.getAwardedFragments();
+            showStatus(awardedFragments > 1 ? "+" + awardedFragments + " " + KEY
+                    : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_SHARD, KEY));
             play(SELECT_SOUND, 0.6f, 0.9f);
         } else {
             showStatus(NewYearI18n.PATRON_PATRON_MENU_NEW_PATRON);

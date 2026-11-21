@@ -17,4 +17,9 @@ public class WrappingPaperCraftState {
     private long activeFinishesAt;
 
     private Map<String, BigNumber> readyOutputs = new LinkedHashMap<>();
+
+    public static int outputLevel(String key) {
+        int separator = key.lastIndexOf(':');
+        return separator < 0 ? 1 : Integer.parseInt(key.substring(separator + 1));
+    }
 }

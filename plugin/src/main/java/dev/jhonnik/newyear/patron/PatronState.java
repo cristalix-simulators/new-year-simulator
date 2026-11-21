@@ -38,6 +38,7 @@ public class PatronState {
     public static class Roll {
         private String patronId;
         private boolean duplicate;
+        private int awardedFragments;
         private long createdKeys;
         private long endsAt;
     }

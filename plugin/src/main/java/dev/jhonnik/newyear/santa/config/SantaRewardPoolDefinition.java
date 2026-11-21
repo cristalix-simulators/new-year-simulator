@@ -13,7 +13,6 @@ import java.util.Set;
 @Data
 public class SantaRewardPoolDefinition {
 
-    @Valid
     @NotEmpty
     private List<@NotNull @Valid SantaRewardEntryDefinition> entries;
 

@@ -17,7 +17,6 @@ public class CatConfig {
 
     private boolean enabled = true;
 
-    @Valid
     @NotNull
     private Map<@NotBlank String, @NotNull @Valid CatDefinition> cats = new LinkedHashMap<>();
 

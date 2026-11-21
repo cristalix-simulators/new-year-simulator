@@ -27,10 +27,12 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -170,18 +172,15 @@ public class ToyMachineService
                 );
             }
 
-            if (input.getAction() != ToyMachineMenuPayload.Action.TAKE
-                    && input.getAction() != ToyMachineMenuPayload.Action.FREE_SPIN) {
-                throw new IllegalArgumentException(NewYearI18n.TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION);
-            }
-
-            List<Toy> results = take(player, session, input);
-
-            response = view(player, session, input.getRequestId());
-
-            if (!results.isEmpty()) {
-                response.setResults(results);
-                response.setClaimedSlots(claimedSlots(session, results));
+            if (input.getAction() == ToyMachineMenuPayload.Action.SET_BANNED) {
+                setBanned(player, session, input);
+                response = view(player, session, input.getRequestId());
+            } else {
+                DispenseResult result = take(player, session, input);
+                response = view(player, session, input.getRequestId());
+                response.setResults(result.rolled());
+                response.setSkippedCount(result.rolled().size() - result.granted().size());
+                response.setClaimedSlots(claimedSlots(session, result.rolled()));
             }
         } catch (IllegalArgumentException | IllegalStateException exception) {
             response = view(player, session, input.getRequestId());
@@ -216,7 +215,7 @@ public class ToyMachineService
         );
     }
 
-    private List<Toy> take(
+    private DispenseResult take(
             NewYearPlayer player,
             Session session,
             ToyMachineMenuPayload.Request input
@@ -258,18 +257,24 @@ public class ToyMachineService
         }
 
         List<Toy> results = new ArrayList<>(amount);
+        Map<ToyDefinition, Double> weights = dropWeights(session, pool);
+        double totalWeight = weights.values().stream().mapToDouble(Double::doubleValue).sum();
 
         for (int i = 0; i < amount; i++) {
-            Toy toy = gameObjectService.create(randomDefinition(pool), player);
+            Toy toy = gameObjectService.create(randomDefinition(pool, weights, totalWeight), player);
             toy.setLevel(level);
 
             results.add(toy);
         }
 
+        Set<String> banned = bannedToys(player, session);
         List<Toy> granted = new ArrayList<>(amount);
 
         try {
             for (Toy toy : results) {
+                if (banned.contains(toy.getName())) {
+                    continue;
+                }
                 if (!playerService.addItem(player, toy)) {
                     throw new IllegalStateException(
                             NewYearI18n.TOY_TOY_MACHINE_SERVICE_DISPENSE_FAILED
@@ -297,7 +302,32 @@ public class ToyMachineService
         session.availableAt =
                 System.currentTimeMillis() + animationMillis();
 
-        return results;
+        return new DispenseResult(results, granted);
+    }
+
+    private record DispenseResult(List<Toy> rolled, List<Toy> granted) {}
+
+    private static String banKey(Session session) {
+        return "nye-toy-machine:" + session.machine.definition().getLevel();
+    }
+
+    private Set<String> bannedToys(NewYearPlayer player, Session session) {
+        return FirstGiftGuide.isStage(player, "toy-machines") ? Set.of()
+                : player.getLootBoxStore().getBannedRewards(banKey(session));
+    }
+
+    private void setBanned(NewYearPlayer player, Session session, ToyMachineMenuPayload.Request input) {
+        if (FirstGiftGuide.isStage(player, "toy-machines")
+                || definitions(session).stream().noneMatch(toy -> toy.getName().equals(input.getToyName()))) {
+            throw new IllegalArgumentException(NewYearI18n.TOY_TOY_MACHINE_SERVICE_UNKNOWN_ACTION);
+        }
+        var banned = player.getLootBoxStore().getBannedRewards();
+        if (input.isBanned()) {
+            banned.put(banKey(session), input.getToyName());
+        } else {
+            banned.remove(banKey(session), input.getToyName());
+        }
+        session.revision++;
     }
 
     private BigNumber requirePurchasePrice(
@@ -345,11 +375,29 @@ public class ToyMachineService
                 .toList();
     }
 
-    private ToyDefinition randomDefinition(List<ToyDefinition> pool) {
-        double total = pool.stream().mapToDouble(toy -> toy.getChance()).sum();
-        double roll = ThreadLocalRandom.current().nextDouble(total);
+    private Map<ToyDefinition, Double> dropWeights(Session session, List<ToyDefinition> pool) {
+        String productId = session.machine.definition().getDonateProductId();
+        ToyMachineConfig machineConfig = config.get();
+        Map<Rarity, Double> chances = productId == null || productId.isBlank()
+                ? machineConfig.getRegularRarityChances() : machineConfig.getDonateRarityChances();
+        Map<Rarity, Double> rarityWeights = new EnumMap<>(Rarity.class);
+        for (ToyDefinition toy : pool) {
+            rarityWeights.merge(toy.getRarity(), toy.getChance(), Double::sum);
+        }
+        Map<ToyDefinition, Double> weights = new HashMap<>();
+        for (ToyDefinition toy : pool) {
+            double rarityWeight = rarityWeights.get(toy.getRarity());
+            double rarityChance = chances.getOrDefault(toy.getRarity(), rarityWeight);
+            weights.put(toy, toy.getChance() / rarityWeight * rarityChance);
+        }
+        return weights;
+    }
+
+    private ToyDefinition randomDefinition(List<ToyDefinition> pool, Map<ToyDefinition, Double> weights,
+                                           double totalWeight) {
+        double roll = ThreadLocalRandom.current().nextDouble(totalWeight);
         for (ToyDefinition definition : pool) {
-            roll -= definition.getChance();
+            roll -= weights.get(definition);
             if (roll < 0) {
                 return definition;
             }
@@ -408,9 +456,13 @@ public class ToyMachineService
         }
 
         boolean guidePurchase = FirstGiftGuide.isStage(player, "toy-machines");
-        double totalChance = pool.stream()
+        view.setBanEnabled(!guidePurchase);
+        Set<String> banned = bannedToys(player, session);
+        List<ToyDefinition> eligible = pool.stream()
                 .filter(toy -> !guidePurchase || toy.getRarity() == Rarity.COMMON)
-                .mapToDouble(ToyDefinition::getChance).sum();
+                .toList();
+        Map<ToyDefinition, Double> weights = dropWeights(session, eligible);
+        double totalChance = weights.values().stream().mapToDouble(Double::doubleValue).sum();
         for (int i = 0; i < pool.size(); i++) {
             ToyDefinition definition = pool.get(i);
 
@@ -418,10 +470,10 @@ public class ToyMachineService
                     new ToyMachineMenuPayload.Slot();
 
             slot.setRarity(definition.getRarity());
-            slot.setChance(totalChance > 0 && (!guidePurchase || definition.getRarity() == Rarity.COMMON)
-                    ? definition.getChance() / totalChance * 100.0 : 0);
+            slot.setChance(totalChance > 0 ? weights.getOrDefault(definition, 0.0) / totalChance * 100.0 : 0);
             slot.setIndex(i);
             slot.setName(definition.getName());
+            slot.setBanned(banned.contains(definition.getName()));
             slot.setDisplayName(definition.getDisplayName());
             slot.setDisplay(definition.getModelDisplay());
 

@@ -91,7 +91,10 @@ public class WrappingPaperCraftMenu {
                 .map(recipe -> createRecipeView(player, recipe, level))
                 .toList();
 
-        WrappingPaperCraftState state = player.getWrappingPaperCraft();
+        WrappingPaperCraftState state = player.getWrappingPaperCrafts().get(level);
+        if (state == null) {
+            return new WrappingPaperCraftMenuPayload(level, now, 0, 0, 0, recipes, List.of());
+        }
 
         List<WrappingPaperCraftOrderView> orders = state.getOrders().stream()
                 .map(order -> createOrderView(player, order, state))
@@ -99,7 +102,7 @@ public class WrappingPaperCraftMenu {
 
         return new WrappingPaperCraftMenuPayload(
                 level, now, state.getActiveStartedAt(), state.getActiveFinishesAt(),
-                craftService.getRemainingMillis(player, now), recipes, orders
+                craftService.getRemainingMillis(player, state, now), recipes, orders
         );
     }
 

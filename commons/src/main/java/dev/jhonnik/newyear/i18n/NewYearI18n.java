@@ -46,6 +46,7 @@ public final class NewYearI18n {
     public static final String GIFT_GIFT_BASE_PRICE = "i18n.simulator.new_year.gift.gift.base_price";
     public static final String GIFT_GIFT_PRICE_BONUS = "i18n.simulator.new_year.gift.gift.price_bonus";
     public static final String GIFT_GIFT_FINAL_PRICE = "i18n.simulator.new_year.gift.gift.final_price";
+    public static final String GIFT_GIFT_PRICE_WITH_BONUS = "i18n.simulator.new_year.gift.gift.price_with_bonus";
     public static final String GIFT_GIFT_GIFT_PRICE = "i18n.simulator.new_year.gift.gift.gift_price";
     public static final String GIFT_GIFT_WRAPPING_RIBBON_BOX = "i18n.simulator.new_year.gift.gift_wrapping.ribbon_box";
     public static final String GIFT_GIFT_WRAPPING_GIFT_POUCH = "i18n.simulator.new_year.gift.gift_wrapping.gift_pouch";
@@ -306,6 +307,7 @@ public final class NewYearI18n {
     public static final String TOY_TOY_MACHINE_POSSIBLE_TOYS_EMPTY = "i18n.simulator.new_year.toy.toy_machine_possible_toys.empty";
     public static final String TOY_TOY_MACHINE_POSSIBLE_TOYS_DROP_CHANCE = "i18n.simulator.new_year.toy.toy_machine_possible_toys.drop_chance";
     public static final String TOY_TOY_MACHINE_POSSIBLE_TOYS_RANDOM_STATS_HINT = "i18n.simulator.new_year.toy.toy_machine_possible_toys.random_stats_hint";
+    public static final String TOY_MACHINE_SKIPPED_TOYS = "i18n.simulator.new_year.toy.toy_machine_result_modal.skipped_toys";
     public static final String TOY_TOY_MACHINE_RESULT_MODAL_YOUR_TOYS = "i18n.simulator.new_year.toy.toy_machine_result_modal.your_toys";
     public static final String TOY_TOY_MACHINE_SCENE_WEIGHT = "i18n.simulator.new_year.toy.toy_machine_scene.weight";
     public static final String TOY_TOY_MACHINE_SERVICE_COME_CLOSER = "i18n.simulator.new_year.toy.toy_machine_service.come_closer";

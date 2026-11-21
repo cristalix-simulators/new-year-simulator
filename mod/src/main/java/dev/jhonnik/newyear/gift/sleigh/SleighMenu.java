@@ -120,10 +120,11 @@ public final class SleighMenu extends AbstractMenu {
                 : SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_LEVEL, view.getWoodLevel()));
         String departureHint = view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_FREE_FUEL_DEPARTURE
                 : NewYearI18n.SLEIGH_FUEL_DEPARTURE;
+        boolean departureAllowed = view.isNight() || view.isGuideDepartureAllowed();
         hint.setValue(!stationAllowed ? NewYearI18n.SLEIGH_APPROACH_STATION
-                : view.isNight() ? departureHint
+                : departureAllowed ? departureHint
                 : NewYearI18n.SLEIGH_NIGHT_DEPARTURE);
-        setActionActive(normal, canLaunch && view.isNight() && hasFuel);
+        setActionActive(normal, canLaunch && departureAllowed && hasFuel);
         boolean ready = false;
         boolean sameOrders = ordersInitialized && orderRows.size() == view.getOrders().size();
         if (sameOrders) {

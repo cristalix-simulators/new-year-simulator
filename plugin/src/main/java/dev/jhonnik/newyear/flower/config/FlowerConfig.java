@@ -24,17 +24,15 @@ public class FlowerConfig implements GameObjectConfig {
     @NotNull
     private FlowerBloomConfig bloom = new FlowerBloomConfig();
 
-    @Valid
     @NotEmpty
-    private List<FlowerSpawnPointDefinition> spawnPoints;
+    private List<@Valid FlowerSpawnPointDefinition> spawnPoints;
 
     @NotNull
     @DurationMin(seconds = 1)
     private Duration respawnInterval;
 
-    @Valid
     @NotEmpty
-    private Set<FlowerDefinition> flowers;
+    private Set<@Valid FlowerDefinition> flowers;
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

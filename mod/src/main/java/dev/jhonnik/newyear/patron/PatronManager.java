@@ -538,7 +538,7 @@ public final class PatronManager implements Bean {
             if (data.getStats() != null) {
                 for (String stat : data.getStats()) {
                     if (stat != null && !stat.trim().isEmpty()) {
-                        lines.add(stat);
+                        lines.add(TextUtil.getLocalizedText(stat));
                     }
                 }
             }

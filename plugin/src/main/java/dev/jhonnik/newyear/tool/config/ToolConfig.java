@@ -14,9 +14,8 @@ public class ToolConfig implements GameObjectConfig {
     @NotEmpty
     private Map<String, String> defaultTools = new LinkedHashMap<>();
 
-    @Valid
     @NotEmpty
-    private Set<ToolDefinition> tools = new LinkedHashSet<>();
+    private Set<@Valid ToolDefinition> tools = new LinkedHashSet<>();
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

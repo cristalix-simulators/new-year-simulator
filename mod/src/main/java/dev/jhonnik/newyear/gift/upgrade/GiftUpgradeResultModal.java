@@ -153,7 +153,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                 success
                         ? gift == null
                         ? NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_GIFT_UPGRADED
-                        : SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_NEW_PRICE, gift.getFinalPrice().getFormatted())
+                        : SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_NEW_PRICE, gift.formatPrice())
                         : protectedGift ? NewYearI18n.GIFT_PROTECTION_USED : NewYearI18n.GIFT_GIFT_UPGRADE_RESULT_MODAL_GIFT_LOST,
                 560,
                 1.1
