@@ -359,7 +359,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.patronService = new PatronService(
                 configModule.getPatronConfig(),
                 messageService,
-                statService
+                statService,
+                guideService
         );
 
         donateService.registerProcessor(new PatronKeyDonateProcessor(patronService));
@@ -384,7 +385,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 Bukkit.getScheduler().runTask(plugin, catService::reload)
         );
 
-        this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService, awakeningService);
+        this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService, awakeningService,
+                gameObjectService);
 
         this.elfStatsService = new ElfStatsService();
 

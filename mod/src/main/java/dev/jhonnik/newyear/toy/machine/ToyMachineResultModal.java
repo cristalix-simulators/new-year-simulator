@@ -4,7 +4,9 @@ import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.menu.AbstractModal;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
@@ -12,8 +14,10 @@ import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.math.Relative;
 
 import java.util.List;
+import java.util.Set;
 
 final class ToyMachineResultModal extends AbstractModal {
 
@@ -31,6 +35,8 @@ final class ToyMachineResultModal extends AbstractModal {
                     .setSize(new V3(312, VIEWPORT_HEIGHT));
     private final Button next = new Button(NewYearI18n.COMMON_CONTINUE)
             .setSize(new V3(248, 38)).setButtonColorInstant(NewYearMenuTheme.PRIMARY);
+    private final Text skipped = new Text().setOriginAndAlign(Relative.TOP)
+            .setScale(0.85).setInteractive(false);
     private boolean showing;
 
     ToyMachineResultModal(Runnable onDismiss) {
@@ -38,7 +44,7 @@ final class ToyMachineResultModal extends AbstractModal {
         disableCloseAnimation();
         scroll.setDisableBarOnInactive(true);
         scroll.setPos(new V3(14, 14));
-        content.addChild(background, scroll, next);
+        content.addChild(background, scroll, skipped, next);
         root.addChild(content);
         setHeader(NewYearI18n.TOY_TOY_MACHINE_RESULT_MODAL_YOUR_TOYS);
         next.getTextElement().setScale(1.1);
@@ -50,10 +56,8 @@ final class ToyMachineResultModal extends AbstractModal {
         });
     }
 
-    void show(List<Toy> toys) {
-        if (toys == null || toys.isEmpty()) {
-            return;
-        }
+    void show(List<Toy> toys, Set<String> bannedNames, int skippedCount) {
+        boolean hasToys = !toys.isEmpty();
         int columns = Math.min(ToyMachineScene.COLUMNS, toys.size());
         boolean scrollable = toys.size() > ToyMachineScene.COLUMNS;
         double width = Math.max(340, Math.min(980, columns * 190 + 28 + (scrollable ? 14 : 0)));
@@ -61,10 +65,19 @@ final class ToyMachineResultModal extends AbstractModal {
         background.setSizeX(width);
         scroll.setSizeX(width - 28);
         scene.setSizeX(width - 28 - (scrollable ? 14 : 0));
-        scene.showResults(toys);
+        scroll.setEnabled(hasToys);
+        double height = hasToys ? 436 : 110;
+        content.setSizeY(height);
+        background.setSizeY(height);
+        skipped.setEnabled(skippedCount > 0);
+        skipped.setValue(SimulatorI18n.of(NewYearI18n.TOY_MACHINE_SKIPPED_TOYS, skippedCount));
+        skipped.setPosY(hasToys ? 360 : 22);
         scroll.clearChildren();
-        scroll.addChild(scene);
-        next.setPos(new V3((width - 248) / 2, 384));
+        if (hasToys) {
+            scene.showResults(toys, bannedNames);
+            scroll.addChild(scene);
+        }
+        next.setPos(new V3((width - 248) / 2, height - 52));
         header.setSizeX(width);
         showing = true;
         open();

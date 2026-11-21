@@ -24,9 +24,8 @@ public class ToolUpgradeDefinition {
     @DecimalMin("0.0")
     private double initialValue;
 
-    @Valid
     @NotEmpty
-    private List<ToolUpgradeLevelDefinition> levels;
+    private List<@Valid ToolUpgradeLevelDefinition> levels;
 
     public double getValue(int level) {
         if (level <= 0) return initialValue;

@@ -11,6 +11,7 @@ import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.awakening.AwakeningService;
 import dev.matswuuu.simulator.awakening.AwakeningProtectionCatalyst;
+import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.number.BigNumber;
 import org.bukkit.event.Listener;
 
@@ -27,14 +28,16 @@ public final class GiftUpgradeService {
     private final NewYearPlayerService playerService;
     private final MessageService messageService;
     private final AwakeningService awakeningService;
+    private final GameObjectService gameObjectService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public GiftUpgradeService(NewYearPlayerService playerService, MessageService messageService,
-                              AwakeningService awakeningService) {
+                              AwakeningService awakeningService, GameObjectService gameObjectService) {
         this.playerService = playerService;
         this.messageService = messageService;
         this.awakeningService = awakeningService;
+        this.gameObjectService = gameObjectService;
     }
 
     private static Gift copy(Gift source) {
@@ -121,9 +124,7 @@ public final class GiftUpgradeService {
             return;
         }
 
-        if (!Double.isFinite(percent)
-                || percent < 0.01
-                || percent > 99.99
+        if (!GiftUpgradeMath.isPercentInRange(percent)
                 || BigDecimal.valueOf(percent).stripTrailingZeros().scale() > 2) {
             send(
                     player,
@@ -302,15 +303,18 @@ public final class GiftUpgradeService {
         view.setGifts(snapshotInventory(player));
         view.setSelectedGiftId(session.selectedGiftId);
         view.setPercent(session.percent);
-        if (protectionCrystal(player).isEmpty()) {
+        Optional<AwakeningProtectionCatalyst> crystal = protectionCrystal(player);
+        if (crystal.isEmpty()) {
             session.useProtectionCatalyst = false;
         }
         view.setUseProtectionCatalyst(session.useProtectionCatalyst);
-        view.setProtectionCatalyst(awakeningService.getProtectionCatalystName()
-                .flatMap(name -> player.getInventory().<AwakeningProtectionCatalyst>getItem(name))
-                .orElse(null));
-        view.setProtectionCrystals(protectionCrystal(player)
-                .map(AwakeningProtectionCatalyst::getQuantity).orElse(BigNumber.ZERO));
+        view.setProtectionCatalyst(crystal.orElseGet(() -> awakeningService.getProtectionCatalystName()
+                .map(name -> {
+                    AwakeningProtectionCatalyst preview = gameObjectService.create(name);
+                    preview.setQuantity(BigNumber.ZERO);
+                    return preview;
+                }).orElse(null)));
+        view.setProtectionCrystals(crystal.map(AwakeningProtectionCatalyst::getQuantity).orElse(BigNumber.ZERO));
         view.setResult(result);
         view.setMessage(message);
 

@@ -67,7 +67,7 @@ public class SleighConfig {
     private int maximumFlightSeconds = 180;
 
     @DecimalMin("0.5")
-    private double cameraHeight = 2.5;
+    private double cameraHeight = 7.5;
 
     @DecimalMin("1.0")
     private double cameraSide = 6;

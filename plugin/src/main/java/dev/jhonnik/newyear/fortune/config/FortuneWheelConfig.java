@@ -24,7 +24,6 @@ public class FortuneWheelConfig {
 
     private boolean enabled = true;
 
-    @Valid
     @NotEmpty
     private Map<@NotBlank String, @NotNull @Valid Wheel> wheels = new LinkedHashMap<>();
 
@@ -42,7 +41,6 @@ public class FortuneWheelConfig {
         @DurationMin(seconds = 1)
         private Duration spinDuration = Duration.ofSeconds(5);
 
-        @Valid
         @NotNull
         @Size(min = 2, max = 16)
         private List<@NotNull @Valid Section> sections;
@@ -80,7 +78,6 @@ public class FortuneWheelConfig {
         @Valid
         private Display display;
 
-        @Valid
         @NotEmpty
         private List<@NotNull @Valid Reward> rewards;
     }

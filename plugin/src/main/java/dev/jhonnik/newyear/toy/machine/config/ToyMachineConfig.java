@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.toy.machine.config;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.rare.Rarity;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
@@ -24,6 +25,12 @@ public class ToyMachineConfig {
     private Map<Integer, BigNumber> toyPrices = new HashMap<>();
 
     @NotNull
+    private Map<Rarity, Double> regularRarityChances = new HashMap<>();
+
+    @NotNull
+    private Map<Rarity, Double> donateRarityChances = new HashMap<>();
+
+    @NotNull
     private Duration animationDuration = Duration.ofMillis(4500);
 
     @NotNull
@@ -33,6 +40,16 @@ public class ToyMachineConfig {
     public boolean isToyPricesValid() {
         return toyPrices == null || toyPrices.entrySet().stream().allMatch(e -> e.getKey() != null
                 && e.getKey() > 0 && e.getValue() != null && e.getValue().greaterThan(0));
+    }
+
+    @AssertTrue(message = "Toy machine rarity chances must be greater than 0 and at most 100")
+    public boolean isRarityChancesValid() {
+        return validRarityChances(regularRarityChances) && validRarityChances(donateRarityChances);
+    }
+
+    private static boolean validRarityChances(Map<Rarity, Double> chances) {
+        return chances == null || chances.values().stream()
+                .allMatch(value -> value != null && value > 0 && value <= 100);
     }
 
     @AssertTrue(message = "Every toyMachines[].level needs a price in toyPrices")
@@ -62,9 +79,8 @@ public class ToyMachineConfig {
         return freeSpinCooldown == null || freeSpinCooldown.compareTo(Duration.ofMillis(1)) >= 0;
     }
 
-    @Valid
     @NotEmpty
-    private List<ToyMachineDefinition> toyMachines;
+    private List<@Valid ToyMachineDefinition> toyMachines;
 
     public BigNumber toyPrice(int level) {
         BigNumber price = toyPrices.get(level);

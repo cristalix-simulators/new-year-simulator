@@ -35,9 +35,8 @@ public class GiftDefinition implements GameObjectDefinition<Gift>, HasRarityDefi
     @NotNull
     private Rarity rarity;
 
-    @Valid
     @NotEmpty
-    private List<GiftLevelDefinition> levels;
+    private List<@Valid GiftLevelDefinition> levels;
 
     @Override
     public Display getDisplay() {

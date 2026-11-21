@@ -168,6 +168,10 @@ public final class SleighService {
                         require(flight.orderId == null || order != null, NewYearI18n.SLEIGH_ORDER_MISSING);
                         boolean tutorialDelivery = flight.target != null && guideGifts.matchesDelivery(
                                 player, gift.getId(), flight.worldId, flight.target.id());
+                        if (flight.guideFlight && !dayNight.isNight() && !tutorialDelivery) {
+                            returnHome(player, flight, NewYearI18n.SLEIGH_MORNING);
+                            break;
+                        }
                         BigNumber paid = delivery.completeSleighDelivery(player, gift, order == null ? 0 : order.getBonus(), flight.target);
                         if (order != null) {
                             player.getCraftDelivery().getOrders().remove(order);
@@ -226,14 +230,15 @@ public final class SleighService {
 
     private void start(NewYearPlayer player, boolean ordersMode) {
         require(!flights.containsKey(player.getId()), NewYearI18n.SLEIGH_FLIGHT_ALREADY_STARTED);
-        require(dayNight.isNight(), NewYearI18n.SLEIGH_NIGHT_ONLY);
+        var world = player.getCurrentWorld();
+        boolean guideFlight = !ordersMode && isGuideDepartureAllowed(player, world);
+        require(dayNight.isNight() || guideFlight, NewYearI18n.SLEIGH_NIGHT_ONLY);
         require(!ordersMode || !guideGifts.hasPendingDelivery(player), NewYearI18n.SLEIGH_TUTORIAL_GIFT_FIRST);
         require(!settings().isRequireNearStation() || stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
-        var world = player.getCurrentWorld();
         require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         List<Chimney> targets = delivery.getChimneys().stream().filter(target -> world.getId().equals(target.worldId())).toList();
         require(!targets.isEmpty(), NewYearI18n.SLEIGH_NO_DELIVERY_ADDRESSES);
-        Flight flight = new Flight(player.getPlayer(), world.getId(), ordersMode, targets,
+        Flight flight = new Flight(player.getPlayer(), world.getId(), ordersMode, guideFlight, targets,
                 settings().isRequireNearStation() ? stations.find(player) : player.getPlayer().getLocation());
         flight.height = flight.home.getY() + settings().getAltitude();
         require(chooseGift(player, flight) != null, ordersMode ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT : NewYearI18n.SLEIGH_NO_REGULAR_GIFTS);
@@ -297,7 +302,8 @@ public final class SleighService {
                 }
                 bukkit.setFallDistance(0);
             }
-            if ((!dayNight.isNight() || now - flight.startedAt > settings().getMaximumFlightSeconds() * 1000L)
+            if (((!flight.guideFlight && !dayNight.isNight())
+                    || now - flight.startedAt > settings().getMaximumFlightSeconds() * 1000L)
                     && !flight.returning && !flight.window) {
                 returnHome(player, flight, NewYearI18n.SLEIGH_RETURN_AFTER_FLIGHT);
                 send(player, null, false, "");
@@ -342,9 +348,15 @@ public final class SleighService {
         }
     }
 
+    private boolean isGuideDepartureAllowed(NewYearPlayer player, SimulatorWorld world) {
+        return world != null && guideGifts.hasPendingDelivery(player)
+                && world.getId().equals(player.getGuideGift().getWorldId());
+    }
+
     private IdleState idleState(NewYearPlayer player) {
         return new IdleState(player.getCurrentWorld(), player.getPlayer().getWorld().getUID(),
-                settings(), stations.find(player), dayNight.isNight(), hasUnlimitedFuel(player), player.hasPerk(settings().getFastOrdersPerkId()), fuel(player, player.getCurrentWorld() == null ? "" : player.getCurrentWorld().getId()),
+                settings(), stations.find(player), dayNight.isNight(), isGuideDepartureAllowed(player, player.getCurrentWorld()),
+                hasUnlimitedFuel(player), player.hasPerk(settings().getFastOrdersPerkId()), fuel(player, player.getCurrentWorld() == null ? "" : player.getCurrentWorld().getId()),
                 player.getCraftDelivery().getOrders().stream()
                 .map(order -> new OrderState(order.getId(), order.getGiftId())).toList());
     }
@@ -353,7 +365,8 @@ public final class SleighService {
 
     }
 
-    private record IdleState(SimulatorWorld world, UUID map, SleighConfig settings, Location station, boolean night, boolean unlimitedFuel, boolean fastOrders,
+    private record IdleState(SimulatorWorld world, UUID map, SleighConfig settings, Location station, boolean night,
+            boolean guideDepartureAllowed, boolean unlimitedFuel, boolean fastOrders,
             double fuel, List<OrderState> orders) {
     }
 
@@ -386,7 +399,7 @@ public final class SleighService {
     }
 
     private void nextLeg(NewYearPlayer player, Flight flight) {
-        if (!dayNight.isNight()) {
+        if (!dayNight.isNight() && (!flight.guideFlight || !isGuideDepartureAllowed(player, player.getCurrentWorld()))) {
             returnHome(player, flight, NewYearI18n.SLEIGH_MORNING);
             return;
         }
@@ -595,6 +608,7 @@ public final class SleighService {
         view.setOpen(open);
         view.setRevision(++revision);
         view.setNight(dayNight.isNight());
+        view.setGuideDepartureAllowed(isGuideDepartureAllowed(player, player.getCurrentWorld()));
         view.setMessage(message);
         view.setCapacity(settings().getFuelCapacity());
         view.setModel(settings().getModel());
@@ -673,6 +687,7 @@ public final class SleighService {
         final Location home;
         final String worldId;
         final boolean ordersMode;
+        final boolean guideFlight;
         final List<Chimney> targets;
         final boolean wasFlying, allowedFlight;
         final long startedAt = System.currentTimeMillis();
@@ -692,7 +707,7 @@ public final class SleighService {
         String giftName = "", message = "";
         ModelDisplay giftModel;
 
-        Flight(Player player, String worldId, boolean ordersMode, List<Chimney> targets, Location home) {
+        Flight(Player player, String worldId, boolean ordersMode, boolean guideFlight, List<Chimney> targets, Location home) {
             this.home = home.clone();
             this.history.add(home.clone());
             this.from = home.clone();
@@ -703,6 +718,7 @@ public final class SleighService {
             this.allowedFlight = player.getAllowFlight();
             this.worldId = worldId;
             this.ordersMode = ordersMode;
+            this.guideFlight = guideFlight;
             this.targets = targets;
         }
     }

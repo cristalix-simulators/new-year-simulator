@@ -28,8 +28,7 @@ public class GiftCraftConfig {
     @Valid
     private GiftCraftFramesConfig wrappingFrames = new GiftCraftFramesConfig();
 
-    @Valid
-    private List<GiftCraftStationDefinition> stations;
+    private List<@Valid GiftCraftStationDefinition> stations;
 
     @NotNull
     private GiftAssemblySettings assembly = new GiftAssemblySettings();

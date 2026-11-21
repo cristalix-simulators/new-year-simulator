@@ -1,11 +1,13 @@
 package dev.jhonnik.newyear.patron;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.guide.requirement.RollPatronRequirement;
 import org.bukkit.World;
 import dev.jhonnik.newyear.patron.config.PatronConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.stat.Stat;
 import dev.matswuuu.simulator.stat.StatService;
@@ -29,16 +31,19 @@ public final class PatronService {
     private final ConfigSupplier<PatronConfig> config;
     private final MessageService messageService;
     private final StatService statService;
+    private final GuideService guideService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<UUID, String> statSignatures = new HashMap<>();
     private final Map<UUID, PodiumSnapshot> podiumSnapshots = new HashMap<>();
     private final Set<String> unavailablePodiums = new HashSet<>();
 
-    public PatronService(ConfigSupplier<PatronConfig> config, MessageService messageService, StatService statService) {
+    public PatronService(ConfigSupplier<PatronConfig> config, MessageService messageService, StatService statService,
+                         GuideService guideService) {
         this.config = config;
         this.messageService = messageService;
         this.statService = statService;
+        this.guideService = guideService;
         validateAndEnrich();
     }
 
@@ -217,6 +222,16 @@ public final class PatronService {
         return config.get().getEmptyPodiumDisplays().get(slot).copy();
     }
 
+    public void ensureGuideKey(NewYearPlayer player) {
+        PatronState state = player.getPatrons();
+        if (state.getKeys() == 0 && state.getRolls().isEmpty()
+                && guideService.getCurrentRequirement(player)
+                .filter(requirement -> requirement.getRequirement() instanceof RollPatronRequirement)
+                .isPresent()) {
+            grantKeys(player, 1);
+        }
+    }
+
     public void grantKeys(NewYearPlayer player, long amount) {
         require(amount > 0, NewYearI18n.PATRON_PATRON_SERVICE_KEYS_MUST_BE_POSITIVE);
         PatronState state = player.getPatrons();
@@ -372,12 +387,14 @@ public final class PatronService {
         boolean duplicate = state.getOwned().contains(winnerId);
 
         int fragments = state.getFragments();
+        int awardedFragments = 0;
         long createdKeys = 0;
 
         if (duplicate) {
-            fragments = Math.addExact(fragments, 1);
-            createdKeys = fragments / current.getFragmentsPerKey();
-            fragments %= current.getFragmentsPerKey();
+            awardedFragments = current.getPatrons().get(winnerId).getRarity().ordinal() + 1;
+            long totalFragments = (long) fragments + awardedFragments;
+            createdKeys = totalFragments / current.getFragmentsPerKey();
+            fragments = (int) (totalFragments % current.getFragmentsPerKey());
         }
 
         long remainingKeys = Math.addExact(state.getKeys() - 1, createdKeys);
@@ -386,6 +403,7 @@ public final class PatronService {
         PatronState.Roll result = new PatronState.Roll();
         result.setPatronId(winnerId);
         result.setDuplicate(duplicate);
+        result.setAwardedFragments(awardedFragments);
         result.setCreatedKeys(createdKeys);
         result.setEndsAt(endsAt);
 
@@ -437,6 +455,9 @@ public final class PatronService {
             String error,
             boolean openMenu
     ) {
+        if (openMenu || (request != null && request.getAction() == PatronPayload.Action.REFRESH && error == null)) {
+            ensureGuideKey(player);
+        }
         PatronState state = player.getPatrons();
         PatronConfig current = config.get();
 
@@ -475,6 +496,7 @@ public final class PatronService {
         if (roll != null) {
             response.setWinnerId(roll.getPatronId());
             response.setDuplicate(roll.isDuplicate());
+            response.setAwardedFragments(roll.getAwardedFragments());
             response.setCreatedKeys(roll.getCreatedKeys());
             response.setRollMillis(Math.max(0, roll.getEndsAt() - System.currentTimeMillis()));
         }

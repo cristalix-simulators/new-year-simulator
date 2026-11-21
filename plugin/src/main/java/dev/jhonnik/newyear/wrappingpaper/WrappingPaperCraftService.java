@@ -89,7 +89,8 @@ public class WrappingPaperCraftService {
         order.setRemainingAmount(amount);
         order.setUnitDurationMillis(recipe.getDuration().toMillis());
 
-        WrappingPaperCraftState state = player.getWrappingPaperCraft();
+        WrappingPaperCraftState state = player.getWrappingPaperCrafts()
+                .computeIfAbsent(level, ignored -> new WrappingPaperCraftState());
 
         WrappingPaperCraftOrder last = state.getOrders().isEmpty()
                 ? null
@@ -120,7 +121,12 @@ public class WrappingPaperCraftService {
     }
 
     public void process(NewYearPlayer player, long now) {
-        WrappingPaperCraftState state = player.getWrappingPaperCraft();
+        for (WrappingPaperCraftState state : player.getWrappingPaperCrafts().values()) {
+            process(player, state, now);
+        }
+    }
+
+    private void process(NewYearPlayer player, WrappingPaperCraftState state, long now) {
         startNextIfNeeded(player, state, now);
 
         int completed = 0;
@@ -167,8 +173,7 @@ public class WrappingPaperCraftService {
         );
     }
 
-    public long getRemainingMillis(NewYearPlayer player, long now) {
-        WrappingPaperCraftState state = player.getWrappingPaperCraft();
+    public long getRemainingMillis(NewYearPlayer player, WrappingPaperCraftState state, long now) {
         double result = 0;
 
         for (int index = 0; index < state.getOrders().size(); index++) {
@@ -273,9 +278,7 @@ public class WrappingPaperCraftService {
                     ? key
                     : key.substring(0, separator);
 
-            int level = separator < 0
-                    ? 1
-                    : Integer.parseInt(key.substring(separator + 1));
+            int level = WrappingPaperCraftState.outputLevel(key);
 
             WrappingPaper existing = player.getInventory()
                     .getItems(WrappingPaper.class)

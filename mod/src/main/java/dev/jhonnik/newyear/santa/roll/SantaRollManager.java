@@ -39,6 +39,8 @@ public final class SantaRollManager implements Bean {
     private static final long TIMEOUT_NANOS = 10_000_000_000L;
     private static final long REQUEST_RETENTION_NANOS = 120_000_000_000L;
     private static final long ERROR_DURATION_NANOS = 2_500_000_000L;
+    private static final long ROW_EXIT_NANOS = 200_000_000L;
+    private static final long ROW_MOVE_NANOS = 450_000_000L;
 
     private final Container root = new Container()
             .setSize(new V3(WIDTH, QUEUE_HEIGHT))
@@ -70,7 +72,10 @@ public final class SantaRollManager implements Bean {
 
         root.registerEvent(
                 PreTransformEvent.class,
-                event -> updateScale()
+                event -> {
+                    updateRootSize(System.nanoTime());
+                    updateScale();
+                }
         );
     }
 
@@ -264,8 +269,16 @@ public final class SantaRollManager implements Bean {
         }
 
         compactSlots();
+        long now = System.nanoTime();
+        boolean moving = false;
+        for (int index = 0; index < slots.length; index++) {
+            RollSlot slot = slots[index];
+            if (slot != null && slot.payload != null) {
+                moving |= slot.moveTo(rowY(index), now);
+            }
+        }
 
-        for (int index = 0; index < slots.length && !queue.isEmpty(); index++) {
+        for (int index = 0; !moving && index < slots.length && !queue.isEmpty(); index++) {
             RollSlot slot = slots[index];
 
             if (slot != null && slot.payload != null) {
@@ -273,16 +286,17 @@ public final class SantaRollManager implements Bean {
             }
 
             if (slot == null) {
-                slot = new RollSlot(index);
+                slot = new RollSlot();
                 slots[index] = slot;
                 root.addChild(slot.container);
             }
 
+            slot.placeAt(rowY(index));
             start(slot, queue.removeFirst());
         }
 
         updateQueueCount();
-        updateRootSize();
+        updateRootSize(now);
 
         if (hasActiveRolls()) {
             attachHud();
@@ -391,7 +405,7 @@ public final class SantaRollManager implements Bean {
                 slot.hud.showResult();
             }
 
-            if (now >= slot.hideAt) {
+            if (now - slot.hideAt >= ROW_EXIT_NANOS) {
                 slot.reset();
             }
         }
@@ -422,20 +436,25 @@ public final class SantaRollManager implements Bean {
         queued.setEnabled(count > 0);
     }
 
-    private void updateRootSize() {
-        int visible = 0;
+    private static double rowY(int index) {
+        return QUEUE_HEIGHT + index * ROW_HEIGHT;
+    }
 
+    private void updateRootSize(long now) {
+        double height = QUEUE_HEIGHT;
         for (RollSlot slot : slots) {
             if (slot == null || slot.payload == null) {
                 continue;
             }
 
-            slot.container.setPos(new V3(0, QUEUE_HEIGHT + visible * ROW_HEIGHT));
-
-            visible++;
+            double y = slot.yAt(now);
+            double exit = Math.max(0, Math.min(1, (now - slot.hideAt) / (double) ROW_EXIT_NANOS));
+            slot.container.setPos(new V3(0, y));
+            slot.container.setAlpha(1 - exit);
+            height = Math.max(height, y + ROW_HEIGHT);
         }
 
-        root.setSize(new V3(WIDTH, QUEUE_HEIGHT + visible * ROW_HEIGHT));
+        root.setSize(new V3(WIDTH, height));
     }
 
     private void updateScale() {
@@ -492,7 +511,7 @@ public final class SantaRollManager implements Bean {
         queued.setEnabled(false);
 
         root.setScale(1);
-        updateRootSize();
+        updateRootSize(System.nanoTime());
         detachHud();
     }
 
@@ -515,17 +534,43 @@ public final class SantaRollManager implements Bean {
         private long resultAt;
         private long hideAt;
         private boolean resultShown;
+        private double fromY;
+        private double targetY;
+        private long moveStartedAt;
 
-        private RollSlot(int index) {
+        private RollSlot() {
             hud.setScale(1);
 
             container = new Container()
                     .setSize(new V3(WIDTH, ROW_HEIGHT))
-                    .setPos(new V3(0, QUEUE_HEIGHT + index * ROW_HEIGHT))
                     .setInteractive(false)
                     .setEnabled(false);
 
             container.addChild(hud);
+        }
+
+        private void placeAt(double y) {
+            fromY = y;
+            targetY = y;
+            moveStartedAt = 0;
+        }
+
+        private boolean moveTo(double y, long now) {
+            if (targetY != y) {
+                fromY = yAt(now);
+                targetY = y;
+                moveStartedAt = now;
+            }
+            return moveStartedAt != 0 && now - moveStartedAt < ROW_MOVE_NANOS;
+        }
+
+        private double yAt(long now) {
+            if (moveStartedAt == 0 || now - moveStartedAt >= ROW_MOVE_NANOS) {
+                return targetY;
+            }
+            double progress = (now - moveStartedAt) / (double) ROW_MOVE_NANOS;
+            double eased = progress * progress * (3 - 2 * progress);
+            return fromY + (targetY - fromY) * eased;
         }
 
         private void reset() {

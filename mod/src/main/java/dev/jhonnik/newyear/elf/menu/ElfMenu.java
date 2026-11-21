@@ -1287,11 +1287,12 @@ public final class ElfMenu extends AbstractMenu {
     private Button createUpgradeRow(ElfUpgradeView upgrade) {
         boolean selected = selectedUpgradeType == upgrade.getType();
 
-        String current = formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue());
+        String current = TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue()));
 
         String value = upgrade.getNextValue() == null
-                ? current + " · MAX"
-                : current + "  →  §a" + formatUpgradeValue(upgrade.getType(), upgrade.getNextValue());
+                ? current
+                : current + "  →  §a"
+                        + TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getNextValue()));
 
         Text nameText = new Text(shortUpgradeName(upgrade.getType()))
                 .setPos(new V3(12, 0))

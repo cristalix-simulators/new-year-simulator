@@ -14,6 +14,7 @@ import dev.matswuuu.simulator.number.BigNumber;
 import dev.xdark.clientapi.gui.Screen;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.palette.ButtonColor;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
@@ -31,6 +32,13 @@ public final class ToyMachineMenu extends AbstractMenu {
     private final double contentWidth = possibleToys.getSizeX();
     private final CarvedRectangle panel = new CarvedRectangle().setCarveSize(2)
             .setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER);
+    private final CarvedRectangle lockFooter = new CarvedRectangle()
+            .setColor(AbstractMenu.BACKGROUND_COLOR)
+            .setSize(new V3(contentWidth + 28, 36))
+            .setEnabled(false)
+            .addChild(new Text(SimulatorI18n.of(SimulatorI18n.LOOTBOX_LOCK))
+                    .setPos(new V3(14, 0))
+                    .setOriginAndAlign(Relative.LEFT));
     private final VerticalLayout content = new VerticalLayout().setSpacing(14)
             .setPos(new V3(14, 14));
     private final ResourceLayout balanceLayout = new ResourceLayout();
@@ -45,6 +53,7 @@ public final class ToyMachineMenu extends AbstractMenu {
     private ToyMachineMenuPayload.Request pending;
     private int maxAmount = 1;
     private int renderedRevision = Integer.MIN_VALUE;
+    private boolean renderedBanEnabled;
     private long receivedAt;
     private long lastSendAt;
     private long renderedFreeSeconds = -1;
@@ -73,6 +82,7 @@ public final class ToyMachineMenu extends AbstractMenu {
         panel.addChild(content);
         resizePanel();
         getRootElement().addChild(panel);
+        getRootElement().addChild(lockFooter);
         addModal(resultModal);
 
         freeSpin.registerEvent(ButtonLeftActionEvent.class, event -> spinForFree());
@@ -109,6 +119,7 @@ public final class ToyMachineMenu extends AbstractMenu {
         if (fresh) {
             resultModal.hide();
             possibleToys.reset();
+            possibleToys.resetScroll();
             pending = null;
             animating = revealed = closed = false;
             renderedRevision = Integer.MIN_VALUE;
@@ -129,8 +140,15 @@ public final class ToyMachineMenu extends AbstractMenu {
         }
         if (reply && (completedAction == ToyMachineMenuPayload.Action.TAKE
                 || completedAction == ToyMachineMenuPayload.Action.FREE_SPIN)
-                && incoming.getError() == null && !incoming.getResults().isEmpty()) {
+                && incoming.getError() == null && !incoming.getClaimedSlots().isEmpty()) {
             final List<Toy> results = new ArrayList<>(incoming.getResults());
+            Set<String> bannedNames = new HashSet<>();
+            for (ToyMachineMenuPayload.Slot slot : incoming.getSlots()) {
+                if (slot.isBanned()) {
+                    bannedNames.add(slot.getName());
+                }
+            }
+            int skippedCount = incoming.getSkippedCount();
             animating = true;
             possibleToys.animate(incoming.getClaimedSlots(), incoming.getAnimationMillis(), () -> {
                 if (closed) {
@@ -138,12 +156,19 @@ public final class ToyMachineMenu extends AbstractMenu {
                 }
                 animating = false;
                 revealed = true;
-                resultModal.show(results);
+                resultModal.show(results, bannedNames, skippedCount);
                 SoundPlayer.play(NewYearSound.SUCCESS, 0.5f, 1.0f);
                 render();
             });
         } else if (!animating && !revealed && pending == null) {
-            refreshToys();
+            if (completedAction == ToyMachineMenuPayload.Action.SET_BANNED
+                    && renderedBanEnabled == view.isBanEnabled()
+                    && (renderedRevision == view.getRevision() || renderedRevision + 1 == view.getRevision())) {
+                possibleToys.updateBans(view.getSlots());
+                renderedRevision = view.getRevision();
+            } else {
+                refreshToys();
+            }
         }
         if ((reply || fresh) && incoming.getError() != null) {
             raiseError(incoming.getError());
@@ -168,8 +193,27 @@ public final class ToyMachineMenu extends AbstractMenu {
         }
     }
 
+    private void toggleBan(String toyName) {
+        if (!idle() || busyRemaining() > 0 || !view.isBanEnabled()) {
+            return;
+        }
+        for (ToyMachineMenuPayload.Slot slot : view.getSlots()) {
+            if (toyName.equals(slot.getName())) {
+                ToyMachineMenuPayload.Request request = request(ToyMachineMenuPayload.Action.SET_BANNED);
+                request.setToyName(toyName);
+                request.setBanned(!slot.isBanned());
+                send(request);
+                return;
+            }
+        }
+    }
+
     private boolean canSpinForFree() {
-        return idle() && busyRemaining() == 0 && freeSpinRemaining() == 0
+        return idle() && freeSpinAvailable();
+    }
+
+    private boolean freeSpinAvailable() {
+        return busyRemaining() == 0 && freeSpinRemaining() == 0
                 && !view.getSlots().isEmpty() && view.getFreeToySlots() > 0;
     }
 
@@ -188,11 +232,13 @@ public final class ToyMachineMenu extends AbstractMenu {
     }
 
     private void refreshToys() {
-        if (renderedRevision == view.getRevision()) {
+        if (renderedRevision == view.getRevision() && renderedBanEnabled == view.isBanEnabled()) {
             return;
         }
-        possibleToys.setSlots(view.getSlots());
+        possibleToys.setSlots(view.getSlots(), view.isBanEnabled(), this::toggleBan);
+        lockFooter.setEnabled(view.isBanEnabled());
         renderedRevision = view.getRevision();
+        renderedBanEnabled = view.isBanEnabled();
     }
 
     private void updateMaxAmount() {
@@ -213,13 +259,14 @@ public final class ToyMachineMenu extends AbstractMenu {
         }
         updateMaxAmount();
         int amount = amount();
-        boolean available = idle() && busyRemaining() == 0;
+        boolean waitingForRoll = pending != null && pending.getAction() != ToyMachineMenuPayload.Action.SET_BANNED;
+        boolean available = !waitingForRoll && readyForAction() && busyRemaining() == 0;
         boolean validPurchaseAmount = validAmount(amount);
         BigNumber total = validPurchaseAmount && view.getToyPrice() != null
                 ? view.getToyPrice().multiply(amount) : null;
         boolean enoughCoins = total != null && view.getMoney() != null
                 && view.getMoney().greaterThanOrEqual(total);
-        String action = pending != null ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAITING_RESPONSE
+        String action = waitingForRoll ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAITING_RESPONSE
                 : animating ? NewYearI18n.TOY_TOY_MACHINE_MENU_DISPENSING
                 : revealed ? NewYearI18n.TOY_TOY_MACHINE_MENU_TOYS_RECEIVED
                 : busyRemaining() > 0 ? NewYearI18n.TOY_TOY_MACHINE_MENU_WAIT_DISPENSE
@@ -242,7 +289,7 @@ public final class ToyMachineMenu extends AbstractMenu {
                             String.format(Locale.ROOT, "%d:%02d", freeSeconds / 60, freeSeconds % 60)));
             renderedFreeSeconds = freeSeconds;
         }
-        boolean canSpin = canSpinForFree();
+        boolean canSpin = available && freeSpinAvailable();
         freeSpin.setActiveInstant(canSpin);
         freeSpin.setInteractive(canSpin);
     }
@@ -277,7 +324,11 @@ public final class ToyMachineMenu extends AbstractMenu {
     }
 
     private boolean idle() {
-        return view != null && pending == null && !closed && !animating && !revealed
+        return pending == null && readyForAction();
+    }
+
+    private boolean readyForAction() {
+        return view != null && !closed && !animating && !revealed
                 && Enginex.getCurrentModal() == null;
     }
 

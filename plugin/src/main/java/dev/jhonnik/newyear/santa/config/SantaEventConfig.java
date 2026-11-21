@@ -33,11 +33,9 @@ public class SantaEventConfig {
     @NotNull
     private SantaRollConfig roll;
 
-    @Valid
     @NotEmpty
     private List<@NotNull @Valid SantaLocationDefinition> locations;
 
-    @Valid
     @NotEmpty
     private Map<@NotBlank String, @NotNull @Valid SantaRewardPoolDefinition> rewardPools;
 

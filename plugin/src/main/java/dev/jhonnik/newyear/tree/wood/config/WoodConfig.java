@@ -13,9 +13,8 @@ import java.util.Set;
 @Data
 public class WoodConfig implements GameObjectConfig {
 
-    @Valid
     @NotEmpty
-    private Set<WoodDefinition> woods = new LinkedHashSet<>();
+    private Set<@Valid WoodDefinition> woods = new LinkedHashSet<>();
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

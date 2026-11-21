@@ -17,6 +17,7 @@ services:
       REALM_ID: 1
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: dev
+      CONFIG_DIR: new-year
       MONGO_PLAYER_COLLECTION: new-year-players-dev
       PROFILE: dev
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev
@@ -51,6 +52,7 @@ services:
       REALM_ID: 2
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: dev
+      CONFIG_DIR: new-year
       MONGO_PLAYER_COLLECTION: new-year-players-dev
       PROFILE: dev
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev
@@ -82,6 +84,7 @@ services:
       REALM_ID: 1000
       CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
       CONFIG_GIT_BRANCH: dev
+      CONFIG_DIR: new-year
       MONGO_PLAYER_COLLECTION: new-year-players-dev
       PROFILE: dev
       SIMULATOR_NAMESPACE: mtsw-new-year-simulator-dev

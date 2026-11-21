@@ -105,6 +105,9 @@ public final class SleighPayload {
         @SerializedName("night")
         private boolean night;
 
+        @SerializedName("guideDepartureAllowed")
+        private boolean guideDepartureAllowed;
+
         @SerializedName("ordersMode")
         private boolean ordersMode;
 

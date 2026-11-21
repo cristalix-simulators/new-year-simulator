@@ -11,6 +11,8 @@ import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Data;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -62,7 +64,9 @@ public class Gift implements IdentifiableGameObject, HasRarity {
     }
 
     private void describeContents(List<String> description) {
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY, toyDisplayName == null ? NewYearI18n.GIFT_UNKNOWN_TOY : toyDisplayName));
+        if (toyDisplayName != null && !toyDisplayName.trim().isEmpty()) {
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY, toyDisplayName));
+        }
         if (toyRarity != null) {
             description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_RARITY, SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, toyRarity.getTextColor(), toyRarity.getDisplayName())));
         }
@@ -71,6 +75,10 @@ public class Gift implements IdentifiableGameObject, HasRarity {
 
     public BigNumber getFinalPrice() {
         return price.multiply(1 + priceBonus);
+    }
+
+    public String formatPrice() {
+        return "\uE03F " + getFinalPrice().getFormatted();
     }
 
     @Override
@@ -94,9 +102,15 @@ public class Gift implements IdentifiableGameObject, HasRarity {
             description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_WEIGHT, String.format(Locale.US, "%.2f", toyWeight)));
         }
 
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_BASE_PRICE, price.getFormatted()));
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_PRICE_BONUS, (int)(priceBonus*100)));
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_FINAL_PRICE, getFinalPrice().getFormatted()));
+        String finalPrice = formatPrice();
+        BigDecimal percent = BigDecimal.valueOf(priceBonus).movePointRight(2)
+                .setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+        if (percent.signum() == 0) {
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_GIFT_PRICE, finalPrice));
+        } else {
+            String bonus = (percent.signum() > 0 ? "+" : "") + percent.toPlainString();
+            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_PRICE_WITH_BONUS, finalPrice, bonus));
+        }
 
         return description;
     }
@@ -116,7 +130,7 @@ public class Gift implements IdentifiableGameObject, HasRarity {
             description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_WEIGHT, String.format(Locale.US, "%.2f", toyWeight)));
         }
 
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_GIFT_PRICE, getFinalPrice().getFormatted()));
+        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_GIFT_PRICE, formatPrice()));
 
         return description;
     }

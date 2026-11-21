@@ -19,6 +19,11 @@ import java.util.List;
 
 final class SleighFlightVisual implements Bean {
 
+    // Seat position in model units, with the player origin lowered to align the hips.
+    private static final double RIDER_X = -8.0 / 16;
+    private static final double RIDER_Y = -2.0 / 16;
+    private static final double RIDER_Z = 9.0 / 16;
+
     private final List<SleighGiftDrop> drops = new ArrayList<>();
     private SleighPayload.View view;
     private long receivedAt;
@@ -116,14 +121,18 @@ final class SleighFlightVisual implements Bean {
         double delta = Math.toRadians(heading - cameraHeading);
         double turn = Math.toDegrees(Math.atan2(Math.sin(delta), Math.cos(delta)));
         cameraHeading += turn * turnBlend;
-        float yaw = heading;
+        double modelYaw = heading + view.getModelYaw();
         if (rider != null) {
-            rider.teleport(x, y + 0.7, z);
+            double rotation = Math.toRadians(modelYaw);
+            double scale = view.getModel() == null ? 1 : view.getModel().getScale();
+            double offsetX = (RIDER_X * Math.cos(rotation) + RIDER_Z * Math.sin(rotation)) * scale;
+            double offsetZ = (RIDER_Z * Math.cos(rotation) - RIDER_X * Math.sin(rotation)) * scale;
+            rider.teleport(x + offsetX, y + RIDER_Y * scale, z + offsetZ);
             updateRiderRotation();
         }
         if (model != null) {
             model.setPos(new V3(x, y, z));
-            model.setRotation(new V3(0, yaw + view.getModelYaw(), 0));
+            model.setRotation(new V3(0, modelYaw, 0));
         }
         Enginex.getMinecraft().getPlayer().setInvisible(true);
     }
@@ -164,8 +173,6 @@ final class SleighFlightVisual implements Bean {
         rider.setNoGravity(true);
         rider.setInvisible(false);
         rider.enableRidingAnimation();
-        rider.teleport(view.getFrom()[0], view.getFrom()[1] + 0.7, view.getFrom()[2]);
-        rider.spawn();
         if (view.getModel() != null) {
             model = new WorldBedrockModel(view.getModel().getPath());
             model.setInteractive(false);
@@ -178,6 +185,7 @@ final class SleighFlightVisual implements Bean {
             WorldContext.get().addChild(model);
         }
         frame();
+        rider.spawn();
     }
 
     private void camera(OrientCamera event) {

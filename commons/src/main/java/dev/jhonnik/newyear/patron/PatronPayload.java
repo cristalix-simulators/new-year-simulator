@@ -82,6 +82,9 @@ public final class PatronPayload {
         private String winnerId;
         @SerializedName("duplicate")
         private boolean duplicate;
+
+        @SerializedName("awardedFragments")
+        private int awardedFragments;
         @SerializedName("createdKeys")
         private long createdKeys;
         @SerializedName("rollMillis")

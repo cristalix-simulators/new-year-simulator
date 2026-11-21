@@ -21,9 +21,8 @@ public class TreeConfig {
     @NotBlank
     private String resourceName = "wood";
 
-    @Valid
     @NotEmpty
-    private Map<@NotBlank String, @NotNull TreeDefinition > trees = new LinkedHashMap<>();
+    private Map<@NotBlank String, @NotNull @Valid TreeDefinition > trees = new LinkedHashMap<>();
 
     public TreeDefinition requireDefinition(String schematicName) {
         TreeDefinition definition = trees.get(schematicName);

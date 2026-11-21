@@ -14,9 +14,8 @@ public class GiftDeliveryConfig {
     @Valid @NotNull
     private SleighConfig sleigh = new SleighConfig();
 
-    @Valid
     @NotEmpty
-    private List<@NotNull ChimneyDefinition> chimneys;
+    private List<@NotNull @Valid ChimneyDefinition> chimneys;
 
     @Valid
     @NotNull

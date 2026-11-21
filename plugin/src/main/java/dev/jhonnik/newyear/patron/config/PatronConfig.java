@@ -27,18 +27,15 @@ public class PatronConfig {
     @NotBlank
     private String donateSlotProduct = "patron-slot";
 
-    @Valid
     @NotEmpty
-    private Map<@NotBlank String, @NotNull Definition> patrons = new LinkedHashMap<>();
+    private Map<@NotBlank String, @NotNull @Valid Definition> patrons = new LinkedHashMap<>();
 
-    @Valid
     @NotNull
-    private List<@NotNull Podium> podiums = new ArrayList<>();
+    private List<@NotNull @Valid Podium> podiums = new ArrayList<>();
 
-    @Valid
     @NotNull
     @Size(min = 3, max = 3)
-    private List<@NotNull ModelDisplay> emptyPodiumDisplays = new ArrayList<>();
+    private List<@NotNull @Valid ModelDisplay> emptyPodiumDisplays = new ArrayList<>();
 
     @Data
     public static class Definition {
@@ -56,9 +53,8 @@ public class PatronConfig {
         @NotNull
         private ModelDisplay display;
 
-        @Valid
         @NotEmpty
-        private List<@NotNull Stat> stats = new ArrayList<>();
+        private List<@NotNull @Valid Stat> stats = new ArrayList<>();
     }
 
     @Data

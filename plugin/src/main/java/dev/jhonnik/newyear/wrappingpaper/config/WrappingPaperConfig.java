@@ -13,9 +13,8 @@ import java.util.Set;
 @Data
 public class WrappingPaperConfig implements GameObjectConfig {
 
-    @Valid
     @NotEmpty
-    private Set<WrappingPaperDefinition> wrappingPapers = new LinkedHashSet<>();
+    private Set<@Valid WrappingPaperDefinition> wrappingPapers = new LinkedHashSet<>();
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

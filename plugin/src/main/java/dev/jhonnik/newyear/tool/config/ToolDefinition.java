@@ -40,9 +40,8 @@ public class ToolDefinition implements GameObjectDefinition<Tool> {
     @NotNull
     private ItemDisplay itemDisplay;
 
-    @Valid
     @NotEmpty
-    private Map<String, ToolUpgradeDefinition> upgrades = new LinkedHashMap<>();
+    private Map<String, @Valid ToolUpgradeDefinition> upgrades = new LinkedHashMap<>();
 
     @Override
     public Display getDisplay() {

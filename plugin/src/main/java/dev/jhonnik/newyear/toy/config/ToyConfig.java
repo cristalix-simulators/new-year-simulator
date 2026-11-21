@@ -27,9 +27,8 @@ public class ToyConfig implements GameObjectConfig {
     @NotNull
     private Map<ToyCondition, Integer> conditions;
 
-    @Valid
     @NotEmpty
-    private Set<ToyDefinition> toys;
+    private Set<@Valid ToyDefinition> toys;
 
     @Override
     public Collection<? extends GameObjectDefinition<?>> getDefinitions() {

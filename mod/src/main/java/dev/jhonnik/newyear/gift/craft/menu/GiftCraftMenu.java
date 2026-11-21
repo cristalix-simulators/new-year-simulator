@@ -45,6 +45,7 @@ import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.input.MouseClickEvent;
 import gg.cristalix.enginex.event.input.MouseLeftClickEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
+import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
@@ -157,6 +158,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     private GiftCraftMenuPayload payload;
     private boolean requestPending, finished, cancelSent, dragging, pressureHeld;
+    private boolean openingLayoutPending;
     private int dragIndex = -1;
     private double turns;
     private double angle = -Math.PI / 2;
@@ -296,6 +298,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         setUseVanillaBackgroundFormat(false);
         craftedModal.setOnDismiss(this::restart);
         addModal(craftedModal);
+        registerEvent(PreTransformEvent.class, e -> prepareOpeningLayout());
         registerEvent(PreRenderEvent.class, e -> tick());
         registerTutorial(ui);
     }
@@ -666,6 +669,12 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setItem((HasRarity) item)
                 .setLeverMode(true)
                 .setSelected(isChosen(item));
+        Text quantity = card.getQuantityText();
+        if (item instanceof Toy) {
+            quantity.setEnabled(false);
+        }
+        quantity.setEnabled(true);
+        quantity.setInteractive(false);
         NewYearTooltips.item(card, item);
         card.registerEvent(MouseLeftClickEvent.class, e -> choose(item));
         return card;
@@ -1207,14 +1216,19 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     @Override
     public void open() {
+        Animation.stop(getRootElement(), CLOSE_ANIMATION);
+        openingLayoutPending = true;
         super.open();
-        animationOpen();
     }
 
-    @Override
-    protected void animationOpen() {
-        Animation.stop(getRootElement(), CLOSE_ANIMATION);
-        super.animationOpen();
+    private void prepareOpeningLayout() {
+        if (!openingLayoutPending) {
+            return;
+        }
+        openingLayoutPending = false;
+        updateResize(getRootElement(), false);
+        resizeModalGui();
+        animationOpen();
     }
 
     private void restart() {
@@ -1234,12 +1248,14 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
     @Override
     public void close() {
+        openingLayoutPending = false;
         cancel();
         super.close();
     }
 
     @Override
     public void close(Screen s) {
+        openingLayoutPending = false;
         cancel();
         super.close(s);
     }

@@ -76,7 +76,7 @@ public class NewYearPlayer extends SimulatorPlayer {
 
     @Getter
     @Setter
-    private WrappingPaperCraftState wrappingPaperCraft = new WrappingPaperCraftState();
+    private Map<Integer, WrappingPaperCraftState> wrappingPaperCrafts = new LinkedHashMap<>();
 
     @Getter
     @Setter

@@ -19,9 +19,8 @@ public class ElfUpgradeConfig {
     @NotBlank
     private String description;
 
-    @Valid
     @NotEmpty
-    private List<ElfUpgradeLevelConfig> levels = new ArrayList<>();
+    private List<@Valid ElfUpgradeLevelConfig> levels = new ArrayList<>();
 
     public Optional<ElfUpgradeLevelConfig> getLevel(int level) {
         return levels.stream()
