@@ -615,6 +615,7 @@ public final class SleighService {
         view.setCameraHeight(settings().getCameraHeight());
         view.setCameraSide(settings().getCameraSide());
         view.setModelYaw(settings().getModelYaw());
+        view.setRiderOffset(settings().getRiderOffset());
         view.setRequireNearStation(settings().isRequireNearStation());
         view.setUnlimitedFuel(hasUnlimitedFuel(player));
         stations.apply(player, view);

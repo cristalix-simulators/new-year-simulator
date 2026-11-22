@@ -180,6 +180,9 @@ public final class SleighPayload {
         @SerializedName("modelYaw")
         private double modelYaw;
 
+        @SerializedName("riderOffset")
+        private double[] riderOffset = {-8, -2, 9};
+
         @SerializedName("cameraHeight")
         private double cameraHeight;
 
