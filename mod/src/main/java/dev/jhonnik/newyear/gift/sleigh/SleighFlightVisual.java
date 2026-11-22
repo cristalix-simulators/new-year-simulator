@@ -19,11 +19,6 @@ import java.util.List;
 
 final class SleighFlightVisual implements Bean {
 
-    // Seat position in model units, with the player origin lowered to align the hips.
-    private static final double RIDER_X = -8.0 / 16;
-    private static final double RIDER_Y = -2.0 / 16;
-    private static final double RIDER_Z = 9.0 / 16;
-
     private final List<SleighGiftDrop> drops = new ArrayList<>();
     private SleighPayload.View view;
     private long receivedAt;
@@ -124,10 +119,11 @@ final class SleighFlightVisual implements Bean {
         double modelYaw = heading + view.getModelYaw();
         if (rider != null) {
             double rotation = Math.toRadians(modelYaw);
-            double scale = view.getModel() == null ? 1 : view.getModel().getScale();
-            double offsetX = (RIDER_X * Math.cos(rotation) + RIDER_Z * Math.sin(rotation)) * scale;
-            double offsetZ = (RIDER_Z * Math.cos(rotation) - RIDER_X * Math.sin(rotation)) * scale;
-            rider.teleport(x + offsetX, y + RIDER_Y * scale, z + offsetZ);
+            double[] riderOffset = view.getRiderOffset();
+            double scale = (view.getModel() == null ? 1 : view.getModel().getScale()) / 16;
+            double offsetX = (riderOffset[0] * Math.cos(rotation) + riderOffset[2] * Math.sin(rotation)) * scale;
+            double offsetZ = (riderOffset[2] * Math.cos(rotation) - riderOffset[0] * Math.sin(rotation)) * scale;
+            rider.teleport(x + offsetX, y + riderOffset[1] * scale, z + offsetZ);
             updateRiderRotation();
         }
         if (model != null) {

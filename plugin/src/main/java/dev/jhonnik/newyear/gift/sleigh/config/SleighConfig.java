@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -76,6 +77,10 @@ public class SleighConfig {
     private String stationPoint = "sleigh";
     private boolean requireNearStation = true;
     private double modelYaw = 180;
+
+    @NotNull
+    @Size(min = 3, max = 3)
+    private double[] riderOffset = {-8, -2, 9};
 
     @Valid
     @NotNull
