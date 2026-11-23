@@ -232,6 +232,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private GiftUpgradeService giftUpgradeService;
     private SleighService sleighService;
     private BukkitTask sleighTickTask;
+    private BukkitTask recyclerTickTask;
     private SantaService santaService;
     private SantaVisualService santaVisualService;
     private SantaBagMenuService santaBagMenuService;
@@ -387,7 +388,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService, awakeningService,
                 gameObjectService);
 
-        this.elfStatsService = new ElfStatsService();
+        this.elfStatsService = new ElfStatsService(configModule.getToolConfig());
 
         this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig(), newYearStatService);
 
@@ -817,6 +818,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         elfTargetService.validatePoints();
 
         this.recyclerService = new RecyclerService(
+                plugin,
                 configModule.getRecyclerConfig(),
                 gameObjectService,
                 newYearPlayerService,
@@ -907,11 +909,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 20L
         );
 
-        Bukkit.getScheduler().runTaskTimer(
+        recyclerTickTask = Bukkit.getScheduler().runTaskTimer(
                 plugin,
                 recyclerService::tick,
-                20,
-                20
+                20L,
+                20L
         );
 
         long elfTickPeriod = Math.max(1, configModule.getElfConfig().get().getTickInterval().toMillis() / 50);
@@ -1237,7 +1239,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         KeyBinding ordersKeyBinding = KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
-                        .defaultKey(0x18)
+                        .defaultKey(0x25) // K
                         .description(NewYearI18n.SLEIGH_DELIVERY_ORDERS)
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
@@ -1270,6 +1272,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
     @Override
     public void destroy() {
+        if (recyclerTickTask != null) {
+            recyclerTickTask.cancel();
+            recyclerTickTask = null;
+        }
+        if (recyclerService != null) {
+            recyclerService.shutdown();
+        }
         if (sleighTickTask != null) {
             sleighTickTask.cancel();
             sleighTickTask = null;

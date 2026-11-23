@@ -7,7 +7,6 @@ import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.TimeUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
-import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
@@ -15,7 +14,6 @@ import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.event.tick.PostRenderEvent;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
@@ -25,6 +23,9 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public final class RecyclerBar extends VerticalLayout implements VisualObject {
+
+    private static final double TIMER_TEXT_SCALE = 0.16;
+    private static final double TIMER_TEXT_PADDING = 1;
 
     private long receivedAt;
     private RecyclerBarData data;
@@ -51,7 +52,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         progress.getBar()
                 .setPosZ(-0.02);
         progress.getTextElement()
-                .setScale(0.16)
+                .setScale(TIMER_TEXT_SCALE)
                 .setPosZ(-0.04);
 
         VerticalLayout titleContainer = new VerticalLayout()
@@ -86,9 +87,8 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         rebuildStocks();
         rebuildCurrent();
         updateReadyText();
-        updateClock();
 
-        progress.setSize(new V3(contentWidth(), 4));
+        updateClock();
 
         setRenderSize(VisualUtils.rotateSize(getSize(), getRotation()));
     }
@@ -110,7 +110,8 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
 
         for (RecyclerItemView item : data.getStocks()) {
             AbstractElement<?> icon = new CompoundDisplay()
-                    .setSize(new V3(4, 4))
+                    .setSize(new V3(5, 5))
+                    .setPosZ(-0.02)
                     .apply(item.getDisplay());
 
             Text count = new Text(SimulatorI18n.of(NewYearI18n.RECYCLER_ITEM_COUNT,
@@ -120,7 +121,6 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
                     .setScale(0.16)
                     .setPosZ(-0.02);
 
-            icon.registerEvent(PostRenderEvent.class, event -> GlStateManager.enableDepth());
             HorizontalLayout layout = new HorizontalLayout()
                     .setSpacing(1)
                     .addChild(icon, count);
@@ -141,6 +141,8 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         long elapsed = Math.max(0, data.getSnapshotAt() - data.getActiveStartedAt());
         long remaining = Math.max(0, data.getActiveFinishesAt() - data.getSnapshotAt());
 
+        double duration = (double) elapsed + remaining;
+        progress.setProgressInstant(duration > 0 ? remaining / duration : 0);
         progress.setTimer(receivedAt - elapsed, receivedAt + remaining);
     }
 
@@ -162,14 +164,26 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
 
         boolean working = remaining > 0;
 
-        if (progress.isEnabled() != working) {
+        boolean visibilityChanged = progress.isEnabled() != working;
+        if (visibilityChanged) {
             progress.setEnabled(working);
             idle.setEnabled(!working);
-            setRenderSize(VisualUtils.rotateSize(getSize(), getRotation()));
         }
 
         if (working) {
             progress.setText(SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining)));
+        }
+
+        double width = contentWidth();
+        if (working) {
+            width = Math.max(width, progress.getTextElement().getScaledSize().getX() + 2 * TIMER_TEXT_PADDING);
+        }
+        boolean widthChanged = Double.compare(progress.getSizeX(), width) != 0;
+        if (widthChanged) {
+            progress.setSize(new V3(width, 4));
+        }
+        if (visibilityChanged || widthChanged) {
+            setRenderSize(VisualUtils.rotateSize(getSize(), getRotation()));
         }
     }
 

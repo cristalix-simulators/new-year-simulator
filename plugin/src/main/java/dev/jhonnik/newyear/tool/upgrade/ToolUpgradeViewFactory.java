@@ -16,6 +16,7 @@ import dev.matswuuu.simulator.requirement.PlayerRequirementContext;
 import dev.matswuuu.simulator.requirement.RequirementDescription;
 import dev.matswuuu.simulator.requirement.RequirementService;
 import dev.matswuuu.simulator.requirement.config.Requirement;
+import dev.matswuuu.simulator.requirement.config.rebirth.RebirthRequirement;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -108,9 +109,15 @@ public class ToolUpgradeViewFactory {
 
             double progress = calculateProgress(current, required);
 
+            var textDisplay = cost.getTextDisplay();
+            String resourceLabel = textDisplay != null && textDisplay.isValid()
+                    ? textDisplay.getText()
+                    : cost.getDisplayName();
             RequirementDescription description =
                     RequirementDescription.builder()
-                            .displayName(SimulatorI18n.of(NewYearI18n.TOOL_UPGRADE_COST_NAME, cost.getFormattedValue(), cost.getDisplayName()))
+                            .displayName(SimulatorI18n.of(
+                                    NewYearI18n.TOOL_UPGRADE_COST_NAME, cost.getFormattedValue(), resourceLabel
+                            ))
                             .build();
 
             RequirementData condition = new RequirementData();
@@ -130,7 +137,15 @@ public class ToolUpgradeViewFactory {
         PlayerRequirementContext context = new PlayerRequirementContext(player);
 
         for (Requirement requirement : level.getRequirements()) {
-            conditions.add(requirementService.getRequirementData(context, requirement));
+            RequirementData condition = requirementService.getRequirementData(context, requirement);
+            if (requirement instanceof RebirthRequirement) {
+                condition.setDescription(RequirementDescription.builder()
+                        .displayName(SimulatorI18n.of(
+                                NewYearI18n.TOOL_UPGRADE_COST_NAME, condition.getRequired().getFormatted(), "\uE0CE"
+                        ))
+                        .build());
+            }
+            conditions.add(condition);
         }
     }
 }

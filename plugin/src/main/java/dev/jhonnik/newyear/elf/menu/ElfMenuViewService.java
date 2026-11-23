@@ -129,7 +129,7 @@ public final class ElfMenuViewService {
         List<ElfSlotView> slots = new ArrayList<>();
 
         for (ElfSlotState slot : location.getSlots(section)) {
-            slots.add(createSlot(player, slot, sectionConfig));
+            slots.add(createSlot(player, slot, section, sectionConfig));
         }
 
         slots.sort(Comparator.comparingInt(ElfSlotView::getIndex));
@@ -147,6 +147,7 @@ public final class ElfMenuViewService {
     private ElfSlotView createSlot(
             NewYearPlayer player,
             ElfSlotState slot,
+            ElfSection section,
             ElfSectionConfig sectionConfig
     ) {
         ElfSlotType slotType = sectionConfig.isRegularSlot(slot.getIndex()) ? ElfSlotType.REGULAR : ElfSlotType.DONATE;
@@ -191,7 +192,7 @@ public final class ElfMenuViewService {
             );
         }
 
-        ElfStats stats = statsService.resolve(elf, sectionConfig);
+        ElfStats stats = statsService.resolve(player, elf, section, sectionConfig);
 
         ElfActionState action = elf.getAction();
 
@@ -201,7 +202,7 @@ public final class ElfMenuViewService {
 
         long actionFinishesAt = action == null ? 0 : action.getFinishesAt();
 
-        ElfStatus status = workforceService.resolveStatus(player, slot, elf, sectionConfig);
+        ElfStatus status = workforceService.resolveStatus(player, slot, elf, section, sectionConfig);
 
         return new ElfSlotView(
                 slot.getIndex(),

@@ -3,11 +3,24 @@ package dev.jhonnik.newyear.elf;
 import dev.jhonnik.newyear.elf.config.ElfSectionConfig;
 import dev.jhonnik.newyear.elf.config.ElfUpgradeLevelConfig;
 
+import dev.jhonnik.newyear.flower.tool.FlowerToolStatsService;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.tool.config.ToolConfig;
+import dev.jhonnik.newyear.tool.config.ToolDefinition;
+import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
+import dev.matswuuu.config.ConfigSupplier;
+
 import java.time.Duration;
 
 public class ElfStatsService {
 
-    public ElfStats resolve(ElfState elf, ElfSectionConfig sectionConfig) {
+    private final ConfigSupplier<ToolConfig> toolConfig;
+
+    public ElfStatsService(ConfigSupplier<ToolConfig> toolConfig) {
+        this.toolConfig = toolConfig;
+    }
+
+    public ElfStats resolve(NewYearPlayer player, ElfState elf, ElfSection section, ElfSectionConfig sectionConfig) {
         double efficiency = resolveValue(
                 elf,
                 sectionConfig,
@@ -39,10 +52,30 @@ public class ElfStatsService {
         return new ElfStats(
                 efficiency,
                 capacity,
-                cycleDurationMillis,
+                Math.max(1, (long) Math.ceil(cycleDurationMillis / getToolSpeedMultiplier(player, section))),
                 deliveryDurationMillis,
                 resolveValue(elf, sectionConfig, ElfUpgradeType.ENERGY_EFFICIENCY, sectionConfig.getEnergyPerCycle())
         );
+    }
+
+    private double getToolSpeedMultiplier(NewYearPlayer player, ElfSection section) {
+        String category = switch (section) {
+            case WOOD -> TreeToolStatsService.TOOL_CATEGORY;
+            case FLOWERS -> FlowerToolStatsService.TOOL_CATEGORY;
+            case GIFTS -> null;
+        };
+        if (category == null) {
+            return 1;
+        }
+
+        return toolConfig.get().getTools().stream()
+                .filter(tool -> category.equals(tool.getCategory()))
+                .filter(tool -> tool.getElfWorkSpeedMultiplier() > 1)
+                .filter(tool -> tool.getDonateProductId() != null && !tool.getDonateProductId().isBlank())
+                .filter(tool -> player.hasTool(tool.getName()))
+                .mapToDouble(ToolDefinition::getElfWorkSpeedMultiplier)
+                .max()
+                .orElse(1);
     }
 
     private double resolveValue(

@@ -338,15 +338,31 @@ public final class NewYearMenuTheme implements Bean {
         bindFill(background, "panel", 1);
         bindOutline(background, "border", 1);
 
+        Text title = null;
+        double rightEdge = background.getSizeX() - 14;
         for (AbstractElement<?> child : background.getChildren()) {
             if (child instanceof Text) {
                 Text text = (Text) child;
-
-                text.setFont(Font.MINECRAFT_FIVE);
-                text.setScale(1.1);
-
+                if (!Font.MINECRAFT_FIVE.equals(text.getFont())) {
+                    text.setFont(Font.MINECRAFT_FIVE);
+                }
                 bindFill(text, "title", 1);
+                if (title == null && text.getAlign().getX() == 0) {
+                    title = text;
+                    continue;
+                }
+                text.setScale(1.1);
             }
+            if (child.isEnabled() && child.getAlign().getX() == 1) {
+                double leftEdge = background.getSizeX() + child.getPosX()
+                        - child.getSizeX() * child.getScale().getX() * child.getOrigin().getX();
+                rightEdge = Math.min(rightEdge, leftEdge - 14);
+            }
+        }
+
+        if (title != null && title.getSizeX() > 0 && background.getSizeX() > 0) {
+            double availableWidth = Math.max(0, rightEdge - title.getPosX());
+            title.setScale(Math.min(1.1, availableWidth / title.getSizeX()));
         }
     }
 

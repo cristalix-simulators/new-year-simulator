@@ -19,6 +19,8 @@ import java.util.List;
 
 final class SleighFlightVisual implements Bean {
 
+    private static final double TURN_SMOOTHING_NANOS = 300_000_000.0;
+
     private final List<SleighGiftDrop> drops = new ArrayList<>();
     private SleighPayload.View view;
     private long receivedAt;
@@ -29,7 +31,6 @@ final class SleighFlightVisual implements Bean {
     private boolean wasInvisible;
     private double x, y, z;
     private float heading;
-    private float cameraHeading;
     private float previousViewYaw, previousViewPitch;
     private boolean renderViewOverridden;
     private long lastFrame;
@@ -47,7 +48,7 @@ final class SleighFlightVisual implements Bean {
             previousViewYaw = renderer.getPlayerViewY();
             previousViewPitch = renderer.getPlayerViewX();
             renderViewOverridden = true;
-            renderer.setPlayerViewY(cameraHeading);
+            renderer.setPlayerViewY(heading);
             renderer.setPlayerViewX(cameraPitch());
         });
         Enginex.registerEvent(EntitiesRenderPost.class, event -> restoreRenderView());
@@ -107,23 +108,21 @@ final class SleighFlightVisual implements Bean {
         x += (from[0] + (to[0] - from[0]) * t - x) * blend;
         y += (from[1] + (to[1] - from[1]) * t - y) * blend;
         z += (from[2] + (to[2] - from[2]) * t - z) * blend;
-        double turnBlend = positioned ? 1 - Math.exp(-Math.max(0, now - lastFrame) / 180_000_000.0) : 1;
+        if (Math.hypot(to[0] - from[0], to[2] - from[2]) > 0.001) {
+            double targetHeading = Math.toDegrees(Math.atan2(-(to[0] - from[0]), to[2] - from[2]));
+            double turn = Math.IEEEremainder(targetHeading - heading, 360);
+            double turnBlend = positioned ? 1 - Math.exp(-Math.max(0, now - lastFrame) / TURN_SMOOTHING_NANOS) : 1;
+            heading += turn * turnBlend;
+        }
         lastFrame = now;
         positioned = true;
-        if (Math.hypot(to[0] - from[0], to[2] - from[2]) > 0.001) {
-            heading = (float) Math.toDegrees(Math.atan2(-(to[0] - from[0]), to[2] - from[2]));
-        }
-        double delta = Math.toRadians(heading - cameraHeading);
-        double turn = Math.toDegrees(Math.atan2(Math.sin(delta), Math.cos(delta)));
-        cameraHeading += turn * turnBlend;
         double modelYaw = heading + view.getModelYaw();
         if (rider != null) {
-            double rotation = Math.toRadians(modelYaw);
             double[] riderOffset = view.getRiderOffset();
             double scale = (view.getModel() == null ? 1 : view.getModel().getScale()) / 16;
-            double offsetX = (riderOffset[0] * Math.cos(rotation) + riderOffset[2] * Math.sin(rotation)) * scale;
-            double offsetZ = (riderOffset[2] * Math.cos(rotation) - riderOffset[0] * Math.sin(rotation)) * scale;
-            rider.teleport(x + offsetX, y + riderOffset[1] * scale, z + offsetZ);
+            // EngineX mirrors world X, so the model's yaw in world coordinates follows V3.rotateY.
+            V3 seat = new V3(riderOffset[0], riderOffset[1], riderOffset[2]).rotateY(modelYaw).multiply(scale);
+            rider.teleport(x + seat.getX(), y + seat.getY(), z + seat.getZ());
             updateRiderRotation();
         }
         if (model != null) {
@@ -162,7 +161,6 @@ final class SleighFlightVisual implements Bean {
     private void createVisuals() {
         positioned = false;
         heading = Enginex.getMinecraft().getPlayer().getRotationYaw();
-        cameraHeading = heading;
         world = Enginex.getMinecraft().getWorld();
         wasInvisible = Enginex.getMinecraft().getPlayer().isInvisible();
         rider = Enginex.getClientApi().entityProvider().newFakePlayer(Enginex.getMinecraft().getPlayer());
@@ -191,7 +189,7 @@ final class SleighFlightVisual implements Bean {
         frame();
         double distance = view.getCameraSide();
         double height = view.getCameraHeight();
-        double angle = Math.toRadians(cameraHeading);
+        double angle = Math.toRadians(heading);
         double cameraX = x + Math.sin(angle) * distance;
         double cameraY = y + 1.2 + height;
         double cameraZ = z - Math.cos(angle) * distance;
@@ -205,7 +203,7 @@ final class SleighFlightVisual implements Bean {
         event.setCancelled(true);
         GL11.glLoadIdentity();
         GL11.glRotatef(pitch, 1, 0, 0);
-        GL11.glRotatef(cameraHeading + 180, 0, 1, 0);
+        GL11.glRotatef(heading + 180, 0, 1, 0);
         GL11.glTranslated(originX - cameraX, originY - cameraY, originZ - cameraZ);
         Enginex.getMinecraft().getEntityRenderer().getCamera().setPosition(cameraX, cameraY, cameraZ);
     }

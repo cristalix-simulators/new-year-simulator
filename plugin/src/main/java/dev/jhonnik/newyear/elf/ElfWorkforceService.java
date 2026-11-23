@@ -453,6 +453,7 @@ public class ElfWorkforceService {
             NewYearPlayer player,
             ElfSlotState slot,
             ElfState elf,
+            ElfSection section,
             ElfSectionConfig sectionConfig
     ) {
         if (!isSlotAvailable(player, slot, sectionConfig)) {
@@ -483,7 +484,7 @@ public class ElfWorkforceService {
             return ElfStatus.PAUSED;
         }
 
-        ElfStats stats = statsService.resolve(elf, sectionConfig);
+        ElfStats stats = statsService.resolve(player, elf, section, sectionConfig);
 
         boolean canProduce = elf.getStoredAmount().lessThan(new BigNumber(stats.capacity()));
 
