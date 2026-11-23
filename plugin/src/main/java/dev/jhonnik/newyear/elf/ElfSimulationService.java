@@ -297,7 +297,7 @@ public final class ElfSimulationService {
                     continue;
                 }
 
-                ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+                ElfStats stats = statsService.resolve(player, elf, worker.section(), worker.sectionConfig());
 
                 elf.setAction(
                         ElfActionState.delivery(
@@ -329,7 +329,7 @@ public final class ElfSimulationService {
                 continue;
             }
 
-            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+            ElfStats stats = statsService.resolve(player, elf, worker.section(), worker.sectionConfig());
 
             BigNumber remaining = new BigNumber(stats.capacity()).subtract(elf.getStoredAmount());
 
@@ -558,7 +558,7 @@ public final class ElfSimulationService {
                 continue;
             }
 
-            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+            ElfStats stats = statsService.resolve(player, elf, worker.section(), worker.sectionConfig());
 
             BigNumber capacity = new BigNumber(stats.capacity());
 
@@ -595,7 +595,7 @@ public final class ElfSimulationService {
                 continue;
             }
 
-            ElfStats stats = statsService.resolve(elf, worker.sectionConfig());
+            ElfStats stats = statsService.resolve(player, elf, worker.section(), worker.sectionConfig());
 
             if (worker.section() == ElfSection.GIFTS) {
                 startGiftWork(player, worker, stats, now, virtualOffline);

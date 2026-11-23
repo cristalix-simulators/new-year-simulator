@@ -388,7 +388,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService, awakeningService,
                 gameObjectService);
 
-        this.elfStatsService = new ElfStatsService();
+        this.elfStatsService = new ElfStatsService(configModule.getToolConfig());
 
         this.snowflakeService = new SnowflakeService(configModule.getSnowflakesConfig(), newYearStatService);
 
