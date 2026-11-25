@@ -1,32 +1,34 @@
 package dev.jhonnik.newyear.cat;
 
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
-import dev.jhonnik.newyear.ui.NewYearMenuTheme;
-import dev.matswuuu.simulator.SimulatorTexture;
-import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.jhonnik.newyear.ui.FeatureMenu;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.LoadingContainer;
+import dev.matswuuu.simulator.element.donate.DonateModal;
+import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Image;
+import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.layout.type.GridLayout;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.element.selector.Switcher;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,141 +36,180 @@ import java.util.Objects;
 
 public final class CatMenu extends LoadingContainer {
 
+    private static final double DEFAULT_WIDTH = 760;
+    private static final double DEFAULT_HEIGHT = 476;
+    private static final double GAP = 14;
+    private static final double INSET = 14;
+    private static final double FILTER_HEIGHT = 34;
+    private static final double SHOWCASE_WIDTH = 290;
+    private static final double CARD_HEIGHT = 150;
+    private static final double CARD_IMAGE = 84;
+    private static final int COLUMNS = 3;
+
+    private static final String[] FILTERS = {
+            "i18n.simulator.common.all",
+            NewYearI18n.CAT_CAT_MENU_OWNED,
+            NewYearI18n.COMMON_SNOWFLAKES,
+            "i18n.simulator.quest.rewards",
+            NewYearI18n.CAT_CAT_MENU_DONATE
+    };
+
     private final DonateModal donateModal = new DonateModal();
     private final FeatureMenu menu;
     private final CatManager manager;
 
-    private final VerticalScrollView<GridLayout> scroll =
-            new VerticalScrollView<>(GridLayout.class);
+    // категории
+    private final Switcher filters = new Switcher("");
 
-    private final CarvedRectangle collectionPanel = panel();
-    private final CarvedRectangle detailPanel = panel();
-    private final CarvedRectangle previewPanel = panel().setColor(NewYearMenuTheme.PANEL);
-    private final Text heading = new Text(NewYearI18n.CAT_CAT_MENU_YOUR_COLLECTION);
-    private final Text balance = new Text();
-    private final Text source = new Text();
-    private final VerticalScrollView<VerticalLayout> details =
-            new VerticalScrollView<>(VerticalLayout.class);
+    // витрина
+    private final CarvedRectangle showcase = panel(NewYearMenuTheme.PANEL);
+    private final CarvedRectangle previewFrame = panel(NewYearMenuTheme.CARD);
     private final Image preview = new Image();
-    private final Text counter = new Text();
     private final Text title = new Text();
+    private final Text source = new Text();
+    private final VerticalScrollView<VerticalLayout> details = new VerticalScrollView<>(VerticalLayout.class);
     private final Text description = new Text();
-    private final Text status = new Text();
-
     private final Button action = new Button();
+    private final Rectangle plateDivider = new Rectangle();
     private final Text statHeading = new Text(NewYearI18n.CAT_CAT_MENU_PLATE_STAT);
-    private final Map<CatManager.HudStat, Button> statButtons = new EnumMap<>(CatManager.HudStat.class);
+    private final Switcher statSwitcher = new Switcher("");
+    private final List<CatManager.HudStat> stats = new ArrayList<>(Arrays.asList(CatManager.HudStat.values()));
     private final Button resetPosition = new Button(NewYearI18n.CAT_CAT_MENU_RESET_POSITION);
-    private final List<Button> tabs = new ArrayList<>();
+
+    // коллекция
+    private final CarvedRectangle collectionPanel = panel(NewYearMenuTheme.PANEL);
+    private final Text heading = new Text(NewYearI18n.CAT_CAT_MENU_YOUR_COLLECTION);
+    private final Text counter = new Text();
+    private final VerticalScrollView<GridLayout> scroll = new VerticalScrollView<>(GridLayout.class);
+    private final Text status = new Text();
     private final Map<String, Button> cards = new LinkedHashMap<>();
+
+    private final Text balance = new Text();
 
     private CatPayload state;
     private String selectedId;
     private String detailCatId;
     private int filter;
+    private boolean updatingSwitchers;
     private double layoutWidth;
     private double layoutHeight;
+    private double cardWidth;
 
     public CatMenu(FeatureMenu menu, CatManager manager) {
         this.menu = menu;
-        setSize(new V3(760, 476));
         this.manager = manager;
+        setSize(new V3(DEFAULT_WIDTH, DEFAULT_HEIGHT));
         menu.addModal(donateModal);
 
         setLoadingEnabled(false);
 
-        scroll.getLayout().setColumns(3).setSpacing(10);
-        scroll.setDisableBarOnInactive(true);
-        scroll.setEnableScissor(true);
+        // категории
+        filters.setNames(Arrays.asList(FILTERS));
+        filters.registerEvent(SwitcherUpdateEvent.class, event -> {
+            if (updatingSwitchers || event.getIndex() == filter) {
+                return;
+            }
+            filter = event.getIndex();
+            selectedId = null;
+            scroll.setScrollProgress(0);
+            rebuild();
+        });
+
+        // витрина
+        previewFrame.setOriginAndAlign(Relative.TOP).addChild(preview);
+        preview.setOriginAndAlign(Relative.CENTER).setInteractive(false).setEnabled(false);
+
+        title.setFont(Font.MINECRAFT_FIVE).setScale(1.4).setColor(NewYearMenuTheme.TITLE).setOrigin(Relative.TOP);
+        source.setOrigin(Relative.TOP);
+
+        description.setColor(NewYearMenuTheme.MUTED).setLineHeight(17);
+        details.getLayout().addChild(description);
         details.setDisableBarOnInactive(true);
         details.setEnableScissor(true);
-        details.getLayout().addChild(description);
-        details.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
         details.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
+        details.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
+
+        action.setButtonColor(NewYearMenuTheme.PRIMARY);
+        action.registerEvent(ButtonLeftActionEvent.class, event -> act());
+
+        plateDivider.setColor(NewYearMenuTheme.BORDER).setInteractive(false);
+        statHeading.setColor(NewYearMenuTheme.MUTED);
+
+        List<String> statNames = new ArrayList<>();
+        for (CatManager.HudStat stat : stats) {
+            statNames.add(stat.label);
+        }
+        statSwitcher.setNames(statNames);
+        statSwitcher.registerEvent(SwitcherUpdateEvent.class, event -> {
+            if (updatingSwitchers) {
+                return;
+            }
+            int index = event.getIndex();
+            if (index >= 0 && index < stats.size()) {
+                manager.selectHudStat(stats.get(index));
+            }
+        });
+
+        resetPosition.setButtonColor(NewYearMenuTheme.NEUTRAL);
+        resetPosition.setTooltip(NewYearI18n.CAT_CAT_MENU_RESET_POSITION_TOOLTIP);
+        resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
+
+        showcase.addChild(previewFrame, title, source, details, action, plateDivider, statHeading, statSwitcher, resetPosition);
+
+        // коллекция
+        heading.setFont(Font.MINECRAFT_FIVE).setScale(1.2).setColor(NewYearMenuTheme.TITLE);
+        counter.setColor(NewYearMenuTheme.MUTED).setOrigin(Relative.TOP_RIGHT);
+
+        scroll.getLayout().setColumns(COLUMNS).setSpacing(10);
+        scroll.setDisableBarOnInactive(true);
+        scroll.setEnableScissor(true);
         scroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         scroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
 
-        heading.setFont(Font.MINECRAFT_FIVE).setScale(1.05).setColor(NewYearMenuTheme.TITLE);
-        title.setFont(Font.MINECRAFT_FIVE).setColor(NewYearMenuTheme.TITLE)
-                .setOriginAndAlign(Relative.TOP);
-        source.setScale(0.85).setOriginAndAlign(Relative.TOP);
-        description.setColor(NewYearMenuTheme.MUTED).setScale(0.8).setLineHeight(18);
-        counter.setScale(0.9).setColor(NewYearMenuTheme.MUTED);
-        status.setColor(NewYearMenuTheme.MUTED).setScale(0.85)
-                .setOriginAndAlign(Relative.CENTER);
+        status.setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
 
-        balance.setScale(0.9)
-                .setColor(NewYearMenuTheme.TITLE)
+        collectionPanel.addChild(heading, counter, scroll, status);
+
+        balance.setColor(NewYearMenuTheme.TITLE)
                 .setOriginAndAlign(Relative.RIGHT)
                 .setPos(new V3(-14, 0));
         balance.setTooltip(NewYearI18n.CAT_CAT_MENU_YOUR_SNOWFLAKES);
-        preview.setOriginAndAlign(Relative.CENTER);
-        previewPanel.setOriginAndAlign(Relative.TOP).addChild(preview);
-        collectionPanel.addChild(scroll, status);
-        detailPanel.addChild(previewPanel, title, source, details, action, resetPosition);
 
-        preview.setInteractive(false);
-        preview.setEnabled(false);
-
-        action.setButtonColor(NewYearMenuTheme.PRIMARY);
-        action.getTextElement().setScale(1);
-        resetPosition.setButtonColor(NewYearMenuTheme.NEUTRAL);
-        resetPosition.getTextElement().setScale(0.85);
-        resetPosition.setTooltip(NewYearI18n.CAT_CAT_MENU_RESET_POSITION_TOOLTIP);
-        resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
-        action.registerEvent(ButtonLeftActionEvent.class, event -> act());
-
-        String[] names = {"i18n.simulator.common.all", NewYearI18n.CAT_CAT_MENU_OWNED, NewYearI18n.COMMON_SNOWFLAKES, "i18n.simulator.quest.rewards", NewYearI18n.CAT_CAT_MENU_DONATE};
-
-        for (int i = 0; i < names.length; i++) {
-            final int index = i;
-
-            Button tab = new Button(names[i]);
-            tab.getTextElement().setScale(0.95);
-
-            tab.registerEvent(ButtonLeftActionEvent.class, event -> {
-                if (filter == index) return;
-
-                filter = index;
-                selectedId = null;
-                scroll.setScrollProgress(0);
-                rebuild();
-            });
-
-            tabs.add(tab);
-            addChild(tab);
-        }
-
-        statHeading.setScale(0.85).setColor(NewYearMenuTheme.MUTED);
-        addChild(heading, counter, collectionPanel, detailPanel);
-        collectionPanel.addChild(statHeading);
-        for (CatManager.HudStat stat : CatManager.HudStat.values()) {
-            Button button = new Button(stat.label);
-            button.getTextElement().setScale(0.85);
-            button.registerEvent(ButtonLeftActionEvent.class, event -> manager.selectHudStat(stat));
-            statButtons.put(stat, button);
-            collectionPanel.addChild(button);
-        }
-        updateStatSelection();
+        addChild(filters, showcase, collectionPanel);
 
         registerEvent(PreTransformEvent.class, event -> layout());
         layout();
+        syncFilterSelection();
+        updateStatSelection();
         updateAction();
     }
 
-    private static CarvedRectangle panel() {
-        return new CarvedRectangle().setColor(NewYearMenuTheme.CARD)
-                .setCarveSize(3).setOutline(0);
+    private static CarvedRectangle panel(gg.cristalix.enginex.color.Color color) {
+        return new CarvedRectangle()
+                .setColor(color)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
+                .setCarveSize(2);
     }
 
     void updateStatSelection() {
-        statButtons.forEach((stat, button) -> button.setButtonColor(
-                stat == manager.getHudStat() ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL
-        ));
+        int index = stats.indexOf(manager.getHudStat());
+        if (index < 0) {
+            return;
+        }
+        updatingSwitchers = true;
+        statSwitcher.setSelectedInstant(index, false);
+        updatingSwitchers = false;
+    }
+
+    private void syncFilterSelection() {
+        updatingSwitchers = true;
+        filters.setSelectedInstant(filter, false);
+        updatingSwitchers = false;
     }
 
     public void open() {
         updateStatSelection();
+        syncFilterSelection();
         setEnabled(true);
 
         if (!isOwnInventory()) {
@@ -178,7 +219,7 @@ public final class CatMenu extends LoadingContainer {
             return;
         }
 
-        balance.setValue("\uE3C5 —");
+        balance.setValue(" —");
         menu.getHeader().getBackgroundCarved().addChild(balance);
 
         if (manager.getState() != null) {
@@ -231,78 +272,77 @@ public final class CatMenu extends LoadingContainer {
                 if (cat.isOwned()) owned++;
                 if (!matches(cat)) continue;
 
-                Button card = new Button();
-                Image image = new Image()
-                        .setSize(new V3(84, 84))
-                        .setOriginAndAlign(Relative.TOP)
-                        .setPos(new V3(0, 10));
-
-                String mark = cat.getId().equals(state.getEquippedCatId())
-                        ? NewYearI18n.CAT_CAT_MENU_EQUIPPED : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_IN_COLLECTION : sourceText(cat);
-                Text badge = new Text(mark).setScale(0.85)
-                        .setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -10))
-                        .setColor(cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.MUTED);
-
-                card.setText(cat.getTitle());
-                card.getTextElement()
-                        .setOriginAndAlign(Relative.BOTTOM)
-                        .setPos(new V3(0, -32))
-                        .setScale(0.95);
-
-                List<String> tooltipLines = new ArrayList<>();
-                tooltipLines.add(mark);
-                if (cat.getSource() == CatPayload.Source.SNOWFLAKES && !cat.isOwned()) {
-                    tooltipLines.add(SimulatorI18n.of(NewYearI18n.CAT_PRICE, cat.getPrice()));
-                }
-                tooltipLines.add("\u0000nye-description");
-                tooltipLines.add(acquisitionText(cat));
-                NewYearTooltips.content(card, cat.getTitle(), tooltipLines, NewYearTooltips.Style.CHRISTMAS_1);
-                card.addChild(image, badge);
-
-                card.registerEvent(ButtonLeftActionEvent.class, event -> {
-                    selectedId = cat.getId();
-                    updateSelection();
-                });
-
+                Button card = createCard(cat);
                 cards.put(cat.getId(), card);
                 scroll.getLayout().addChild(card);
-                manager.showImage(image, cat, false);
             }
 
-            counter.setValue(
-                    SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_COLLECTED_COUNT, owned, state.getCats().size())
-            );
-            balance.setValue("\uE3C5 " + state.getBalance());
+            counter.setValue(SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_COLLECTED_COUNT, owned, state.getCats().size()));
+            balance.setValue(" " + state.getBalance());
         } else {
             counter.setValue("");
             balance.setValue("—");
         }
 
         if (!cards.containsKey(selectedId)) {
-            selectedId = cards.isEmpty()
-                    ? null
-                    : cards.keySet().iterator().next();
+            selectedId = cards.isEmpty() ? null : cards.keySet().iterator().next();
         }
 
-        status.setValue(
-                state == null
-                        ? NewYearI18n.COMMON_LOADING
-                        : cards.isEmpty() ? NewYearI18n.CAT_CAT_MENU_CATEGORY_EMPTY : ""
-        );
-
-        for (int i = 0; i < tabs.size(); i++) {
-            tabs.get(i).setButtonColor(
-                    i == filter
-                            ? NewYearMenuTheme.PRIMARY
-                            : NewYearMenuTheme.NEUTRAL
-            );
-        }
-
+        status.setValue(state == null
+                ? NewYearI18n.COMMON_LOADING
+                : cards.isEmpty() ? NewYearI18n.CAT_CAT_MENU_CATEGORY_EMPTY : "");
         status.setEnabled(!status.getValue().isEmpty());
+
+        syncFilterSelection();
         layoutWidth = 0;
         layout();
         updateSelection();
         scroll.setScrollProgress(progress);
+    }
+
+    /** Карточка коллекции: котик, имя и отметка (надет / в коллекции / цена / за награду). */
+    private Button createCard(CatPayload.Cat cat) {
+        boolean equipped = cat.getId().equals(state.getEquippedCatId());
+        String mark = equipped ? NewYearI18n.CAT_CAT_MENU_EQUIPPED
+                : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_IN_COLLECTION : sourceText(cat);
+
+        Button card = new Button().setSize(new V3(cardWidth, CARD_HEIGHT));
+
+        Image image = new Image()
+                .setSize(new V3(CARD_IMAGE, CARD_IMAGE))
+                .setOriginAndAlign(Relative.TOP)
+                .setPos(new V3(0, 10))
+                .setInteractive(false);
+
+        card.setText(cat.getTitle());
+        card.getTextElement()
+                .setOriginAndAlign(Relative.BOTTOM)
+                .setPos(new V3(0, -32))
+                .setClientAutoSkip((cardWidth - 12) / 2);
+
+        Text badge = new Text(mark)
+                .setOriginAndAlign(Relative.BOTTOM)
+                .setPos(new V3(0, -10))
+                .setColor(equipped ? Palette.GREEN_LIGHT : cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.MUTED)
+                .setInteractive(false);
+
+        List<String> tooltipLines = new ArrayList<>();
+        tooltipLines.add(mark);
+        if (cat.getSource() == CatPayload.Source.SNOWFLAKES && !cat.isOwned()) {
+            tooltipLines.add(SimulatorI18n.of(NewYearI18n.CAT_PRICE, cat.getPrice()));
+        }
+        tooltipLines.add("\u0000nye-description");
+        tooltipLines.add(acquisitionText(cat));
+        NewYearTooltips.content(card, cat.getTitle(), tooltipLines, NewYearTooltips.Style.CHRISTMAS_1);
+
+        card.addChild(image, badge);
+        card.registerEvent(ButtonLeftActionEvent.class, event -> {
+            selectedId = cat.getId();
+            updateSelection();
+        });
+
+        manager.showImage(image, cat, false);
+        return card;
     }
 
     private CatPayload.Cat selected() {
@@ -317,21 +357,19 @@ public final class CatMenu extends LoadingContainer {
 
     private void updateSelection() {
         for (Map.Entry<String, Button> entry : cards.entrySet()) {
-            entry.getValue().setButtonColor(
-                    entry.getKey().equals(selectedId)
-                            ? NewYearMenuTheme.PRIMARY
-                            : NewYearMenuTheme.NEUTRAL
-            );
+            entry.getValue().setButtonColor(entry.getKey().equals(selectedId)
+                    ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
         }
 
         CatPayload.Cat cat = selected();
 
         title.setValue(cat == null ? "" : cat.getTitle());
         description.setValue(cat == null ? "" : acquisitionText(cat));
-        description.setTooltip(cat == null ? null : acquisitionText(cat));
         source.setValue(cat == null ? "" : cat.getId().equals(state.getEquippedCatId())
-                ? NewYearI18n.CAT_CAT_MENU_CURRENTLY_EQUIPPED : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_ALREADY_OWNED : sourceText(cat));
-        source.setColor(cat != null && cat.isOwned() ? Palette.GREEN : NewYearMenuTheme.TITLE);
+                ? NewYearI18n.CAT_CAT_MENU_CURRENTLY_EQUIPPED
+                : cat.isOwned() ? NewYearI18n.CAT_CAT_MENU_ALREADY_OWNED : sourceText(cat));
+        source.setColor(cat != null && cat.isOwned() ? Palette.GREEN_LIGHT : NewYearMenuTheme.TITLE);
+
         String nextId = cat == null ? null : cat.getId();
         if (!Objects.equals(detailCatId, nextId)) {
             detailCatId = nextId;
@@ -345,9 +383,9 @@ public final class CatMenu extends LoadingContainer {
     private static String sourceText(CatPayload.Cat cat) {
         switch (cat.getSource()) {
             case SNOWFLAKES:
-                return new BigNumber(cat.getPrice()).getFormatted() + " \uE3C5";
+                return new BigNumber(cat.getPrice()).getFormatted() + " ";
             case DONATE:
-                return new BigNumber(cat.getPrice()).getFormatted() + " \uE03A";
+                return new BigNumber(cat.getPrice()).getFormatted() + " ";
             default:
                 return NewYearI18n.CAT_CAT_MENU_REWARD_ONLY;
         }
@@ -355,34 +393,33 @@ public final class CatMenu extends LoadingContainer {
 
     private String acquisitionText(CatPayload.Cat cat) {
         String text = cat.getDescription();
-        return text == null || text.isEmpty()
-                ? NewYearI18n.CAT_CAT_MENU_COMPANION_HINT
-                : text;
+        return text == null || text.isEmpty() ? NewYearI18n.CAT_CAT_MENU_COMPANION_HINT : text;
     }
 
     public void updateAction() {
         CatPayload.Cat cat = selected();
 
-        boolean enabled = isOwnInventory()
-                && cat != null
-                && !manager.isBusy();
-
+        boolean enabled = isOwnInventory() && cat != null && !manager.isBusy();
         String text = NewYearI18n.CAT_CAT_MENU_SELECT_CAT;
+
+        action.setButtonColor(NewYearMenuTheme.PRIMARY);
 
         if (manager.isBusy()) {
             text = NewYearI18n.COMMON_LOADING;
         } else if (cat != null) {
             if (cat.isOwned()) {
-                text = cat.getId().equals(state.getEquippedCatId())
-                        ? NewYearI18n.CAT_CAT_MENU_UNEQUIP
-                        : NewYearI18n.CAT_CAT_MENU_EQUIP;
+                boolean equipped = cat.getId().equals(state.getEquippedCatId());
+                text = equipped ? NewYearI18n.CAT_CAT_MENU_UNEQUIP : NewYearI18n.CAT_CAT_MENU_EQUIP;
+                action.setButtonColor(equipped ? NewYearMenuTheme.NEUTRAL : NewYearMenuTheme.PRIMARY);
             } else {
                 switch (cat.getSource()) {
                     case SNOWFLAKES:
                         text = SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_FOR, sourceText(cat));
+                        action.setButtonColor(AbstractMenu.SUCCESS_BUTTON);
                         break;
                     case DONATE:
                         text = SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_FOR, sourceText(cat));
+                        action.setButtonColor(AbstractMenu.FEATURE_BUTTON);
                         break;
                     default:
                         text = NewYearI18n.CAT_CAT_MENU_OBTAINED_AS_REWARD;
@@ -402,9 +439,7 @@ public final class CatMenu extends LoadingContainer {
 
         if (cat.isOwned()) {
             manager.request(
-                    cat.getId().equals(state.getEquippedCatId())
-                            ? CatPayload.Action.UNEQUIP
-                            : CatPayload.Action.EQUIP,
+                    cat.getId().equals(state.getEquippedCatId()) ? CatPayload.Action.UNEQUIP : CatPayload.Action.EQUIP,
                     cat.getId(),
                     0
             );
@@ -416,81 +451,76 @@ public final class CatMenu extends LoadingContainer {
                     SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_CONFIRM, cat.getTitle(), cat.getPrice()),
                     confirmed -> {
                         if (confirmed && isOwnInventory()) {
-                            manager.request(
-                                    CatPayload.Action.BUY,
-                                    cat.getId(),
-                                    cat.getPrice()
-                            );
+                            manager.request(CatPayload.Action.BUY, cat.getId(), cat.getPrice());
                         }
                     }
             );
         } else if (cat.getSource() == CatPayload.Source.DONATE) {
-            DonateModal modal = donateModal;
-
-            modal.setOnSuccessPurchase(() -> Enginex.getMinecraft().execute(manager::refresh));
-
-            modal.load(cat.getProductId(), 1, false);
-            modal.open();
+            donateModal.setOnSuccessPurchase(() -> Enginex.getMinecraft().execute(manager::refresh));
+            donateModal.load(cat.getProductId(), 1, false);
+            donateModal.open();
         }
     }
 
     private void layout() {
-        double width = getSizeX() > 0 ? getSizeX() : 760;
-        double height = getSizeY() > 0 ? getSizeY() : 476;
+        double width = getSizeX() > 0 ? getSizeX() : DEFAULT_WIDTH;
+        double height = getSizeY() > 0 ? getSizeY() : DEFAULT_HEIGHT;
         if (width == layoutWidth && height == layoutHeight) return;
         layoutWidth = width;
         layoutHeight = height;
 
-        heading.setPos(new V3(0, 2));
-        counter.setPos(new V3(0, 30));
+        // категории
+        filters.setSize(new V3(width, FILTER_HEIGHT));
+        double segment = width / filters.getSwitcherElements().size();
+        filters.getSwitcherElements().forEach(element -> element.setSizeX(segment));
 
-        double tabWidth = (width - 8 * 4) / 5;
-        for (int i = 0; i < tabs.size(); i++) {
-            tabs.get(i).setSize(new V3(tabWidth, 32));
-            tabs.get(i).setPos(new V3(i * (tabWidth + 8), 64));
-        }
+        double bodyY = FILTER_HEIGHT + GAP;
+        double bodyHeight = Math.max(1, height - bodyY);
+        double collectionWidth = width - SHOWCASE_WIDTH - GAP;
+        double inner = SHOWCASE_WIDTH - INSET * 2;
 
-        double bodyHeight = Math.max(1, height - 112);
-        double leftWidth = Math.floor((width - 16) * 0.61);
-        double rightWidth = width - leftWidth - 16;
-        collectionPanel.setPos(new V3(0, 112)).setSize(new V3(leftWidth, bodyHeight));
-        detailPanel.setPos(new V3(leftWidth + 16, 112)).setSize(new V3(rightWidth, bodyHeight));
-        scroll.setPos(new V3(10, 10));
-        scroll.setSize(new V3(leftWidth - 20, Math.max(1, bodyHeight - 70)));
-        status.setAutoSkip((leftWidth - 40) / (2 * 0.85));
+        // витрина
+        showcase.setPos(new V3(0, bodyY)).setSize(new V3(SHOWCASE_WIDTH, bodyHeight));
 
-        statHeading.setPos(new V3(10, bodyHeight - 52));
-        double statButtonWidth = (leftWidth - 20 - 6 * (statButtons.size() - 1)) / statButtons.size();
-        int statIndex = 0;
-        for (Button button : statButtons.values()) {
-            button.setPos(new V3(10 + statIndex * (statButtonWidth + 6), bodyHeight - 34));
-            button.setSize(new V3(statButtonWidth, 24));
-            statIndex++;
-        }
+        double previewSize = Math.max(96, Math.min(150, bodyHeight * 0.32));
+        previewFrame.setPos(new V3(0, INSET)).setSize(new V3(previewSize, previewSize));
+        preview.setSize(new V3(previewSize - 12, previewSize - 12));
 
-        double cardWidth = (leftWidth - 20 - 14 - 20) / 3;
+        double titleY = INSET + previewSize + 10;
+        title.setPos(new V3(SHOWCASE_WIDTH / 2, titleY)).setClientAutoSkip(inner / (2 * 1.4));
+        source.setPos(new V3(SHOWCASE_WIDTH / 2, titleY + 28)).setClientAutoSkip(inner / 2);
+
+        double plateHeight = 16 + 8 + 26 + 8 + 28;
+        double plateY = bodyHeight - INSET - plateHeight;
+        double actionY = plateY - 14 - 38;
+        double detailsY = titleY + 52;
+
+        details.setPos(new V3(INSET, detailsY)).setSize(new V3(inner, Math.max(1, actionY - detailsY - 8)));
+        description.setClientAutoSkip((inner - 14) / 2);
+
+        action.setPos(new V3(INSET, actionY)).setSize(new V3(inner, 38));
+
+        plateDivider.setPos(new V3(INSET, plateY - 7)).setSize(new V3(inner, 1));
+        statHeading.setPos(new V3(INSET, plateY));
+        statSwitcher.setPos(new V3(INSET, plateY + 24)).setSize(new V3(inner, 26));
+        double statSegment = inner / statSwitcher.getSwitcherElements().size();
+        statSwitcher.getSwitcherElements().forEach(element -> element.setSizeX(statSegment));
+        resetPosition.setPos(new V3(INSET, plateY + 24 + 26 + 8)).setSize(new V3(inner, 28));
+
+        // коллекция
+        collectionPanel.setPos(new V3(SHOWCASE_WIDTH + GAP, bodyY)).setSize(new V3(collectionWidth, bodyHeight));
+        heading.setPos(new V3(INSET, 12));
+        counter.setPos(new V3(collectionWidth - INSET, 14));
+
+        double scrollWidth = collectionWidth - INSET * 2 + 6;
+        scroll.setPos(new V3(INSET - 4, 40)).setSize(new V3(scrollWidth, Math.max(1, bodyHeight - 40 - INSET)));
+        status.setClientAutoSkip((collectionWidth - 40) / 2);
+
+        cardWidth = Math.floor((scrollWidth - 14 - 10 * (COLUMNS - 1)) / COLUMNS);
         for (Button card : cards.values()) {
-            card.setSize(new V3(cardWidth, 144));
-            card.getTextElement().setClientAutoSkip((cardWidth - 12) / 0.95);
+            card.setSize(new V3(cardWidth, CARD_HEIGHT));
+            card.getTextElement().setClientAutoSkip((cardWidth - 12) / 2);
         }
-
-        double imageSize = Math.max(48, Math.min(144, Math.min(rightWidth - 32, bodyHeight * 0.38)));
-        previewPanel.setPos(new V3(0, 16)).setSize(new V3(imageSize, imageSize));
-        preview.setSize(new V3(imageSize - 8, imageSize - 8));
-        double titleY = imageSize + 32;
-        title.setPos(new V3(0, titleY));
-        title.setClientAutoSkip(rightWidth - 24);
-        source.setPos(new V3(0, titleY + 27));
-        source.setClientAutoSkip((rightWidth - 32) / 0.85);
-
-        double descriptionY = titleY + 54;
-        double actionY = bodyHeight - 88;
-        details.setPos(new V3(16, descriptionY));
-        details.setSize(new V3(rightWidth - 32, Math.max(1, actionY - descriptionY - 10)));
-        description.setAutoSkip(-1);
-        description.setClientAutoSkip((rightWidth - 46) / (2.0 * 0.8));
-        action.setPos(new V3(16, actionY)).setSize(new V3(rightWidth - 32, 36));
-        resetPosition.setPos(new V3(16, bodyHeight - 42)).setSize(new V3(rightWidth - 32, 30));
     }
 
     public void showError(String message) {
@@ -522,6 +552,7 @@ public final class CatMenu extends LoadingContainer {
         status.setValue("");
         status.setEnabled(false);
 
+        syncFilterSelection();
         updateAction();
     }
 }

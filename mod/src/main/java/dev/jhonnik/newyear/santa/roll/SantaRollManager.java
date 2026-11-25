@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.santa.roll;
 
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.TopHud;
@@ -65,7 +66,8 @@ public final class SantaRollManager implements Bean {
     private TopHud topHud;
     private boolean attached;
 
-    public SantaRollManager() {
+    public SantaRollManager(NewYearMenuTheme menuTheme) {
+        menuTheme.watchRoot(root);
         root.setSkipRenderWhenDebugInfoOpen(true);
         root.setSkipRenderWhenPlayerListOpen(true);
         root.addChild(queued);

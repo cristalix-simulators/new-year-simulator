@@ -621,7 +621,14 @@ public final class SleighService {
         stations.apply(player, view);
         if (player.getCurrentWorld() != null) {
             view.setFuel(fuel(player, player.getCurrentWorld().getId()));
-            view.setWoodLevel(player.getCurrentWorld().getIndex() + 1);
+            int woodLevel = player.getCurrentWorld().getIndex() + 1;
+            view.setWoodLevel(woodLevel);
+            double wood = player.getInventory().getItems(Wood.class).stream()
+                    .filter(item -> item.getLevel() == woodLevel && item.getQuantity().greaterThan(0))
+                    .mapToDouble(item -> item.getQuantity().toDouble())
+                    .sum();
+            double needed = Math.ceil((view.getCapacity() - view.getFuel()) / settings().getFuelPerWood());
+            view.setMaxRefuelWood((int) Math.max(0, Math.min(100, Math.min(wood, needed))));
         }
         view.setNextOrderMillis(player.getCraftDelivery().getRemainingOrderMillis());
         view.setOrderTimerRate(player.getCraftDelivery().getOrders().size() >= settings().getMaximumOrders() ? 0

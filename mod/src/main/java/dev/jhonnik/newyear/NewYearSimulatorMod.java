@@ -163,7 +163,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(ToyMachineVisualData.TYPE, ToyMachineVisualData.class);
         visualObjectService.registerManager(toyMachineVisualManager);
 
-        SantaRollManager santaRollManager = registerBean(new SantaRollManager());
+        SantaRollManager santaRollManager = registerBean(new SantaRollManager(getBean(NewYearMenuTheme.class)));
         SantaBagMenuManager santaBagMenuManager = registerBean(new SantaBagMenuManager());
         SantaVisualManager santaVisualManager = registerBean(
                 new SantaVisualManager(santaBagMenuManager, visibility, santaRollManager)
@@ -184,7 +184,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager, giftThrowTrajectory));
 
         registerBean(new OrdersMenuManager());
-        registerBean(new SleighManager(visibility));
+        registerBean(new SleighManager(visibility, getBean(NewYearMenuTheme.class)));
     }
 
     @Override

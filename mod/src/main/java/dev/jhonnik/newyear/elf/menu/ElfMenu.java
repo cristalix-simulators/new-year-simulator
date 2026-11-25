@@ -24,14 +24,19 @@ import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.element.selector.Switcher;
+import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
@@ -43,21 +48,24 @@ import java.util.concurrent.TimeoutException;
 
 public final class ElfMenu extends AbstractMenu {
 
-    private static final double MAP_WIDTH = 820;
-    private static final double PANEL_HEIGHT = 540;
-    private static final double DETAILS_WIDTH = 360;
+    private static final double CONTENT_WIDTH = 1194;
+    private static final double PANEL_HEIGHT = 480;
     private static final double GAP = 14;
-    private static final double CONTENT_WIDTH = MAP_WIDTH + GAP + DETAILS_WIDTH;
+    private static final double PLACES_WIDTH = 340;
+    private static final double DETAILS_WIDTH = CONTENT_WIDTH - PLACES_WIDTH - GAP;
 
     private static final double DETAILS_INSET = 14;
     private static final double DETAILS_CONTENT_WIDTH = DETAILS_WIDTH - DETAILS_INSET * 2;
     private static final double INNER_TEXT_WIDTH = DETAILS_CONTENT_WIDTH - 24;
 
-    private static final V3 MAP_SIZE = new V3(MAP_WIDTH, PANEL_HEIGHT);
+    private static final V3 PLACES_SIZE = new V3(PLACES_WIDTH, PANEL_HEIGHT);
     private static final V3 DETAILS_SIZE = new V3(DETAILS_WIDTH, PANEL_HEIGHT);
-    private static final V3 SLOT_SIZE = new V3(100, 100);
-    private static final V3 ELF_HEAD_SIZE = new V3(40, 40);
-    private static final V3 LOCATION_TAB_SIZE = new V3(270, 50);
+    private static final double PLACES_INSET = 14;
+    private static final double PLACE_ROW_WIDTH = PLACES_WIDTH - PLACES_INSET * 2 - 10;
+    private static final double PLACE_ROW_HEIGHT = 48;
+    private static final V3 PLACE_ICON_SIZE = new V3(40, 40);
+    private static final V3 PLACE_HEAD_SIZE = new V3(32, 32);
+    private static final double LOCATIONS_HEIGHT = 38;
 
     private static final double FOOTER_INSET = 12;
     private static final double FOOTER_HEIGHT = 58;
@@ -65,20 +73,40 @@ public final class ElfMenu extends AbstractMenu {
     private static final double DONATE_BUTTON_HEIGHT = 42;
     private static final double DONATE_BUTTON_GAP = 8;
     private static final double FOOTER_SECTION_GAP = 14;
+    private static final double ENERGY_BAR_HEIGHT = 16;
+
+    // Рабочая зона: заголовок места → карточка эльфа (пауза справа) → вкладки → содержимое вкладки
+    private static final double HERO_Y = 28;
+    private static final double HERO_HEIGHT = 84;
+    private static final double PAUSE_HEIGHT = 34;
+    private static final double TAB_HEIGHT = 34;
+    private static final double TABS_Y = HERO_Y + HERO_HEIGHT + 10;
+    private static final double TAB_CONTENT_Y = TABS_Y + TAB_HEIGHT + 12;
+    private static final double DETAILS_BOTTOM = PANEL_HEIGHT - DETAILS_INSET * 2;
+
+    private static final double CONTENT_BOTTOM = DETAILS_BOTTOM - PAUSE_HEIGHT - 10;
+
+    private static final double PLACES_LIST_Y = 56;
+    private static final double COLUMN_WIDTH = (DETAILS_CONTENT_WIDTH - GAP) / 2;
+    private static final double ACTION_BUTTON_HEIGHT = 38;
+    private static final double UPGRADE_CARD_WIDTH = (DETAILS_CONTENT_WIDTH - 10) / 2;
+    private static final double UPGRADE_CARD_HEIGHT = 96;
     private static final Timer DONATE_REQUEST_TIMER = new Timer("elf-donate-requests", true);
     private final DonateModal donateModal = new DonateModal();
-    private final HorizontalLayout locationTabs = new HorizontalLayout().setSpacing(8);
-    private final Container mapLayer = new Container().setSize(MAP_SIZE);
-    private final Container slotLayer = new Container().setSize(MAP_SIZE);
-    private final Rectangle mapShade = new Rectangle()
-            .setSize(MAP_SIZE)
-            .setColor(Palette.BLACK_86.alpha(0.25));
-    private final CarvedRectangle mapPanel = new CarvedRectangle()
-            .setSize(MAP_SIZE)
+    // Локации — Switcher на всю ширину, как категории в GlossaryMenu / AwakeningMenu core
+    private final Switcher locationSwitcher = new Switcher("");
+    private final Text noLocationsText = new Text(NewYearI18n.ELF_ELF_MENU_NO_LOCATIONS)
+            .setColor(Palette.RED)
+            .setOriginAndAlign(Relative.LEFT)
+            .setEnabled(false);
+    private List<ElfLocationView> switcherLocations = Collections.emptyList();
+    private boolean updatingLocations;
+    private final VerticalScrollView<VerticalLayout> placesScroll = new VerticalScrollView<>(VerticalLayout.class);
+    private final CarvedRectangle placesPanel = new CarvedRectangle()
+            .setSize(PLACES_SIZE)
             .setCarveSize(2)
             .setColor(NewYearMenuTheme.PANEL)
-            .setOutlineColor(NewYearMenuTheme.BORDER)
-            .addChild(mapLayer);
+            .setOutlineColor(NewYearMenuTheme.BORDER);
     private final Container detailsContent = new Container()
             .setSize(new V3(DETAILS_CONTENT_WIDTH, PANEL_HEIGHT - DETAILS_INSET * 2))
             .setPos(new V3(DETAILS_INSET, DETAILS_INSET));
@@ -99,21 +127,25 @@ public final class ElfMenu extends AbstractMenu {
             .setFont(Font.MINECRAFT_FIVE)
             .setColor(Palette.GREEN);
     private final Text energyStateText = new Text().setColor(NewYearMenuTheme.MUTED);
-    private final Rectangle energyBarBackground = new Rectangle()
-            .setSize(new V3(CONTENT_WIDTH - 24, 12))
-            .setColor(NewYearMenuTheme.CARD);
-    private final Rectangle energyBarProgress = new Rectangle()
-            .setSize(new V3(0, 12))
-            .setColor(Palette.GREEN);
+    private final ProgressBar energyBar = new ProgressBar()
+            .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, ENERGY_BAR_HEIGHT))
+            .setCarveSize(2)
+            .setInset(2);
+    private final ProgressBar actionProgress = new ProgressBar()
+            .setSize(new V3(DETAILS_CONTENT_WIDTH, 18))
+            .setCarveSize(2)
+            .setInset(2)
+            .setAutoTextOnTimer(false);
+    private final ProgressBar cargoProgress = new ProgressBar()
+            .setSize(new V3(DETAILS_CONTENT_WIDTH, 10))
+            .setCarveSize(2)
+            .setInset(1);
     private final Text actionTimerText = new Text().setColor(Palette.GREEN);
     private final Container donateButtons = new Container()
             .setSize(new V3(0, DONATE_BUTTON_HEIGHT));
     private final Container footerHeader = new Container()
             .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 24))
             .setPos(new V3(FOOTER_INSET, 6));
-    private final Container footerBar = new Container()
-            .setSize(new V3(CONTENT_WIDTH - FOOTER_INSET * 2, 12))
-            .setPos(new V3(FOOTER_INSET, 36));
     private final VerticalLayout content = new VerticalLayout().setSpacing(10);
     private final CarvedRectangle energyFooter = new CarvedRectangle()
             .setSize(new V3(CONTENT_WIDTH, FOOTER_HEIGHT))
@@ -121,7 +153,6 @@ public final class ElfMenu extends AbstractMenu {
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER);
     private int pendingDonateRequests;
-    private Image mapBackground = new Image().setSize(MAP_SIZE);
     private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
     private List<String> renderedDonateProducts = Collections.emptyList();
     private int donateRenderVersion;
@@ -131,13 +162,12 @@ public final class ElfMenu extends AbstractMenu {
     private int selectedSlotIndex = -1;
     private ElfUpgradeType selectedUpgradeType;
     private DetailsTab detailsTab = DetailsTab.OVERVIEW;
-    private String loadedBackgroundPath;
     private boolean requestPending;
     private boolean closeSent;
 
-    private final Map<String, SlotCard> slotCards = new HashMap<>();
+    private final Map<String, PlaceRow> placeRows = new HashMap<>();
 
-    private List<Object> renderedMapKey;
+    private List<Object> renderedPlacesKey;
     private List<Object> renderedLocationsKey;
     private List<Object> renderedDetailsKey;
 
@@ -171,29 +201,45 @@ public final class ElfMenu extends AbstractMenu {
                 NewYearI18n.ELF_ELF_MENU_REGENERATION_TOOLTIP
         );
 
-        mapLayer.addChild(mapBackground, mapShade, slotLayer);
+        placesScroll.setSize(new V3(PLACES_WIDTH - PLACES_INSET * 2, PANEL_HEIGHT - PLACES_LIST_Y - PLACES_INSET));
+        placesScroll.setPos(new V3(PLACES_INSET, PLACES_LIST_Y));
+        placesScroll.getLayout().setSpacing(6);
+        placesScroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
+        placesScroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
+        placesPanel.addChild(
+                workingCountText.setPos(new V3(PLACES_INSET, 10)),
+                energyDemandText.setPos(new V3(PLACES_INSET, 30)),
+                new Rectangle()
+                        .setSize(new V3(PLACES_WIDTH - PLACES_INSET * 2, 1))
+                        .setPos(new V3(PLACES_INSET, PLACES_LIST_Y - 7))
+                        .setColor(NewYearMenuTheme.BORDER),
+                placesScroll
+        );
 
         HorizontalLayout body = new HorizontalLayout()
                 .setSpacing(GAP)
-                .addChild(mapPanel, detailsPanel);
+                .addChild(placesPanel, detailsPanel);
 
         Container tabsArea = new Container()
-                .setSize(new V3(MAP_WIDTH, 50))
-                .addChild(locationTabs);
+                .setSize(new V3(CONTENT_WIDTH, LOCATIONS_HEIGHT))
+                .addChild(locationSwitcher, noLocationsText);
 
-        CarvedRectangle workforceSummary = new CarvedRectangle()
-                .setSize(new V3(DETAILS_WIDTH, 50))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.PANEL)
-                .setOutlineColor(NewYearMenuTheme.BORDER)
-                .addChild(
-                        workingCountText.setPos(new V3(12, 6)),
-                        energyDemandText.setPos(new V3(12, 27))
-                );
+        locationSwitcher.setOriginAndAlign(Relative.LEFT);
+        locationSwitcher.registerEvent(SwitcherUpdateEvent.class, event -> {
+            if (updatingLocations) {
+                return;
+            }
 
-        HorizontalLayout topRow = new HorizontalLayout()
-                .setSpacing(GAP)
-                .addChild(tabsArea, workforceSummary);
+            int index = event.getIndex();
+
+            if (index >= 0 && index < switcherLocations.size()) {
+                selectLocation(switcherLocations.get(index));
+            }
+
+            syncLocationSelection(false);
+        });
+
+        Container topRow = tabsArea;
 
         footerHeader.addChild(
                 energyText.setOriginAndAlign(Relative.LEFT),
@@ -202,9 +248,20 @@ public final class ElfMenu extends AbstractMenu {
                         .setPos(new V3(-8, 0))
         );
 
-        footerBar.addChild(energyBarBackground, energyBarProgress);
+        energyBar.setPos(new V3(FOOTER_INSET, 34));
+        energyBar.setColor(NewYearMenuTheme.CARD);
+        energyBar.getBar().setColor(Palette.GREEN);
+        energyBar.setText("");
 
-        energyFooter.addChild(footerHeader, footerBar, donateButtons);
+        actionProgress.setColor(NewYearMenuTheme.CARD);
+        actionProgress.getBar().setColor(NewYearMenuTheme.TITLE);
+        actionProgress.setText("");
+
+        cargoProgress.setColor(NewYearMenuTheme.CARD);
+        cargoProgress.getBar().setColor(Palette.GREEN);
+        cargoProgress.setText("");
+
+        energyFooter.addChild(footerHeader, energyBar, donateButtons);
         updateFooterLayout(0);
 
         content.addChild(topRow, body, energyFooter);
@@ -215,7 +272,7 @@ public final class ElfMenu extends AbstractMenu {
         balanceText.setPos(new V3(-14, 0)).setOriginAndAlign(Relative.RIGHT);
         header.getBackgroundCarved().addChild(balanceText);
 
-        mapPanel.registerEvent(PreTickEvent.class, event -> updateActionTimer());
+        detailsPanel.registerEvent(PreTickEvent.class, event -> updateActionTimer());
 
         addModal(donateModal);
         donateModal.setOnEscapeClose(donateModal::close);
@@ -242,13 +299,13 @@ public final class ElfMenu extends AbstractMenu {
         requestPending = false;
         pendingDonateRequests = 0;
 
-        renderedMapKey = null;
+        renderedPlacesKey = null;
         renderedLocationsKey = null;
         renderedDetailsKey = null;
 
-        slotCards.clear();
-        slotLayer.clearChildren();
-        locationTabs.clearChildren();
+        placeRows.clear();
+        placesScroll.clearChildren();
+        switcherLocations = Collections.emptyList();
 
         detailsStatusText = null;
         detailsCargoText = null;
@@ -277,31 +334,8 @@ public final class ElfMenu extends AbstractMenu {
         closeSent = false;
         requestPending = false;
 
-        loadBackground(payload.getBackgroundPath());
         normalizeSelection();
         render();
-    }
-
-    private void loadBackground(String path) {
-        if (path == null || path.trim().isEmpty() || path.equals(loadedBackgroundPath)) {
-            return;
-        }
-
-        ResourceLocation texture = SimulatorTexture.resolve(path);
-        if (texture == null) {
-            return;
-        }
-
-        Image loaded = SimulatorTexture.image(texture).setSize(MAP_SIZE);
-
-        mapLayer.removeChild(mapBackground);
-        mapLayer.removeChild(mapShade);
-        mapLayer.removeChild(slotLayer);
-
-        mapBackground = loaded;
-        loadedBackgroundPath = path;
-
-        mapLayer.addChild(mapBackground, mapShade, slotLayer);
     }
 
     private void normalizeSelection() {
@@ -340,8 +374,7 @@ public final class ElfMenu extends AbstractMenu {
         energyBarWidth = innerWidth - donateWidth - sectionGap;
 
         footerHeader.setSize(new V3(energyBarWidth, 24));
-        footerBar.setSize(new V3(energyBarWidth, 12));
-        energyBarBackground.setSize(new V3(energyBarWidth, 12));
+        energyBar.setSize(new V3(energyBarWidth, ENERGY_BAR_HEIGHT));
 
         donateButtons
                 .setSize(new V3(donateWidth, DONATE_BUTTON_HEIGHT))
@@ -363,7 +396,7 @@ public final class ElfMenu extends AbstractMenu {
             ratio = energy / maximum;
         }
 
-        energyBarProgress.setSize(new V3(energyBarWidth * ratio, 12));
+        energyBar.setProgressInstant(ratio);
     }
 
     private CompletableFuture<RequestDonateProductPayload> requestDonateProduct(String productId) {
@@ -463,7 +496,7 @@ public final class ElfMenu extends AbstractMenu {
                     .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
                     .setPos(new V3(index * (DONATE_BUTTON_WIDTH + DONATE_BUTTON_GAP), 0))
                     .setCarveSize(2)
-                    .setButtonColorInstant(NewYearMenuTheme.PRIMARY)
+                    .setButtonColorInstant(AbstractMenu.FEATURE_BUTTON)
                     .setActive(false);
 
             NewYearTooltips.text(
@@ -554,7 +587,7 @@ public final class ElfMenu extends AbstractMenu {
     private void render() {
         renderHeader();
         renderLocations();
-        renderMap();
+        renderPlaces();
         renderDetails();
         renderDonateButtons();
     }
@@ -569,12 +602,12 @@ public final class ElfMenu extends AbstractMenu {
         updateEnergyBarProgress();
 
         if (payload.isEnergyLocked()) {
-            energyBarProgress.setColor(Palette.RED);
+            energyBar.getBar().setColor(Palette.RED);
             energyStateText
                     .setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_RESUME_THRESHOLD, formatNumber(payload.getRestartThreshold())))
                     .setColor(Palette.RED);
         } else {
-            energyBarProgress.setColor(Palette.GREEN);
+            energyBar.getBar().setColor(Palette.GREEN);
             energyStateText
                     .setValue(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_REGENERATION_PER_MINUTE, formatNumber(payload.getRegenerationPerMinute())))
                     .setColor(NewYearMenuTheme.MUTED);
@@ -632,37 +665,86 @@ public final class ElfMenu extends AbstractMenu {
 
         renderedLocationsKey = nextKey;
 
-        locationTabs.clearChildren();
+        List<ElfLocationView> list = new ArrayList<>(locations());
+        boolean empty = list.isEmpty();
 
-        if (locations().isEmpty()) {
-            locationTabs.addChild(new Text(NewYearI18n.ELF_ELF_MENU_NO_LOCATIONS).setColor(Palette.RED));
+        locationSwitcher.setEnabled(!empty);
+        noLocationsText.setEnabled(empty);
+
+        if (empty) {
+            switcherLocations = Collections.emptyList();
             return;
         }
 
-        for (ElfLocationView location : locations()) {
-            boolean selected = Objects.equals(selectedWorldId, location.getWorldId());
+        List<String> names = new ArrayList<>();
 
-            Button button = new Button(location.getDisplayName())
-                    .setSize(LOCATION_TAB_SIZE)
-                    .setButtonColorInstant(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+        for (ElfLocationView location : list) {
+            names.add(location.getDisplayName());
+        }
 
-            button.getTextElement().setFont(Font.MINECRAFT_FIVE);
+        updatingLocations = true;
 
-            NewYearTooltips.text(
-                    button,
-                    SimulatorI18n.of(NewYearI18n.ELF_LOCATION_HINT, location.getDisplayName(),
-                            location.isAvailable()
-                                    ? NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_OPEN_HINT
-                                    : NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_LOCKED_HINT)
-            );
+        try {
+            if (!sameLocations(list)) {
+                switcherLocations = list;
+                locationSwitcher.setNames(names);
+                locationSwitcher.setSize(new V3(CONTENT_WIDTH, LOCATIONS_HEIGHT));
 
-            if (!location.isAvailable()) {
-                button.setActiveInstant(false);
+                double segmentWidth = locationSwitcher.getSizeX() / locationSwitcher.getSwitcherElements().size();
+                locationSwitcher.getSwitcherElements().forEach(element -> element.setSizeX(segmentWidth));
             } else {
-                button.registerEvent(ButtonLeftActionEvent.class, event -> selectLocation(location));
+                switcherLocations = list;
             }
 
-            locationTabs.addChild(button);
+            for (int index = 0; index < list.size(); index++) {
+                ElfLocationView location = list.get(index);
+
+                locationSwitcher.setActive(index, location.isAvailable());
+                NewYearTooltips.text(
+                        locationSwitcher.getChild(index),
+                        SimulatorI18n.of(NewYearI18n.ELF_LOCATION_HINT, location.getDisplayName(),
+                                location.isAvailable()
+                                        ? NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_OPEN_HINT
+                                        : NewYearI18n.ELF_ELF_MENU_LOCATION_TAB_LOCKED_HINT)
+                );
+            }
+
+            syncLocationSelection(true);
+        } finally {
+            updatingLocations = false;
+        }
+    }
+
+    private boolean sameLocations(List<ElfLocationView> list) {
+        if (switcherLocations.size() != list.size()) {
+            return false;
+        }
+
+        for (int index = 0; index < list.size(); index++) {
+            ElfLocationView shown = switcherLocations.get(index);
+            ElfLocationView next = list.get(index);
+
+            if (!Objects.equals(shown.getWorldId(), next.getWorldId())
+                    || !Objects.equals(shown.getDisplayName(), next.getDisplayName())) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Выделение переключателя всегда показывает фактически выбранную локацию (в том числе после отказа выбора). */
+    private void syncLocationSelection(boolean force) {
+        for (int index = 0; index < switcherLocations.size(); index++) {
+            if (Objects.equals(switcherLocations.get(index).getWorldId(), selectedWorldId)) {
+                if (force || locationSwitcher.getSelected() != index) {
+                    boolean updating = updatingLocations;
+                    updatingLocations = true;
+                    locationSwitcher.setSelectedInstant(index, false);
+                    updatingLocations = updating;
+                }
+                return;
+            }
         }
     }
 
@@ -682,7 +764,7 @@ public final class ElfMenu extends AbstractMenu {
         render();
     }
 
-    private void renderMap() {
+    private void renderPlaces() {
         ElfLocationView location = findLocation(selectedWorldId);
 
         List<Object> nextKey = new ArrayList<>();
@@ -696,94 +778,65 @@ public final class ElfMenu extends AbstractMenu {
                     section.getResourceLevel()
             ));
 
-            List<ElfSlotView> ordered = new ArrayList<>(slots(section));
-            ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
-
-            for (ElfSlotView slot : ordered) {
-                nextKey.add(Arrays.<Object>asList(
-                        section.getSection(),
-                        slot.getIndex()
-                ));
+            for (ElfSlotView slot : orderedSlots(section)) {
+                nextKey.add(Arrays.<Object>asList(section.getSection(), slot.getIndex()));
             }
         }
 
-        boolean rebuild = !Objects.equals(renderedMapKey, nextKey);
-
-        if (rebuild) {
-            slotLayer.clearChildren();
-            slotCards.clear();
+        if (!Objects.equals(renderedPlacesKey, nextKey)) {
+            placesScroll.clearChildren();
+            placeRows.clear();
 
             if (location == null || !location.isAvailable()) {
-                slotLayer.addChild(
-                        new Text(NewYearI18n.ELF_ELF_MENU_LOCATION_UNAVAILABLE)
-                                .setScale(1.25)
-                                .setColor(Palette.RED)
-                                .setOriginAndAlign(Relative.CENTER)
-                );
+                placesScroll.addChild(new Text(NewYearI18n.ELF_ELF_MENU_LOCATION_UNAVAILABLE).setColor(Palette.RED));
             } else {
-                int zoneNumber = 1;
-
                 for (ElfSectionView section : sections(location)) {
-                    double titleX = 12 + (zoneNumber - 1) * (MAP_WIDTH / sections(location).size());
+                    placesScroll.addChild(sectionHeader(section));
 
-                    slotLayer.addChild(zoneLabel(section, zoneNumber++, titleX));
-
-                    List<ElfSlotView> ordered = new ArrayList<>(slots(section));
-
-                    ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
-
-                    for (ElfSlotView slot : ordered) {
-                        SlotCard card = new SlotCard();
-
-                        slotCards.put(slotKey(section.getSection(), slot.getIndex()), card);
-
-                        card.update(section, slot);
-                        slotLayer.addChild(card.button);
+                    for (ElfSlotView slot : orderedSlots(section)) {
+                        PlaceRow row = new PlaceRow();
+                        placeRows.put(slotKey(section.getSection(), slot.getIndex()), row);
+                        row.update(section, slot);
+                        placesScroll.addChild(row.button);
                     }
                 }
             }
 
-            renderedMapKey = nextKey;
+            renderedPlacesKey = nextKey;
             return;
         }
 
         for (ElfSectionView section : sections(location)) {
             for (ElfSlotView slot : slots(section)) {
-                SlotCard card = slotCards.get(slotKey(section.getSection(), slot.getIndex()));
+                PlaceRow row = placeRows.get(slotKey(section.getSection(), slot.getIndex()));
 
-                if (card != null) {
-                    card.update(section, slot);
+                if (row != null) {
+                    row.update(section, slot);
                 }
             }
         }
     }
 
-    private String slotKey(ElfSection section, int index) {
-        return section.name() + ":" + index;
+    private List<ElfSlotView> orderedSlots(ElfSectionView section) {
+        List<ElfSlotView> ordered = new ArrayList<>(slots(section));
+        ordered.sort(Comparator.comparingInt(ElfSlotView::getIndex));
+        return ordered;
     }
 
-    private CarvedRectangle zoneLabel(ElfSectionView section, int number, double x) {
-        String heading = TextUtil.getLocalizedText(section.getDisplayName()).toUpperCase(java.util.Locale.ROOT);
-        String resource = sectionResource(section.getSection());
-
-        VerticalLayout text = new VerticalLayout()
-                .setSpacing(3)
-                .setPos(new V3(12, 7))
+    /** Заголовок секции в списке: только ресурс и уровень — «Древесина 1 ур.». */
+    private Container sectionHeader(ElfSectionView section) {
+        return new Container()
+                .setSize(new V3(PLACE_ROW_WIDTH, 24))
                 .addChild(
-                        fitText(heading, 1, 228, 17)
-                                .setFont(Font.MINECRAFT_FIVE)
-                                .setColor(NewYearMenuTheme.TITLE),
-                        fitText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_LOCATION_LEVEL, resource, section.getResourceLevel()), 0.8, 228, 15)
-                                .setColor(NewYearMenuTheme.MUTED)
+                        fitText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ELF_LEVEL, sectionResource(section.getSection()), section.getResourceLevel()),
+                                1, PLACE_ROW_WIDTH, 17)
+                                .setColor(NewYearMenuTheme.TITLE)
+                                .setPos(new V3(0, 5))
                 );
+    }
 
-        return new CarvedRectangle()
-                .setSize(new V3(252, 70))
-                .setPos(new V3(x, 20))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.CARD)
-                .setOutlineColor(NewYearMenuTheme.BORDER)
-                .addChild(text);
+    private String slotKey(ElfSection section, int index) {
+        return section.name() + ":" + index;
     }
 
     private void renderDetails() {
@@ -806,6 +859,7 @@ public final class ElfMenu extends AbstractMenu {
         detailsContent.clearChildren();
         detailsStatusText = null;
         detailsCargoText = null;
+        resetActionProgress();
 
         if (section == null || slot == null) {
             renderEmptyDetails();
@@ -909,6 +963,10 @@ public final class ElfMenu extends AbstractMenu {
             );
         }
 
+        double capacity = slot.getCapacity();
+        double stored = slot.getStoredAmount() == null ? 0 : slot.getStoredAmount().toDouble();
+        cargoProgress.setProgress(capacity <= 0 ? 0 : Math.max(0, Math.min(1, stored / capacity)));
+
         updateActionTimer();
     }
 
@@ -918,143 +976,101 @@ public final class ElfMenu extends AbstractMenu {
                 sectionTitle(NewYearI18n.ELF_ELF_MENU_WORKPLACE, 0),
                 simplePreview(NewYearI18n.ELF_ELF_MENU_SELECT_SLOT, NewYearI18n.ELF_ELF_MENU_SELECT_SLOT_HINT)
         );
+
     }
 
     private void renderLockedSlot(ElfSectionView section, ElfSlotView slot) {
-        detailsContent.addChild(
-                simplePreview(
-                        slot.getType() == ElfSlotType.DONATE ? NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT : NewYearI18n.ELF_ELF_MENU_SLOT_LOCKED,
-                        section.getElfDisplayName()
-                )
-        );
+        boolean donate = slot.getType() == ElfSlotType.DONATE;
 
-        if (slot.getType() == ElfSlotType.DONATE) {
+        detailsContent.addChild(heroCard(
+                new Image(SimulatorTexture.LOCK).setSize(new V3(40, 40)),
+                donate ? NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT : NewYearI18n.ELF_ELF_MENU_SLOT_LOCKED,
+                section.getElfDisplayName(),
+                null,
+                0
+        ));
+
+        if (donate) {
             detailsContent.addChild(
-                    fitText(
-                            NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT_HINT,
-                            1, DETAILS_CONTENT_WIDTH, 18
-                    )
+                    fitText(NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT_HINT, 1, DETAILS_CONTENT_WIDTH, 18)
                             .setColor(NewYearMenuTheme.MUTED)
-                            .setPos(new V3(0, 170))
+                            .setPos(new V3(0, HERO_Y + HERO_HEIGHT + 14))
             );
 
-            Button purchase = fullButton(NewYearI18n.ELF_ELF_MENU_BUY_EXTRA_SLOTS, NewYearMenuTheme.PRIMARY, 36);
-
-            NewYearTooltips.text(
-                    purchase,
-                    NewYearI18n.ELF_ELF_MENU_EXTRA_SLOTS_TOOLTIP
-            );
-
-            purchase.setPos(new V3(0, PANEL_HEIGHT - DETAILS_INSET * 2 - 36));
-            purchase.registerEvent(
-                    ButtonLeftActionEvent.class,
-                    event -> openDonatePurchase("extra-elf-slot")
-            );
-
+            Button purchase = bottomButton(NewYearI18n.ELF_ELF_MENU_BUY_EXTRA_SLOTS, AbstractMenu.FEATURE_BUTTON);
+            NewYearTooltips.text(purchase, NewYearI18n.ELF_ELF_MENU_EXTRA_SLOTS_TOOLTIP);
+            purchase.registerEvent(ButtonLeftActionEvent.class, event -> openDonatePurchase("extra-elf-slot"));
             detailsContent.addChild(purchase);
             return;
         }
 
         BigNumber cost = slot.getSlotPurchaseCost();
 
+        detailsContent.addChild(
+                fitText(cost == null ? NewYearI18n.ELF_ELF_MENU_OPEN_PREVIOUS_FIRST : NewYearI18n.ELF_ELF_MENU_HIRE_AFTER_OPEN_HINT,
+                        1, DETAILS_CONTENT_WIDTH, 18)
+                        .setColor(NewYearMenuTheme.MUTED)
+                        .setPos(new V3(0, HERO_Y + HERO_HEIGHT + 14))
+        );
+
         if (cost == null) {
-            detailsContent.addChild(
-                    fitText(NewYearI18n.ELF_ELF_MENU_OPEN_PREVIOUS_FIRST, 1, DETAILS_CONTENT_WIDTH, 18)
-                            .setColor(NewYearMenuTheme.MUTED)
-                            .setPos(new V3(0, 170))
-            );
             return;
         }
 
-        VerticalLayout explanation = new VerticalLayout()
-                .setSpacing(18)
-                .setPos(new V3(0, 170))
-                .addChild(
-                        fitText(NewYearI18n.ELF_ELF_MENU_HIRE_AFTER_OPEN_HINT, 1, DETAILS_CONTENT_WIDTH, 18)
-                                .setColor(NewYearMenuTheme.MUTED)
-                );
-
-        Button purchase = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY, 36);
-
-        NewYearTooltips.text(
-                purchase,
-                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_SLOT_TOOLTIP, formatted(cost))
-        );
-
+        Button purchase = bottomButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY);
+        NewYearTooltips.text(purchase, SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_OPEN_SLOT_TOOLTIP, formatted(cost)));
         purchase.registerEvent(
                 ButtonLeftActionEvent.class,
-                event -> confirmPurchase(
-                        ElfMenuAction.PURCHASE_SLOT,
-                        section,
-                        slot,
-                        cost,
-                        NewYearI18n.ELF_ELF_MENU_OPEN_SLOT
-                )
+                event -> confirmPurchase(ElfMenuAction.PURCHASE_SLOT, section, slot, cost, NewYearI18n.ELF_ELF_MENU_OPEN_SLOT)
         );
-
-        explanation.addChild(purchase);
-        detailsContent.addChild(explanation);
+        detailsContent.addChild(purchase);
     }
 
     private void renderFreeSlot(ElfSectionView section, ElfSlotView slot) {
-        detailsContent.addChild(
-                simplePreview(NewYearI18n.ELF_ELF_MENU_FREE_SLOT, section.getElfDisplayName())
-        );
+        detailsContent.addChild(heroCard(
+                headImage(slot.getSlotTexturePath(), 56, 0.55),
+                NewYearI18n.ELF_ELF_MENU_FREE_SLOT,
+                section.getElfDisplayName(),
+                null,
+                0
+        ));
 
-        VerticalLayout information = new VerticalLayout()
-                .setSpacing(12)
-                .setPos(new V3(0, 160))
+        detailsContent.addChild(new VerticalLayout()
+                .setSpacing(8)
+                .setPos(new V3(0, HERO_Y + HERO_HEIGHT + 14))
                 .addChild(
                         sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
-                        fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 18)
-                                .setColor(NewYearMenuTheme.MUTED)
-                );
+                        fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 18).setColor(NewYearMenuTheme.MUTED)
+                ));
 
         BigNumber cost = slot.getElfPurchaseCost();
 
         if (cost != null) {
-            Button hire = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_HIRE_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY, 36);
+            Button hire = bottomButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_HIRE_FOR, formatted(cost)), NewYearMenuTheme.PRIMARY);
             hire.registerEvent(
                     ButtonLeftActionEvent.class,
                     event -> confirmPurchase(ElfMenuAction.PURCHASE_ELF, section, slot, cost, NewYearI18n.ELF_ELF_MENU_HIRE_ELF)
             );
-            information.addChild(hire);
+            detailsContent.addChild(hire);
         }
-
-        detailsContent.addChild(information);
     }
 
     private void renderElf(ElfSectionView section, ElfSlotView slot) {
         ElfStatus displayStatus = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
 
         Text statusText = new Text(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_STATUS, statusColor(displayStatus), statusName(displayStatus)))
-                .setScale(0.9)
-                .setLineHeight(18);
-
+                .setScale(0.9);
         detailsStatusText = statusText;
 
-        VerticalLayout heroText = new VerticalLayout()
-                .setSpacing(5)
-                .setPos(new V3(12, 10))
-                .addChild(
-                        fitText(section.getElfDisplayName(), 1.16, INNER_TEXT_WIDTH, 20)
-                                .setColor(NewYearMenuTheme.TITLE)
-                                .setFont(Font.MINECRAFT_FIVE),
-                        statusText,
-                        fitText(
-                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ELF_LEVEL, sectionResource(section.getSection()), section.getResourceLevel()),
-                                0.9, INNER_TEXT_WIDTH, 18
-                        )
-                );
+        detailsContent.addChild(heroCard(
+                headImage(slot.getSlotTexturePath(), 56, 1),
+                section.getElfDisplayName(),
+                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ELF_LEVEL, sectionResource(section.getSection()), section.getResourceLevel()),
+                statusText,
+                0
+        ));
 
-        CarvedRectangle hero = new CarvedRectangle()
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 114))
-                .setPos(new V3(0, 28))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.CARD)
-                .addChild(heroText);
-
-        detailsContent.addChild(hero);
+        renderPauseButton(section, slot);
         renderDetailsTabs(slot);
 
         if (detailsTab == DetailsTab.OVERVIEW) {
@@ -1064,57 +1080,113 @@ public final class ElfMenu extends AbstractMenu {
         } else {
             renderUpgrades(section, slot);
         }
+    }
 
-        renderPauseButton(section, slot);
+    /** Карточка-герой колонки деталей: иконка 84×84 слева, заголовок, подпись и строка состояния. */
+    private CarvedRectangle heroCard(AbstractElement<?> icon, String title, String subtitle, Text state, double reservedRight) {
+        double textX = HERO_HEIGHT + 6;
+        double textWidth = DETAILS_CONTENT_WIDTH - textX - 12 - reservedRight;
+
+        VerticalLayout text = new VerticalLayout()
+                .setSpacing(5)
+                .setPos(new V3(textX, 12))
+                .addChild(
+                        fitText(title, 1.1, textWidth, 20).setColor(NewYearMenuTheme.TITLE).setFont(Font.MINECRAFT_FIVE),
+                        fitText(subtitle, 0.9, textWidth, 17).setColor(NewYearMenuTheme.MUTED)
+                );
+
+        if (state != null) {
+            text.addChild(state);
+        }
+
+        CarvedRectangle iconFrame = new CarvedRectangle()
+                .setSize(new V3(HERO_HEIGHT - 20, HERO_HEIGHT - 20))
+                .setPos(new V3(10, 10))
+                .setCarveSize(2)
+                .setColor(AbstractMenu.SURFACE_ICON_BACKDROP)
+                .setInteractive(false);
+
+        if (icon != null) {
+            icon.setOriginAndAlign(Relative.CENTER);
+            iconFrame.addChild(icon);
+        }
+
+        return new CarvedRectangle()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, HERO_HEIGHT))
+                .setPos(new V3(0, HERO_Y))
+                .setCarveSize(2)
+                .setColor(NewYearMenuTheme.CARD)
+                .addChild(iconFrame, text);
+    }
+
+    private Image headImage(String texturePath, double size, double alpha) {
+        Image image = new Image().setSize(new V3(size, size)).setInteractive(false);
+        ResourceLocation texture = texturePath == null ? null : SimulatorTexture.resolve(texturePath);
+
+        if (texture == null) {
+            image.setEnabled(false);
+        } else {
+            image.setTexture(texture);
+            image.setAlpha(alpha);
+        }
+
+        return image;
+    }
+
+    private Button bottomButton(String value, ButtonColor color) {
+        return fullButton(value, color, ACTION_BUTTON_HEIGHT)
+                .setPos(new V3(0, DETAILS_BOTTOM - ACTION_BUTTON_HEIGHT));
+    }
+
+    private void resetActionProgress() {
+        actionProgress.stopTimer();
+        actionProgress.setProgressInstant(0);
+        actionProgress.setText("");
     }
 
     private void renderDetailsTabs(ElfSlotView slot) {
-        boolean giftWorker = selectedSection == ElfSection.GIFTS;
-        double width = giftWorker ? (DETAILS_CONTENT_WIDTH - 16) / 3 : (DETAILS_CONTENT_WIDTH - 8) / 2;
+        List<DetailsTab> tabs = new ArrayList<>(Arrays.asList(DetailsTab.OVERVIEW, DetailsTab.UPGRADES));
+        List<String> names = new ArrayList<>(Arrays.asList(NewYearI18n.ELF_ELF_MENU_OVERVIEW, NewYearI18n.COMMON_UPGRADES));
 
-        Button overview = new Button(NewYearI18n.ELF_ELF_MENU_OVERVIEW)
-                .setSize(new V3(width, 34))
-                .setPos(new V3(0, 150))
-                .setButtonColorInstant(detailsTab == DetailsTab.OVERVIEW ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+        if (selectedSection == ElfSection.GIFTS) {
+            tabs.add(DetailsTab.SETTINGS);
+            names.add("i18n.simulator.settings.title");
+        }
 
-        Button upgrades = new Button(NewYearI18n.COMMON_UPGRADES)
-                .setSize(new V3(width, 34))
-                .setPos(new V3(width + 8, 150))
-                .setButtonColorInstant(detailsTab == DetailsTab.UPGRADES ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
+        Switcher switcher = new Switcher("");
+        switcher.setNames(names);
+        switcher.setSize(new V3(DETAILS_CONTENT_WIDTH, TAB_HEIGHT));
+        switcher.setPos(new V3(0, TABS_Y));
 
-        overview.registerEvent(ButtonLeftActionEvent.class, event -> {
-            detailsTab = DetailsTab.OVERVIEW;
-            renderDetails();
-        });
+        double segmentWidth = DETAILS_CONTENT_WIDTH / tabs.size();
+        switcher.getSwitcherElements().forEach(element -> element.setSizeX(segmentWidth));
+        switcher.setSelectedInstant(Math.max(0, tabs.indexOf(detailsTab)), false);
 
-        upgrades.registerEvent(ButtonLeftActionEvent.class, event -> {
-            detailsTab = DetailsTab.UPGRADES;
-            if (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null) {
+        switcher.registerEvent(SwitcherUpdateEvent.class, event -> {
+            int index = event.getIndex();
+
+            if (index < 0 || index >= tabs.size() || tabs.get(index) == detailsTab) {
+                return;
+            }
+
+            detailsTab = tabs.get(index);
+
+            if (detailsTab == DetailsTab.UPGRADES && (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null)) {
                 selectedUpgradeType = firstUpgradeType(slot);
             }
+
             renderDetails();
         });
 
-        detailsContent.addChild(overview, upgrades);
-        if (giftWorker) {
-            Button settings = new Button("i18n.simulator.settings.title")
-                    .setSize(new V3(width, 34))
-                    .setPos(new V3((width + 8) * 2, 150))
-                    .setButtonColorInstant(detailsTab == DetailsTab.SETTINGS ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
-            settings.registerEvent(ButtonLeftActionEvent.class, event -> {
-                detailsTab = DetailsTab.SETTINGS;
-                renderDetails();
-            });
-            detailsContent.addChild(settings);
-        }
+        detailsContent.addChild(switcher);
     }
 
     private void renderGiftSettings(ElfSectionView section, ElfSlotView slot) {
         ElfGiftSettings settings = slot.getGiftSettings() == null
                 ? new ElfGiftSettings() : slot.getGiftSettings().copy();
         Container content = new Container()
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 282))
-                .setPos(new V3(0, 198));
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, CONTENT_BOTTOM - TAB_CONTENT_Y))
+                .setPos(new V3(0, TAB_CONTENT_Y));
         content.addChild(sectionTitle(NewYearI18n.ELF_ELF_MENU_TOY_SELECTION));
 
         Button rarityOrder = new Button(settings.isRareFirst() ? NewYearI18n.ELF_ELF_MENU_RARER_FIRST : NewYearI18n.ELF_ELF_MENU_COMMON_FIRST)
@@ -1136,14 +1208,14 @@ public final class ElfMenu extends AbstractMenu {
         });
         content.addChild(rarityOrder, bonusOrder, sectionTitle(NewYearI18n.ELF_ELF_MENU_ALLOWED_RARITIES, 106));
 
-        double width = (DETAILS_CONTENT_WIDTH - 8) / 2;
+        double width = (DETAILS_CONTENT_WIDTH - 16) / 3;
         Rarity[] rarities = Rarity.values();
         for (int index = 0; index < rarities.length; index++) {
             Rarity rarity = rarities[index];
             boolean allowed = settings.getAllowedRarities().contains(rarity);
             Button button = new Button(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, allowed ? "✓ " : "✕ ", rarity.getDisplayName()))
                     .setSize(new V3(width, 30))
-                    .setPos(new V3((index % 2) * (width + 8), 132 + (index / 2) * 36))
+                    .setPos(new V3((index % 3) * (width + 8), 132 + (index / 3) * 36))
                     .setButtonColorInstant(allowed ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
             button.getTextElement().setScale(0.85);
             button.registerEvent(ButtonLeftActionEvent.class, event -> {
@@ -1156,7 +1228,7 @@ public final class ElfMenu extends AbstractMenu {
             content.addChild(button);
         }
         content.addChild(fitText(NewYearI18n.ELF_ELF_MENU_RARITIES_HINT,
-                0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 244)).setColor(NewYearMenuTheme.MUTED));
+                0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 208)).setColor(NewYearMenuTheme.MUTED));
         detailsContent.addChild(content);
     }
 
@@ -1167,170 +1239,147 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private void renderOverview(ElfSectionView section, ElfSlotView slot) {
-        if (section.getSection() == ElfSection.GIFTS) {
-            detailsContent.addChild(new VerticalLayout()
-                    .setSpacing(6)
-                    .setPos(new V3(0, 198))
-                    .addChild(
-                            sectionTitle(NewYearI18n.ELF_ELF_MENU_GIFT_PACKING),
-                            actionTimerText,
-                            detailsCargoText = workMetric(cargoText(section, slot),
-                                    NewYearI18n.ELF_ELF_MENU_CURRENT_CYCLE_HINT),
-                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE, formatNumber(slot.getEfficiency())),
-                                    NewYearI18n.ELF_ELF_MENU_PER_CYCLE_HINT),
-                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT, formatNumber(slot.getEnergyPerCycle())),
-                                    NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT_HINT),
-                            workMetric(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PACKING_TIME, formatDuration(slot.getCycleDurationMillis())),
-                                    NewYearI18n.ELF_ELF_MENU_PACKING_TIME_HINT),
-                            sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
-                            fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
-                                    .setColor(NewYearMenuTheme.MUTED)
-                    ));
-            return;
-        }
-        VerticalLayout information = new VerticalLayout()
+        boolean gifts = section.getSection() == ElfSection.GIFTS;
+
+        VerticalLayout process = new VerticalLayout()
                 .setSpacing(6)
-                .setPos(new V3(0, 198))
                 .addChild(
-                        sectionTitle(NewYearI18n.ELF_ELF_MENU_WORK),
+                        sectionTitle(gifts ? NewYearI18n.ELF_ELF_MENU_GIFT_PACKING : NewYearI18n.ELF_ELF_MENU_WORK),
                         actionTimerText,
+                        actionProgress,
                         detailsCargoText = workMetric(
                                 cargoText(section, slot),
-                                NewYearI18n.ELF_ELF_MENU_CARGO_HINT
-                        ),
-                        workMetric(
-                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE, formatNumber(slot.getEfficiency())),
-                                NewYearI18n.ELF_ELF_MENU_PER_CYCLE_RESOURCES_HINT
-                        ),
-                        workMetric(
-                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE, formatNumber(slot.getEnergyPerCycle())),
-                                NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE_HINT
-                        ),
-                        workMetric(
-                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_WORK_TIME, formatDuration(slot.getCycleDurationMillis())),
-                                NewYearI18n.ELF_ELF_MENU_WORK_TIME_HINT
-                        ),
-                        workMetric(
-                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME, formatDuration(slot.getDeliveryDurationMillis())),
-                                NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME_HINT
-                        ),
-                        sectionTitle(NewYearI18n.ELF_ELF_MENU_DESCRIPTION),
-                        fitText(section.getElfDescription(), 1, DETAILS_CONTENT_WIDTH, 17)
-                                .setColor(NewYearMenuTheme.MUTED)
+                                gifts ? NewYearI18n.ELF_ELF_MENU_CURRENT_CYCLE_HINT : NewYearI18n.ELF_ELF_MENU_CARGO_HINT,
+                                DETAILS_CONTENT_WIDTH
+                        )
                 );
 
-        detailsContent.addChild(information);
-        updateActionTimer();
+        if (!gifts) {
+            process.addChild(cargoProgress);
+        }
+
+        VerticalLayout metrics = new VerticalLayout()
+                .setSpacing(6)
+                .addChild(
+                        workMetric(
+                                SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE, formatNumber(slot.getEfficiency())),
+                                gifts ? NewYearI18n.ELF_ELF_MENU_PER_CYCLE_HINT : NewYearI18n.ELF_ELF_MENU_PER_CYCLE_RESOURCES_HINT,
+                                COLUMN_WIDTH
+                        ),
+                        workMetric(
+                                SimulatorI18n.of(gifts ? NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT : NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE,
+                                        formatNumber(slot.getEnergyPerCycle())),
+                                gifts ? NewYearI18n.ELF_ELF_MENU_ENERGY_PER_GIFT_HINT : NewYearI18n.ELF_ELF_MENU_ENERGY_PER_CYCLE_HINT,
+                                COLUMN_WIDTH
+                        ),
+                        workMetric(
+                                SimulatorI18n.of(gifts ? NewYearI18n.ELF_ELF_MENU_PACKING_TIME : NewYearI18n.ELF_ELF_MENU_WORK_TIME,
+                                        formatDuration(slot.getCycleDurationMillis())),
+                                gifts ? NewYearI18n.ELF_ELF_MENU_PACKING_TIME_HINT : NewYearI18n.ELF_ELF_MENU_WORK_TIME_HINT,
+                                COLUMN_WIDTH
+                        )
+                );
+
+        if (!gifts) {
+            metrics.addChild(workMetric(
+                    SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME, formatDuration(slot.getDeliveryDurationMillis())),
+                    NewYearI18n.ELF_ELF_MENU_DELIVERY_TIME_HINT,
+                    COLUMN_WIDTH
+            ));
+        }
+
+        VerticalLayout description = new VerticalLayout()
+                .setSpacing(8)
+                .addChild(
+                        getTitleElement(NewYearI18n.ELF_ELF_MENU_DESCRIPTION, COLUMN_WIDTH),
+                        fitText(section.getElfDescription(), 1, COLUMN_WIDTH, 17).setColor(NewYearMenuTheme.MUTED)
+                );
+
+        detailsContent.addChild(new VerticalLayout()
+                .setSpacing(12)
+                .setPos(new V3(0, TAB_CONTENT_Y))
+                .addChild(
+                        process,
+                        new HorizontalLayout()
+                                .setSpacing(GAP)
+                                .addChild(
+                                        new Container().setSize(new V3(COLUMN_WIDTH, 1)).addChild(metrics),
+                                        description
+                                )
+                ));
+
+        updateDetailsValues();
     }
 
     private void renderUpgrades(ElfSectionView section, ElfSlotView slot) {
-        if (selectedUpgradeType == null || findUpgrade(slot, selectedUpgradeType) == null) {
-            selectedUpgradeType = firstUpgradeType(slot);
-        }
+        Container grid = new Container()
+                .setSize(new V3(DETAILS_CONTENT_WIDTH, CONTENT_BOTTOM - TAB_CONTENT_Y))
+                .setPos(new V3(0, TAB_CONTENT_Y));
 
-        VerticalLayout upgradeList = new VerticalLayout()
-                .setSpacing(5)
-                .setPos(new V3(0, 198));
+        int index = 0;
 
         for (ElfUpgradeType type : ElfUpgradeType.values()) {
             ElfUpgradeView upgrade = findUpgrade(slot, type);
-            if (upgrade != null) {
-                upgradeList.addChild(createUpgradeRow(upgrade));
+
+            if (upgrade == null) {
+                continue;
             }
+
+            CarvedRectangle card = createUpgradeCard(section, slot, upgrade);
+            card.setPos(new V3((index % 2) * (UPGRADE_CARD_WIDTH + 10), (index / 2) * (UPGRADE_CARD_HEIGHT + 10)));
+            grid.addChild(card);
+            index++;
         }
 
-        detailsContent.addChild(upgradeList);
+        detailsContent.addChild(grid);
+    }
 
-        ElfUpgradeView selected = findUpgrade(slot, selectedUpgradeType);
-        if (selected == null) {
-            return;
-        }
+    /** Карточка улучшения: название, «текущее → следующее» и своя кнопка покупки (или максимум). */
+    private CarvedRectangle createUpgradeCard(ElfSectionView section, ElfSlotView slot, ElfUpgradeView upgrade) {
+        boolean maximum = upgrade.getNextCost() == null || upgrade.getNextValue() == null;
+        String current = TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue()));
+        String value = maximum
+                ? "§a" + current
+                : current + " \uE430 §a" + TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getNextValue()));
+        double innerWidth = UPGRADE_CARD_WIDTH - 24;
 
-        CarvedRectangle description = new CarvedRectangle()
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 50))
-                .setPos(new V3(0, 382))
+        CarvedRectangle card = new CarvedRectangle()
+                .setSize(new V3(UPGRADE_CARD_WIDTH, UPGRADE_CARD_HEIGHT))
                 .setCarveSize(2)
                 .setColor(NewYearMenuTheme.CARD)
                 .addChild(
-                        fitText(selected.getDescription(), 1, INNER_TEXT_WIDTH, 17)
-                                .setColor(NewYearMenuTheme.MUTED)
-                                .setPos(new V3(12, 8))
+                        fitText(shortUpgradeName(upgrade.getType()), 1, innerWidth, 17).setColor(NewYearMenuTheme.TITLE).setPos(new V3(12, 10)),
+                        fitText(value, 1, innerWidth, 17).setColor(NewYearMenuTheme.MUTED).setPos(new V3(12, 32))
                 );
 
-        detailsContent.addChild(description);
+        NewYearTooltips.text(card, upgrade.getDescription() == null ? "" : upgrade.getDescription());
 
-        if (selected.getNextCost() == null) {
-            Button maximum = fullButton(NewYearI18n.ELF_ELF_MENU_MAX_REACHED, NewYearMenuTheme.NEUTRAL, 32)
-                    .setPos(new V3(0, 438));
+        Button action = new Button(maximum ? NewYearI18n.ELF_ELF_MENU_MAX_REACHED : SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_FOR, formatted(upgrade.getNextCost())))
+                .setSize(new V3(innerWidth, 30))
+                .setPos(new V3(12, UPGRADE_CARD_HEIGHT - 12 - 30))
+                .setButtonColorInstant(maximum ? NewYearMenuTheme.NEUTRAL : NewYearMenuTheme.PRIMARY);
 
-            NewYearTooltips.text(
-                    maximum,
-                    NewYearI18n.ELF_ELF_MENU_MAX_LEVEL_TOOLTIP
-            );
-
-            maximum.setActiveInstant(false);
-            detailsContent.addChild(maximum);
-            return;
+        if (maximum) {
+            action.setActiveInstant(false);
+            NewYearTooltips.text(action, NewYearI18n.ELF_ELF_MENU_MAX_LEVEL_TOOLTIP);
+        } else {
+            action.registerEvent(ButtonLeftActionEvent.class, event -> {
+                selectedUpgradeType = upgrade.getType();
+                confirmUpgrade(section, slot, upgrade);
+            });
         }
 
-        Button purchase = fullButton(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_FOR, formatted(selected.getNextCost())), NewYearMenuTheme.PRIMARY, 32)
-                .setPos(new V3(0, 438));
-
-        purchase.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> confirmUpgrade(section, slot, selected)
-        );
-
-        detailsContent.addChild(purchase);
-    }
-
-    private Button createUpgradeRow(ElfUpgradeView upgrade) {
-        boolean selected = selectedUpgradeType == upgrade.getType();
-
-        String current = TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue()));
-
-        String value = upgrade.getNextValue() == null
-                ? current
-                : current + "  →  §a"
-                        + TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getNextValue()));
-
-        Text nameText = new Text(shortUpgradeName(upgrade.getType()))
-                .setPos(new V3(12, 0))
-                .setOriginAndAlign(Relative.LEFT);
-
-        Text valueText = new Text(value)
-                .setColor(upgrade.getNextValue() == null ? Palette.GREEN : NewYearMenuTheme.MUTED)
-                .setPos(new V3(-12, 0))
-                .setOriginAndAlign(Relative.RIGHT);
-
-        Container rowContent = new Container()
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
-                .addChild(nameText, valueText);
-
-        Button row = new Button()
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 40))
-                .setButtonColorInstant(selected ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.SELECTABLE)
-                .addChild(rowContent);
-
-        NewYearTooltips.text(
-                row,
-                upgrade.getDescription() == null ? "" : upgrade.getDescription()
-        );
-
-        row.registerEvent(ButtonLeftActionEvent.class, event -> {
-            selectedUpgradeType = upgrade.getType();
-            renderDetails();
-        });
-
-        return row;
+        card.addChild(action);
+        return card;
     }
 
     private void renderPauseButton(ElfSectionView section, ElfSlotView slot) {
         Button pause = fullButton(
                 slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_RESUME_WORK : NewYearI18n.ELF_ELF_MENU_PAUSE_WORK,
-                slot.isPaused() ? NewYearMenuTheme.PRIMARY : ButtonColor.RED,
+                PRIMARY_BUTTON,
                 30
-        ).setPos(new V3(0, 478));
+        ).setSize(new V3(DETAILS_CONTENT_WIDTH, PAUSE_HEIGHT))
+                .setPos(new V3(0, DETAILS_BOTTOM - PAUSE_HEIGHT));
 
         pause.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfMenuActionPayload action = createSlotAction(ElfMenuAction.SET_PAUSED, section, slot);
@@ -1459,7 +1508,11 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private Text workMetric(String value, String description) {
-        Text text = fitText(value, 1, DETAILS_CONTENT_WIDTH, 17);
+        return workMetric(value, description, DETAILS_CONTENT_WIDTH);
+    }
+
+    private Text workMetric(String value, String description, double width) {
+        Text text = fitText(value, 1, width, 17);
         NewYearTooltips.text(text, description);
         return text;
     }
@@ -1485,21 +1538,25 @@ public final class ElfMenu extends AbstractMenu {
 
         if (slot != null && slot.getStatus() == ElfStatus.INVENTORY_FULL) {
             actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_FREE_SPACE);
+            resetActionProgress();
             return;
         }
 
         if (slot == null || !slot.isOccupied() || slot.getActionType() == null) {
             actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_WAITING);
+            resetActionProgress();
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_WORK) {
             actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_GOING);
+            resetActionProgress();
             return;
         }
 
         if (slot.getActionType() == ElfActionType.TO_DELIVERY) {
             actionTimerText.setValue(NewYearI18n.ELF_ELF_MENU_PROCESS_DELIVERING);
+            resetActionProgress();
             return;
         }
 
@@ -1507,6 +1564,15 @@ public final class ElfMenu extends AbstractMenu {
         String action = slot.getActionType() == ElfActionType.DELIVERY ? NewYearI18n.COMMON_DELIVERY : NewYearI18n.ELF_ELF_MENU_WORK;
 
         actionTimerText.setValue(TextUtil.getLocalizedText(action) + ": §f" + formatClock(remaining));
+
+        long duration = slot.getActionType() == ElfActionType.DELIVERY
+                ? slot.getDeliveryDurationMillis()
+                : slot.getCycleDurationMillis();
+        long finishesAt = slot.getActionFinishesAt();
+
+        if (duration > 0 && finishesAt > 0 && actionProgress.getTimerEnd() != finishesAt) {
+            actionProgress.setTimer(finishesAt - duration, finishesAt);
+        }
     }
 
     private void sendSlotAction(ElfMenuAction actionType, ElfSectionView section, ElfSlotView slot) {
@@ -1766,54 +1832,59 @@ public final class ElfMenu extends AbstractMenu {
         SETTINGS
     }
 
-    private final class SlotCard {
+    /** Строка рабочего места: иконка (голова / замок / плюс), «Эльф N» или «Место N», статус цветом, выработка за цикл. */
+    private final class PlaceRow {
 
         private final Button button = new Button()
-                .setSize(SLOT_SIZE)
+                .setSize(new V3(PLACE_ROW_WIDTH, PLACE_ROW_HEIGHT))
                 .setCarveSize(2);
 
+        private final CarvedRectangle iconFrame = new CarvedRectangle()
+                .setSize(PLACE_ICON_SIZE)
+                .setPos(new V3(4, 4))
+                .setCarveSize(2)
+                .setColor(AbstractMenu.SURFACE_ICON_BACKDROP)
+                .setInteractive(false);
+
         private final Image head = new Image()
-                .setSize(ELF_HEAD_SIZE)
-                .setPos(new V3(30, 9))
+                .setSize(PLACE_HEAD_SIZE)
+                .setOriginAndAlign(Relative.CENTER)
+                .setInteractive(false)
                 .setEnabled(false);
 
-        private final Container emptyIcon = new Container()
-                .setSize(SLOT_SIZE)
+        private final Image lock = new Image(SimulatorTexture.LOCK)
+                .setSize(new V3(24, 24))
+                .setOriginAndAlign(Relative.CENTER)
+                .setInteractive(false)
+                .setEnabled(false);
+
+        private final Container plus = new Container()
+                .setSize(PLACE_ICON_SIZE)
                 .setInteractive(false)
                 .addChild(
-                        new Rectangle()
-                                .setSize(new V3(30, 8))
-                                .setPos(new V3(35, 25))
-                                .setColor(Palette.WHITE),
-                        new Rectangle()
-                                .setSize(new V3(8, 30))
-                                .setPos(new V3(46, 14))
-                                .setColor(Palette.WHITE)
+                        new Rectangle().setSize(new V3(16, 4)).setPos(new V3(12, 18)).setColor(Palette.WHITE),
+                        new Rectangle().setSize(new V3(4, 16)).setPos(new V3(18, 12)).setColor(Palette.WHITE)
                 );
 
-        private final Text title = new Text()
-                .setFont(Font.MINECRAFT_FIVE)
-                .setScale(0.9)
-                .setPos(new V3(8, 3));
-
-        private final Text subtitle = new Text()
-                .setScale(0.8)
-                .setColor(NewYearMenuTheme.MUTED)
-                .setPos(new V3(8, 22));
-
         private final CarvedRectangle selection = new CarvedRectangle()
-                .setSize(SLOT_SIZE)
+                .setSize(new V3(PLACE_ROW_WIDTH, PLACE_ROW_HEIGHT))
                 .setCarveSize(2)
-                .setColor(Palette.BLUE_LIGHT.alpha(0.01))
-                .setOutlineColor(Palette.BLUE_LIGHT)
+                .setColor(NewYearMenuTheme.TITLE.alpha(0.01))
+                .setOutlineColor(NewYearMenuTheme.TITLE)
                 .setInteractive(false)
                 .setEnabled(false);
 
-        private final CarvedRectangle indicator = new CarvedRectangle()
-                .setSize(new V3(10, 10))
-                .setPos(new V3(84, 5))
-                .setCarveSize(5)
-                .setInteractive(false);
+        private final Text title = new Text().setPos(new V3(54, 7));
+
+        private final Text subtitle = new Text()
+                .setScale(0.85)
+                .setPos(new V3(54, 27));
+
+        private final Text output = new Text()
+                .setScale(0.85)
+                .setColor(NewYearMenuTheme.MUTED)
+                .setOrigin(Relative.TOP_RIGHT)
+                .setPos(new V3(PLACE_ROW_WIDTH - 10, 7));
 
         private ElfSectionView section;
         private ElfSlotView slot;
@@ -1822,21 +1893,9 @@ public final class ElfMenu extends AbstractMenu {
         private String appliedTexture;
         private String tooltip = "";
 
-        private SlotCard() {
-            CarvedRectangle caption = new CarvedRectangle()
-                    .setSize(new V3(SLOT_SIZE.getX(), 40))
-                    .setPos(new V3(0, SLOT_SIZE.getY() - 40))
-                    .setCarveSize(2)
-                    .setColor(NewYearMenuTheme.CARD)
-                    .addChild(title, subtitle);
-
-            button.addChild(
-                    head,
-                    emptyIcon,
-                    caption,
-                    selection,
-                    indicator
-            );
+        private PlaceRow() {
+            iconFrame.addChild(head, lock, plus);
+            button.addChild(iconFrame, title, subtitle, output, selection);
 
             NewYearTooltips.text(button, () -> tooltip);
 
@@ -1863,11 +1922,12 @@ public final class ElfMenu extends AbstractMenu {
             this.slot = slot;
 
             boolean selected = selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex();
-
             boolean donate = slot.getType() == ElfSlotType.DONATE;
+            boolean occupied = slot.isOccupied();
+            boolean locked = !occupied && !slot.isAvailable() && !donate;
 
-            ButtonColor color = donate
-                    ? ButtonColor.PURPLE : selected
+            ButtonColor color = donate && !occupied
+                    ? AbstractMenu.FEATURE_BUTTON : selected
                     ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL;
 
             if (!Objects.equals(appliedColor, color)) {
@@ -1875,14 +1935,9 @@ public final class ElfMenu extends AbstractMenu {
                 appliedColor = color;
             }
 
-            if (button.getPos().getX() != slot.getMapX() || button.getPos().getY() != slot.getMapY()) {
-                button.setPos(new V3(slot.getMapX(), slot.getMapY()));
-            }
-
             selection.setEnabled(selected);
-            emptyIcon.setEnabled(!slot.isOccupied());
 
-            String texturePath = slot.isOccupied() ? slot.getSlotTexturePath() : null;
+            String texturePath = occupied ? slot.getSlotTexturePath() : null;
 
             if (!Objects.equals(appliedTexture, texturePath)) {
                 ResourceLocation texture = texturePath == null ? null : SimulatorTexture.resolve(texturePath);
@@ -1895,39 +1950,29 @@ public final class ElfMenu extends AbstractMenu {
                 appliedTexture = texturePath;
             }
 
+            lock.setEnabled(locked);
+            plus.setEnabled(!occupied && !locked);
+
             setTextIfChanged(
                     title,
-                    SimulatorI18n.of(slot.isOccupied() ? NewYearI18n.ELF_ELF_MENU_ELF_PREFIX : NewYearI18n.ELF_ELF_MENU_SLOT_PREFIX, slot.getIndex() + 1)
+                    SimulatorI18n.of(occupied ? NewYearI18n.ELF_ELF_MENU_ELF_PREFIX : NewYearI18n.ELF_ELF_MENU_SLOT_PREFIX, slot.getIndex() + 1)
             );
+
+            ElfStatus shownStatus = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
 
             setTextIfChanged(
                     subtitle,
-                    slot.isOccupied()
-                            ? SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE_SUFFIX, formatNumber(slot.getEfficiency()))
-                            : slot.isAvailable() ? NewYearI18n.COMMON_FREE : NewYearI18n.ELF_ELF_MENU_CLOSED
+                    occupied
+                            ? statusColor(shownStatus) + TextUtil.getLocalizedText(statusName(shownStatus))
+                            : donate ? "§d" + TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT)
+                            : slot.isAvailable() ? "§f" + TextUtil.getLocalizedText(NewYearI18n.COMMON_FREE)
+                            : "§7" + TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_CLOSED)
             );
 
-            indicator.setEnabled(slot.isOccupied());
-
-            Color indicatorColor;
-
-            if (slot.isPaused()
-                    || slot.getStatus() == ElfStatus.PAUSED
-                    || slot.getStatus() == ElfStatus.WAITING_FOR_ENERGY
-                            || slot.getStatus() == ElfStatus.WAITING_FOR_MATERIALS
-                            || slot.getStatus() == ElfStatus.INVENTORY_FULL) {
-                indicatorColor = MinecraftColor.MINECRAFT_6;
-            } else if (slot.getStatus() == ElfStatus.DELIVERING) {
-                indicatorColor = Palette.BLUE_LIGHT;
-            } else if (slot.getStatus() == ElfStatus.WORKING) {
-                indicatorColor = Palette.GREEN;
-            } else {
-                indicatorColor = Palette.GRAY;
-            }
-
-            if (!Objects.equals(indicator.getColor(), indicatorColor)) {
-                indicator.setColor(indicatorColor);
-            }
+            setTextIfChanged(
+                    output,
+                    occupied ? SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE_SUFFIX, formatNumber(slot.getEfficiency())) : ""
+            );
 
             tooltip = TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP,
                     section.getDisplayName(), slot.getIndex() + 1));
@@ -1936,7 +1981,7 @@ public final class ElfMenu extends AbstractMenu {
                 tooltip += TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_EXTRA);
             }
 
-            if (slot.isOccupied()) {
+            if (occupied) {
                 tooltip += TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_STATUS,
                         slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_STATE_PAUSED : statusName(slot.getStatus())));
             } else {

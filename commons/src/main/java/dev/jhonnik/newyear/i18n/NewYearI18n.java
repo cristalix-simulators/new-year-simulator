@@ -949,7 +949,6 @@ public final class NewYearI18n {
     public static final String GIFT_ORDERS_KEY_UNBOUND = "i18n.simulator.new_year.gift.orders_key_unbound";
     public static final String SLEIGH_GIFT_DELIVERED = "i18n.simulator.new_year.sleigh.gift_delivered";
     public static final String SLEIGH_FUEL = "i18n.simulator.new_year.sleigh.fuel";
-    public static final String SLEIGH_CONTROLS = "i18n.simulator.new_year.sleigh.controls";
     public static final String SLEIGH_RETURNING_DETAIL = "i18n.simulator.new_year.sleigh.returning_detail";
     public static final String SLEIGH_RETURNING = "i18n.simulator.new_year.sleigh.returning";
     public static final String SLEIGH_GIFT_DROPPED = "i18n.simulator.new_year.sleigh.gift_dropped";
@@ -963,6 +962,9 @@ public final class NewYearI18n {
     public static final String SLEIGH_AUTO_RETURN = "i18n.simulator.new_year.sleigh.auto_return";
     public static final String SLEIGH_OPEN_HINT = "i18n.simulator.new_year.sleigh.open_hint";
     public static final String SLEIGH_SLEIGH_NAME = "i18n.simulator.new_year.sleigh.sleigh_name";
+    public static final String SLEIGH_REFUEL = "i18n.simulator.new_year.sleigh.refuel";
+    public static final String SLEIGH_DROP_CONTROL = "i18n.simulator.new_year.sleigh.drop_control";
+    public static final String SLEIGH_RETURN_CONTROL = "i18n.simulator.new_year.sleigh.return_control";
     public static final String SLEIGH_REFUEL_ONE = "i18n.simulator.new_year.sleigh.refuel_one";
     public static final String SLEIGH_REFUEL_TEN = "i18n.simulator.new_year.sleigh.refuel_ten";
     public static final String SLEIGH_GIFT_DELIVERY_BUTTON = "i18n.simulator.new_year.sleigh.gift_delivery_button";
