@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.gift.sleigh;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.xdark.clientapi.entity.Entity;
 import dev.xdark.clientapi.event.input.KeyPress;
 import dev.xdark.clientapi.event.input.MousePress;
@@ -25,7 +26,7 @@ public final class SleighManager implements Bean {
 
     private final SleighMenu menu = new SleighMenu(this);
     private final SleighFlightHud hud = new SleighFlightHud();
-    private final SleighDeliveryToast deliveryToast = new SleighDeliveryToast();
+    private final SleighDeliveryToast deliveryToast = new SleighDeliveryToast(hud);
     private final SleighFlightVisual flightVisual = new SleighFlightVisual();
     private SleighPayload.View view;
     private long receivedAt, revision = -1, menuUpdateAt;
@@ -33,7 +34,9 @@ public final class SleighManager implements Bean {
     private long pendingAt;
     private UUID submittedAttempt;
 
-    public SleighManager(TopHudVisibility topHudVisibility) {
+    public SleighManager(TopHudVisibility topHudVisibility, NewYearMenuTheme menuTheme) {
+        menuTheme.watchRoot(hud);
+        menuTheme.watchRoot(deliveryToast);
         this.station = new SleighStationVisual(topHudVisibility, this::openMenu);
     }
 
@@ -123,9 +126,6 @@ public final class SleighManager implements Bean {
         pending = request.getRequestId();
         pendingAt = System.currentTimeMillis();
         MessageService.get().sendJson(SleighPayload.REQUEST, request);
-        if (view != null) {
-            menu.render(view, true);
-        }
     }
 
     private void hit() {
@@ -167,7 +167,7 @@ public final class SleighManager implements Bean {
         if (payload.isOpen() && !flying && Enginex.getScreen() == null) {
             menu.open();
         }
-        menu.render(payload, pending != null);
+        menu.render(payload);
         hud.setEnabled(flying);
         station.update(payload);
     }
@@ -190,7 +190,7 @@ public final class SleighManager implements Bean {
         if (pending != null && now - pendingAt > 5000) {
             pending = null;
             if (view != null) {
-                menu.render(view, false);
+                menu.render(view);
             }
         }
         if (Enginex.getCurrentScreen() == menu && view != null && now >= menuUpdateAt) {
@@ -201,7 +201,7 @@ public final class SleighManager implements Bean {
                 double dx = player.getX() - station[0], dy = player.getY() - station[1], dz = player.getZ() - station[2];
                 view.setNearStation(dx * dx + dy * dy + dz * dz <= 36);
             }
-            menu.render(view, pending != null);
+            menu.render(view);
             menu.updateCountdown(view, now - receivedAt);
         }
         if (flying && view != null && elapsed() > view.getDurationMillis() + 15000) {

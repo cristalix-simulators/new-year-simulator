@@ -191,7 +191,7 @@ public final class NewYearMenuTheme implements Bean {
         }
     }
 
-    private void watchRoot(AbstractElement<?> root) {
+    public void watchRoot(AbstractElement<?> root) {
         if (root == null || !watchedRoots.add(root)) {
             return;
         }

@@ -144,6 +144,9 @@ public final class SleighPayload {
         @SerializedName("woodLevel")
         private int woodLevel;
 
+        @SerializedName("maxRefuelWood")
+        private int maxRefuelWood = 100;
+
         @SerializedName("nextOrderMillis")
         private long nextOrderMillis;
 

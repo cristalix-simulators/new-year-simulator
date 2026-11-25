@@ -36,7 +36,6 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1310,9 +1309,8 @@ public final class PatronMenu extends AbstractMenu {
     }
 
     private static Text wrappedStat(String value, double width, double scale) {
-        int fontWidth = Math.max(1, (int) (width / (2 * scale)));
-        List<String> lines = TextUtil.wrapMessageIntoLines(TextUtil.getLocalizedText(value), fontWidth);
-        return new Text(String.join("\n", lines)).setScale(scale);
+        return new Text(value).setScale(scale)
+                .setAutoSkip(Math.max(1, width / scale));
     }
 
     private static int setWrappedName(Text text, String value, double width, double scale) {
