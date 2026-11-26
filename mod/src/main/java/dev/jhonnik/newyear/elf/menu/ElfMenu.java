@@ -69,7 +69,7 @@ public final class ElfMenu extends AbstractMenu {
 
     private static final double FOOTER_INSET = 12;
     private static final double FOOTER_HEIGHT = 58;
-    private static final double DONATE_BUTTON_WIDTH = 128;
+    private static final double DONATE_BUTTON_WIDTH = 144;
     private static final double DONATE_BUTTON_HEIGHT = 42;
     private static final double DONATE_BUTTON_GAP = 8;
     private static final double FOOTER_SECTION_GAP = 14;

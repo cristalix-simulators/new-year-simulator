@@ -505,6 +505,7 @@ public final class NewYearI18n {
     public static final String ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_HEADER = "i18n.simulator.new_year.elf.elf_simulation_service.offline_report_header";
     public static final String ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_EMPTY = "i18n.simulator.new_year.elf.elf_simulation_service.offline_report_empty";
     public static final String ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_LINE = "i18n.simulator.new_year.elf.elf_simulation_service.offline_report_line";
+    public static final String ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_ITEM = "i18n.simulator.new_year.elf.elf_simulation_service.offline_report_item";
     public static final String ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_GIFTS = "i18n.simulator.new_year.elf.elf_simulation_service.offline_report_gifts";
     public static final String ELF_ELF_VISUAL_SERVICE_TO_TREE = "i18n.simulator.new_year.elf.elf_visual_service.to_tree";
     public static final String ELF_ELF_VISUAL_SERVICE_TO_FLOWER = "i18n.simulator.new_year.elf.elf_visual_service.to_flower";
@@ -766,6 +767,7 @@ public final class NewYearI18n {
 
     // Tree
     public static final String TREE_TREE_PROGRESS_HUD_TO_HARVEST = "i18n.simulator.new_year.tree.tree_progress_hud.to_harvest";
+    public static final String TREE_TREE_PROGRESS_HUD_NAME_WITH_LEVEL = "i18n.simulator.new_year.tree.tree_progress_hud.name_with_level";
     public static final String TREE_TREE_PROGRESS_HUD_DURABILITY = "i18n.simulator.new_year.tree.tree_progress_hud.durability";
 
     // Wrappingpaper

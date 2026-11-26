@@ -132,6 +132,7 @@ public class TreeAttackService {
                 new TreeFocusPayload(
                         true,
                         tree.getPlacement().definition().getDisplayName(),
+                        tree.getPlacement().definition().getLevel(),
                         tree.getDurability(),
                         tree.getMaxDurability(),
                         Math.max(0L, next - now),

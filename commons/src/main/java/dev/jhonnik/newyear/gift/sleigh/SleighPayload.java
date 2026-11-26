@@ -116,9 +116,6 @@ public final class SleighPayload {
         @SerializedName("error")
         private String error = "";
 
-        @SerializedName("deliveryReward")
-        private String deliveryReward = "";
-
         @SerializedName("giftName")
         private String giftName = "";
 

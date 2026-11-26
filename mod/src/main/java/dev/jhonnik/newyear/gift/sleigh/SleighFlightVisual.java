@@ -1,18 +1,16 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
 import dev.matswuuu.simulator.Bean;
-import dev.xdark.clientapi.entity.Entity;
+import dev.matswuuu.simulator.element.WorldCompoundDisplay;
+import dev.xdark.clientapi.entity.EntityPlayerSP;
 import dev.xdark.clientapi.entity.FakeEntityPlayer;
 import dev.xdark.clientapi.event.render.EntitiesRenderPost;
 import dev.xdark.clientapi.event.render.EntitiesRenderPre;
 import dev.xdark.clientapi.event.render.OrientCamera;
-import dev.xdark.clientapi.renderer.entity.RenderManager;
-import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.WorldContext;
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,17 +20,16 @@ final class SleighFlightVisual implements Bean {
     private static final double TURN_SMOOTHING_NANOS = 300_000_000.0;
 
     private final List<SleighGiftDrop> drops = new ArrayList<>();
+    private final SleighFlightCamera flightCamera = new SleighFlightCamera();
     private SleighPayload.View view;
     private long receivedAt;
     private boolean active;
     private FakeEntityPlayer rider;
-    private World world;
+    private EntityPlayerSP hiddenPlayer;
     private WorldBedrockModel model;
     private boolean wasInvisible;
     private double x, y, z;
     private float heading;
-    private float previousViewYaw, previousViewPitch;
-    private boolean renderViewOverridden;
     private long lastFrame;
     private boolean positioned;
 
@@ -44,14 +41,9 @@ final class SleighFlightVisual implements Bean {
                 return;
             }
             updateRiderRotation();
-            RenderManager renderer = Enginex.getMinecraft().getEntityRenderManager();
-            previousViewYaw = renderer.getPlayerViewY();
-            previousViewPitch = renderer.getPlayerViewX();
-            renderViewOverridden = true;
-            renderer.setPlayerViewY(heading);
-            renderer.setPlayerViewX(cameraPitch());
+            flightCamera.beforeEntities();
         });
-        Enginex.registerEvent(EntitiesRenderPost.class, event -> restoreRenderView());
+        Enginex.registerEvent(EntitiesRenderPost.class, event -> flightCamera.afterEntities());
     }
 
     void update(SleighPayload.View view, long receivedAt) {
@@ -125,7 +117,7 @@ final class SleighFlightVisual implements Bean {
             model.setPos(new V3(x, y, z));
             model.setRotation(new V3(0, modelYaw, 0));
         }
-        Enginex.getMinecraft().getPlayer().setInvisible(true);
+        hiddenPlayer.setInvisible(true);
     }
 
     private void updateRiderRotation() {
@@ -140,38 +132,20 @@ final class SleighFlightVisual implements Bean {
         rider.setPrevRotationYawHead(heading);
     }
 
-    private float cameraPitch() {
-        return (float) Math.toDegrees(Math.atan2(view.getCameraHeight(), view.getCameraSide()));
-    }
-
-    private void restoreRenderView() {
-        if (!renderViewOverridden) {
-            return;
-        }
-        renderViewOverridden = false;
-        RenderManager renderer = Enginex.getMinecraft().getEntityRenderManager();
-        renderer.setPlayerViewY(previousViewYaw);
-        renderer.setPlayerViewX(previousViewPitch);
-    }
-
     private void createVisuals() {
         positioned = false;
-        heading = Enginex.getMinecraft().getPlayer().getRotationYaw();
-        world = Enginex.getMinecraft().getWorld();
-        wasInvisible = Enginex.getMinecraft().getPlayer().isInvisible();
-        rider = Enginex.getClientApi().entityProvider().newFakePlayer(Enginex.getMinecraft().getPlayer());
+        hiddenPlayer = Enginex.getMinecraft().getPlayer();
+        heading = hiddenPlayer.getRotationYaw();
+        wasInvisible = hiddenPlayer.isInvisible();
+        rider = Enginex.getClientApi().entityProvider().newFakePlayer(hiddenPlayer);
         rider.setNoGravity(true);
         rider.setInvisible(false);
         rider.enableRidingAnimation();
         if (view.getModel() != null) {
-            model = new WorldBedrockModel(view.getModel().getPath());
+            model = WorldCompoundDisplay.createModel(view.getModel());
             model.setInteractive(false);
             model.setEnableFrustumCulling(false);
             model.setWorldRenderDistance(512);
-            model.setScale(view.getModel().getScale());
-            if (view.getModel().getAnimation() != null) {
-                model.setAnimation(view.getModel().getAnimation());
-            }
             WorldContext.get().addChild(model);
         }
         frame();
@@ -179,33 +153,15 @@ final class SleighFlightVisual implements Bean {
     }
 
     private void camera(OrientCamera event) {
-        if (!active || view == null || Enginex.getMinecraft().getPlayer() == null) {
+        if (!active || view == null || hiddenPlayer != Enginex.getMinecraft().getPlayer()) {
             return;
         }
         frame();
-        double distance = view.getCameraSide();
-        double height = view.getCameraHeight();
-        double angle = Math.toRadians(heading);
-        double cameraX = x + Math.sin(angle) * distance;
-        double cameraY = y + 1.2 + height;
-        double cameraZ = z - Math.cos(angle) * distance;
-        float pitch = cameraPitch();
-        Entity origin = Enginex.getMinecraft().getRenderViewEntity();
-        // Use exactly the same origin as EngineX WorldContext, including the last-tick coordinates.
-        double partial = Enginex.getRenderPartialTicks();
-        double originX = origin.getLastX() + (origin.getX() - origin.getLastX()) * partial;
-        double originY = origin.getLastY() + (origin.getY() - origin.getLastY()) * partial;
-        double originZ = origin.getLastZ() + (origin.getZ() - origin.getLastZ()) * partial;
-        event.setCancelled(true);
-        GL11.glLoadIdentity();
-        GL11.glRotatef(pitch, 1, 0, 0);
-        GL11.glRotatef(heading + 180, 0, 1, 0);
-        GL11.glTranslated(originX - cameraX, originY - cameraY, originZ - cameraZ);
-        Enginex.getMinecraft().getEntityRenderer().getCamera().setPosition(cameraX, cameraY, cameraZ);
+        flightCamera.orient(event, new V3(x, y, z), heading, view.getCameraHeight(), view.getCameraSide());
     }
 
     void clear() {
-        restoreRenderView();
+        flightCamera.clear();
         for (SleighGiftDrop drop : drops) {
             drop.dispose();
         }
@@ -221,11 +177,10 @@ final class SleighFlightVisual implements Bean {
             }
             model = null;
         }
-        if (Enginex.getMinecraft().getPlayer() != null && world == Enginex.getMinecraft().getWorld())
-        {
-            Enginex.getMinecraft().getPlayer().setInvisible(wasInvisible);
+        if (hiddenPlayer != null) {
+            hiddenPlayer.setInvisible(wasInvisible);
+            hiddenPlayer = null;
         }
-        world = null;
         active = false;
         view = null;
     }

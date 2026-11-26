@@ -21,6 +21,7 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.menu.MenuService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
@@ -129,7 +130,6 @@ public final class SleighService {
             return;
         }
         String error = "";
-        String deliveryReward = "";
         try {
             require(settings().isEnabled() || request.getAction() == SleighPayload.Action.STOP,
                     NewYearI18n.SLEIGH_DELIVERY_UNAVAILABLE);
@@ -180,7 +180,7 @@ public final class SleighService {
                         if (order != null) {
                             player.getCraftDelivery().getOrders().remove(order);
                         }
-                        deliveryReward = paid.getFormatted();
+                        NotificationService.success(player, NewYearI18n.SLEIGH_GIFT_DELIVERED, paid.getFormatted());
                         flight.message = "";
                         if (tutorialDelivery) {
                             returnHome(player, flight, NewYearI18n.SLEIGH_FIRST_GIFT_DELIVERED);
@@ -197,7 +197,7 @@ public final class SleighService {
         } catch (MenuException exception) {
             error = exception.getMessage();
         }
-        send(player, request.getRequestId(), false, "", flights.containsKey(player.getId()) ? error : "", deliveryReward);
+        send(player, request.getRequestId(), false, "", flights.containsKey(player.getId()) ? error : "");
         if (!flights.containsKey(player.getId()) && !error.isEmpty()) {
             menuService.showError(player, error);
         }
@@ -601,13 +601,8 @@ public final class SleighService {
     }
 
     private void send(NewYearPlayer player, UUID requestId, boolean open, String message, String error) {
-        send(player, requestId, open, message, error, "");
-    }
-
-    private void send(NewYearPlayer player, UUID requestId, boolean open, String message, String error, String deliveryReward) {
         SleighPayload.View view = new SleighPayload.View();
         view.setError(error);
-        view.setDeliveryReward(deliveryReward);
         view.setRequestId(requestId);
         view.setOpen(open);
         view.setRevision(++revision);
