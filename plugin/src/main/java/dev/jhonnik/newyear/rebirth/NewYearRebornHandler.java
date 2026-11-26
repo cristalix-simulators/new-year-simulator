@@ -7,7 +7,6 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
-import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.RecyclerService;
@@ -34,7 +33,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private final FlowerAttackService flowerAttackService;
     private final FlowerService flowerService;
     private final GiftCraftService giftCraftService;
-    private final GiftDeliveryService giftDeliveryService;
     private final ElfSimulationService elfSimulationService;
     private final ElfVisualService elfVisualService;
     private final RecyclerService recyclerService;
@@ -48,7 +46,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
             FlowerAttackService flowerAttackService,
             FlowerService flowerService,
             GiftCraftService giftCraftService,
-            GiftDeliveryService giftDeliveryService,
             ElfSimulationService elfSimulationService,
             ElfVisualService elfVisualService,
             RecyclerService recyclerService
@@ -62,7 +59,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         this.flowerAttackService = flowerAttackService;
         this.flowerService = flowerService;
         this.giftCraftService = giftCraftService;
-        this.giftDeliveryService = giftDeliveryService;
         this.elfSimulationService = elfSimulationService;
         this.elfVisualService = elfVisualService;
         this.recyclerService = recyclerService;
@@ -87,7 +83,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
         giftCraftService.cancel(player);
 
-        giftDeliveryService.resetPlayer(player);
     }
 
     private void clearProduction(NewYearPlayer player) {

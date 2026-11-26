@@ -88,7 +88,12 @@ public final class CatManager implements Bean {
         statPlate.setInteractive(false);
         statText.setOriginAndAlign(Relative.CENTER);
         statText.setInteractive(false);
+        statText.setClientAutoSkip((HUD_SIZE - 12) / (2 * 0.7));
         statPlate.addChild(statText);
+        statPlate.registerEvent(gg.cristalix.enginex.event.tick.PreTransformEvent.class, event -> {
+            double scale = hud.getSizeX() / HUD_SIZE;
+            statPlate.setSize(new V3(HUD_SIZE * scale, statText.getScaledSizeY() + 5 * scale));
+        });
         hud.addChild(statPlate);
         updateStatPlate();
         hud.setOriginAndAlign(Relative.BOTTOM);
@@ -288,7 +293,6 @@ public final class CatManager implements Bean {
 
         double scale = size / HUD_SIZE;
         hud.setSize(new V3(size, size));
-        statPlate.setSize(new V3(114 * scale, 16 * scale));
         statPlate.setOutline(scale);
         statPlate.setPos(new V3(0, -4 * scale));
         statText.setScale(0.7 * scale);

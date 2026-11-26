@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Getter
@@ -25,6 +26,8 @@ public class SantaBagMenuPayload {
 
     @SerializedName("gifts")
     private List<Gift> gifts;
+    @SerializedName("reservedGiftIds")
+    private Set<UUID> reservedGiftIds;
 
     @SerializedName("progress")
     private int progress;

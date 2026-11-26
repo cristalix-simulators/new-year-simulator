@@ -1,8 +1,11 @@
 package dev.jhonnik.newyear.gift.sleigh.listener;
 
 import dev.jhonnik.newyear.gift.sleigh.SleighService;
+import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.matswuuu.message.event.ModLoadedEvent;
 import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -13,6 +16,14 @@ public final class SleighPlayerListener implements Listener {
 
     public SleighPlayerListener(SleighService service) {
         this.service = service;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onModLoaded(ModLoadedEvent event) {
+        NewYearPlayer player = event.getPlayer().getBungeePlayer();
+        if (player != null) {
+            service.restoreFlight(player);
+        }
     }
 
     @EventHandler

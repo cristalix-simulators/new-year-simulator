@@ -225,7 +225,9 @@ public final class CatService {
                                 : cat.getPrice(),
                         cat.getDescription(),
                         cat.getProductId(),
-                        player.getCats().getOwned().contains(entry.getKey())
+                        player.getCats().getOwned().contains(entry.getKey()),
+                        cat.getSource() == CatPayload.Source.SNOWFLAKES
+                                && playerService.hasEnoughItems(player, Collections.singletonMap("snowflakes", cat.getPrice()))
                 ));
             }
         }

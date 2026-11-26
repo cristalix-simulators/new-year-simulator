@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.Valid;
 import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
 import jakarta.validation.constraints.NotEmpty;
@@ -9,6 +10,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
+@JsonIgnoreProperties({"throwing", "orders"})
 public class GiftDeliveryConfig {
 
     @Valid @NotNull
@@ -16,12 +18,4 @@ public class GiftDeliveryConfig {
 
     @NotEmpty
     private List<@NotNull @Valid ChimneyDefinition> chimneys;
-
-    @Valid
-    @NotNull
-    private GiftThrowDefinition throwing = new GiftThrowDefinition();
-
-    @Valid
-    @NotNull
-    private GiftOrderDefinition orders = new GiftOrderDefinition();
 }

@@ -109,6 +109,7 @@ public final class SantaBagMenuService {
                         requestId,
                         worldId,
                         new ArrayList<>(player.getInventory().getItems(Gift.class)),
+                        player.getCraftDelivery().reservedGiftIds(),
                         bag == null ? 0 : bag.getProgress(),
                         bag == null ? 0 : bag.getTarget(),
                         acceptedCount,

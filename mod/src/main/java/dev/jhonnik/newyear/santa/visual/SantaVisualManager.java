@@ -1,17 +1,20 @@
 package dev.jhonnik.newyear.santa.visual;
 
+import dev.jhonnik.newyear.gift.sleigh.SleighManager;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.jhonnik.newyear.santa.SantaEventPhase;
 import dev.jhonnik.newyear.santa.menu.SantaBagMenuManager;
 import dev.jhonnik.newyear.santa.roll.SantaRollManager;
 import dev.matswuuu.simulator.visual.VisualManager;
+import dev.xdark.clientapi.event.input.MousePress;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.MutableV3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
+
 import org.lwjgl.input.Mouse;
 
 import java.util.*;
@@ -24,6 +27,7 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
     private final SantaBagHoverInfo hoverInfo = new SantaBagHoverInfo();
     private final TopHudVisibility topHudVisibility;
     private final SantaRollManager rollManager;
+    private boolean rightButtonDown;
 
     public SantaVisualManager(
             SantaBagMenuManager bagMenuManager,
@@ -39,73 +43,48 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
     public void init() {
         Overlay.add(hoverInfo);
 
-        Enginex.registerEvent(
-                GameTickPre.class,
-                event -> updateInput()
-        );
+        Enginex.registerEvent(GameTickPre.class, event -> updateInput());
+        Enginex.registerEvent(MousePress.class, event -> {
+            if (event.getButton() == 1 && !SleighManager.isFlying() && findInteractionTarget() != null) {
+                event.setCancelled(true);
+            }
+        });
     }
 
     private void updateInput() {
-        boolean down = Mouse.isButtonDown(1);
+        boolean pressed = Mouse.isButtonDown(1);
+        SantaVisual hovered = SleighManager.isFlying() ? null : findInteractionTarget();
+        if (pressed && !rightButtonDown && hovered != null) {
+            interact(hovered.getData());
+        }
+        rightButtonDown = pressed;
 
-        if (Enginex.getScreen() != null || rollManager.isBusy()) {
+        if (rollManager.isBusy()) {
             hideHoverInfo();
             return;
         }
 
-        List<SantaVisual> bags = new ArrayList<>();
-
-        for (SantaVisual visual : objects.values()) {
-            SantaVisualData data = visual.getData();
-
-            if (data.getKind() == SantaVisualKind.BAG
-                    && data.isModelVisible()
-                    && data.getPhase() == SantaEventPhase.COLLECTING) {
-                bags.add(visual);
-            }
-        }
-
-        SantaVisual hovered = (SantaVisual) BoundingBoxUtil.getClosestVisibleElement(bags);
-
-        if (hovered == null) {
+        if (hovered == null || hovered.getData().getKind() != SantaVisualKind.BAG
+                || !isWithinInteractionDistance(hovered.getData())) {
             hideHoverInfo();
             return;
         }
 
-        SantaVisualData data = hovered.getData();
-        boolean withinDistance = isWithinInteractionDistance(data);
-
-        hoverInfo.update(data, withinDistance);
+        hoverInfo.update(hovered.getData());
         hoverInfo.setEnabled(true);
         topHudVisibility.setBlocked(TopHudBlocker.SANTA_BAG_HOVER, true);
     }
 
-    public boolean hasInteractionTarget() {
-        return findInteractionTarget() != null;
-    }
-
-    public boolean tryInteract() {
-        SantaVisual hovered = findInteractionTarget();
-
-        if (hovered == null) {
-            return false;
-        }
-
-        SantaVisualData data = hovered.getData();
-
-        if (!isWithinInteractionDistance(data)) {
-            return true;
+    private void interact(SantaVisualData data) {
+        if (rollManager.isBusy() || !isWithinInteractionDistance(data)) {
+            return;
         }
 
         if (data.getKind() == SantaVisualKind.BAG) {
-            if (!rollManager.isBusy()) {
-                bagMenuManager.requestOpen(data.getWorldId());
-            }
+            bagMenuManager.requestOpen(data.getWorldId());
         } else if (data.getKind() == SantaVisualKind.DROP) {
             rollManager.requestPickup(data.getDropId());
         }
-
-        return true;
     }
 
     private SantaVisual findInteractionTarget() {

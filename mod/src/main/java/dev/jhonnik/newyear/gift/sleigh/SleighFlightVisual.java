@@ -68,10 +68,6 @@ final class SleighFlightVisual implements Bean {
         }
     }
 
-    boolean isWorldChanged() {
-        return active && Enginex.getMinecraft().getWorld() != world;
-    }
-
     void tick() {
         drops.removeIf(drop -> {
             if (!drop.isFinished()) {

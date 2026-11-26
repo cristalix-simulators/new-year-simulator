@@ -400,9 +400,12 @@ public final class SantaRollHud extends VerticalLayout {
             addChild(quantity);
 
             String chanceText = String.format(Locale.ROOT, chance == Math.rint(chance) ? "%.0f%%" : "%.1f%%", chance);
-            CarvedRectangle chanceBadge = new CarvedRectangle().setSize(new V3(70, 16)).setCarveSize(2).setOriginAndAlign(Relative.BOTTOM).setPos(new V3(0, -4)).setColor(AbstractMenu.BACKGROUND_COLOR).setOutlineColor(AbstractMenu.OUTLINE_MUTED).setInteractive(false);
-            chanceBadge.addChild(new Text(chanceText).setScale(0.52).setColor(AbstractMenu.TEXT_PRIMARY).setOriginAndAlign(Relative.CENTER).setInteractive(false));
-            addChild(chanceBadge);
+            addChild(new Text(chanceText)
+                    .setScale(0.65)
+                    .setColor(AbstractMenu.TEXT_PRIMARY)
+                    .setOriginAndAlign(Relative.BOTTOM)
+                    .setPos(new V3(0, -7))
+                    .setInteractive(false));
 
             if (entry.getParts().size() > visibleParts) {
                 addChild(new Text("+" + (entry.getParts().size() - visibleParts)).setScale(0.6).setOriginAndAlign(Relative.TOP_RIGHT).setPos(new V3(-5, 5)).setInteractive(false));

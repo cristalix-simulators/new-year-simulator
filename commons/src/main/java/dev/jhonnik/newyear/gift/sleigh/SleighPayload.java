@@ -17,7 +17,6 @@ public final class SleighPayload {
     public enum Action {
 
         @SerializedName("OPEN") OPEN,
-        @SerializedName("REFRESH") REFRESH,
         @SerializedName("REFUEL") REFUEL,
         @SerializedName("START") START,
         @SerializedName("HIT") HIT,
@@ -171,9 +170,6 @@ public final class SleighPayload {
         @SerializedName("targetWidth")
         private double targetWidth;
 
-        @SerializedName("station")
-        private double[] station;
-
         @SerializedName("nearStation")
         private boolean nearStation;
 
@@ -194,9 +190,6 @@ public final class SleighPayload {
 
         @SerializedName("model")
         private ModelDisplay model;
-
-        @SerializedName("stationModel")
-        private ModelDisplay stationModel;
 
         @SerializedName("orders")
         private List<OrderView> orders = new ArrayList<>();

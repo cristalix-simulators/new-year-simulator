@@ -106,5 +106,7 @@ public class CatPayload {
 
         @SerializedName("owned")
         private boolean owned;
+        @SerializedName("affordable")
+        private boolean affordable;
     }
 }

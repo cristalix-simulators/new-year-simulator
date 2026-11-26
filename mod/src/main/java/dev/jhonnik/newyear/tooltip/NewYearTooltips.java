@@ -171,6 +171,12 @@ public final class NewYearTooltips {
         }, false);
     }
 
+    public static <T extends AbstractElement<?>> T itemWithNote(
+            T element, Supplier<? extends GameObject> item, Supplier<String> note
+    ) {
+        return bind(element, () -> createData(item.get(), ITEM_STYLE, note.get()), false);
+    }
+
     public static <T extends AbstractElement<?>> T content(
             T element,
             String title,
@@ -466,6 +472,10 @@ public final class NewYearTooltips {
     }
 
     static TexturedTooltipData createData(GameObject gameObject, Style style) {
+        return createData(gameObject, style, null);
+    }
+
+    private static TexturedTooltipData createData(GameObject gameObject, Style style, String note) {
         if (gameObject == null) return null;
         List<String> lines = new ArrayList<>();
 
@@ -480,10 +490,15 @@ public final class NewYearTooltips {
         }
 
         String description = gameObject.getDescription();
-
-        if (description != null && !description.trim().isEmpty()) {
+        boolean hasDescription = description != null && !description.trim().isEmpty();
+        if (hasDescription || note != null) {
             lines.add(DESCRIPTION_MARKER);
-            lines.add("§7" + TextUtil.getLocalizedText(description));
+            if (hasDescription) {
+                lines.add("§7" + TextUtil.getLocalizedText(description));
+            }
+            if (note != null) {
+                lines.add("§7" + TextUtil.getLocalizedText(note));
+            }
         }
 
         String title = gameObject.getDisplayName();

@@ -68,7 +68,7 @@ public final class SleighMenu extends AbstractMenu {
         this.manager = manager;
 
         fuel.setColor(SURFACE_RAISED);
-        fuel.getBar().setColor(Palette.GREEN);
+        fuel.getBar().setColor(Palette.GREEN).setOutline(0);
 
         refuelAmount.setSize(new V3(CONTENT_WIDTH, 38));
         refuelAmount.setMax(new BigNumber(100));
@@ -154,10 +154,13 @@ public final class SleighMenu extends AbstractMenu {
                 : Math.max(0, Math.min(1, view.getFuel() / view.getCapacity()));
         fuel.setProgressInstant(fraction);
         fuel.getBar().setColor(view.isUnlimitedFuel() ? Palette.PURPLE_LIGHT : fraction < 0.2 ? Palette.YELLOW : Palette.GREEN);
-        fuel.setText(view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_UNLIMITED_FUEL
+        String fuelAmount = String.format(Locale.ROOT, fraction >= 1 ? "%.0f" : "%.1f", view.getFuel());
+        String capacity = String.format(Locale.ROOT, "%.0f", view.getCapacity());
+        String amount = fuelAmount + " / " + capacity;
+        fuel.setText(SleighFlightHud.FUEL_ICON + (view.isUnlimitedFuel() ? " \u221e" : " " + amount));
+        fuel.setTooltip(view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_UNLIMITED_FUEL
                 : SimulatorI18n.of(NewYearI18n.SLEIGH_FUEL_CAPACITY,
-                String.format(Locale.ROOT, "%.1f", view.getFuel()),
-                String.format(Locale.ROOT, "%.0f", view.getCapacity())));
+                        fuelAmount, capacity));
 
         wood.setValue(SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_LEVEL, view.getWoodLevel()));
 

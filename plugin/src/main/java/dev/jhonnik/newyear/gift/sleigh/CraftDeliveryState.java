@@ -8,7 +8,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Data
 public class CraftDeliveryState {
@@ -20,6 +23,10 @@ public class CraftDeliveryState {
 
     public boolean isReserved(UUID giftId) {
         return giftId != null && orders.stream().anyMatch(order -> giftId.equals(order.getGiftId()));
+    }
+
+    public Set<UUID> reservedGiftIds() {
+        return orders.stream().map(Order::getGiftId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     public void onCrafted(Gift gift) {

@@ -3,32 +3,27 @@ package dev.jhonnik.newyear.player.inventory;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearTexture;
 import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.delivery.GiftSelectionManager;
+import dev.jhonnik.newyear.gift.GiftReservations;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
-import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.SelectableItemElement;
 import dev.matswuuu.simulator.player.SelectablePage;
-import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
-import gg.cristalix.enginex.event.input.MouseClickEvent;
+import gg.cristalix.enginex.color.palette.Palette;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
+import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.stream.Collectors;
 
 public class GiftPage extends SelectablePage<Gift> {
 
     private final InventoryMenu inventoryMenu;
-    private final GiftSelectionManager selectionManager;
+    private final GiftReservations reservations;
 
-    public GiftPage(InventoryMenu menu, GiftSelectionManager selectionManager) {
+    public GiftPage(InventoryMenu menu, GiftReservations reservations) {
         super(menu, Gift.SECTION, NewYearI18n.COMMON_GIFTS);
 
         this.inventoryMenu = menu;
-        this.selectionManager = selectionManager;
+        this.reservations = reservations;
 
         iconElement.getDisplay()
                 .setTexture(NewYearTexture.INVENTORY_GIFT)
@@ -42,47 +37,27 @@ public class GiftPage extends SelectablePage<Gift> {
     }
 
     @Override
+    public boolean isDeletable(Gift gift) {
+        return !reservations.contains(inventoryMenu.getPlayerId(), gift) && super.isDeletable(gift);
+    }
+
+    @Override
     protected SelectableItemElement<Gift> createElement(Gift gift) {
         SelectableItemElement<Gift> element = new SelectableItemElement<>(this, gift);
 
-        element.registerEvent(ButtonLeftActionEvent.class, event -> {
-            if (Enginex.getPlayer() == null || !Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())) {
-                return;
-            }
+        Text reservedBadge = new Text("\uE347")
+                .setOriginAndAlign(Relative.TOP_RIGHT)
+                .setPos(new V3(-5, 5))
+                .setColor(Palette.YELLOW_LIGHT)
+                .setInteractive(false)
+                .setEnabled(reservations.contains(inventoryMenu.getPlayerId(), gift));
+        element.addChild(reservedBadge);
+        NewYearTooltips.itemWithNote(element, element::getItem, () ->
+                reservations.contains(inventoryMenu.getPlayerId(), element.getItem())
+                        ? NewYearI18n.SANTA_RESERVED_GIFT : null);
 
-            if (selectionManager.isPending()) {
-                return;
-            }
-
-            if (element.isMarkedForDeletion()) {
-                inventoryMenu.raiseError(NewYearI18n.PLAYER_GIFT_PAGE_UNMARK_DELETE_FIRST);
-                return;
-            }
-
-            selectionManager.select(element.getItem(), inventoryMenu);
-        });
-
-        element.setSelected(
-                Enginex.getPlayer() != null
-                        && Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())
-                        && selectionManager.isSelected(element.getItem())
-        );
-
-        element.registerEvent(PreTransformEvent.class, event -> {
-            boolean selected = Enginex.getPlayer() != null
-                    && Enginex.getPlayer().getUniqueID().equals(inventoryMenu.getPlayerId())
-                    && selectionManager.isSelected(element.getItem());
-
-            if (element.isSelected() != selected) {
-                element.setSelected(selected);
-            }
-        });
-
-        element.registerEvent(MouseClickEvent.class, event -> {
-            if (event.getMouse() == 0 && element.isSelected()) {
-                element.fireEvent(new ButtonLeftActionEvent(element));
-            }
-        });
+        element.registerEvent(PreTransformEvent.class, event ->
+                reservedBadge.setEnabled(reservations.contains(inventoryMenu.getPlayerId(), element.getItem())));
 
         return element;
     }

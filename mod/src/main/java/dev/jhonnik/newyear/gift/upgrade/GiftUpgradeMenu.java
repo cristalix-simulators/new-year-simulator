@@ -307,7 +307,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             NewYearTooltips.text(
                     preset,
                     SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_CHANCE_INFO,
-                            percent, "\u00D7" + formatMultiplier(percent))
+                            percent, formatMultiplier(percent))
             );
 
             presetButtons.put(percent, preset);
