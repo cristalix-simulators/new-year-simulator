@@ -26,10 +26,6 @@ public class NewYearSettingsPage extends SettingsPage<NewYearPlayerSettings> {
         rows.add(group(NewYearI18n.COMMON_VISUAL_EFFECTS, NewYearTooltips.text(
                 row(NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL, toggle(settings.isFallingSnow(), this.settings::setFallingSnow)),
                 NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL_DESCRIPTION
-        ), NewYearTooltips.text(
-                row(NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS,
-                        toggle(settings.isShowOtherGiftThrows(), this.settings::setShowOtherGiftThrows)),
-                NewYearI18n.PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS_DESCRIPTION
         )));
         return rows;
     }
