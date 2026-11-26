@@ -1,31 +1,49 @@
 package dev.jhonnik.newyear.gift.sleigh.station;
 
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
-import dev.jhonnik.newyear.gift.sleigh.SleighPayload;
+import dev.jhonnik.newyear.gift.sleigh.SleighStationData;
 import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
+import dev.matswuuu.simulator.util.MessageUtils;
+import dev.matswuuu.simulator.visual.VisualObjectService;
+import dev.matswuuu.simulator.visual.VisualViewer;
+import dev.matswuuu.simulator.visual.WorldVisualObject;
+import dev.matswuuu.simulator.world.SimulatorWorld;
+import dev.matswuuu.simulator.world.SimulatorWorldService;
 import org.bukkit.Location;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SleighStationService {
 
     private static final double INTERACTION_DISTANCE_SQUARED = 36;
     private final ConfigSupplier<GiftDeliveryConfig> config;
+    private final SimulatorWorldService worldService;
+    private final VisualObjectService visualObjectService;
+    private final List<Station> stations = new ArrayList<>();
 
-    public SleighStationService(ConfigSupplier<GiftDeliveryConfig> config) {
+    public SleighStationService(ConfigSupplier<GiftDeliveryConfig> config, SimulatorWorldService worldService,
+                               VisualObjectService visualObjectService) {
         this.config = config;
+        this.worldService = worldService;
+        this.visualObjectService = visualObjectService;
+        init(config.get());
+        config.onReload(ignored -> clear(), this::init);
     }
 
     public Location find(NewYearPlayer player) {
-        if (player.getCurrentWorld() == null) {
-            return null;
-        }
-        SleighConfig settings = config.get().getSleigh();
-        return player.getCurrentWorld().getMap().getPoint(settings.getStationPoint())
+        SimulatorWorld world = player.getCurrentWorld();
+        return world == null ? null : find(world, config.get().getSleigh());
+    }
+
+    private Location find(SimulatorWorld world, SleighConfig settings) {
+        return world.getMap().getPoint(settings.getStationPoint())
                 .map(point -> point.getAdjustedLocation())
-                .orElseGet(() -> player.getCurrentWorld().getMap().requirePoint("spawn")
-                .getAdjustedLocation().clone().add(4, 0, 0));
+                .orElseGet(() -> world.getMap().requirePoint("spawn")
+                        .getAdjustedLocation().clone().add(4, 0, 0));
     }
 
     public boolean isNear(NewYearPlayer player) {
@@ -34,33 +52,48 @@ public final class SleighStationService {
                 && location.distanceSquared(player.getPlayer().getLocation()) <= INTERACTION_DISTANCE_SQUARED;
     }
 
-    public void apply(NewYearPlayer player, SleighPayload.View view) {
-        Location location = find(player);
-        if (location == null || !location.getWorld().equals(player.getPlayer().getWorld())) {
-            return;
-        }
-        SleighConfig settings = config.get().getSleigh();
+    private void init(GiftDeliveryConfig config) {
+        SleighConfig settings = config.getSleigh();
         ModelDisplay source = settings.getStationModel() == null ? settings.getModel() : settings.getStationModel();
-        if (source == null) {
+        if (!settings.isEnabled() || source == null) {
             return;
         }
-        ModelDisplay display = source.copy();
-        double[] rotation = source.getRotation();
 
-        display.setRotation(new double[] {
-            location.getPitch() + component(rotation, 0),
-            location.getYaw() + component(rotation, 1),
-            component(rotation, 2)
-        });
-
-        view.setStation(new double[] {
-            location.getX(), location.getY(), location.getZ()
-        });
-        view.setNearStation(isNear(player));
-        view.setStationModel(display);
+        for (SimulatorWorld world : worldService.getWorlds()) {
+            Location location = find(world, settings);
+            ModelDisplay display = source.copy();
+            double[] rotation = source.getRotation();
+            display.setRotation(new double[] {
+                    location.getPitch() + component(rotation, 0),
+                    location.getYaw() + component(rotation, 1),
+                    component(rotation, 2)
+            });
+            Station station = new Station(location, display);
+            stations.add(station);
+            visualObjectService.addVisualObjects(station);
+        }
     }
 
-    private double component(double[] values, int index) {
+    public void clear() {
+        visualObjectService.removeVisualObjects(stations);
+        stations.clear();
+    }
+
+    private static double component(double[] values, int index) {
         return values != null && values.length > index ? values[index] : 0;
+    }
+
+    private static final class Station extends WorldVisualObject {
+        private final SleighStationData data;
+
+        private Station(Location location, ModelDisplay display) {
+            super(location);
+            data = new SleighStationData(getId(), MessageUtils.toArray(location), display);
+        }
+
+        @Override
+        public SleighStationData serialize(VisualViewer viewer) {
+            return data;
+        }
     }
 }

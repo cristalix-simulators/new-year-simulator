@@ -5,8 +5,6 @@ import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
-import dev.jhonnik.newyear.gift.delivery.GiftSelectionService;
-import dev.jhonnik.newyear.gift.delivery.GiftThrowService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -64,8 +62,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     private final NewYearOfflineSimulationService offlineSimulationService;
     private final ElfVisualService elfVisualService;
     private final GiftUpgradeService giftUpgradeService;
-    private final GiftSelectionService giftSelectionService;
-    private final GiftThrowService giftThrowService;
     private final PatronService patronService;
 
     public NewYearPlayerInitializer(
@@ -103,8 +99,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             NewYearOfflineSimulationService offlineSimulationService,
             ElfVisualService elfVisualService,
             GiftUpgradeService giftUpgradeService,
-            GiftSelectionService giftSelectionService,
-            GiftThrowService giftThrowService,
             PatronService patronService
     ) {
         super(
@@ -145,8 +139,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.offlineSimulationService = offlineSimulationService;
         this.elfVisualService = elfVisualService;
         this.giftUpgradeService = giftUpgradeService;
-        this.giftSelectionService = giftSelectionService;
-        this.giftThrowService = giftThrowService;
         this.patronService = patronService;
     }
 
@@ -242,8 +234,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         flowerAttackService.destroy(simulatorPlayer);
         flowerService.destroy(simulatorPlayer);
         giftUpgradeService.destroy(simulatorPlayer.getId());
-        giftSelectionService.destroy(simulatorPlayer.getId());
-        giftThrowService.destroy(simulatorPlayer.getId());
 
         super.destroy(simulatorPlayer);
     }

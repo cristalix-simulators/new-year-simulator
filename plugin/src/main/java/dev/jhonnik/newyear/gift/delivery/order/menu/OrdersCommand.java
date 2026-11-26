@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery.order.menu;
 
+import dev.jhonnik.newyear.gift.sleigh.SleighService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
@@ -8,9 +9,9 @@ import ru.cristalix.core.commander.type.CommandExecutorType;
 
 public final class OrdersCommand extends BukkitCommand {
 
-    private final OrdersMenuService service;
+    private final SleighService service;
 
-    public OrdersCommand(OrdersMenuService service) {
+    public OrdersCommand(SleighService service) {
         super("orders");
 
         this.service = service;

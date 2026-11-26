@@ -1,8 +1,7 @@
 package dev.jhonnik.newyear.santa.menu;
 
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
@@ -11,73 +10,121 @@ import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.xdark.clientapi.gui.Screen;
+import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.layout.type.GridLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.tick.PostTickEvent;
+import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.util.*;
 
 public final class SantaBagMenu extends AbstractMenu {
 
+    private static final double WIDTH = 820;
+    private static final double INSET = 14;
+    private static final double CONTENT = WIDTH - INSET * 2;
+
+    private static final double BAG_HEIGHT = 66;
+    private static final double BAR_HEIGHT = 14;
+    private static final double BAR_INSET = 2;
+    private static final double SUBMIT_WIDTH = 220;
+
+    private static final double GRID_HEIGHT = 318;
+    private static final double GIFTS_HEIGHT = INSET + 22 + 10 + GRID_HEIGHT + 10 + 38 + INSET;
+
     private final Map<UUID, Gift> gifts = new LinkedHashMap<>();
     private final Map<UUID, Button> slots = new LinkedHashMap<>();
     private final Set<UUID> selected = new LinkedHashSet<>();
 
-    private final VerticalScrollView<GridLayout> scroll =
-            new VerticalScrollView<>(GridLayout.class)
-                    .setSize(new V3(792, 352));
-
-    private final TitleElement heading =
-            getTitleElement(NewYearI18n.SANTA_SANTA_BAG_MENU_YOUR_GIFTS, 792);
-
-    private final Text count = new Text().setPos(new V3(14, 420));
-    private final Text progress = new Text()
-            .setPos(new V3(806, 420))
-            .setOrigin(Relative.TOP_RIGHT);
-
-    private final Text empty = new Text(NewYearI18n.SANTA_SANTA_BAG_MENU_NO_GIFTS)
-            .setOriginAndAlign(Relative.CENTER);
-
-    private final Button all = action(NewYearI18n.SANTA_SANTA_BAG_MENU_SELECT_ALL, 14, 180);
-    private final Button clear = action(NewYearI18n.SANTA_SANTA_BAG_MENU_DESELECT, 202, 180);
-    private final Button handIn = action(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT, 394, 412)
+    // плита мешка
+    private final Text bagFill = new Text()
+            .setFont(Font.MINECRAFT_FIVE)
+            .setScale(1.4)
+            .setColor(NewYearMenuTheme.TITLE)
+            .setPos(new V3(INSET, INSET));
+    private final Text count = new Text()
+            .setOrigin(Relative.TOP_RIGHT)
+            .setPos(new V3(INSET + CONTENT, INSET + 2));
+    private final Rectangle submittedFill = new Rectangle().setInteractive(false);
+    private final Rectangle previewFill = new Rectangle().setInteractive(false);
+    private final CarvedRectangle bagBar = new CarvedRectangle()
+            .setSize(new V3(CONTENT, BAR_HEIGHT))
+            .setPos(new V3(INSET, BAG_HEIGHT - INSET - BAR_HEIGHT))
+            .setCarveSize(2)
+            .setColor(NewYearMenuTheme.CARD)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
+            .setInteractive(false)
+            .addChild(submittedFill, previewFill);
+    private final Button handIn = new Button(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT)
             .setButtonColor(NewYearMenuTheme.PRIMARY);
+
+    // подарки
+    private final VerticalScrollView<GridLayout> scroll = new VerticalScrollView<>(GridLayout.class);
+    private final TitleElement heading = getTitleElement(NewYearI18n.SANTA_SANTA_BAG_MENU_YOUR_GIFTS, CONTENT);
+    private final Text empty = new Text(NewYearI18n.SANTA_SANTA_BAG_MENU_NO_GIFTS)
+            .setScale(1.2)
+            .setOriginAndAlign(Relative.CENTER);
+    private final Button all = action(NewYearI18n.SANTA_SANTA_BAG_MENU_SELECT_ALL);
+    private final Button clear = action(NewYearI18n.SANTA_SANTA_BAG_MENU_DESELECT);
 
     private SantaBagMenuPayload payload;
     private UUID pendingRequest;
+    private Boolean dragSelect;
 
     public SantaBagMenu() {
-        scroll.getLayout().setColumns(8).setSpacing(10);
+        updateBagProgress();
+        updateBagProgressColors();
+        bagBar.registerEvent(PreTransformEvent.class, event -> updateBagProgressColors());
 
-        Container inventory = new Container()
-                .setSize(new V3(792, 352))
-                .setPos(new V3(14, 46))
-                .addChild(new Wrapper(scroll), empty);
-
-        heading.setPos(new V3(14, 14));
-
-        CarvedRectangle panel = new CarvedRectangle()
-                .setSize(new V3(820, 516))
+        CarvedRectangle bagPanel = new CarvedRectangle()
+                .setSize(new V3(WIDTH, BAG_HEIGHT))
                 .setCarveSize(2)
                 .setColor(NewYearMenuTheme.PANEL)
-                .addChild(
-                        heading,
-                        inventory,
-                        count,
-                        progress,
-                        all,
-                        clear,
-                        handIn
-                );
+                .setOutlineColor(NewYearMenuTheme.BORDER)
+                .addChild(bagFill, count, bagBar);
+
+        scroll.setSize(new V3(CONTENT, GRID_HEIGHT));
+        scroll.getLayout().setColumns(8).setSpacing(10);
+        scroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
+        scroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
+        scroll.registerEvent(PostTickEvent.class, event -> updateDragSelection());
+
+        heading.setPos(new V3(INSET, INSET));
+
+        Container inventory = new Container()
+                .setSize(new V3(CONTENT, GRID_HEIGHT))
+                .setPos(new V3(INSET, INSET + 22 + 10))
+                .addChild(new Wrapper(scroll), empty);
+
+        double buttonWidth = 188;
+        double buttonY = GIFTS_HEIGHT - INSET - 38;
+        all.setSize(new V3(buttonWidth, 38)).setPos(new V3(INSET, buttonY));
+        clear.setSize(new V3(buttonWidth, 38)).setPos(new V3(INSET + buttonWidth + 10, buttonY));
+        handIn.setSize(new V3(SUBMIT_WIDTH, 38)).setPos(new V3(WIDTH - INSET - SUBMIT_WIDTH, buttonY));
+
+        CarvedRectangle giftsPanel = new CarvedRectangle()
+                .setSize(new V3(WIDTH, GIFTS_HEIGHT))
+                .setCarveSize(2)
+                .setColor(NewYearMenuTheme.PANEL)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
+                .addChild(heading, inventory, all, clear, handIn);
 
         all.registerEvent(ButtonLeftActionEvent.class, event -> {
             if (pendingRequest != null || payload == null || !payload.isCanContribute()) {
@@ -90,8 +137,9 @@ public final class SantaBagMenu extends AbstractMenu {
                 if (selected.size() >= limit) {
                     break;
                 }
-
-                selected.add(id);
+                if (!isReserved(id)) {
+                    selected.add(id);
+                }
             }
 
             updateSelection();
@@ -106,25 +154,20 @@ public final class SantaBagMenu extends AbstractMenu {
             updateSelection();
         });
 
-        handIn.registerEvent(
-                ButtonLeftActionEvent.class,
-                event -> confirmSubmission()
-        );
+        handIn.registerEvent(ButtonLeftActionEvent.class, event -> confirmSubmission());
 
-        getRootElement().addChild(panel);
+        getRootElement().addChild(giftsPanel, bagPanel);
         setHeader(NewYearI18n.SANTA_SANTA_BAG_MENU_TITLE);
-        getHeader().getBackgroundCarved()
-                .setCarveSize(2)
-                .setOutline(2);
+
         TutorialSequence info = new TutorialSequence("new-year-santa-bag");
         addTutorialSequence(info);
         setInfoSequence(info);
-
     }
 
     @Override
     public void close(Screen screen) {
         super.close(screen);
+        dragSelect = null;
         selected.clear();
         updateSelection();
     }
@@ -163,6 +206,7 @@ public final class SantaBagMenu extends AbstractMenu {
     }
 
     private void rebuild() {
+        dragSelect = null;
         gifts.clear();
 
         if (payload.getGifts() != null) {
@@ -172,6 +216,7 @@ public final class SantaBagMenu extends AbstractMenu {
         }
 
         selected.retainAll(gifts.keySet());
+        selected.removeIf(this::isReserved);
         int limit = getFreeBagSlots();
         Iterator<UUID> iterator = selected.iterator();
 
@@ -190,11 +235,12 @@ public final class SantaBagMenu extends AbstractMenu {
         }
 
         heading.setTitle(SimulatorI18n.of(NewYearI18n.COMMON_YOUR_GIFTS_COUNT, gifts.size()));
-        progress.setValue(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_BAG_FILL, payload.getProgress(), payload.getTarget()));
+        bagFill.setValue(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_BAG_FILL, payload.getProgress(), payload.getTarget()));
 
         empty.setEnabled(gifts.isEmpty());
     }
 
+    /** Слот подарка: модель, цена, рамка редкости; выбранный — цвет основной кнопки темы. */
     private Button createSlot(Gift gift) {
         CompoundDisplay display = new CompoundDisplay()
                 .setSize(new V3(64, 64))
@@ -215,22 +261,41 @@ public final class SantaBagMenu extends AbstractMenu {
                 .setOutlineGradientColor(HasRarityElement.fromRarity(gift.getRarity()))
                 .addChild(display, price);
 
-        NewYearTooltips.item(slot, gift);
+        if (isReserved(gift.getId())) {
+            NewYearTooltips.itemWithNote(slot, () -> gift, () -> NewYearI18n.SANTA_RESERVED_GIFT);
+            slot.addChild(new Text("\uE347")
+                    .setOriginAndAlign(Relative.TOP_RIGHT)
+                    .setPos(new V3(-5, 5))
+                    .setColor(Palette.YELLOW_LIGHT)
+                    .setInteractive(false));
+        } else {
+            NewYearTooltips.item(slot, gift);
+        }
 
         slot.registerEvent(ButtonLeftActionEvent.class, event -> {
             if (pendingRequest != null || payload == null || !payload.isCanContribute()) {
                 return;
             }
 
-            if (selected.contains(gift.getId())) {
-                selected.remove(gift.getId());
-            } else {
+            UUID id = gift.getId();
+            if (isReserved(id)) {
+                return;
+            }
+            boolean select = !selected.contains(id);
+            if (isShiftDown()) {
+                dragSelect = select;
+                applyDragSelection(id);
+                return;
+            }
+
+            if (select) {
                 if (selected.size() >= getFreeBagSlots()) {
                     raiseError(NewYearI18n.SANTA_SANTA_BAG_MENU_BAG_FULL);
                     return;
                 }
-
-                selected.add(gift.getId());
+                selected.add(id);
+            } else {
+                selected.remove(id);
             }
 
             updateSelection();
@@ -239,31 +304,103 @@ public final class SantaBagMenu extends AbstractMenu {
         return slot;
     }
 
+    private void updateDragSelection() {
+        if (dragSelect == null) {
+            return;
+        }
+
+        if (!Mouse.isButtonDown(0) || !isShiftDown() || Enginex.getCurrentScreen() != this
+                || pendingRequest != null || payload == null || !payload.isCanContribute()) {
+            dragSelect = null;
+            return;
+        }
+
+        for (Map.Entry<UUID, Button> entry : slots.entrySet()) {
+            if (entry.getValue().isHoveredOrHasHoveredChild()) {
+                applyDragSelection(entry.getKey());
+                return;
+            }
+        }
+    }
+
+    private void applyDragSelection(UUID id) {
+        if (isReserved(id)) {
+            return;
+        }
+        boolean changed = dragSelect
+                ? selected.size() < getFreeBagSlots() && selected.add(id)
+                : selected.remove(id);
+        if (changed) {
+            updateSelection();
+        }
+    }
+
+    private static boolean isShiftDown() {
+        return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+    }
+
+    private boolean isReserved(UUID id) {
+        return payload != null && payload.getReservedGiftIds() != null && payload.getReservedGiftIds().contains(id);
+    }
+
     private void updateSelection() {
         boolean enabled = pendingRequest == null && payload != null && payload.isCanContribute();
 
+        int available = 0;
         for (Map.Entry<UUID, Button> entry : slots.entrySet()) {
+            boolean reserved = isReserved(entry.getKey());
+            if (!reserved) {
+                available++;
+            }
             boolean chosen = selected.contains(entry.getKey());
             Button slot = entry.getValue();
 
             slot.setButtonColor(chosen ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.ITEM);
-
-            slot.setOutline(chosen ? 0 : 2);
-            slot.setOutlineGradientHeight(chosen ? 0 : 1);
-            slot.setActiveInstant(enabled);
+            slot.setActiveInstant(enabled && !reserved);
         }
 
-        all.setActiveInstant(enabled && selected.size() < Math.min(gifts.size(), getFreeBagSlots()));
+        all.setActiveInstant(enabled && selected.size() < Math.min(available, getFreeBagSlots()));
         clear.setActiveInstant(enabled && !selected.isEmpty());
         handIn.setActiveInstant(enabled && !selected.isEmpty());
 
         count.setValue(SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_SELECTED_COUNT, selected.size()));
 
-        handIn.setText(
-                pendingRequest != null
-                        ? NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMITTING
-                        : SimulatorI18n.of(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT_COUNT, selected.size())
-        );
+        handIn.setText(pendingRequest != null
+                ? NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMITTING
+                : NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT);
+
+        Text label = handIn.getTextElement();
+        label.setScale(Math.min(1, (SUBMIT_WIDTH - 16) / Math.max(1, label.getSizeX())));
+
+        bagFill.setScale(Math.min(1.4, Math.max(1, CONTENT - count.getSizeX() - INSET)
+                / Math.max(1, bagFill.getSizeX())));
+        updateBagProgress();
+    }
+
+    private void updateBagProgressColors() {
+        Color fill = handIn.getButtonColor().getDefaultColor();
+        if (!fill.equals(submittedFill.getColor())) {
+            submittedFill.setColor(fill);
+            previewFill.setColor(fill.lerpRGB(Palette.WHITE, 0.22));
+        }
+    }
+
+    private void updateBagProgress() {
+        int target = payload == null ? 0 : Math.max(0, payload.getTarget());
+        int submitted = target == 0 ? 0 : Math.max(0, Math.min(target, payload.getProgress()));
+        int preview = Math.min(selected.size(), target - submitted);
+
+        double innerWidth = CONTENT - BAR_INSET * 2;
+        double innerHeight = BAR_HEIGHT - BAR_INSET * 2;
+        double unitWidth = target > 0 ? innerWidth / target : 0;
+        double submittedWidth = submitted * unitWidth;
+
+        submittedFill.setPos(new V3(BAR_INSET, BAR_INSET))
+                .setSize(new V3(submittedWidth, innerHeight))
+                .setEnabled(submitted > 0);
+        previewFill.setPos(new V3(BAR_INSET + submittedWidth, BAR_INSET))
+                .setSize(new V3(preview * unitWidth, innerHeight))
+                .setEnabled(preview > 0);
     }
 
     private void confirmSubmission() {
@@ -274,20 +411,18 @@ public final class SantaBagMenu extends AbstractMenu {
         final String worldId = payload.getWorldId();
         final Set<UUID> selection = new LinkedHashSet<>(selected);
 
-        confirm(
-                NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT_CONFIRM,
-                confirmed -> {
-                    if (!confirmed
-                            || pendingRequest != null
-                            || payload == null
-                            || !worldId.equals(payload.getWorldId())
-                            || !selection.equals(selected)
-                            || !payload.isCanContribute()) {
-                        return;
-                    }
+        confirm(NewYearI18n.SANTA_SANTA_BAG_MENU_SUBMIT_CONFIRM, confirmed -> {
+            if (!confirmed
+                    || pendingRequest != null
+                    || payload == null
+                    || !worldId.equals(payload.getWorldId())
+                    || !selection.equals(selected)
+                    || !payload.isCanContribute()) {
+                return;
+            }
 
-                    submit(selection);
-                });
+            submit(selection);
+        });
     }
 
     private void submit(Set<UUID> selection) {
@@ -297,28 +432,16 @@ public final class SantaBagMenu extends AbstractMenu {
         try {
             MessageService.get().sendJson(
                     ContributeSantaBagRequest.CHANNEL,
-                    new ContributeSantaBagRequest(
-                            pendingRequest,
-                            payload.getWorldId(),
-                            new ArrayList<>(selection)
-                    )
+                    new ContributeSantaBagRequest(pendingRequest, payload.getWorldId(), new ArrayList<>(selection))
             );
         } catch (RuntimeException exception) {
             pendingRequest = null;
             updateSelection();
-
             raiseError(NewYearI18n.SANTA_SANTA_BAG_MENU_REQUEST_FAILED);
         }
     }
 
-    private static Button action(
-            String text,
-            double x,
-            double width
-    ) {
-        return new Button(text)
-                .setSize(new V3(width, 38))
-                .setPos(new V3(x, 464))
-                .setButtonColor(NEUTRAL_BUTTON);
+    private static Button action(String text) {
+        return new Button(text).setButtonColor(NEUTRAL_BUTTON);
     }
 }

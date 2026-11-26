@@ -1,15 +1,16 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.xdark.clientapi.render.font.Font;
-import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.carved.ProgressBar;
+import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
@@ -18,77 +19,88 @@ import java.util.Locale;
 
 final class SleighFlightHud extends Container {
 
-    private static final double WIDTH = 500;
-    private static final double INSET = 14;
+    private static final double WIDTH = 440;
+    private static final double INSET = 12;
     private static final double CONTENT = WIDTH - INSET * 2;
     private static final double BOTTOM_OFFSET = -116;
 
-    private static final double TIMING_Y = 65;
+    private static final double HEADER_Y = 10;
+    private static final double RULE_Y = 34;
+    private static final double INSTRUCTION_Y = 42;
+    private static final double FIRST_ROW_Y = 70;
     private static final double TIMING_HEIGHT = 22;
-    private static final double ROW_GAP = 10;
-    private static final double FUEL_HEIGHT = 18;
-    private static final double FUEL_WIDTH = 156;
-    private static final double HEADER_LINE_WIDTH = (CONTENT - 16) / 2;
-
-    private static final Color PANEL = AbstractMenu.SURFACE_DIM;
-    private static final Color BORDER = AbstractMenu.OUTLINE_SUBTLE;
-    private static final Color RULE = AbstractMenu.SURFACE_DIVIDER;
-    private static final Color TITLE = AbstractMenu.TEXT_PRIMARY;
-    private static final Color MUTED = AbstractMenu.TEXT_HINT;
-    private static final Color FILL = AbstractMenu.ACCENT;
+    private static final double KEYS_HEIGHT = 24;
+    private static final double FUEL_WIDTH = 24;
+    private static final double FUEL_BORDER = 1;
+    static final String FUEL_ICON = "\ue3bb";
+    private static final double ROW_GAP = 8;
 
     private final CarvedRectangle background = new CarvedRectangle()
             .setCarveSize(2)
-            .setColor(PANEL)
-            .setOutlineColor(BORDER)
+            .setColor(NewYearMenuTheme.PANEL.alpha(0.92))
+            .setOutlineColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
 
-    private final Text title = new Text()
+    private final Text phase = new Text()
             .setFont(Font.MINECRAFT_FIVE)
-            .setScale(1.4)
-            .setColor(TITLE)
-            .setPos(new V3(INSET, 10))
+            .setColor(NewYearMenuTheme.TITLE)
+            .setPos(new V3(INSET, HEADER_Y))
+            .setInteractive(false);
+
+    private final Text gift = new Text()
+            .setColor(NewYearMenuTheme.MUTED)
+            .setOrigin(Relative.TOP_RIGHT)
+            .setPos(new V3(WIDTH - INSET, HEADER_Y + 2))
             .setInteractive(false);
 
     private final Rectangle rule = new Rectangle()
-            .setSize(new V3(CONTENT, 2))
-            .setPos(new V3(INSET, 36))
-            .setColor(RULE)
+            .setSize(new V3(CONTENT, 1))
+            .setPos(new V3(INSET, RULE_Y))
+            .setColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
 
-    private final Text gift = text(WIDTH - INSET, 12).setOrigin(Relative.TOP_RIGHT).setColor(MUTED);
-    private final Text instruction = text(INSET, 46);
+    private final Text instruction = new Text()
+            .setPos(new V3(INSET, INSTRUCTION_Y))
+            .setInteractive(false);
 
     private final Container timing = new Container()
             .setSize(new V3(CONTENT, TIMING_HEIGHT))
-            .setPos(new V3(INSET, TIMING_Y))
             .setInteractive(false);
     private final CarvedRectangle track = new CarvedRectangle()
-            .setCarveSize(2)
-            .setSize(new V3(CONTENT, 14))
+            .setSize(new V3(CONTENT, TIMING_HEIGHT - 8))
             .setPos(new V3(0, 4))
-            .setColor(AbstractMenu.SURFACE_DIM)
-            .setOutlineColor(BORDER)
+            .setCarveSize(2)
+            .setColor(Palette.BLACK_62)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
     private final Rectangle zone = new Rectangle()
-            .setSize(new V3(60, 10))
             .setColor(AbstractMenu.SUCCESS)
             .setInteractive(false);
     private final Rectangle pointer = new Rectangle()
             .setSize(new V3(4, TIMING_HEIGHT))
-            .setColor(AbstractMenu.TEXT_PRIMARY)
+            .setColor(Palette.WHITE)
             .setInteractive(false);
 
-    private final Text fuelLabel = text(INSET, 0).setColor(MUTED).setValue(NewYearI18n.SLEIGH_FUEL);
-    private final ProgressBar fuel = new ProgressBar()
-            .setSize(new V3(FUEL_WIDTH, FUEL_HEIGHT))
+    private final CarvedRectangle fuelGauge = new CarvedRectangle()
+            .setOriginAndAlign(Relative.BOTTOM)
+            .setPos(new V3(WIDTH / 2 + ROW_GAP + FUEL_WIDTH / 2, BOTTOM_OFFSET))
             .setCarveSize(2)
-            .setInset(2);
+            .setColor(NewYearMenuTheme.CARD)
+            .setOutlineColor(NewYearMenuTheme.BORDER)
+            .setOutline(FUEL_BORDER)
+            .setInteractive(true)
+            .setEnabled(false);
+    private final Rectangle fuelFill = new Rectangle()
+            .setInteractive(false);
+    private String fuelTooltip;
 
-    private static final double DROP_CONTROL_WIDTH = 212;
-    private static final double RETURN_CONTROL_WIDTH = 126;
-    private final Container dropControl = keyHint("SPACE", 52, DROP_CONTROL_WIDTH, NewYearI18n.SLEIGH_DROP_CONTROL);
-    private final Container returnControl = keyHint("R", 22, RETURN_CONTROL_WIDTH, NewYearI18n.SLEIGH_RETURN_CONTROL);
+    private final Text dropLabel = new Text(NewYearI18n.SLEIGH_DROP_CONTROL).setInteractive(false);
+    private final Text returnLabel = new Text(NewYearI18n.SLEIGH_RETURN_CONTROL).setInteractive(false);
+    private final HorizontalLayout keys = new HorizontalLayout()
+            .setSpacing(6)
+            .setOrigin(Relative.TOP)
+            .setChildOrigin(Relative.CENTER)
+            .setInteractive(false);
 
     private Boolean layoutWithTiming;
     private String error = "";
@@ -102,41 +114,41 @@ final class SleighFlightHud extends Container {
 
         timing.addChild(track, zone, pointer);
 
-        fuel.setColor(AbstractMenu.SURFACE_DIM);
-        fuel.setOutlineColor(BORDER);
-        fuel.getBar().setColor(FILL);
+        fuelGauge.addChild(
+                fuelFill,
+                new Text(FUEL_ICON).setOriginAndAlign(Relative.TOP).setPos(new V3(0, 5))
+                        .setShadow(true).setInteractive(false)
+        );
 
-        addChild(background, title, rule, gift, instruction, timing, fuelLabel, fuel, dropControl, returnControl);
+        keys.addChild(
+                keycap("SPACE"), dropLabel,
+                new Container().setSize(new V3(14, KEYS_HEIGHT)).setInteractive(false),
+                keycap("R"), returnLabel
+        );
+
+        addChild(background, phase, gift, rule, instruction, timing, keys);
         layout(false);
     }
 
-    private static Container keyHint(String key, double keyWidth, double width, String description) {
-        CarvedRectangle keycap = new CarvedRectangle()
-                .setSize(new V3(keyWidth, 18))
+    private static CarvedRectangle keycap(String key) {
+        Text text = new Text(key).setScale(0.85).setOriginAndAlign(Relative.CENTER).setInteractive(false);
+        double width = Math.max(20, text.getSizeX() * 0.85 + 12);
+        return new CarvedRectangle()
+                .setSize(new V3(width, KEYS_HEIGHT))
                 .setCarveSize(2)
-                .setColor(AbstractMenu.SURFACE_RAISED)
-                .setOutlineColor(AbstractMenu.OUTLINE_SUBTLE)
+                .setColor(NewYearMenuTheme.CARD)
+                .setOutlineColor(NewYearMenuTheme.BORDER)
                 .setInteractive(false)
-                .addChild(new Text(key).setScale(0.8).setOriginAndAlign(Relative.CENTER).setInteractive(false));
-        Text label = new Text(description).setScale(0.85).setColor(MUTED)
-                .setOrigin(Relative.LEFT).setPos(new V3(keyWidth + 7, 9)).setInteractive(false);
-        label.setScale(Math.min(0.85, (width - keyWidth - 7) / Math.max(1, label.getSizeX())));
-        return new Container().setSize(new V3(width, 18)).setInteractive(false).addChild(keycap, label);
+                .addChild(text);
     }
 
-    private static Text text(double x, double y) {
-        return new Text().setColor(AbstractMenu.TEXT_PRIMARY).setPos(new V3(x, y)).setInteractive(false);
-    }
-
-    /** Текст в одну строку по ширине плиты; ширина плиты рассчитана на самые длинные строки i18n саней. */
-    private static void setLine(Text text, String value, double width) {
-        String clean = value == null ? "" : value.replace('ё', 'е').replace('Ё', 'Е')
-                .replace('—', '-').replace('–', '-').replace('\n', ' ');
+    /** Строка в одну линию: если не помещается, уменьшается масштаб, текст не обрезается. */
+    private static void fit(Text text, String value, double width, double maxScale) {
+        String clean = value == null ? "" : value.replace('\n', ' ');
         text.setValue(TextUtil.getLocalizedText(clean));
-        text.setScale(Math.min(1, width / Math.max(1, text.getSizeX())));
+        text.setScale(Math.min(maxScale, width / Math.max(1, text.getSizeX())));
     }
 
-    /** Раскладка снизу вверх от шкалы: шкала (если есть) → топливо → управление → низ плиты. */
     private void layout(boolean withTiming) {
         if (layoutWithTiming != null && layoutWithTiming == withTiming) {
             return;
@@ -144,17 +156,30 @@ final class SleighFlightHud extends Container {
         layoutWithTiming = withTiming;
         timing.setEnabled(withTiming);
 
-        double y = withTiming ? TIMING_Y + TIMING_HEIGHT + ROW_GAP : TIMING_Y;
-        fuelLabel.setPos(new V3(INSET, y));
-        y += 17;
-        fuel.setPos(new V3(INSET, y));
-        y += FUEL_HEIGHT + ROW_GAP;
-        returnControl.setPos(new V3(WIDTH - INSET - RETURN_CONTROL_WIDTH, y));
-        dropControl.setPos(new V3(WIDTH - INSET - RETURN_CONTROL_WIDTH - ROW_GAP - DROP_CONTROL_WIDTH, y));
-        double height = y + 18 + INSET;
+        double keyRowHeight = Math.max(KEYS_HEIGHT, keys.getSizeY());
+        double bottomPadding = INSET + 4;
+        double y = FIRST_ROW_Y;
+        fuelGauge.setSize(new V3(FUEL_WIDTH, FIRST_ROW_Y + keyRowHeight + bottomPadding));
 
-        setSize(new V3(WIDTH, height));
-        background.setSize(new V3(WIDTH, height));
+        if (withTiming) {
+            timing.setPos(new V3(INSET, y));
+            y += TIMING_HEIGHT + ROW_GAP;
+        }
+
+        keys.setPos(new V3(WIDTH / 2, y));
+        y += keyRowHeight + bottomPadding;
+
+        setSize(new V3(WIDTH, y));
+        background.setSize(new V3(WIDTH, y));
+    }
+
+    CarvedRectangle getFuelGauge() {
+        return fuelGauge;
+    }
+
+    void setFlightVisible(boolean visible) {
+        setEnabled(visible);
+        fuelGauge.setEnabled(visible);
     }
 
     void showError(String message) {
@@ -166,41 +191,67 @@ final class SleighFlightHud extends Container {
         boolean window = view.isWindow() && !submitted;
         layout(window);
 
-        setLine(gift, view.isReturning() ? "" : view.getGiftName(), HEADER_LINE_WIDTH);
-        title.setValue(view.isReturning() ? NewYearI18n.SLEIGH_RETURNING : submitted ? NewYearI18n.SLEIGH_GIFT_DROPPED
-                : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT);
-        title.setScale(Math.min(1.25, HEADER_LINE_WIDTH / Math.max(1, title.getSizeX())));
-        title.setColor(window ? AbstractMenu.SUCCESS_HOVER : TITLE);
-        setLine(instruction, view.isReturning() ? NewYearI18n.SLEIGH_AWAIT_LANDING
+        // шапка: фаза слева, подарок справа — каждой половина ширины
+        fit(phase, view.isReturning() ? NewYearI18n.SLEIGH_RETURNING : submitted ? NewYearI18n.SLEIGH_GIFT_DROPPED
+                : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT, CONTENT / 2 - 6, 1.3);
+        phase.setColor(window ? AbstractMenu.SUCCESS_HOVER : NewYearMenuTheme.TITLE);
+        fit(gift, view.isReturning() ? "" : " " + TextUtil.getLocalizedText(view.getGiftName()), CONTENT / 2 - 6, 1);
+        background.setOutlineColor(window ? AbstractMenu.SUCCESS : NewYearMenuTheme.BORDER);
+
+        // инструкция / сообщение сервера / ошибка
+        boolean hasError = System.nanoTime() < errorUntil;
+        String message = hasError ? error : view.getMessage();
+        String line = view.isReturning() ? NewYearI18n.SLEIGH_AWAIT_LANDING
                 : submitted ? NewYearI18n.SLEIGH_AWAIT_DELIVERY_RESULT
                 : window ? NewYearI18n.SLEIGH_PRESS_SPACE
-                : NewYearI18n.SLEIGH_AUTOPILOT, CONTENT);
+                : NewYearI18n.SLEIGH_AUTOPILOT;
+        if (hasError || (!window && message != null && !message.isEmpty())) {
+            line = message;
+        }
+        fit(instruction, line, CONTENT, 1);
+        instruction.setColor(hasError ? AbstractMenu.DANGER_HOVER : Palette.WHITE);
 
+        // шкала сброса
         if (window) {
             double progress = Math.max(0, Math.min(1, elapsed / (double) Math.max(1, view.getDurationMillis())));
             zone.setPos(new V3(CONTENT * (view.getTargetCenter() - view.getTargetWidth() / 2), 6));
-            zone.setSizeX(CONTENT * view.getTargetWidth());
+            zone.setSize(new V3(CONTENT * view.getTargetWidth(), TIMING_HEIGHT - 12));
             pointer.setPos(new V3((CONTENT - 4) * progress, 0));
             boolean inside = Math.abs(progress - view.getTargetCenter()) <= view.getTargetWidth() / 2;
-            pointer.setColor(inside ? AbstractMenu.SUCCESS_HOVER : AbstractMenu.TEXT_PRIMARY);
+            pointer.setColor(inside ? AbstractMenu.SUCCESS_HOVER : Palette.WHITE);
         }
 
-        boolean hasError = System.nanoTime() < errorUntil;
-        String message = hasError ? error : view.getMessage();
-        if (hasError || (!window && message != null && !message.isEmpty())) {
-            setLine(instruction, message, CONTENT);
-        }
-        instruction.setColor(hasError ? AbstractMenu.DANGER_HOVER : AbstractMenu.TEXT_PRIMARY);
+        updateFuel(view, elapsed);
 
+        // клавиши: доступная — белая, недоступная — приглушённая
+        dropLabel.setColor(window ? Palette.WHITE : NewYearMenuTheme.MUTED);
+        returnLabel.setColor(view.isReturning() ? NewYearMenuTheme.MUTED : Palette.WHITE);
+    }
+
+    private void updateFuel(SleighPayload.View view, long elapsed) {
         long sinceSnapshot = Math.max(0, elapsed - view.getElapsedMillis());
         long remainingLeg = Math.max(0, view.getDurationMillis() - view.getElapsedMillis());
         double currentFuel = Math.max(0, view.getFuel() - Math.min(sinceSnapshot, remainingLeg) * view.getFuelPerMillis());
         double fraction = view.getCapacity() <= 0 ? 0 : Math.max(0, Math.min(1, currentFuel / view.getCapacity()));
-        fuel.setProgressInstant(view.isUnlimitedFuel() ? 1 : fraction);
-        fuel.setText(view.isUnlimitedFuel() ? "\u221e"
-                : String.format(Locale.ROOT, "%.1f / %.0f", currentFuel, view.getCapacity()));
-        fuel.getBar().setColor(!view.isUnlimitedFuel() && fraction < 0.2 ? Palette.YELLOW : FILL);
-        dropControl.setAlpha(window ? 1 : 0.65);
-        returnControl.setAlpha(view.isReturning() ? 0.65 : 1);
+        double fill = view.isUnlimitedFuel() ? 1 : fraction;
+        fuelFill.setEnabled(fill > 0);
+        double fillHeight = (fuelGauge.getSizeY() - FUEL_BORDER * 2) * fill;
+        fuelFill.setSize(new V3(FUEL_WIDTH - FUEL_BORDER * 2, fillHeight));
+        fuelFill.setPos(new V3(FUEL_BORDER, fuelGauge.getSizeY() - FUEL_BORDER - fillHeight));
+        fuelFill.setColor(view.isUnlimitedFuel() ? Palette.PURPLE_LIGHT
+                : Palette.RED.lerpRGB(Palette.YELLOW, Math.min(1, fraction * 2))
+                        .lerpRGB(Palette.GREEN, Math.max(0, fraction * 2 - 1)));
+
+        if (fuelGauge.isHover()) {
+            String tooltip = view.isUnlimitedFuel() ? NewYearI18n.SLEIGH_UNLIMITED_FUEL
+                    : SimulatorI18n.of(NewYearI18n.SLEIGH_FUEL_CAPACITY,
+                            String.format(Locale.ROOT, "%.1f", currentFuel),
+                            String.format(Locale.ROOT, "%.0f", view.getCapacity()));
+            if (!tooltip.equals(fuelTooltip)) {
+                fuelTooltip = tooltip;
+                fuelGauge.setTooltip(tooltip);
+            }
+        }
     }
+
 }

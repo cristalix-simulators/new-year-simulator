@@ -86,6 +86,12 @@ public final class SleighService {
         send(player, null, true, "");
     }
 
+    public void restoreFlight(NewYearPlayer player) {
+        if (isFlying(player.getId())) {
+            send(player, null, false, "");
+        }
+    }
+
     public void refresh(NewYearPlayer player) {
         Flight flight = flights.get(player.getId());
         if (flight != null && hasUnlimitedFuel(player)) {
@@ -132,8 +138,6 @@ public final class SleighService {
                 case OPEN -> {
                     open(player);
                     return;
-                }
-                case REFRESH -> {
                 }
                 case REFUEL -> refuel(player, request.getWoodCount());
                 case START -> start(player, request.isOrdersMode());
@@ -618,7 +622,7 @@ public final class SleighService {
         view.setRiderOffset(settings().getRiderOffset());
         view.setRequireNearStation(settings().isRequireNearStation());
         view.setUnlimitedFuel(hasUnlimitedFuel(player));
-        stations.apply(player, view);
+        view.setNearStation(stations.isNear(player));
         if (player.getCurrentWorld() != null) {
             view.setFuel(fuel(player, player.getCurrentWorld().getId()));
             int woodLevel = player.getCurrentWorld().getIndex() + 1;

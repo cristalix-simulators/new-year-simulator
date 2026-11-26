@@ -48,13 +48,8 @@ import dev.jhonnik.newyear.gift.craft.button.ClickGiftCraftButtonPayloadListener
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenu;
 import dev.jhonnik.newyear.gift.delivery.*;
-import dev.jhonnik.newyear.gift.delivery.listener.GiftThrowInputPayloadListener;
-import dev.jhonnik.newyear.gift.delivery.listener.SelectDeliveryGiftPayloadListener;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderCatalog;
-import dev.jhonnik.newyear.gift.delivery.order.GiftOrderService;
 import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersCommand;
-import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersMenuService;
-import dev.jhonnik.newyear.gift.delivery.order.menu.listener.OrdersMenuRequestListener;
 import dev.jhonnik.newyear.gift.donate.GiftSackDonateProcessor;
 import dev.jhonnik.newyear.gift.inventory.DeleteGiftsListener;
 import dev.jhonnik.newyear.gift.inventory.RequestLoadGiftsListener;
@@ -218,7 +213,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private DayNightService dayNightService;
     private NightVignetteService nightVignetteService;
     private GiftDeliveryService giftDeliveryService;
-    private ChimneyMarkerService chimneyMarkerService;
     private SnowflakeService snowflakeService;
     private TreeSnowflakeContributionService treeSnowflakeContributionService;
     private ElfWorkforceService elfWorkforceService;
@@ -231,16 +225,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private NewYearStatService newYearStatService;
     private GiftUpgradeService giftUpgradeService;
     private SleighService sleighService;
+    private SleighStationService sleighStationService;
     private BukkitTask sleighTickTask;
     private BukkitTask recyclerTickTask;
     private SantaService santaService;
     private SantaVisualService santaVisualService;
     private SantaBagMenuService santaBagMenuService;
     private SantaDropService santaDropService;
-    private GiftSelectionService giftSelectionService;
-    private GiftThrowService giftThrowService;
-    private GiftOrderService giftOrderService;
-    private OrdersMenuService ordersMenuService;
     private FortuneWheelService fortuneWheelService;
     private PatronService patronService;
     private CatService catService;
@@ -304,8 +295,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 new NewYearOfflineSimulationService(elfSimulationService, recyclerService),
                 elfVisualService,
                 giftUpgradeService,
-                giftSelectionService,
-                giftThrowService,
                 patronService
         );
     }
@@ -407,36 +396,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             }
         });
 
-        this.giftOrderService = new GiftOrderService(
-                dayNightService,
-                worldService,
-                player -> giftDeliveryService.getOrderCandidates(player),
-                configModule.getGiftDeliveryConfig(),
-                messageService,
-                new GiftOrderCatalog(
-                        worldService, gameObjectService,
-                        configModule.getToyConfig(), configModule.getToyMachineConfig(),
-                        configModule.getGiftConfig(), configModule.getGiftCraftConfig(),
-                        configModule.getWrappingPaperCraftConfig()
-                )
-        );
-
         this.giftDeliveryService = new GiftDeliveryService(
-                dayNightService,
                 worldService,
                 newYearPlayerService,
                 configModule.getGiftDeliveryConfig(),
                 newYearStatService,
-                giftOrderService,
                 guideGiftService,
                 playerId -> Bukkit.getScheduler().runTask(plugin, () -> catService.sendDeliveredGifts(playerId))
-        );
-
-        this.ordersMenuService = new OrdersMenuService(
-                dayNightService,
-                giftDeliveryService,
-                giftOrderService,
-                messageService
         );
 
         GiftOrderCatalog sleighOrderCatalog = new GiftOrderCatalog(
@@ -451,7 +417,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         SleighOrderService sleighOrderService = new SleighOrderService(
                 configModule.getGiftDeliveryConfig(), sleighOrderCatalog
         );
-        SleighStationService sleighStationService = new SleighStationService(configModule.getGiftDeliveryConfig());
+        sleighStationService = new SleighStationService(
+                configModule.getGiftDeliveryConfig(), worldService, visualObjectService
+        );
         this.sleighService = new SleighService(
                 configModule.getGiftDeliveryConfig(),
                 dayNightService,
@@ -465,69 +433,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 menuService,
                 guideGiftService
         );
-        ordersMenuService.setSleighMenuOpener(player -> {
-            if (configModule.getGiftDeliveryConfig().get().getSleigh().isEnabled()) sleighService.open(player);
-        });
-        ordersMenuService.setSleighEnabled(() -> configModule.getGiftDeliveryConfig().get().getSleigh().isEnabled());
         sleighTickTask = Bukkit.getScheduler().runTaskTimer(plugin, sleighService::tick, 1L, 1L);
 
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                giftOrderService::tick,
-                1L,
-                5L
+        ChimneyMarkerService chimneyMarkerService = new ChimneyMarkerService(
+                configModule.getGiftDeliveryConfig(), sleighService::getCurrentTarget
         );
-
-        this.chimneyMarkerService = new ChimneyMarkerService(
-                giftDeliveryService,
-                configModule.getGiftDeliveryConfig(),
-                giftOrderService
-        );
-        chimneyMarkerService.setTargetProvider(player ->
-                configModule.getGiftDeliveryConfig().get().getSleigh().isEnabled()
-                        ? sleighService.getCurrentTarget(player) : giftDeliveryService.getTarget(player));
-
-        this.giftSelectionService = new GiftSelectionService(
-                messageService,
-                dayNightService,
-                player -> zoneToolService != null && zoneToolService.isInToolZone(player),
-                guideGiftService
-        );
-        giftSelectionService.setSleighEnabled(() -> configModule.getGiftDeliveryConfig().get().getSleigh().isEnabled());
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                giftSelectionService::tick,
-                1L,
-                5L
-        );
-
-        GiftDeliveryHitService giftDeliveryHitService = new GiftDeliveryHitService(giftDeliveryService, giftOrderService);
-
-        this.giftThrowService = new GiftThrowService(
-                giftSelectionService,
-                giftDeliveryService,
-                chimneyMarkerService,
-                new GiftThrowCollisionService(),
-                dayNightService,
-                giftDeliveryHitService,
-                configModule.getGiftDeliveryConfig(),
-                messageService,
-                guideGiftService
-        );
-
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                giftThrowService::tick,
-                1L,
-                1L
-        );
-
-        Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                chimneyMarkerService::tick,
-                20L,
-                20L
-        );
+        Bukkit.getScheduler().runTaskTimer(plugin, chimneyMarkerService::tick, 20L, 20L);
 
         this.nightVignetteService = new NightVignetteService();
         DayNightStateSender dayNightStateSender = new DayNightStateSender(
@@ -1050,7 +961,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         flowerAttackService,
                         flowerService,
                         giftCraftService,
-                        giftDeliveryService,
                         elfSimulationService,
                         elfVisualService,
                         recyclerService
@@ -1090,11 +1000,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new CatPayloadListener(catService));
 
-        messageService.registerListener(new SelectDeliveryGiftPayloadListener(giftSelectionService));
-
-        messageService.registerListener(new GiftThrowInputPayloadListener(giftThrowService));
-
-        messageService.registerListener(new OrdersMenuRequestListener(ordersMenuService));
         messageService.registerListener(new SleighRequestListener(sleighService));
 
         messageService.registerListener(new OpenSantaBagRequestListener(santaBagMenuService));
@@ -1105,7 +1010,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
 
 
-        messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu));
+        messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu, messageService));
         messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
@@ -1199,7 +1104,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
 
-        commanderService.registerCommand(new OrdersCommand(ordersMenuService));
+        commanderService.registerCommand(new OrdersCommand(sleighService));
         commanderService.registerCommand(new SleighCommand(sleighService));
 
         commanderService.registerCommand(new PatronAdminCommand(patronService));
@@ -1244,11 +1149,10 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
                             if (player != null) {
-                                ordersMenuService.open(player);
+                                sleighService.open(player);
                             }
                         })
                         .build();
-        giftOrderService.setOrdersKeyBinding(ordersKeyBinding);
 
         playerInitializer.addKeyBindings(
                 ordersKeyBinding,
@@ -1285,6 +1189,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         }
         if (sleighService != null) {
             sleighService.shutdown();
+        }
+        if (sleighStationService != null) {
+            sleighStationService.clear();
         }
         if (nightVignetteService != null) {
             nightVignetteService.destroy();

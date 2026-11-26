@@ -17,6 +17,7 @@ import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import gg.cristalix.enginex.element.AbstractElement;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
@@ -28,6 +29,11 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 public final class SantaVisual extends AbstractElement<SantaVisual> implements VisualObject {
+
+    private static final double MIN_BAR_WIDTH = 56;
+    private static final double MAX_BAR_WIDTH = 112;
+    private static final double BAR_HEIGHT = 8;
+    private static final double LABEL_SCALE = 0.25;
 
     @Getter
     private SantaVisualData data;
@@ -71,7 +77,7 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
 
         progressBar = new ProgressBar()
                 .setWorldRenderDistance(32)
-                .setSize(new V3(56, 8))
+                .setSize(new V3(MIN_BAR_WIDTH, BAR_HEIGHT))
                 .setOriginAndAlign(new V3(0.5, 0.5, 0.5))
                 .setCarveSize(0.5)
                 .setOutline(2);
@@ -79,7 +85,7 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
         progressBar.setAutoTextOnTimer(false);
         progressBar.getBar().setPosZ(-0.02);
         progressBar.getTextElement()
-                .setScale(0.25)
+                .setScale(LABEL_SCALE)
                 .setPosZ(-0.04);
 
         VisualUtils.registerRotation(progressBar);
@@ -167,7 +173,7 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
 
             long seconds = remaining / 1000 + (remaining % 1000 == 0 ? 0 : 1);
 
-            progressBar.setText(
+            updateProgressLabel(
                     seconds > 0
                             ? SimulatorI18n.of(NewYearI18n.SANTA_SANTA_VISUAL_NEXT_BAG_IN, TimeUtils.formatDuration(TimeUnit.SECONDS,seconds))
                             : NewYearI18n.SANTA_SANTA_VISUAL_BAG_APPEARING
@@ -181,10 +187,26 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
         );
 
         if (data.getPhase() == SantaEventPhase.LAUNCHING) {
-            progressBar.setText(NewYearI18n.SANTA_SANTA_VISUAL_SANTA_DEPARTING);
+            updateProgressLabel(NewYearI18n.SANTA_SANTA_VISUAL_SANTA_DEPARTING);
         } else {
-            progressBar.setText(data.getProgress() + " / " + data.getTarget());
+            updateProgressLabel(data.getProgress() + " / " + data.getTarget());
         }
+    }
+
+    private void updateProgressLabel(String value) {
+        Text label = progressBar.getTextElement();
+        if (!value.equals(label.getValue())) {
+            progressBar.setText(value);
+        }
+
+        double padding = 8;
+        double textWidth = Math.max(1, label.getSizeX());
+        double width = Math.max(MIN_BAR_WIDTH, Math.min(MAX_BAR_WIDTH, textWidth * LABEL_SCALE + padding));
+        double scale = Math.min(LABEL_SCALE, (width - padding) / textWidth);
+        scale = Math.min(scale, (BAR_HEIGHT - 3) / Math.max(1, label.getSizeY()));
+
+        progressBar.setSize(new V3(width, BAR_HEIGHT));
+        label.setScale(scale);
     }
 
     private void updatePosition() {

@@ -13,9 +13,9 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonManager;
 import dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuManager;
-import dev.jhonnik.newyear.gift.delivery.*;
-import dev.jhonnik.newyear.gift.delivery.order.menu.OrdersMenuManager;
+import dev.jhonnik.newyear.gift.GiftReservations;
 import dev.jhonnik.newyear.gift.sleigh.SleighManager;
+import dev.jhonnik.newyear.gift.sleigh.SleighStationData;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuManager;
 import dev.jhonnik.newyear.glossary.ToyGlossaryPage;
 import dev.jhonnik.newyear.paint.Paint;
@@ -76,7 +76,6 @@ import dev.matswuuu.simulator.tutorial.handler.UITutorialHintHandler;
 import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.WorldTeleportMenuManager;
-import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.render.context.type.Overlay;
@@ -172,19 +171,10 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         visualObjectService.registerVisualType(SantaVisualData.TYPE, SantaVisualData.class);
         visualObjectService.registerManager(santaVisualManager);
 
-        GiftSelectionManager giftSelectionManager = registerBean(new GiftSelectionManager());
-        GiftHeldRenderer giftHeldRenderer = registerBean(new GiftHeldRenderer(giftSelectionManager));
-        registerBean(new GiftVisualManager(giftSelectionManager, giftHeldRenderer));
-        GiftThrowManager giftThrowManager = registerBean(
-                new GiftThrowManager(giftSelectionManager, giftHeldRenderer, santaVisualManager)
-        );
-
-        GiftThrowTrajectory giftThrowTrajectory = new GiftThrowTrajectory(giftThrowManager);
-        registerBean(giftThrowTrajectory);
-        registerBean(new GiftThrowHud(giftSelectionManager, giftThrowManager, giftThrowTrajectory));
-
-        registerBean(new OrdersMenuManager());
-        registerBean(new SleighManager(visibility, getBean(NewYearMenuTheme.class)));
+        registerBean(new GiftReservations());
+        SleighManager sleighManager = registerBean(new SleighManager(visibility, getBean(NewYearMenuTheme.class)));
+        visualObjectService.registerVisualType(SleighStationData.TYPE, SleighStationData.class);
+        visualObjectService.registerManager(sleighManager.getStationVisualManager());
     }
 
     @Override
@@ -195,7 +185,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
-        inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftSelectionManager.class)));
+        inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftReservations.class)));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
@@ -239,18 +229,11 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 .setText(NewYearI18n.COMMON_FIRST_TOY_MONEY)
                 .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
                 .follow(moneyElement.asElement());
-        UIHintElement inventoryHint = new UIHintElement("inventory-bind")
-                .setText(NewYearI18n.COMMON_OPEN_INVENTORY_TAKE_GIFT)
-                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
-                .follow(mainHud.getBind2());
-        GiftSelectionManager giftSelection = getBean(GiftSelectionManager.class);
-        Enginex.registerEvent(GameTickPre.class, event -> inventoryHint.setEnabled(
-                giftSelection.getSelectedGift() == null));
         TutorialSequence hudTutorial = new TutorialSequence("nye.main-hud");
-        hudTutorial.addHint(moneyHint, inventoryHint);
+        hudTutorial.addHint(moneyHint);
         mainHud.addTutorialSequence(hudTutorial);
         getBean(TutorialService.class).registerHintHandler("main-hud", new UITutorialHintHandler(hudService::getMainHud));
-        Enginex.getMinecraft().execute(() -> Overlay.add(moneyHint, inventoryHint));
+        Enginex.getMinecraft().execute(() -> Overlay.add(moneyHint));
 
         TopHud topHud = hudService.getTopHud()
                 .addValueElements(
