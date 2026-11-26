@@ -12,11 +12,13 @@ import dev.matswuuu.simulator.visual.VisualViewer;
 import dev.matswuuu.simulator.visual.WorldVisualObject;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 public final class SleighStationService {
 
     private static final double INTERACTION_DISTANCE_SQUARED = 36;
@@ -55,7 +57,9 @@ public final class SleighStationService {
     private void init(GiftDeliveryConfig config) {
         SleighConfig settings = config.getSleigh();
         ModelDisplay source = settings.getStationModel() == null ? settings.getModel() : settings.getStationModel();
-        if (!settings.isEnabled() || source == null) {
+        if (!settings.isEnabled() || source == null || !source.isValid()) {
+            log.warn("Sleigh stations skipped. enabled={}, modelPath={}",
+                    settings.isEnabled(), source == null ? null : source.getPath());
             return;
         }
 
@@ -69,8 +73,13 @@ public final class SleighStationService {
                     component(rotation, 2)
             });
             Station station = new Station(location, display);
-            stations.add(station);
             visualObjectService.addVisualObjects(station);
+            stations.add(station);
+            log.info("Registered sleigh station. worldId={}, id={}, x={}, y={}, z={}, modelPath={}",
+                    world.getId(), station.getId(), location.getX(), location.getY(), location.getZ(), display.getPath());
+        }
+        if (stations.isEmpty()) {
+            log.warn("No sleigh stations registered. stationPoint={}", settings.getStationPoint());
         }
     }
 

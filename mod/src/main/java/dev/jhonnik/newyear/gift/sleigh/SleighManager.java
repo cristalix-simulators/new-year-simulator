@@ -1,13 +1,8 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
-import dev.matswuuu.simulator.SimulatorMod;
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
-import dev.matswuuu.simulator.notification.Notification;
-import dev.matswuuu.simulator.notification.NotificationService;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.input.KeyPress;
@@ -163,12 +158,6 @@ public final class SleighManager implements Bean {
         revision = payload.getRevision();
         if (payload.getRequestId() != null && payload.getRequestId().equals(pending)) {
             pending = null;
-        }
-        if (payload.getDeliveryReward() != null && !payload.getDeliveryReward().isEmpty()) {
-            String message = SimulatorI18n.of(NewYearI18n.COMMON_JOIN_LINES,
-                    NewYearI18n.SLEIGH_GIFT_DELIVERED, "+" + payload.getDeliveryReward());
-            SimulatorMod.get().getBean(NotificationService.class)
-                    .showNotification(new Notification().setMessage(message).setDuration(2.5));
         }
         boolean wasFlying = flying;
         if (payload.isOpen()) {

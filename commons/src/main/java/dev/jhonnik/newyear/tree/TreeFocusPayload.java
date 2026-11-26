@@ -20,6 +20,8 @@ public class TreeFocusPayload {
     private boolean visible;
     @SerializedName("displayName")
     private String displayName;
+    @SerializedName("level")
+    private int level;
     @SerializedName("durability")
     private int durability;
     @SerializedName("maxDurability")
@@ -33,6 +35,7 @@ public class TreeFocusPayload {
         return new TreeFocusPayload(
                 false,
                 null,
+                0,
                 0,
                 0,
                 0,

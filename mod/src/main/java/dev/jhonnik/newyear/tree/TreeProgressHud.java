@@ -61,7 +61,9 @@ public class TreeProgressHud extends VerticalLayout implements Bean {
             return;
         }
 
-        nameText.setValue(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, "§f", payload.getDisplayName()));
+        nameText.setValue(payload.getLevel() > 0
+                ? SimulatorI18n.of(NewYearI18n.TREE_TREE_PROGRESS_HUD_NAME_WITH_LEVEL, payload.getDisplayName(), payload.getLevel())
+                : SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, "§f", payload.getDisplayName()));
         durabilityText.setValue(
                 SimulatorI18n.of(NewYearI18n.TREE_TREE_PROGRESS_HUD_DURABILITY, payload.getDurability(), payload.getMaxDurability()));
     }

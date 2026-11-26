@@ -441,7 +441,8 @@ public final class ElfSimulationService {
                 if (production != null) {
                     GameObject resource = objects.create(action.getResourceName());
 
-                    String label = SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_LINE, resource.getDisplayName(), worker.sectionConfig().getResourceLevel());
+                    String label = SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_ITEM,
+                            resource.getDisplayName(), worker.sectionConfig().getResourceLevel());
 
                     production.merge(label, action.getProducedAmount(), BigNumber::add);
                 }
@@ -686,8 +687,9 @@ public final class ElfSimulationService {
             }
             iterator.remove();
             if (production != null) {
-                production.merge(SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_GIFTS, worker.sectionConfig().getResourceLevel()),
-                        new BigNumber(1), BigNumber::add);
+                String label = SimulatorI18n.of(NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_ITEM,
+                        NewYearI18n.ELF_ELF_SIMULATION_SERVICE_OFFLINE_REPORT_GIFTS, worker.sectionConfig().getResourceLevel());
+                production.merge(label, new BigNumber(1), BigNumber::add);
             }
         }
         elf.setInventoryFull(false);

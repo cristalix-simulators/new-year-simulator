@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.HasRarityElement;
 import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.amount.AmountInput;
@@ -38,9 +39,9 @@ public final class SleighMenu extends AbstractMenu {
     private static final double CONTENT_HEIGHT = 304;
 
     private static final double ORDER_WIDTH = CONTENT_WIDTH - 10;
-    private static final double ORDER_HEIGHT = 64;
+    private static final double ORDER_HEIGHT = 74;
     private static final double ORDERS_HEIGHT = CONTENT_HEIGHT - 28;
-    private static final double CANCEL_WIDTH = 96;
+    private static final double CANCEL_SIZE = 34;
     private static final double ACTION_GAP = 10;
 
     private final SleighManager manager;
@@ -254,13 +255,13 @@ public final class SleighMenu extends AbstractMenu {
                 .setInteractive(false);
         private final Text name = new Text()
                 .setPos(new V3(22, 12))
-                .setClientAutoSkip((ORDER_WIDTH - 22 - CANCEL_WIDTH - 24) / 2);
+                .setClientAutoSkip(ORDER_WIDTH - 22 - CANCEL_SIZE - 24);
         private final Text details = new Text()
                 .setColor(TEXT_MUTED);
         private final Text state = new Text();
         private final HorizontalLayout info = new HorizontalLayout()
-                .setSpacing(14)
-                .setPos(new V3(22, 36))
+                .setSpacing(24)
+                .setPos(new V3(22, 42))
                 .addChild(details, state);
         private final Button cancel;
 
@@ -268,11 +269,12 @@ public final class SleighMenu extends AbstractMenu {
             id = order.getId();
 
             cancel = new Button()
-                    .setText(NewYearI18n.SLEIGH_CANCEL)
-                    .setSize(new V3(CANCEL_WIDTH, 32))
+                    .setText("")
+                    .setSize(new V3(CANCEL_SIZE, CANCEL_SIZE))
                     .setButtonColor(REMOVE_BUTTON)
                     .setOriginAndAlign(Relative.RIGHT)
                     .setPos(new V3(-10, 0));
+            NewYearTooltips.text(cancel, NewYearI18n.SLEIGH_CANCEL);
 
             cancel.registerEvent(ButtonLeftActionEvent.class, event -> {
                 if (manager.isPending()) {
