@@ -18,10 +18,6 @@ public class NewYearPlayerSettings extends SimulatorPlayerSettings {
     public static final String REFRESH_CHANNEL = NewYearChannel.CHANNEL_REF_SETTINGS;
 
     @Getter(AccessLevel.NONE)
-    @SerializedName("showOtherGiftThrows")
-    private Boolean showOtherGiftThrows;
-
-    @Getter(AccessLevel.NONE)
     @SerializedName("fallingSnow")
     private Boolean fallingSnow;
 
@@ -31,13 +27,5 @@ public class NewYearPlayerSettings extends SimulatorPlayerSettings {
 
     public boolean isFallingSnow() {
         return !Boolean.FALSE.equals(fallingSnow);
-    }
-
-    public boolean hasShowOtherGiftThrows() {
-        return showOtherGiftThrows != null;
-    }
-
-    public boolean isShowOtherGiftThrows() {
-        return !Boolean.FALSE.equals(showOtherGiftThrows);
     }
 }

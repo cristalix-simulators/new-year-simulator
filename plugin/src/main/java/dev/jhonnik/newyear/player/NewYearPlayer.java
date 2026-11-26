@@ -37,10 +37,6 @@ public class NewYearPlayer extends SimulatorPlayer {
             boolean enabled = !(getSettings() instanceof NewYearPlayerSettings previous) || previous.isFallingSnow();
             next.setFallingSnow(enabled);
         }
-        if (settings instanceof NewYearPlayerSettings next && !next.hasShowOtherGiftThrows()) {
-            boolean visible = !(getSettings() instanceof NewYearPlayerSettings previous) || previous.isShowOtherGiftThrows();
-            next.setShowOtherGiftThrows(visible);
-        }
         super.setSettings(settings);
     }
 

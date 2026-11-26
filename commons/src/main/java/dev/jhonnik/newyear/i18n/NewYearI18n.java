@@ -665,8 +665,6 @@ public final class NewYearI18n {
     public static final String PLAYER_GIFT_PAGE_UNMARK_DELETE_FIRST = "i18n.simulator.new_year.player.gift_page.unmark_delete_first";
     public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL = "i18n.simulator.new_year.player.new_year_settings_page.snowfall";
     public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL_DESCRIPTION = "i18n.simulator.new_year.player.new_year_settings_page.snowfall_description";
-    public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS = "i18n.simulator.new_year.player.new_year_settings_page.others_gifts";
-    public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_OTHERS_GIFTS_DESCRIPTION = "i18n.simulator.new_year.player.new_year_settings_page.others_gifts_description";
     public static final String PLAYER_RESOURCE_PAGE_TITLE = "i18n.simulator.new_year.player.resource_page.title";
     public static final String PLAYER_RESOURCE_PAGE_EMPTY = "i18n.simulator.new_year.player.resource_page.empty";
     public static final String PLAYER_TOY_PAGE_EMPTY = "i18n.simulator.new_year.player.toy_page.empty";
