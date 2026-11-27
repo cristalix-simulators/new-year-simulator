@@ -810,7 +810,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 break;
             case TWIST_LEFT:
             case TWIST_RIGHT:
-                V3 p = point(action == GiftAssemblyStep.TWIST_LEFT ? -14 : 14,
+                V3 p = point(action == GiftAssemblyStep.TWIST_LEFT ? 14 : -14,
                         5,
                         0);
                 rotationCenter = new V3(Math.max(56, Math.min(404, p.getX())),

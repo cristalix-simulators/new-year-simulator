@@ -431,7 +431,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 plugin,
                 sleighStationService,
                 menuService,
-                guideGiftService
+                guideGiftService,
+                guideService
         );
         sleighTickTask = Bukkit.getScheduler().runTaskTimer(plugin, sleighService::tick, 1L, 1L);
 

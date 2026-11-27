@@ -5,6 +5,7 @@ import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
+import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerService;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
@@ -18,6 +19,7 @@ import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.menu.MenuService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -25,6 +27,9 @@ import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.worldmarker.IWorldMarkerManager;
+import gg.cristalix.wada.component.worldmarker.data.WorldMarker;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -47,6 +52,7 @@ public final class SleighService {
     private final Plugin plugin;
     private final SleighStationService stations;
     private final GuideGiftService guideGifts;
+    private final GuideService guide;
     private final SleighRoutePlanner routePlanner = new SleighRoutePlanner();
     private final Map<UUID, Flight> flights = new HashMap<>();
     private long revision;
@@ -64,7 +70,8 @@ public final class SleighService {
             Plugin plugin,
             SleighStationService stations,
             MenuService menuService,
-            GuideGiftService guideGifts
+            GuideGiftService guideGifts,
+            GuideService guide
     ) {
         this.config = config;
         this.dayNight = dayNight;
@@ -77,6 +84,7 @@ public final class SleighService {
         this.plugin = plugin;
         this.stations = stations;
         this.guideGifts = guideGifts;
+        this.guide = guide;
     }
 
     private SleighConfig settings() {
@@ -252,6 +260,8 @@ public final class SleighService {
         require(hasUnlimitedFuel(player) || fuel(player, flight.worldId) >= cost * 2 + 1, NewYearI18n.SLEIGH_INSUFFICIENT_DEPARTURE_FUEL);
         route(player, flight, takeoff, false);
         flights.put(player.getId(), flight);
+        setWorldEffectsSuppressed(player.getPlayer(), true);
+        hideFlightMarkers(player.getPlayer(), flight);
         hideFlyingPlayer(player.getPlayer(), flight);
         player.getPlayer().setAllowFlight(true);
         player.getPlayer().setFlying(true);
@@ -289,6 +299,9 @@ public final class SleighService {
                 continue;
             }
             hideFlyingPlayer(bukkit, flight);
+            if (updateIdle) {
+                hideFlightMarkers(bukkit, flight);
+            }
             Location nextPosition = position(flight, now);
             if (!routePlanner.isClear(flight.lastSafe, nextPosition)) {
                 finish(player, NewYearI18n.SLEIGH_BLOCKED_ROUTE);
@@ -553,6 +566,12 @@ public final class SleighService {
         player.setAllowFlight(flight.allowedFlight);
         player.setFlying(flight.wasFlying && flight.allowedFlight);
         player.setFallDistance(0);
+        for (WorldMarker marker : visibleWorldMarkers(player)) {
+            if (flight.hiddenMarkers.contains(marker.getUuid())) {
+                marker.send(List.of(player));
+            }
+        }
+        setWorldEffectsSuppressed(player, false);
         for (UUID id : flight.hiddenFrom) {
             Player viewer = Bukkit.getPlayer(id);
             if (viewer == null) {
@@ -565,6 +584,42 @@ public final class SleighService {
             viewer.showPlayer(plugin, player);
         }
         flight.hiddenFrom.clear();
+    }
+
+    private void setWorldEffectsSuppressed(Player player, boolean suppressed) {
+        NewYearPlayer state = player.getBungeePlayer();
+        if (state == null || state.isWorldEffectsSuppressed() == suppressed) {
+            return;
+        }
+        state.setWorldEffectsSuppressed(suppressed);
+        var auras = Wada.get().getAuraManager();
+        auras.refreshOwnAura(player);
+        auras.refreshOthersAuras(player);
+        guide.refreshWorldHints(state);
+    }
+
+    private static void hideFlightMarkers(Player player, Flight flight) {
+        Set<UUID> visibleIds = new HashSet<>();
+        for (WorldMarker marker : visibleWorldMarkers(player)) {
+            if (!ChimneyMarkerService.MARKER_KEY.equals(marker.getKey())) {
+                visibleIds.add(marker.getUuid());
+                if (flight.hiddenMarkers.add(marker.getUuid())) {
+                    marker.remove(List.of(player));
+                }
+            }
+        }
+        flight.hiddenMarkers.retainAll(visibleIds);
+    }
+
+    private static Set<WorldMarker> visibleWorldMarkers(Player player) {
+        IWorldMarkerManager markers = Wada.get().getWorldMarkerManager();
+        Set<WorldMarker> visible = new HashSet<>(markers.getMarkers(player));
+        for (WorldMarker marker : markers.getMarkersById().values()) {
+            if (player.getWorld().equals(marker.getLocation().getWorld())) {
+                visible.add(marker);
+            }
+        }
+        return visible;
     }
 
     private Gift findGift(NewYearPlayer player, UUID id) {
@@ -703,6 +758,7 @@ public final class SleighService {
         Location lastSafe;
         final Deque<Location> path = new ArrayDeque<>();
         final List<Location> history = new ArrayList<>();
+        final Set<UUID> hiddenMarkers = new HashSet<>();
         final Set<UUID> hiddenFrom = new HashSet<>();
         long nextAnchorAt;
         double height, center;

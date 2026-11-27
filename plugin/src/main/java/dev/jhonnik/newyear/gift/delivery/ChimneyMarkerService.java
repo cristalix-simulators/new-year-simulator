@@ -18,6 +18,8 @@ import java.util.function.Function;
 
 public final class ChimneyMarkerService {
 
+    public static final String MARKER_KEY = "newyear:gift-delivery:normal";
+
     private final Function<NewYearPlayer, Chimney> targetProvider;
     private final Map<UUID, MarkerState> markersByPlayer = new HashMap<>();
 
@@ -67,7 +69,7 @@ public final class ChimneyMarkerService {
         }
 
         WorldMarker marker = WorldMarker.builder()
-                .key("newyear:gift-delivery:normal")
+                .key(MARKER_KEY)
                 .location(chimney.location().clone().add(
                         0,
                         chimney.markerOffsetY(),
