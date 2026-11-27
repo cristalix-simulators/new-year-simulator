@@ -171,8 +171,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         }
 
         if (working) {
-            String text = SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining));
-            progress.setText(TextUtil.getLocalizedText(text));
+            progress.setText(SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining)));
         }
 
         double width = contentWidth();
@@ -191,7 +190,7 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
     private String formatTime(long millis) {
         if (millis < TimeUnit.MINUTES.toMillis(1)) {
             return TextUtil.getLocalizedText(
-                    TimeUtils.formatDurationPrecise(TimeUnit.MILLISECONDS, millis, 1));
+                    TimeUtils.formatDurationPrecise(TimeUnit.MILLISECONDS, Math.max(100L, millis), 1));
         }
         return TextUtil.getLocalizedText(
                 TimeUtils.formatDuration(TimeUnit.MILLISECONDS, millis));
