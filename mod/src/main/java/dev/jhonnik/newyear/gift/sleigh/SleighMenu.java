@@ -109,17 +109,18 @@ public final class SleighMenu extends AbstractMenu {
 
         setHeader(NewYearI18n.SLEIGH_MENU_TITLE);
 
-        TutorialSequence tutorial = new TutorialSequence("new-year-sleigh",
-                new UIHintElement("fuel").follow(refuelAmount)
-                        .setText(NewYearI18n.SLEIGH_TUTORIAL_FUEL)
-                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
-                new UIHintElement("orders").follow(orderList)
-                        .setText(NewYearI18n.SLEIGH_TUTORIAL_ORDERS)
-                        .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT),
-                new UIHintElement("delivery").follow(contracted)
-                        .setText(NewYearI18n.SLEIGH_TUTORIAL_DELIVERY)
-                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
-        );
+        UIHintElement fuelHint = new UIHintElement("fuel").follow(refuelAmount)
+                .setText(NewYearI18n.SLEIGH_TUTORIAL_FUEL)
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
+        UIHintElement ordersHint = new UIHintElement("orders").follow(orderList)
+                .setText(NewYearI18n.SLEIGH_TUTORIAL_ORDERS)
+                .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT);
+        UIHintElement deliveryHint = new UIHintElement("delivery").follow(contracted)
+                .setText(NewYearI18n.SLEIGH_TUTORIAL_DELIVERY)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        preparation.addChild(fuelHint, deliveryHint);
+        orderList.addChild(ordersHint);
+        TutorialSequence tutorial = new TutorialSequence("new-year-sleigh", fuelHint, ordersHint, deliveryHint);
         addTutorialSequence(tutorial);
         setInfoSequence(tutorial);
     }

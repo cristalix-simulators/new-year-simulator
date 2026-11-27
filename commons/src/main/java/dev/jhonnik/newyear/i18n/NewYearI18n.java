@@ -12,6 +12,9 @@ public final class NewYearI18n {
     public static final String TOY_TUTORIAL_FREE_SPIN = "i18n.simulator.new_year.toy.menu_tutorial.free_spin";
     public static final String TOY_TUTORIAL_TAKE = "i18n.simulator.new_year.toy.menu_tutorial.take";
     public static final String TOY_TUTORIAL_PURCHASE = "i18n.simulator.new_year.toy.menu_tutorial.purchase";
+    public static final String SANTA_BAG_TUTORIAL_GIFTS = "i18n.simulator.new_year.santa.santa_bag_menu.tutorial_gifts";
+    public static final String SANTA_BAG_TUTORIAL_SUBMIT = "i18n.simulator.new_year.santa.santa_bag_menu.tutorial_submit";
+    public static final String SANTA_BAG_TUTORIAL_PROGRESS = "i18n.simulator.new_year.santa.santa_bag_menu.tutorial_progress";
 
     private NewYearI18n() {
     }

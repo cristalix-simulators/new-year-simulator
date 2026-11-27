@@ -88,17 +88,17 @@ public final class ToyMachineMenu extends AbstractMenu {
         getRootElement().addChild(lockFooter);
         addModal(resultModal);
 
-        TutorialSequence tutorial = new TutorialSequence("new-year-toy-machine",
-                new UIHintElement("toys").follow(possibleToys)
-                        .setText(NewYearI18n.TOY_TUTORIAL_TOYS)
-                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
-                new UIHintElement("free-spin").follow(freeSpin)
-                        .setText(NewYearI18n.TOY_TUTORIAL_FREE_SPIN)
-                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP),
-                new UIHintElement("take").follow(take)
-                        .setText(NewYearI18n.TOY_TUTORIAL_TAKE)
-                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
-        );
+        UIHintElement toysHint = new UIHintElement("toys").follow(possibleToys)
+                .setText(NewYearI18n.TOY_TUTORIAL_TOYS)
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
+        UIHintElement freeSpinHint = new UIHintElement("free-spin").follow(freeSpin)
+                .setText(NewYearI18n.TOY_TUTORIAL_FREE_SPIN)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        UIHintElement takeHint = new UIHintElement("take").follow(take)
+                .setText(NewYearI18n.TOY_TUTORIAL_TAKE)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        panel.addChild(toysHint, freeSpinHint, takeHint);
+        TutorialSequence tutorial = new TutorialSequence("new-year-toy-machine", toysHint, freeSpinHint, takeHint);
         addTutorialSequence(tutorial);
         setInfoSequence(tutorial);
 

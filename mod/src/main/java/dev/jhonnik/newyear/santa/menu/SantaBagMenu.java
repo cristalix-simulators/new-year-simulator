@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.xdark.clientapi.gui.Screen;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
@@ -159,7 +160,19 @@ public final class SantaBagMenu extends AbstractMenu {
         getRootElement().addChild(giftsPanel, bagPanel);
         setHeader(NewYearI18n.SANTA_SANTA_BAG_MENU_TITLE);
 
-        TutorialSequence info = new TutorialSequence("new-year-santa-bag");
+        UIHintElement giftsHint = new UIHintElement("gifts").follow(inventory)
+                .setText(NewYearI18n.SANTA_BAG_TUTORIAL_GIFTS)
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
+        UIHintElement submitHint = new UIHintElement("submit").follow(handIn)
+                .setText(NewYearI18n.SANTA_BAG_TUTORIAL_SUBMIT)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        UIHintElement progressHint = new UIHintElement("progress").follow(bagBar)
+                .setText(NewYearI18n.SANTA_BAG_TUTORIAL_PROGRESS)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        giftsPanel.addChild(giftsHint, submitHint);
+        bagPanel.addChild(progressHint);
+
+        TutorialSequence info = new TutorialSequence("new-year-santa-bag", giftsHint, submitHint, progressHint);
         addTutorialSequence(info);
         setInfoSequence(info);
     }

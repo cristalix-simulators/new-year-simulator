@@ -274,17 +274,19 @@ public final class ElfMenu extends AbstractMenu {
 
         renderEmptyDetails();
 
-        TutorialSequence tutorial = new TutorialSequence("new-year-elves",
-                new UIHintElement("places").follow(placesPanel)
-                        .setText(NewYearI18n.ELF_TUTORIAL_PLACES)
-                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
-                new UIHintElement("worker").follow(detailsPanel)
-                        .setText(NewYearI18n.ELF_TUTORIAL_WORKER)
-                        .setTextOriginAndAlign(Relative.TOP, Relative.BOTTOM),
-                new UIHintElement("energy").follow(energyBar)
-                        .setText(NewYearI18n.ELF_TUTORIAL_ENERGY)
-                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
-        );
+        UIHintElement placesHint = new UIHintElement("places").follow(placesPanel)
+                .setText(NewYearI18n.ELF_TUTORIAL_PLACES)
+                .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT);
+        UIHintElement workerHint = new UIHintElement("worker").follow(detailsPanel)
+                .setText(NewYearI18n.ELF_TUTORIAL_WORKER)
+                .setTextOriginAndAlign(Relative.TOP, Relative.BOTTOM);
+        UIHintElement energyHint = new UIHintElement("energy").follow(energyBar)
+                .setText(NewYearI18n.ELF_TUTORIAL_ENERGY)
+                .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP);
+        placesPanel.addChild(placesHint);
+        detailsPanel.addChild(workerHint);
+        energyFooter.addChild(energyHint);
+        TutorialSequence tutorial = new TutorialSequence("new-year-elves", placesHint, workerHint, energyHint);
         addTutorialSequence(tutorial);
         setInfoSequence(tutorial);
     }

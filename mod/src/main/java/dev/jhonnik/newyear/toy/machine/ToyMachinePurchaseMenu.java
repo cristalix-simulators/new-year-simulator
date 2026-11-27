@@ -3,6 +3,8 @@ package dev.jhonnik.newyear.toy.machine;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
@@ -15,17 +17,20 @@ public class ToyMachinePurchaseMenu extends AbstractMenu {
 
     public ToyMachinePurchaseMenu() {
         donateModal = new DonateModal() {
-            private final Text purchaseHint = new Text(NewYearI18n.TOY_TUTORIAL_PURCHASE)
-                    .setAutoSkip(280)
+            private final Text purchaseHint = new Text()
+                    .setAutoSkip(290)
                     .setOriginAndAlign(Relative.CENTER)
                     .setEnabled(false);
 
             {
                 Button help = new Button("?")
-                        .setSize(new V3(32, 32))
+                        .setSize(new V3(38, 38))
+                        .setTooltip(SimulatorI18n.TUTORIAL_INFO_TOOLTIP)
                         .setAlign(Relative.CENTER);
-                help.registerEvent(ButtonLeftActionEvent.class,
-                        event -> purchaseHint.setEnabled(!purchaseHint.isEnabled()));
+                help.registerEvent(ButtonLeftActionEvent.class, event -> {
+                    purchaseHint.setValue(UIHintElement.formatText(NewYearI18n.TOY_TUTORIAL_PURCHASE, TUTORIAL_HINT));
+                    purchaseHint.setEnabled(!purchaseHint.isEnabled());
+                });
                 root.addChild(help, purchaseHint);
             }
 
