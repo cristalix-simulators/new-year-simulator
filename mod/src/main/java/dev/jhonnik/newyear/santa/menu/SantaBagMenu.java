@@ -249,7 +249,7 @@ public final class SantaBagMenu extends AbstractMenu {
 
         display.apply(gift);
 
-        Text price = new Text(gift.getFinalPrice().getFormatted())
+        Text price = new Text(gift.formatPrice())
                 .setScale(0.8)
                 .setPos(new V3(0, -6))
                 .setOriginAndAlign(Relative.BOTTOM);
