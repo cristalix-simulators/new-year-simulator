@@ -116,7 +116,7 @@ public final class SantaRollHud extends VerticalLayout {
         String quantity = part.getQuantity();
 
         if (quantity != null && !quantity.isEmpty()) {
-            text.append(" §b×").append(TextUtil.getLocalizedText(quantity).replace('\n', ' '));
+            text.append(" §bx").append(TextUtil.getLocalizedText(quantity).replace('\n', ' '));
         }
 
         int additional = entry.getParts().size() - 1;
@@ -385,7 +385,7 @@ public final class SantaRollHud extends VerticalLayout {
             if (entry.getParts().size() == 1) {
                 String quantity = entry.getParts().get(0).getQuantity();
                 if (quantity != null && !quantity.isEmpty()) {
-                    quantityText = "×" + TextUtil.getLocalizedText(quantity).replace('\n', ' ');
+                    quantityText = "x" + TextUtil.getLocalizedText(quantity).replace('\n', ' ');
                 }
             } else {
                 quantityText = SimulatorI18n.of(NewYearI18n.SANTA_SANTA_ROLL_HUD_REWARDS, entry.getParts().size());
@@ -417,7 +417,7 @@ public final class SantaRollHud extends VerticalLayout {
                         ? "i18n.simulator.rebirth.talent.reward_label" : part.getName());
                 String quantityValue = part.getQuantity();
                 lines.add("§f" + name + (quantityValue == null || quantityValue.isEmpty()
-                        ? "" : " §b×" + TextUtil.getLocalizedText(quantityValue)));
+                        ? "" : " §bx" + TextUtil.getLocalizedText(quantityValue)));
             }
 
             lines.add("");

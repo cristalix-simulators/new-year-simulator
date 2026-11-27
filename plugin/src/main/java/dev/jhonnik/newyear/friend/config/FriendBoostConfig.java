@@ -77,7 +77,7 @@ public final class FriendBoostConfig {
         private boolean enabled = true;
 
         @NotBlank
-        private String title = "×{multiplier}";
+        private String title = "x{multiplier}";
 
         @NotBlank
         private String ownerName = NewYearI18n.FRIEND_FRIEND_BOOST_CONFIG_OWNER_NAME;

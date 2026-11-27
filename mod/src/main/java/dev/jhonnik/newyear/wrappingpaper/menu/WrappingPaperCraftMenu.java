@@ -568,9 +568,12 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         Text quantityText = new Text("§7x" + order.getAmount().getFormatted())
                 .setPos(new V3(-14, 0))
                 .setOriginAndAlign(Relative.RIGHT);
-        Text level = new Text(TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_LEVEL, paper.getLevel())) +
-                (order.isActive() ? NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CURRENT_BATCH_SUFFIX : NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_QUEUED_SUFFIX)).setColor(
-                NewYearMenuTheme.MUTED);
+        String levelLabel = SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_LEVEL, paper.getLevel());
+        String status = order.isActive()
+                ? NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CURRENT_BATCH_SUFFIX
+                : NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_QUEUED_SUFFIX;
+        Text level = new Text(TextUtil.getLocalizedText(levelLabel) + TextUtil.getLocalizedText(status))
+                .setColor(NewYearMenuTheme.MUTED);
 
         VerticalLayout text = new VerticalLayout()
                 .setSpacing(8)

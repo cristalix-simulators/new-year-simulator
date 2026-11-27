@@ -14,7 +14,7 @@ public enum ToolUpgradeValueFormat {
     MULTIPLIER {
         @Override
         public String format(double value) {
-            return "×" + NumberUtils.prettyFormat(value);
+            return "x" + NumberUtils.prettyFormat(value);
         }
     },
 

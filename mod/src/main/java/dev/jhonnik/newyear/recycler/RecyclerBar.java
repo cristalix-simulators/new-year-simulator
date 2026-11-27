@@ -171,7 +171,8 @@ public final class RecyclerBar extends VerticalLayout implements VisualObject {
         }
 
         if (working) {
-            progress.setText(SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining)));
+            String text = SimulatorI18n.of(NewYearI18n.RECYCLER_RECYCLER_BAR_WORKING, formatTime(remaining));
+            progress.setText(TextUtil.getLocalizedText(text));
         }
 
         double width = contentWidth();

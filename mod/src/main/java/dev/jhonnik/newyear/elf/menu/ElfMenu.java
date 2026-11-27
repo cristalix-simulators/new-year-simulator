@@ -1082,7 +1082,7 @@ public final class ElfMenu extends AbstractMenu {
         }
     }
 
-    /** Карточка-герой колонки деталей: иконка 84×84 слева, заголовок, подпись и строка состояния. */
+    /** Карточка-герой колонки деталей: иконка 84x84 слева, заголовок, подпись и строка состояния. */
     private CarvedRectangle heroCard(AbstractElement<?> icon, String title, String subtitle, Text state, double reservedRight) {
         double textX = HERO_HEIGHT + 6;
         double textWidth = DETAILS_CONTENT_WIDTH - textX - 12 - reservedRight;

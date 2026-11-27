@@ -9,6 +9,7 @@ import dev.jhonnik.newyear.friend.FriendBoostModule;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.config.persistent.GiftDocument;
 import dev.jhonnik.newyear.gift.craft.button.GiftCraftButtonData;
+import dev.jhonnik.newyear.gift.sleigh.SleighStationData;
 import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
 import dev.jhonnik.newyear.guide.requirement.RollPatronRequirement;
@@ -85,6 +86,7 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(GiftCraftButtonData.class, GiftCraftButtonData.TYPE),
 
                                 new NamedType(SantaVisualData.class, SantaVisualData.TYPE),
+                                new NamedType(SleighStationData.class, SleighStationData.TYPE),
 
                                 new NamedType(HaveGuideItemRequirement.class, HaveGuideItemRequirement.TYPE),
                                 new NamedType(DeliverGuideGiftRequirement.class, DeliverGuideGiftRequirement.TYPE),
