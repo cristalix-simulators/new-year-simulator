@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.craft.menu;
 
+import dev.matswuuu.simulator.element.Wrapper;
+
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearChannel;
@@ -174,7 +176,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         enableStack = false;
 
         catalog.setEmptyText("");
-        catalog.setPos(new V3(14, 94));
         catalog.setScrollStep(76);
         catalog.setHasMoreData(this::hasMoreCatalog);
         catalog.setTotalCount(() -> catalogTotal);
@@ -210,7 +211,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         leftColumn.addChild(panel(leftColumn),
                 leftHeading,
                 categories,
-                catalog,
+                new Wrapper(catalog).setPos(new V3(14, 94)),
                 new Rectangle()
                         .setPos(new V3(14, 402))
                         .setSize(new V3(contentWidth, 2))
@@ -439,6 +440,10 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             angle = -Math.PI / 2;
         }
         scene.apply(value, old);
+        GiftAssemblyStep currentStep = step();
+        if (turns > 0 && (currentStep == GiftAssemblyStep.TWIST_LEFT || currentStep == GiftAssemblyStep.TWIST_RIGHT)) {
+            scene.twist(currentStep == GiftAssemblyStep.TWIST_LEFT, turns / value.getAssembly().getTwistTurns());
+        }
         if (pageChanged) {
             scene.setPressure(0);
         }
@@ -959,11 +964,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             if (Math.abs(delta) < 1.1) {
                 double direction =
                         action == GiftAssemblyStep.TWIST_LEFT ? 1 : -1;
-                turns = Math.max(0,
-                        Math.min(payload
-                                        .getAssembly()
-                                        .getTwistTurns(),
-                                turns + delta * direction / (Math.PI * 2)));
+                double forwardTurns = Math.max(0, delta * direction / (Math.PI * 2));
+                turns = Math.min(payload.getAssembly().getTwistTurns(), turns + forwardTurns);
             }
             angle = lastAngle = nextAngle;
             scene.twist(action == GiftAssemblyStep.TWIST_LEFT,

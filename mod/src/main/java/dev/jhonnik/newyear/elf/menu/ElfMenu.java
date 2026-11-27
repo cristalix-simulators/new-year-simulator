@@ -1,9 +1,9 @@
 package dev.jhonnik.newyear.elf.menu;
 
-import gg.cristalix.enginex.util.TextUtil;
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.element.Wrapper;
+
 import dev.jhonnik.newyear.elf.*;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
@@ -14,21 +14,18 @@ import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
-import gg.cristalix.enginex.color.palette.MinecraftColor;
 import gg.cristalix.enginex.color.palette.Palette;
-import gg.cristalix.enginex.element.AbstractElement;
-import gg.cristalix.enginex.element.Container;
-import gg.cristalix.enginex.element.Image;
-import gg.cristalix.enginex.element.Rectangle;
-import gg.cristalix.enginex.element.Text;
+import gg.cristalix.enginex.element.*;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.carved.ProgressBar;
@@ -36,11 +33,12 @@ import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.element.selector.Switcher;
-import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
+import gg.cristalix.enginex.event.element.SwitcherUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreTickEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -61,7 +59,7 @@ public final class ElfMenu extends AbstractMenu {
     private static final V3 PLACES_SIZE = new V3(PLACES_WIDTH, PANEL_HEIGHT);
     private static final V3 DETAILS_SIZE = new V3(DETAILS_WIDTH, PANEL_HEIGHT);
     private static final double PLACES_INSET = 14;
-    private static final double PLACE_ROW_WIDTH = PLACES_WIDTH - PLACES_INSET * 2 - 10;
+    private static final double PLACE_ROW_WIDTH = PLACES_WIDTH - PLACES_INSET * 2 - 14;
     private static final double PLACE_ROW_HEIGHT = 48;
     private static final V3 PLACE_ICON_SIZE = new V3(40, 40);
     private static final V3 PLACE_HEAD_SIZE = new V3(32, 32);
@@ -99,8 +97,6 @@ public final class ElfMenu extends AbstractMenu {
             .setColor(Palette.RED)
             .setOriginAndAlign(Relative.LEFT)
             .setEnabled(false);
-    private List<ElfLocationView> switcherLocations = Collections.emptyList();
-    private boolean updatingLocations;
     private final VerticalScrollView<VerticalLayout> placesScroll = new VerticalScrollView<>(VerticalLayout.class);
     private final CarvedRectangle placesPanel = new CarvedRectangle()
             .setSize(PLACES_SIZE)
@@ -152,6 +148,9 @@ public final class ElfMenu extends AbstractMenu {
             .setCarveSize(2)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER);
+    private final Map<String, PlaceRow> placeRows = new HashMap<>();
+    private List<ElfLocationView> switcherLocations = Collections.emptyList();
+    private boolean updatingLocations;
     private int pendingDonateRequests;
     private double energyBarWidth = CONTENT_WIDTH - FOOTER_INSET * 2;
     private List<String> renderedDonateProducts = Collections.emptyList();
@@ -164,9 +163,6 @@ public final class ElfMenu extends AbstractMenu {
     private DetailsTab detailsTab = DetailsTab.OVERVIEW;
     private boolean requestPending;
     private boolean closeSent;
-
-    private final Map<String, PlaceRow> placeRows = new HashMap<>();
-
     private List<Object> renderedPlacesKey;
     private List<Object> renderedLocationsKey;
     private List<Object> renderedDetailsKey;
@@ -201,8 +197,7 @@ public final class ElfMenu extends AbstractMenu {
                 NewYearI18n.ELF_ELF_MENU_REGENERATION_TOOLTIP
         );
 
-        placesScroll.setSize(new V3(PLACES_WIDTH - PLACES_INSET * 2, PANEL_HEIGHT - PLACES_LIST_Y - PLACES_INSET));
-        placesScroll.setPos(new V3(PLACES_INSET, PLACES_LIST_Y));
+        placesScroll.setSize(new V3(PLACE_ROW_WIDTH, PANEL_HEIGHT - PLACES_LIST_Y - PLACES_INSET));
         placesScroll.getLayout().setSpacing(6);
         placesScroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         placesScroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
@@ -213,7 +208,7 @@ public final class ElfMenu extends AbstractMenu {
                         .setSize(new V3(PLACES_WIDTH - PLACES_INSET * 2, 1))
                         .setPos(new V3(PLACES_INSET, PLACES_LIST_Y - 7))
                         .setColor(NewYearMenuTheme.BORDER),
-                placesScroll
+                new Wrapper(placesScroll).setPos(new V3(PLACES_INSET, PLACES_LIST_Y))
         );
 
         HorizontalLayout body = new HorizontalLayout()
@@ -278,6 +273,20 @@ public final class ElfMenu extends AbstractMenu {
         donateModal.setOnEscapeClose(donateModal::close);
 
         renderEmptyDetails();
+
+        TutorialSequence tutorial = new TutorialSequence("new-year-elves",
+                new UIHintElement("places").follow(placesPanel)
+                        .setText(NewYearI18n.ELF_TUTORIAL_PLACES)
+                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
+                new UIHintElement("worker").follow(detailsPanel)
+                        .setText(NewYearI18n.ELF_TUTORIAL_WORKER)
+                        .setTextOriginAndAlign(Relative.TOP, Relative.BOTTOM),
+                new UIHintElement("energy").follow(energyBar)
+                        .setText(NewYearI18n.ELF_TUTORIAL_ENERGY)
+                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+        );
+        addTutorialSequence(tutorial);
+        setInfoSequence(tutorial);
     }
 
     @Override
@@ -537,7 +546,7 @@ public final class ElfMenu extends AbstractMenu {
 
                                 if (error != null || response == null) {
                                     price.setValue("i18n.simulator.common.unavailable");
-                } else {
+                                } else {
                                     if (response.getDisplay() != null) {
                                         icon.apply(response.getDisplay());
                                     }
@@ -549,7 +558,7 @@ public final class ElfMenu extends AbstractMenu {
 
                                     button.setActive(true);
                                 }
-            })
+                            })
                     );
         }
     }
@@ -733,7 +742,9 @@ public final class ElfMenu extends AbstractMenu {
         return true;
     }
 
-    /** Выделение переключателя всегда показывает фактически выбранную локацию (в том числе после отказа выбора). */
+    /**
+     * Выделение переключателя всегда показывает фактически выбранную локацию (в том числе после отказа выбора).
+     */
     private void syncLocationSelection(boolean force) {
         for (int index = 0; index < switcherLocations.size(); index++) {
             if (Objects.equals(switcherLocations.get(index).getWorldId(), selectedWorldId)) {
@@ -823,7 +834,9 @@ public final class ElfMenu extends AbstractMenu {
         return ordered;
     }
 
-    /** Заголовок секции в списке: только ресурс и уровень — «Древесина 1 ур.». */
+    /**
+     * Заголовок секции в списке: только ресурс и уровень — «Древесина 1 ур.».
+     */
     private Container sectionHeader(ElfSectionView section) {
         return new Container()
                 .setSize(new V3(PLACE_ROW_WIDTH, 24))
@@ -866,7 +879,7 @@ public final class ElfMenu extends AbstractMenu {
         } else {
             detailsContent.addChild(
                     sectionTitle(
-                            SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECTION_SLOT, section.getDisplayName(), (slot.getIndex()+1)),
+                            SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECTION_SLOT, section.getDisplayName(), (slot.getIndex() + 1)),
                             0
                     )
             );
@@ -1082,7 +1095,9 @@ public final class ElfMenu extends AbstractMenu {
         }
     }
 
-    /** Карточка-герой колонки деталей: иконка 84x84 слева, заголовок, подпись и строка состояния. */
+    /**
+     * Карточка-герой колонки деталей: иконка 84x84 слева, заголовок, подпись и строка состояния.
+     */
     private CarvedRectangle heroCard(AbstractElement<?> icon, String title, String subtitle, Text state, double reservedRight) {
         double textX = HERO_HEIGHT + 6;
         double textWidth = DETAILS_CONTENT_WIDTH - textX - 12 - reservedRight;
@@ -1334,7 +1349,9 @@ public final class ElfMenu extends AbstractMenu {
         detailsContent.addChild(grid);
     }
 
-    /** Карточка улучшения: название, «текущее → следующее» и своя кнопка покупки (или максимум). */
+    /**
+     * Карточка улучшения: название, «текущее → следующее» и своя кнопка покупки (или максимум).
+     */
     private CarvedRectangle createUpgradeCard(ElfSectionView section, ElfSlotView slot, ElfUpgradeView upgrade) {
         boolean maximum = upgrade.getNextCost() == null || upgrade.getNextValue() == null;
         String current = TextUtil.getLocalizedText(formatUpgradeValue(upgrade.getType(), upgrade.getCurrentValue()));
@@ -1450,7 +1467,7 @@ public final class ElfMenu extends AbstractMenu {
         int slotIndex = slot.getIndex();
         ElfUpgradeType type = shownUpgrade.getType();
 
-        String message = SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_CONFIRM, shownUpgrade.getDisplayName(), formatUpgradeValue(type,shownUpgrade.getCurrentValue()), formatUpgradeValue(type,shownUpgrade.getNextValue()), formatted(shownUpgrade.getNextCost()));
+        String message = SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_CONFIRM, shownUpgrade.getDisplayName(), formatUpgradeValue(type, shownUpgrade.getCurrentValue()), formatUpgradeValue(type, shownUpgrade.getNextValue()), formatted(shownUpgrade.getNextCost()));
 
         confirm(message, confirmed -> {
             if (!confirmed
@@ -1812,7 +1829,7 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private String formatDuration(long milliseconds) {
-        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(milliseconds/1_000.0));
+        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(milliseconds / 1_000.0));
     }
 
     private String formatClock(long milliseconds) {
@@ -1826,13 +1843,21 @@ public final class ElfMenu extends AbstractMenu {
         );
     }
 
+    private void setTextIfChanged(Text text, String value) {
+        if (!Objects.equals(text.getOriginalText(), value)) {
+            text.setValue(value);
+        }
+    }
+
     private enum DetailsTab {
         OVERVIEW,
         UPGRADES,
         SETTINGS
     }
 
-    /** Строка рабочего места: иконка (голова / замок / плюс), «Эльф N» или «Место N», статус цветом, выработка за цикл. */
+    /**
+     * Строка рабочего места: иконка (голова / замок / плюс), «Эльф N» или «Место N», статус цветом, выработка за цикл.
+     */
     private final class PlaceRow {
 
         private final Button button = new Button()
@@ -1988,12 +2013,6 @@ public final class ElfMenu extends AbstractMenu {
                 tooltip += TextUtil.getLocalizedText(slot.isAvailable()
                         ? NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_NOT_HIRED : NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_LOCKED);
             }
-        }
-    }
-
-    private void setTextIfChanged(Text text, String value) {
-        if (!Objects.equals(text.getOriginalText(), value)) {
-            text.setValue(value);
         }
     }
 }

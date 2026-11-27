@@ -100,7 +100,7 @@ public final class SantaBagMenu extends AbstractMenu {
                 .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(bagFill, count, bagBar);
 
-        scroll.setSize(new V3(CONTENT, GRID_HEIGHT));
+        scroll.setSize(new V3(CONTENT - scroll.getBar().getPosX() - scroll.getBar().getSizeX(), GRID_HEIGHT));
         scroll.getLayout().setColumns(8).setSpacing(10);
         scroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         scroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);

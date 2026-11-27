@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.matswuuu.simulator.element.Wrapper;
+
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.FeatureMenu;
@@ -71,6 +73,7 @@ public final class CatMenu extends LoadingContainer {
     private final Image preview = new Image();
     private final Text title = new Text();
     private final VerticalScrollView<VerticalLayout> details = new VerticalScrollView<>(VerticalLayout.class);
+    private final Wrapper detailsWrapper;
     private final Text description = new Text();
     private final Button action = new Button().setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private ButtonColor actionColor = NewYearMenuTheme.PRIMARY;
@@ -89,6 +92,7 @@ public final class CatMenu extends LoadingContainer {
     private final Text heading = new Text(NewYearI18n.CAT_CAT_MENU_YOUR_COLLECTION);
     private final Text counter = new Text();
     private final VerticalScrollView<GridLayout> scroll = new VerticalScrollView<>(GridLayout.class);
+    private final Wrapper collectionWrapper;
     private final Text status = new Text();
     private final Map<String, Button> cards = new LinkedHashMap<>();
 
@@ -160,7 +164,8 @@ public final class CatMenu extends LoadingContainer {
         resetPosition.setTooltip(NewYearI18n.CAT_CAT_MENU_RESET_POSITION);
         resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
 
-        showcase.addChild(previewFrame, details, action, selectHint);
+        detailsWrapper = new Wrapper(details);
+        showcase.addChild(previewFrame, detailsWrapper, action, selectHint);
         settings.addChild(settingsDivider, statHeading, statSwitcher, resetPosition);
 
         // коллекция
@@ -175,7 +180,8 @@ public final class CatMenu extends LoadingContainer {
 
         status.setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
 
-        collectionPanel.addChild(heading, counter, scroll, status);
+        collectionWrapper = new Wrapper(scroll);
+        collectionPanel.addChild(heading, counter, collectionWrapper, status);
 
         balance.setColor(NewYearMenuTheme.TITLE)
                 .setOriginAndAlign(Relative.RIGHT)
@@ -375,7 +381,7 @@ public final class CatMenu extends LoadingContainer {
 
         previewFrame.setEnabled(cat != null);
         selectHint.setEnabled(cat == null);
-        details.setEnabled(cat != null);
+        detailsWrapper.setEnabled(cat != null);
         action.setEnabled(cat != null);
         manager.showImage(preview, cat, true);
         updateAction();
@@ -528,10 +534,12 @@ public final class CatMenu extends LoadingContainer {
         double detailsY = INSET + previewSize + 12;
         double actionHeight = 34;
         double actionY = bodyHeight - INSET - actionHeight;
-        double textWidth = inner - 16;
+        double detailsWidth = inner - details.getBar().getPosX() - details.getBar().getSizeX();
+        double textWidth = detailsWidth - 16;
 
-        details.setPos(new V3(INSET, detailsY))
-                .setSize(new V3(inner, Math.max(1, actionY - detailsY - 8)));
+        details.setSize(new V3(detailsWidth, Math.max(1, actionY - detailsY - 8)));
+        detailsWrapper.setPos(new V3(INSET, detailsY))
+                .setSize(details.getSize().add(new V3(details.getBar().getPosX() + details.getBar().getSizeX(), 0)));
         title.setClientAutoSkip(textWidth / (2 * 1.3));
         description.setClientAutoSkip(textWidth / 2);
         selectHint.setClientAutoSkip(inner / 2);
@@ -553,7 +561,9 @@ public final class CatMenu extends LoadingContainer {
         counter.setPos(new V3(collectionWidth - INSET, 14));
 
         double scrollWidth = collectionWidth - INSET * 2 - 4 - scroll.getBar().getSizeX();
-        scroll.setPos(new V3(INSET, 40)).setSize(new V3(scrollWidth, Math.max(1, bodyHeight - 40 - INSET)));
+        scroll.setSize(new V3(scrollWidth, Math.max(1, bodyHeight - 40 - INSET)));
+        collectionWrapper.setPos(new V3(INSET, 40))
+                .setSize(scroll.getSize().add(new V3(scroll.getBar().getPosX() + scroll.getBar().getSizeX(), 0)));
         status.setClientAutoSkip((collectionWidth - 40) / 2);
 
         cardWidth = Math.floor((scrollWidth - 10 * (COLUMNS - 1)) / COLUMNS);

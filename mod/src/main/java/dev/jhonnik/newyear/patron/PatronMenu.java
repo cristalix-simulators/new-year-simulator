@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.patron;
 
+import dev.matswuuu.simulator.element.Wrapper;
+
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
@@ -283,13 +285,13 @@ public final class PatronMenu extends AbstractMenu {
         bonuses.addChild(heading(NewYearI18n.PATRON_PATRON_MENU_BONUSES, LEFT_WIDTH - 32, 16, 16));
 
         configureScroll(activeStats, LEFT_WIDTH - 32, 190);
-        activeStats.setPos(new V3(16, 48));
 
         fragmentProgress.setColor(NewYearMenuTheme.CARD);
         fragmentProgress.getBar().setColor(GOLD);
         fragmentProgress.setText("");
 
-        bonuses.addChild(activeStats, separator(LEFT_WIDTH - 32).setPos(new V3(16, 254)), fragments, fragmentProgress);
+        bonuses.addChild(new Wrapper(activeStats).setPos(new V3(16, 48)),
+                separator(LEFT_WIDTH - 32).setPos(new V3(16, 254)), fragments, fragmentProgress);
         left.addChild(slotsPanel, bonuses);
     }
 
@@ -298,13 +300,14 @@ public final class PatronMenu extends AbstractMenu {
         background.addChild(heading(NewYearI18n.PATRON_PATRON_MENU_COLLECTION, RIGHT_WIDTH - 32, 16, 16), collectionCount);
 
         configureScroll(collection, RIGHT_WIDTH - 28, 342);
-        collection.setPos(new V3(14, 67));
         collection.getLayout().setSpacing(8);
 
         configureScroll(previewStats, RIGHT_WIDTH - 32, 136);
-        previewStats.setPos(new V3(16, 458));
 
-        background.addChild(collection, separator(RIGHT_WIDTH - 32).setPos(new V3(16, 423)), heading(NewYearI18n.PATRON_PATRON_MENU_BONUSES, RIGHT_WIDTH - 32, 16, 436), previewStats);
+        background.addChild(new Wrapper(collection).setPos(new V3(14, 67)),
+                separator(RIGHT_WIDTH - 32).setPos(new V3(16, 423)),
+                heading(NewYearI18n.PATRON_PATRON_MENU_BONUSES, RIGHT_WIDTH - 32, 16, 436),
+                new Wrapper(previewStats).setPos(new V3(16, 458)));
         right.addChild(background);
     }
 
@@ -430,7 +433,7 @@ public final class PatronMenu extends AbstractMenu {
     }
 
     private static void configureScroll(VerticalScrollView<VerticalLayout> scroll, double width, double height) {
-        scroll.setSize(new V3(width, height));
+        scroll.setSize(new V3(width - scroll.getBar().getPosX() - scroll.getBar().getSizeX(), height));
         scroll.getLayout().setSpacing(10);
         scroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         scroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);

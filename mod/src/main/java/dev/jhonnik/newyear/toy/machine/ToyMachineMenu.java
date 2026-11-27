@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
+
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
@@ -84,6 +87,20 @@ public final class ToyMachineMenu extends AbstractMenu {
         getRootElement().addChild(panel);
         getRootElement().addChild(lockFooter);
         addModal(resultModal);
+
+        TutorialSequence tutorial = new TutorialSequence("new-year-toy-machine",
+                new UIHintElement("toys").follow(possibleToys)
+                        .setText(NewYearI18n.TOY_TUTORIAL_TOYS)
+                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
+                new UIHintElement("free-spin").follow(freeSpin)
+                        .setText(NewYearI18n.TOY_TUTORIAL_FREE_SPIN)
+                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP),
+                new UIHintElement("take").follow(take)
+                        .setText(NewYearI18n.TOY_TUTORIAL_TAKE)
+                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+        );
+        addTutorialSequence(tutorial);
+        setInfoSequence(tutorial);
 
         freeSpin.registerEvent(ButtonLeftActionEvent.class, event -> spinForFree());
         take.registerEvent(ButtonLeftActionEvent.class, event -> take());

@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.matswuuu.simulator.tutorial.TutorialSequence;
+import dev.matswuuu.simulator.tutorial.hint.UIHintElement;
+
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.matswuuu.simulator.element.HasRarityElement;
@@ -38,7 +41,7 @@ public final class SleighMenu extends AbstractMenu {
     private static final double CONTENT_WIDTH = COLUMN_WIDTH - INSET * 2;
     private static final double CONTENT_HEIGHT = 304;
 
-    private static final double ORDER_WIDTH = CONTENT_WIDTH - 10;
+    private static final double ORDER_WIDTH = CONTENT_WIDTH - 14;
     private static final double ORDER_HEIGHT = 74;
     private static final double ORDERS_HEIGHT = CONTENT_HEIGHT - 28;
     private static final double CANCEL_SIZE = 34;
@@ -80,7 +83,7 @@ public final class SleighMenu extends AbstractMenu {
         normal = button(NewYearI18n.SLEIGH_GIFT_DELIVERY_BUTTON, departureWidth, 44, PRIMARY_BUTTON, () -> manager.start(false));
         contracted = button(NewYearI18n.SLEIGH_ORDERS_DELIVERY_BUTTON, departureWidth, 44, PRIMARY_BUTTON, () -> manager.start(true));
 
-        orders.setSize(new V3(CONTENT_WIDTH, ORDERS_HEIGHT));
+        orders.setSize(new V3(ORDER_WIDTH, ORDERS_HEIGHT));
         orders.getLayout().setSpacing(8);
         orders.getBar().setColor(SCROLL_BAR);
         orders.getHandle().setColor(SCROLL_HANDLE);
@@ -105,6 +108,20 @@ public final class SleighMenu extends AbstractMenu {
                 block(NewYearI18n.SLEIGH_ORDERS, orderList)), status);
 
         setHeader(NewYearI18n.SLEIGH_MENU_TITLE);
+
+        TutorialSequence tutorial = new TutorialSequence("new-year-sleigh",
+                new UIHintElement("fuel").follow(refuelAmount)
+                        .setText(NewYearI18n.SLEIGH_TUTORIAL_FUEL)
+                        .setTextOriginAndAlign(Relative.LEFT, Relative.RIGHT),
+                new UIHintElement("orders").follow(orderList)
+                        .setText(NewYearI18n.SLEIGH_TUTORIAL_ORDERS)
+                        .setTextOriginAndAlign(Relative.RIGHT, Relative.LEFT),
+                new UIHintElement("delivery").follow(contracted)
+                        .setText(NewYearI18n.SLEIGH_TUTORIAL_DELIVERY)
+                        .setTextOriginAndAlign(Relative.BOTTOM, Relative.TOP)
+        );
+        addTutorialSequence(tutorial);
+        setInfoSequence(tutorial);
     }
 
     private static Text muted(double width) {

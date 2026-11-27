@@ -2,6 +2,16 @@ package dev.jhonnik.newyear.i18n;
 
 /** Localization keys for New Year player-facing text. */
 public final class NewYearI18n {
+    public static final String ELF_TUTORIAL_PLACES = "i18n.simulator.new_year.elf.menu_tutorial.places";
+    public static final String ELF_TUTORIAL_WORKER = "i18n.simulator.new_year.elf.menu_tutorial.worker";
+    public static final String ELF_TUTORIAL_ENERGY = "i18n.simulator.new_year.elf.menu_tutorial.energy";
+    public static final String SLEIGH_TUTORIAL_FUEL = "i18n.simulator.new_year.sleigh.menu_tutorial.fuel";
+    public static final String SLEIGH_TUTORIAL_ORDERS = "i18n.simulator.new_year.sleigh.menu_tutorial.orders";
+    public static final String SLEIGH_TUTORIAL_DELIVERY = "i18n.simulator.new_year.sleigh.menu_tutorial.delivery";
+    public static final String TOY_TUTORIAL_TOYS = "i18n.simulator.new_year.toy.menu_tutorial.toys";
+    public static final String TOY_TUTORIAL_FREE_SPIN = "i18n.simulator.new_year.toy.menu_tutorial.free_spin";
+    public static final String TOY_TUTORIAL_TAKE = "i18n.simulator.new_year.toy.menu_tutorial.take";
+    public static final String TOY_TUTORIAL_PURCHASE = "i18n.simulator.new_year.toy.menu_tutorial.purchase";
 
     private NewYearI18n() {
     }

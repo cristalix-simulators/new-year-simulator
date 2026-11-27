@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.matswuuu.simulator.element.Wrapper;
+
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -33,6 +35,7 @@ final class ToyMachineResultModal extends AbstractModal {
     private final VerticalScrollView<VerticalLayout> scroll =
             new VerticalScrollView<>(VerticalLayout.class)
                     .setSize(new V3(312, VIEWPORT_HEIGHT));
+    private final Wrapper scrollWrapper = new Wrapper(scroll);
     private final Button next = new Button(NewYearI18n.COMMON_CONTINUE)
             .setSize(new V3(248, 38)).setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private final Text skipped = new Text().setOriginAndAlign(Relative.TOP)
@@ -43,8 +46,8 @@ final class ToyMachineResultModal extends AbstractModal {
         this.onDismiss = onDismiss;
         disableCloseAnimation();
         scroll.setDisableBarOnInactive(true);
-        scroll.setPos(new V3(14, 14));
-        content.addChild(background, scroll, skipped, next);
+        scrollWrapper.setPos(new V3(14, 14));
+        content.addChild(background, scrollWrapper, skipped, next);
         root.addChild(content);
         setHeader(NewYearI18n.TOY_TOY_MACHINE_RESULT_MODAL_YOUR_TOYS);
         next.getTextElement().setScale(1.1);
@@ -63,9 +66,11 @@ final class ToyMachineResultModal extends AbstractModal {
         double width = Math.max(340, Math.min(980, columns * 190 + 28 + (scrollable ? 14 : 0)));
         content.setSizeX(width);
         background.setSizeX(width);
-        scroll.setSizeX(width - 28);
-        scene.setSizeX(width - 28 - (scrollable ? 14 : 0));
-        scroll.setEnabled(hasToys);
+        double scrollbarWidth = scroll.getBar().getPosX() + scroll.getBar().getSizeX();
+        scroll.setSizeX(width - 28 - (scrollable ? scrollbarWidth : 0));
+        scrollWrapper.setSizeX(width - 28);
+        scene.setSizeX(scroll.getSizeX());
+        scrollWrapper.setEnabled(hasToys);
         double height = hasToys ? 436 : 110;
         content.setSizeY(height);
         background.setSizeY(height);

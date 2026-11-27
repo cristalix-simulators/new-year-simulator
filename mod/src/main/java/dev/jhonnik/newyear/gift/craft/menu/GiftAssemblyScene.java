@@ -164,7 +164,7 @@ final class GiftAssemblyScene extends Container {
 
     void twist(boolean left, double progress) {
         int percent = Math.max(0, Math.min(100, (int) Math.round(progress * 20) * 5));
-        gift.clip(String.format(Locale.ROOT, left ? "twist_left_%03d" : "twist_right_%03d", percent));
+        gift.sample(String.format(Locale.ROOT, left ? "twist_left_%03d" : "twist_right_%03d", percent), 0);
     }
 
     private void holdGift() {
