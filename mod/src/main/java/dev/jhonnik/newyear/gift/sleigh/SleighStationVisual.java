@@ -9,6 +9,7 @@ import dev.matswuuu.simulator.visual.VisualObject;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.xdark.clientapi.event.input.MousePress;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
@@ -74,16 +75,21 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
 
         WorldBedrockModel model = WorldCompoundDisplay.createModel(display);
         double[] offset = display.getPos();
-        model.setPos(offset == null ? station.position : station.position.add(MessageUtils.from(offset)));
-        model.setRotation(MessageUtils.from(display.getRotation()));
-        model.setSize(new V3(48, 32, 64));
-        model.setInteractive(true);
-        model.setWorldRenderDistance(96);
-        model.setEnableFrustumCulling(false);
-        model.setEnabled(!SleighManager.isFlying());
+        station.setPos(offset == null ? station.position : station.position.add(MessageUtils.from(offset)));
+        station.setRotation(MessageUtils.from(display.getRotation()));
+        double[] size = display.getSize();
+        if (size != null && size.length == 3) {
+            V3 stationSize = MessageUtils.from(size);
+            station.setSize(stationSize);
+            station.setRenderSize(stationSize.multiply(16));
+        }
+        station.setEnabled(!SleighManager.isFlying());
+        model.setAlign(new V3(0.5, 0, 0.5));
+        model.setInteractive(false);
 
         station.model = model;
-        WorldContext.add(model);
+        station.addChild(model);
+        WorldContext.add(station);
     }
 
     @Override
@@ -97,11 +103,11 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
             return false;
         }
 
-        List<WorldBedrockModel> nearby = new ArrayList<>();
+        List<Station> nearby = new ArrayList<>();
         for (Station station : stations.values()) {
             if (Enginex.getGameSettings().getInterpolatedPlayerPos()
-                    .squaredDistance(station.model.getPos()) <= HOVER_DISTANCE_SQUARED) {
-                nearby.add(station.model);
+                    .squaredDistance(station.getPos()) <= HOVER_DISTANCE_SQUARED) {
+                nearby.add(station);
             }
         }
         return !nearby.isEmpty() && BoundingBoxUtil.getClosestVisibleElement(nearby) != null;
@@ -120,7 +126,7 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
     void tick() {
         boolean visible = !SleighManager.isFlying();
         for (Station station : stations.values()) {
-            station.model.setEnabled(visible);
+            station.setEnabled(visible);
         }
         boolean hovered = Enginex.getScreen() == null && !Enginex.getGameSettings().isChatScreenOpened()
                 && isLookingAtStation();
@@ -143,13 +149,17 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
         Overlay.get().removeChild(stationHover);
     }
 
-    static final class Station implements VisualObject {
+    static final class Station extends AbstractElement<Station> implements VisualObject {
         private final UUID id;
         private V3 position;
         private WorldBedrockModel model;
 
         private Station(UUID id) {
             this.id = id;
+            setOrigin(new V3(0.5, 0, 0.5));
+            setInteractive(true);
+            setWorldRenderDistance(96);
+            setEnableFrustumCulling(false);
         }
 
         @Override
@@ -157,11 +167,16 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
             return id;
         }
 
+        @Override
+        public void render(double partialTicks, double mouseX, double mouseY) {
+        }
+
         private void removeModel() {
             if (model == null) {
                 return;
             }
-            WorldContext.remove(model);
+            WorldContext.remove(this);
+            removeChild(model);
             if (model.getModel() != null) {
                 model.getModel().resetContext(model.getRenderId());
             }

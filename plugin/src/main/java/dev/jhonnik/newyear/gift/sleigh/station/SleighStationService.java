@@ -66,6 +66,8 @@ public final class SleighStationService {
         for (SimulatorWorld world : worldService.getWorlds()) {
             Location location = find(world, settings);
             ModelDisplay display = source.copy();
+            double[] size = source.getSize();
+            display.setSize(size == null ? null : size.clone());
             double[] rotation = source.getRotation();
             display.setRotation(new double[] {
                     location.getPitch() + component(rotation, 0),
