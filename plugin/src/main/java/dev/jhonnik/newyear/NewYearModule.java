@@ -775,12 +775,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 worldService,
                 configModule.getSnowMiningConfig(),
                 zoneToolService,
-                toolService,
                 newYearStatService,
-                treeAttackService,
                 gameObjectService,
                 messageService,
-                snowflakeService
+                snowflakeService,
+                fakeMiningService,
+                treeAttackService
         );
         configModule.getSnowMiningConfig().onReload(ignored ->
                 Bukkit.getScheduler().runTask(plugin, snowMiningService::reload)
@@ -1140,6 +1140,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     @Override
     protected void registerEventListeners() {
         super.registerEventListeners();
+
+        plugin.getServer().getPluginManager().registerEvents(snowMiningService, plugin);
 
         plugin.getServer().getPluginManager().registerEvents(new SleighPlayerListener(sleighService), plugin);
 

@@ -194,6 +194,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 treeService.getTrees(simulatorPlayer).size(),
                 blockCount
         );
+        snowMiningService.initializePlayer(simulatorPlayer);
         wrappingPaperCraftService.process(simulatorPlayer, System.currentTimeMillis());
     }
 

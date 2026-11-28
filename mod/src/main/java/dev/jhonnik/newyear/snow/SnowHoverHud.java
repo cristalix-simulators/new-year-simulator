@@ -22,7 +22,7 @@ public final class SnowHoverHud extends VerticalLayout implements Bean {
     private final Text nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24)
             .setOriginAndAlign(Relative.CENTER);
     private final Text healthText = new Text().setOriginAndAlign(Relative.CENTER);
-    private final Text actionText = new Text().setOriginAndAlign(Relative.CENTER);
+    private final Text actionText = new Text(NewYearI18n.SNOW_HOVER_HOLD).setOriginAndAlign(Relative.CENTER);
     private SnowFocusPayload focus;
     private Object world;
 
@@ -52,11 +52,8 @@ public final class SnowHoverHud extends VerticalLayout implements Bean {
         world = Enginex.getMinecraft().getWorld();
         focus = payload.getLayers() > 0 ? payload : null;
         if (focus != null) {
-            nameText.setValue(SimulatorI18n.of(NewYearI18n.SNOW_HOVER_NAME, focus.getLayers()));
+            nameText.setValue(NewYearI18n.SNOW_HOVER_NAME);
             healthText.setValue(SimulatorI18n.of(NewYearI18n.SNOW_HOVER_HEALTH, focus.getHealth(), focus.getMaxHealth()));
-            actionText.setValue(focus.isMining()
-                    ? NewYearI18n.FLOWER_FLOWER_HOVER_INFO_HARVESTING
-                    : NewYearI18n.SNOW_HOVER_HOLD);
         }
         updateVisibility();
     }

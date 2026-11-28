@@ -7,16 +7,16 @@ import dev.jhonnik.newyear.snow.config.SnowMiningConfig;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tool.Tool;
-import dev.jhonnik.newyear.tool.ToolService;
-import dev.jhonnik.newyear.tool.config.ToolDefinition;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackPayload;
 import dev.jhonnik.newyear.tree.TreeAttackService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
+import dev.matswuuu.simulator.event.block.FakeBlockBreakEvent;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.number.BigNumber;
+import dev.matswuuu.simulator.player.FakeMiningService;
 import dev.matswuuu.simulator.util.PlayerUtils;
 import dev.matswuuu.simulator.util.WorldUtils;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
@@ -26,8 +26,6 @@ import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import dev.matswuuu.world.zone.WorldZone;
 import lombok.extern.slf4j.Slf4j;
-import net.minecraft.server.v1_12_R1.BlockPosition;
-import net.minecraft.server.v1_12_R1.PacketPlayOutBlockBreakAnimation;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -36,54 +34,55 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
-import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
 @SuppressWarnings("deprecation")
-public final class SnowMiningService {
+public final class SnowMiningService implements Listener {
 
     private static final double RAY_STEP = 0.05;
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<SnowMiningConfig> config;
     private final ZoneToolService zoneTools;
-    private final ToolService tools;
     private final NewYearStatService stats;
-    private final TreeAttackService attackInput;
     private final GameObjectService gameObjects;
     private final MessageService messages;
     private final SnowflakeService snowflakes;
+    private final FakeMiningService fakeMining;
+    private final TreeAttackService attackInput;
     private final Map<UUID, SnowFocusPayload> sentFocus = new HashMap<>();
     private final Map<UUID, SnowArea> areas = new HashMap<>();
     private final Map<UUID, Map<UUID, SnowField>> fields = new HashMap<>();
-    private final Map<UUID, Long> nextHitAt = new HashMap<>();
     private SnowMiningConfig settings;
 
     public SnowMiningService(
             SimulatorWorldService worldService,
             ConfigSupplier<SnowMiningConfig> config,
             ZoneToolService zoneTools,
-            ToolService tools,
             NewYearStatService stats,
-            TreeAttackService attackInput,
             GameObjectService gameObjects,
             MessageService messages,
-            SnowflakeService snowflakes
+            SnowflakeService snowflakes,
+            FakeMiningService fakeMining,
+            TreeAttackService attackInput
     ) {
         this.worldService = worldService;
         this.config = config;
         this.zoneTools = zoneTools;
-        this.tools = tools;
         this.stats = stats;
-        this.attackInput = attackInput;
         this.gameObjects = gameObjects;
         this.messages = messages;
         this.snowflakes = snowflakes;
+        this.fakeMining = fakeMining;
+        this.attackInput = attackInput;
         loadAreas();
     }
 
@@ -116,9 +115,29 @@ public final class SnowMiningService {
                 && block.getRelative(BlockFace.DOWN).getType().isSolid();
     }
 
+    public void initializePlayer(NewYearPlayer player) {
+        initializeFields(player, false);
+    }
+
+    private void initializeFields(NewYearPlayer player, boolean sendChanges) {
+        Player bukkitPlayer = player.getPlayer();
+        long now = System.currentTimeMillis();
+        areas.forEach((worldId, area) -> {
+            Player viewer = bukkitPlayer != null && worldId.equals(bukkitPlayer.getWorld().getUID())
+                    ? bukkitPlayer : null;
+            refillIfDue(viewer, player.getOrAddWorldData(worldId), area, getField(player, worldId), now, sendChanges);
+        });
+    }
+
     public void reload() {
         clear();
         loadAreas();
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player != null) {
+                initializeFields(player, true);
+            }
+        }
     }
 
     public void tick() {
@@ -128,8 +147,9 @@ public final class SnowMiningService {
         long now = System.currentTimeMillis();
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
             SnowArea area = areas.get(bukkitPlayer.getWorld().getUID());
-            if (area == null || !area.zone().contains(bukkitPlayer)) {
-                updateFocus(bukkitPlayer, null, false);
+            if (area == null) {
+                fakeMining.updateControlledTarget(bukkitPlayer, null);
+                updateFocus(bukkitPlayer, null);
                 continue;
             }
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
@@ -141,22 +161,17 @@ public final class SnowMiningService {
 
     private void tickPlayer(NewYearPlayer player, Player bukkitPlayer, SnowArea area, long now) {
         UUID worldId = bukkitPlayer.getWorld().getUID();
-        SnowField field = fields.computeIfAbsent(player.getId(), ignored -> new HashMap<>())
-                .computeIfAbsent(worldId, ignored -> new SnowField());
+        SnowField field = getField(player, worldId);
         CustomWorldData worldData = player.getOrAddWorldData(worldId);
+        refillIfDue(bukkitPlayer, worldData, area, field, now, true);
 
-        if (now >= field.nextSpawnAt && field.piles.size() < settings.getMaxActivePiles()) {
-            refill(bukkitPlayer, worldData, area, field);
-            field.nextSpawnAt = now + settings.getRespawnDelay().toMillis();
-        }
-
-        SnowPile pile = findTarget(bukkitPlayer, worldData, field);
-        boolean mining = pile != null && attackInput.isAttacking(player.getId())
-                && mine(player, bukkitPlayer, worldData, field, pile, now);
-        updateFocus(bukkitPlayer, pile != null && pile.health > 0 ? pile : null, mining);
+        SnowPile target = area.zone().contains(bukkitPlayer) ? findTarget(bukkitPlayer, worldData, field) : null;
+        boolean digging = target != null && attackInput.isAttacking(player.getId()) && hasShovel(player, bukkitPlayer);
+        fakeMining.updateControlledTarget(bukkitPlayer, digging ? target.block : null);
+        updateFocus(bukkitPlayer, target);
     }
 
-    private void updateFocus(Player player, SnowPile pile, boolean mining) {
+    private void updateFocus(Player player, SnowPile pile) {
         UUID id = player.getUniqueId();
         if (pile == null) {
             if (sentFocus.remove(id) != null) {
@@ -167,45 +182,68 @@ public final class SnowMiningService {
 
         SnowFocusPayload previous = sentFocus.get(id);
         if (previous != null && previous.getLayers() == pile.originalLayers
-                && previous.getHealth() == pile.health && previous.getMaxHealth() == pile.maxHealth
-                && previous.isMining() == mining) {
+                && previous.getHealth() == pile.health && previous.getMaxHealth() == pile.maxHealth) {
             return;
         }
-        SnowFocusPayload focus = new SnowFocusPayload(pile.originalLayers, pile.health, pile.maxHealth, mining);
+        SnowFocusPayload focus = new SnowFocusPayload(pile.originalLayers, pile.health, pile.maxHealth);
         sentFocus.put(id, focus);
         messages.send(player, SnowFocusPayload.CHANNEL, focus);
     }
 
-    private boolean mine(
-            NewYearPlayer player, Player bukkitPlayer, CustomWorldData worldData, SnowField field, SnowPile pile, long now
-    ) {
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFakeBlockBreak(FakeBlockBreakEvent event) {
+        Player bukkitPlayer = event.getPlayer();
+        NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+        UUID worldId = bukkitPlayer.getWorld().getUID();
+        SnowArea area = areas.get(worldId);
+        if (player == null || area == null) {
+            return;
+        }
+
+        Map<UUID, SnowField> playerFields = fields.get(player.getId());
+        SnowField field = playerFields == null ? null : playerFields.get(worldId);
+        CustomBlockData block = event.getBlockData();
+        SnowPile pile = field == null ? null : field.piles.get(block.getKey());
+        CustomWorldData worldData = player.getWorldData(worldId).orElse(null);
+        if (pile == null || pile.block != block || worldData == null) {
+            return;
+        }
+        if (!attackInput.isAttacking(player.getId()) || !area.zone().contains(bukkitPlayer) || !hasShovel(player, bukkitPlayer)
+                || findTarget(bukkitPlayer, worldData, field) != pile) {
+            PlayerUtils.sendBlockChanges(bukkitPlayer, bukkitPlayer.getWorld(), List.of(block));
+            return;
+        }
+
+        completeBreak(player, bukkitPlayer, worldData, field, pile);
+        updateFocus(bukkitPlayer, pile.health > 0 ? pile : null);
+    }
+
+    private boolean hasShovel(NewYearPlayer player, Player bukkitPlayer) {
         Tool shovel = zoneTools.getActiveTool(player, settings.getToolCategory()).orElse(null);
         if (shovel == null || !(shovel.getDisplay() instanceof ItemDisplay display)) {
             return false;
         }
         ItemStack shovelItem = display.getItem();
-        if (shovelItem == null || !shovelItem.isSimilar(bukkitPlayer.getInventory().getItemInMainHand())) {
-            return false;
-        }
-        if (now < nextHitAt.getOrDefault(player.getId(), 0L)) {
-            return true;
-        }
-        Duration cooldown = tools.getDefinition(shovel.getName()).map(ToolDefinition::getUseCooldown).orElse(null);
-        if (cooldown == null) {
-            return false;
-        }
-        nextHitAt.put(player.getId(), now + cooldown.toMillis());
-        hit(player, bukkitPlayer, worldData, field, pile, now);
-        return true;
+        return shovelItem != null && shovelItem.isSimilar(bukkitPlayer.getInventory().getItemInMainHand());
     }
 
-    private void refill(
-            Player player, CustomWorldData worldData, SnowArea area, SnowField field
+    private SnowField getField(NewYearPlayer player, UUID worldId) {
+        return fields.computeIfAbsent(player.getId(), ignored -> new HashMap<>())
+                .computeIfAbsent(worldId, ignored -> new SnowField());
+    }
+
+    private void refillIfDue(
+            Player player, CustomWorldData worldData, SnowArea area, SnowField field, long now, boolean sendChanges
     ) {
-        Location location = player.getLocation();
+        if (now < field.nextSpawnAt || field.piles.size() >= settings.getMaxActivePiles()) {
+            return;
+        }
+        field.nextSpawnAt = now + settings.getRespawnDelay().toMillis();
+        Location location = player == null ? null : player.getLocation();
         List<Block> available = new ArrayList<>();
         for (Block block : area.points()) {
-            boolean occupied = block.getX() == location.getBlockX() && block.getZ() == location.getBlockZ()
+            boolean occupied = location != null && block.getX() == location.getBlockX()
+                    && block.getZ() == location.getBlockZ()
                     && Math.abs(block.getY() - location.getBlockY()) <= 1;
             if (!occupied && isSpawnSurface(block) && worldData.getBlock(block.getBlockKey()).isEmpty()) {
                 available.add(block);
@@ -217,15 +255,16 @@ public final class SnowMiningService {
         for (int i = 0; i < count; i++) {
             Block point = available.get(i);
             int layers = ThreadLocalRandom.current().nextInt(settings.getMinLayers(), settings.getMaxLayers() + 1);
-            CustomBlockData block = new CustomBlockData(
-                    point.getX(), point.getY(), point.getZ(), Material.SNOW.getId(), (byte) (layers - 1)
-            );
-            SnowPile pile = new SnowPile(block, layers, settings.getHealthPerLayer(), field.nextAnimationId++);
+            CustomBlockData block = new SnowBlockData(point, layers);
+            block.setHardness(settings.getHardness());
+            SnowPile pile = new SnowPile(block, layers, settings.getHealthPerLayer());
             field.piles.put(block.getKey(), pile);
             worldData.addBlock(block);
             changes.add(block);
         }
-        PlayerUtils.sendBlockChanges(player, player.getWorld(), changes);
+        if (sendChanges && player != null) {
+            PlayerUtils.sendBlockChanges(player, player.getWorld(), changes);
+        }
     }
 
     private SnowPile findTarget(Player player, CustomWorldData worldData, SnowField field) {
@@ -264,20 +303,18 @@ public final class SnowMiningService {
         return null;
     }
 
-    private void hit(
-            NewYearPlayer player, Player bukkitPlayer, CustomWorldData worldData, SnowField field,
-            SnowPile pile, long now
+    private void completeBreak(
+            NewYearPlayer player, Player bukkitPlayer, CustomWorldData worldData, SnowField field, SnowPile pile
     ) {
         CustomBlockData block = pile.block;
         Location location = new Location(bukkitPlayer.getWorld(), block.getX() + 0.5, block.getY(), block.getZ() + 0.5);
-        pile.health = Math.max(0, pile.health - settings.getHitDamage());
+        pile.health--;
         messages.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, "hit");
 
         if (pile.health == 0) {
-            sendCracks(bukkitPlayer, pile, -1);
             field.piles.remove(block.getKey());
             if (field.piles.size() == settings.getMaxActivePiles() - 1) {
-                field.nextSpawnAt = now + settings.getRespawnDelay().toMillis();
+                field.nextSpawnAt = System.currentTimeMillis() + settings.getRespawnDelay().toMillis();
             }
             var restored = removeSnow(worldData, bukkitPlayer.getWorld(), block);
             if (restored != null) {
@@ -288,9 +325,11 @@ public final class SnowMiningService {
             return;
         }
 
-        int stage = (int) (10L * (pile.maxHealth - pile.health) / pile.maxHealth);
-        sendCracks(bukkitPlayer, pile, stage);
-        bukkitPlayer.playSound(location, Sound.BLOCK_SNOW_HIT, 0.6f, 1.0f);
+        // Keep the pile visible and give the next mining cycle a new overlay instance.
+        pile.block = new SnowBlockData(block);
+        worldData.addBlock(pile.block);
+        PlayerUtils.sendBlockChanges(bukkitPlayer, bukkitPlayer.getWorld(), List.of(pile.block));
+        bukkitPlayer.playSound(location, Sound.BLOCK_SNOW_BREAK, 0.8f, 1.0f);
     }
 
     private void giveRewards(NewYearPlayer player, Player bukkitPlayer, int layers) {
@@ -306,12 +345,6 @@ public final class SnowMiningService {
         snowflakes.giveForSnow(player, settings.getSnowflakesPerLayer().multiply(layers));
     }
 
-    private void sendCracks(Player player, SnowPile pile, int stage) {
-        CustomBlockData block = pile.block;
-        BlockPosition position = new BlockPosition(block.getX(), block.getY(), block.getZ());
-        PlayerUtils.send(player, new PacketPlayOutBlockBreakAnimation(pile.animationId, position, stage));
-    }
-
     private CustomBlockData removeSnow(CustomWorldData worldData, World world, CustomBlockData snow) {
         if (worldData.getBlock(snow.getKey()).orElse(null) != snow) {
             return null;
@@ -322,10 +355,10 @@ public final class SnowMiningService {
     }
 
     public void destroy(NewYearPlayer player) {
-        nextHitAt.remove(player.getId());
         Player bukkitPlayer = player.getPlayer();
         if (bukkitPlayer != null && bukkitPlayer.isOnline()) {
-            updateFocus(bukkitPlayer, null, false);
+            fakeMining.updateControlledTarget(bukkitPlayer, null);
+            updateFocus(bukkitPlayer, null);
         } else {
             sentFocus.remove(player.getId());
         }
@@ -337,9 +370,6 @@ public final class SnowMiningService {
             List<CustomBlockData> changes = new ArrayList<>();
             for (SnowPile pile : field.piles.values()) {
                 if (bukkitPlayer != null && bukkitPlayer.getWorld().getUID().equals(worldId)) {
-                    if (pile.health < pile.maxHealth) {
-                        sendCracks(bukkitPlayer, pile, -1);
-                    }
                     CustomBlockData restored = removeSnow(worldData, bukkitPlayer.getWorld(), pile.block);
                     if (restored != null) {
                         changes.add(restored);
@@ -363,7 +393,6 @@ public final class SnowMiningService {
         }
         fields.clear();
         sentFocus.clear();
-        nextHitAt.clear();
         areas.clear();
     }
 
@@ -373,21 +402,33 @@ public final class SnowMiningService {
     private static final class SnowField {
         private final Map<Long, SnowPile> piles = new HashMap<>();
         private long nextSpawnAt;
-        private int nextAnimationId = Integer.MIN_VALUE;
+    }
+
+    private static final class SnowBlockData extends CustomBlockData {
+        private SnowBlockData(Block block, int layers) {
+            super(block.getX(), block.getY(), block.getZ(), Material.SNOW.getId(), (byte) (layers - 1));
+        }
+
+        private SnowBlockData(CustomBlockData block) {
+            super(block);
+        }
+
+        @Override
+        public boolean usesControlledMiningInput() {
+            return true;
+        }
     }
 
     private static final class SnowPile {
-        private final CustomBlockData block;
+        private CustomBlockData block;
         private final int originalLayers;
         private final int maxHealth;
-        private final int animationId;
         private int health;
 
-        private SnowPile(CustomBlockData block, int layers, int healthPerLayer, int animationId) {
+        private SnowPile(CustomBlockData block, int layers, int healthPerLayer) {
             this.block = block;
             this.originalLayers = layers;
             this.maxHealth = layers * healthPerLayer;
-            this.animationId = animationId;
             this.health = maxHealth;
         }
     }

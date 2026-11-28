@@ -35,8 +35,7 @@ public class SnowMiningConfig implements ZoneToolConfig {
     @Min(1)
     private int healthPerLayer = 2;
 
-    @Min(1)
-    private int hitDamage = 1;
+    private float hardness = 0.8f;
 
     @Min(1)
     @Max(8)
@@ -56,6 +55,7 @@ public class SnowMiningConfig implements ZoneToolConfig {
     public boolean isMiningSettingsValid() {
         return minLayers <= maxLayers
                 && healthPerLayer <= Integer.MAX_VALUE / 8
+                && hardness >= 0.1f && hardness <= 10.0f
                 && moneyPerLayer != null
                 && moneyPerLayer.compareTo(BigNumber.ZERO) > 0
                 && snowflakesPerLayer != null

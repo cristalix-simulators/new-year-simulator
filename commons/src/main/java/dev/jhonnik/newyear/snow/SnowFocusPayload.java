@@ -19,6 +19,4 @@ public class SnowFocusPayload {
     private int health;
     @SerializedName("maxHealth")
     private int maxHealth;
-    @SerializedName("mining")
-    private boolean mining;
 }
