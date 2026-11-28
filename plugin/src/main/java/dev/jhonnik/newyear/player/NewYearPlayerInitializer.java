@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
@@ -8,6 +9,7 @@ import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.tool.ToolService;
+import dev.jhonnik.newyear.snow.SnowMiningService;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackService;
 import dev.jhonnik.newyear.tree.TreeService;
@@ -51,12 +53,14 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     public static final String BIND_CATEGORY = "New Year Simulator";
 
+    private final ArtifactService artifactService;
     private final FlowerService flowerService;
     private final FlowerAttackService flowerAttackService;
     private final ZoneToolService zoneToolService;
     private final ToolService toolService;
     private final TreeService treeService;
     private final TreeAttackService treeAttackService;
+    private final SnowMiningService snowMiningService;
     private final WrappingPaperCraftService wrappingPaperCraftService;
     private final GiftCraftService giftCraftService;
     private final NewYearOfflineSimulationService offlineSimulationService;
@@ -94,12 +98,14 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             ZoneToolService zoneToolService,
             TreeService treeService,
             TreeAttackService treeAttackService,
+            SnowMiningService snowMiningService,
             WrappingPaperCraftService wrappingPaperCraftService,
             GiftCraftService giftCraftService,
             NewYearOfflineSimulationService offlineSimulationService,
             ElfVisualService elfVisualService,
             GiftUpgradeService giftUpgradeService,
-            PatronService patronService
+            PatronService patronService,
+            ArtifactService artifactService
     ) {
         super(
                 BIND_CATEGORY,
@@ -128,12 +134,14 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
                 rankService
         );
 
+        this.artifactService = artifactService;
         this.flowerService = flowerService;
         this.flowerAttackService = flowerAttackService;
         this.toolService = toolService;
         this.zoneToolService = zoneToolService;
         this.treeService = treeService;
         this.treeAttackService = treeAttackService;
+        this.snowMiningService = snowMiningService;
         this.wrappingPaperCraftService = wrappingPaperCraftService;
         this.giftCraftService = giftCraftService;
         this.offlineSimulationService = offlineSimulationService;
@@ -167,6 +175,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     public void initializeData(NewYearPlayer simulatorPlayer) {
         InfiniteFuelDonateProcessor.migratePurchase(simulatorPlayer);
         super.initializeData(simulatorPlayer);
+        artifactService.initialize(simulatorPlayer);
 
         registerRebirthStats(simulatorPlayer);
 
@@ -229,6 +238,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
         giftCraftService.cancel(simulatorPlayer);
         treeAttackService.destroy(simulatorPlayer.getId());
+        snowMiningService.destroy(simulatorPlayer);
         treeService.destroy(simulatorPlayer);
         zoneToolService.destroy(simulatorPlayer);
         flowerAttackService.destroy(simulatorPlayer);

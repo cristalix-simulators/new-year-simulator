@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.player;
 
+import dev.jhonnik.newyear.artifact.Artifact;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import dev.jhonnik.newyear.gift.Gift;
@@ -19,6 +20,11 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
 
     public NewYearPlayerInventory(NewYearPlayer player) {
         this.player = player;
+    }
+
+    @Override
+    public String getSection(String itemType) {
+        return Artifact.TYPE.equals(itemType) ? Artifact.SECTION : super.getSection(itemType);
     }
 
     @Override
@@ -55,7 +61,8 @@ public class NewYearPlayerInventory extends SimulatorPlayerInventory {
 
         if ((Toy.TYPE.equals(itemType)
                 || Pet.TYPE.equals(itemType)
-                || Aura.TYPE.equals(itemType))
+                || Aura.TYPE.equals(itemType)
+                || Artifact.TYPE.equals(itemType))
                 && player.hasPerk(InventoryExpansionDonateProcessor.ID)) {
             return baseLimit + InventoryExpansionDonateProcessor.BONUS_SLOTS;
         }

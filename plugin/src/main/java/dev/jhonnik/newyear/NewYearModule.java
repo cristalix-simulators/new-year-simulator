@@ -1,10 +1,19 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.ArtifactFactory;
+import dev.jhonnik.newyear.artifact.ArtifactService;
+import dev.jhonnik.newyear.artifact.inventory.ArtifactSelectableItemUpdateListener;
+import dev.jhonnik.newyear.artifact.inventory.DeleteArtifactsListener;
+import dev.jhonnik.newyear.artifact.inventory.RequestLoadArtifactsListener;
+import dev.jhonnik.newyear.artifact.inventory.RequestSortingStatsArtifactsListener;
+import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.booster.NewYearBoosterThxHandler;
 import dev.jhonnik.newyear.cat.CatService;
 import dev.jhonnik.newyear.cat.donate.CatDonateProcessor;
 import dev.jhonnik.newyear.cat.listener.CatPayloadListener;
+import dev.jhonnik.newyear.command.GiveArtifactCommand;
 import dev.jhonnik.newyear.command.GiveResourceCommand;
 import dev.jhonnik.newyear.command.NyeCdnCommand;
 import dev.jhonnik.newyear.command.NyeEffectsCommand;
@@ -104,6 +113,7 @@ import dev.jhonnik.newyear.santa.menu.listener.OpenSantaBagRequestListener;
 import dev.jhonnik.newyear.santa.roll.SantaDropService;
 import dev.jhonnik.newyear.santa.roll.listener.PickupSantaDropRequestListener;
 import dev.jhonnik.newyear.santa.visual.SantaVisualService;
+import dev.jhonnik.newyear.snow.SnowMiningService;
 import dev.jhonnik.newyear.snowflake.SnowflakeService;
 import dev.jhonnik.newyear.snowflake.TreeSnowflakeContributionService;
 import dev.jhonnik.newyear.stat.NewYearStatService;
@@ -153,6 +163,8 @@ import dev.matswuuu.simulator.player.SimulatorPlayerInitializer;
 import dev.matswuuu.simulator.player.SimulatorPlayerService;
 import dev.matswuuu.simulator.player.statistics.StatisticsKey;
 import dev.matswuuu.simulator.settings.listener.PlayerSettingsUpdatePayloadListener;
+import dev.matswuuu.simulator.stat.EnrichingStatsProvider;
+import dev.matswuuu.simulator.stat.range.StatRangeSet;
 import dev.matswuuu.simulator.util.TimeUtils;
 import gg.cristalix.wada.Wada;
 import gg.cristalix.wada.component.keybinding.data.KeyBinding;
@@ -189,10 +201,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private MenuThemeSyncService menuThemeSyncService;
     private FallingSnowService fallingSnowService;
 
+    private ArtifactService artifactService;
     private FlowerService flowerService;
     private FlowerAttackService flowerAttackService;
     private ToolService toolService;
     private ZoneToolService zoneToolService;
+    private SnowMiningService snowMiningService;
+    private BukkitTask snowMiningTickTask;
     private ToolUpgradeViewFactory toolUpgradeViewFactory;
     private ToolUpgradeMenu toolUpgradeMenu;
     private TreeStructureFactory treeStructureFactory;
@@ -290,12 +305,14 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 zoneToolService,
                 treeService,
                 treeAttackService,
+                snowMiningService,
                 wrappingPaperCraftService,
                 giftCraftService,
                 new NewYearOfflineSimulationService(elfSimulationService, recyclerService),
                 elfVisualService,
                 giftUpgradeService,
-                patronService
+                patronService,
+                artifactService
         );
     }
 
@@ -573,6 +590,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.zoneToolService = new ZoneToolService();
         zoneToolService.register(configModule.getFlowerToolConfig());
         zoneToolService.register(configModule.getTreeToolConfig());
+        zoneToolService.register(configModule.getSnowMiningConfig());
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
@@ -588,6 +606,45 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getFlowerToolConfig()
         );
 
+        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
+        GameObjectDocument.REGISTRY.registerSubtype(Artifact.TYPE, ArtifactDocument.class);
+        gameObjectService.registerConfig(configModule.getArtifactConfig());
+        gameObjectService.registerFactory(new ArtifactFactory(
+                configModule.getArtifactConfig(),
+                statService,
+                newYearStatService
+        ));
+
+        statService.registerEnrichingProvider(new EnrichingStatsProvider() {
+            @Override
+            public Collection<StatRangeSet> getStatRanges() {
+                return configModule.getArtifactConfig().get().getRarityStats().values();
+            }
+        });
+
+        configModule.getArtifactConfig().onReload(settings -> {
+            settings.getRarityStats().values().forEach(statService::enrich);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+                    NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+                    if (player == null) {
+                        continue;
+                    }
+                    gameObjectService.normalize(player.getInventory().getItems(Artifact.class));
+                    player.invalidateStatCache();
+                }
+            });
+        });
+        this.artifactService = new ArtifactService(
+                configModule.getArtifactConfig(),
+                gameObjectService,
+                newYearPlayerService,
+                newYearStatService,
+                toolService,
+                zoneToolService,
+                messageService
+        );
+
         this.flowerService = new FlowerService(
                 worldService,
                 configModule.getFlowerConfig(),
@@ -597,7 +654,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 flowerToolStatsService,
                 snowflakeService,
                 newYearStatService,
-                messageService
+                messageService,
+                artifactService
         );
 
         this.toolUpgradeMenu = new ToolUpgradeMenu(
@@ -693,7 +751,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getTreeConfig(),
                 treeSnowflakeContributionService,
                 newYearStatService,
-                messageService
+                messageService,
+                artifactService
         );
 
         TreeTargetService treeTargetService = new TreeTargetService(treeService);
@@ -711,6 +770,22 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 0,
                 1
         );
+
+        this.snowMiningService = new SnowMiningService(
+                worldService,
+                configModule.getSnowMiningConfig(),
+                zoneToolService,
+                toolService,
+                newYearStatService,
+                treeAttackService,
+                gameObjectService,
+                messageService,
+                snowflakeService
+        );
+        configModule.getSnowMiningConfig().onReload(ignored ->
+                Bukkit.getScheduler().runTask(plugin, snowMiningService::reload)
+        );
+        snowMiningTickTask = Bukkit.getScheduler().runTaskTimer(plugin, snowMiningService::tick, 0, 1);
 
         Bukkit.getScheduler().runTaskTimer(
                 plugin,
@@ -1015,6 +1090,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
+        messageService.registerListener(new RequestLoadArtifactsListener(inventoryMenu, artifactService));
+        messageService.registerListener(new RequestSortingStatsArtifactsListener(
+                configModule.getArtifactConfig(),
+                messageService
+        ));
+        messageService.registerListener(new ArtifactSelectableItemUpdateListener(artifactService, messageService));
+        messageService.registerListener(new DeleteArtifactsListener((NewYearPlayerService) playerService));
         messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
@@ -1123,6 +1205,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, (NewYearPlayerService) playerService));
         commanderService.registerCommand(new GiveResourceCommand(gameObjectService, (NewYearPlayerService) playerService));
+        commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, (NewYearPlayerService) playerService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
         commanderService.registerCommand(new NyeEffectsCommand(dayNightService));
@@ -1177,6 +1260,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
     @Override
     public void destroy() {
+        if (snowMiningTickTask != null) {
+            snowMiningTickTask.cancel();
+            snowMiningTickTask = null;
+            snowMiningService.clear();
+        }
         if (recyclerTickTask != null) {
             recyclerTickTask.cancel();
             recyclerTickTask = null;

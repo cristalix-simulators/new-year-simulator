@@ -37,6 +37,7 @@ public class NewYearChannel {
     public final String CHANNEL_TREE_ATTACK = register("tree-attack");
     public final String CHANNEL_TREE_HIT_FEEDBACK = register("tree-hit-feedback");
     public final String CHANNEL_TREE_FOCUS = register("tree-focus");
+    public final String CHANNEL_SNOW_FOCUS = register("snow-focus");
     public final String CHANNEL_TOY_MACHINE_USE = register("toy-machine-use");
 
     public final String CHANNEL_G_DLV_SELECTION = register("g-dlv-selection");

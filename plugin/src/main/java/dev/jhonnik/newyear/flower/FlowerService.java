@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.flower;
 
+import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.config.FlowerConfig;
 import dev.jhonnik.newyear.flower.config.FlowerDefinition;
@@ -48,6 +49,7 @@ public class FlowerService {
     private final FlowerToolStatsService flowerToolStatsService;
     private final SnowflakeService snowflakeService;
     private final NewYearStatService newYearStatService;
+    private final ArtifactService artifactService;
     private final MessageService messageService;
 
     private WeightedRandomPicker<FlowerDefinition> flowerPicker;
@@ -62,8 +64,10 @@ public class FlowerService {
             FlowerToolStatsService flowerToolStatsService,
             SnowflakeService snowflakeService,
             NewYearStatService newYearStatService,
-            MessageService messageService
+            MessageService messageService,
+            ArtifactService artifactService
     ) {
+        this.artifactService = artifactService;
         this.worldService = worldService;
         this.messageService = messageService;
         this.flowerConfig = flowerConfig;
@@ -342,6 +346,7 @@ public class FlowerService {
         );
 
         despawnFlower(simulatorPlayer, spawnedFlower);
+        artifactService.tryDropFromFlower(simulatorPlayer, spawnedFlower.getDefinition().getRarity(), blooming);
     }
 
     private void despawnFlower(NewYearPlayer simulatorPlayer, SpawnedFlower flower) {

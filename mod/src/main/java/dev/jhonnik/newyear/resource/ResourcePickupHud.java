@@ -5,6 +5,8 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
+import dev.matswuuu.simulator.game.resource.GameResource;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.item.ItemDisplay;
@@ -158,6 +160,7 @@ public final class ResourcePickupHud implements Bean {
         private final double controlY;
         private final double flightNanos;
         private long amount;
+        private BigNumber resourceAmount = BigNumber.ZERO;
         private final Container visual = new Container()
                 .setSize(new V3(PICKUP_SIZE, PICKUP_SIZE))
                 .setOrigin(Relative.CENTER)
@@ -193,6 +196,12 @@ public final class ResourcePickupHud implements Bean {
         }
 
         private void add(ResourcePickupPayload payload) {
+            if (payload.getItem() instanceof GameResource) {
+                GameResource resource = (GameResource) payload.getItem();
+                resourceAmount = resourceAmount.add(resource.getValue());
+                count.setValue("\u00a7e+" + resource.formatValue(resourceAmount));
+                return;
+            }
             amount += payload.getAmount();
             count.setValue("§ex" + amount);
         }

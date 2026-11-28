@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
@@ -41,6 +43,7 @@ import dev.jhonnik.newyear.toy.machine.ToyMachineMenuManager;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualData;
 import dev.jhonnik.newyear.toy.machine.ToyMachineVisualManager;
 import dev.jhonnik.newyear.tree.TreeAttackInput;
+import dev.jhonnik.newyear.snow.SnowHoverHud;
 import dev.jhonnik.newyear.tree.TreeProgressHud;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
@@ -112,6 +115,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObjectDefinition.REGISTRY.registerSubtype(Pet.TYPE, PetDefinition.class);
         GameObjectDefinition.REGISTRY.registerSubtype(Aura.TYPE, AuraDefinition.class);
 
+        GameObject.REGISTRY.registerSubtype(Artifact.TYPE, Artifact.class);
         GameObject.REGISTRY.registerSubtype(Flower.TYPE, Flower.class);
         GameObject.REGISTRY.registerSubtype(Wood.TYPE, Wood.class);
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
@@ -151,6 +155,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
         registerBean(new TreeAttackInput());
         registerBean(new TreeProgressHud(visibility));
+        registerBean(new SnowHoverHud(visibility));
 
         FlowerVisualManager flowerVisualManager = registerBean(new FlowerVisualManager(visibility));
         visualObjectService.registerVisualType(FlowerVisualData.TYPE, FlowerVisualData.class);
@@ -186,6 +191,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftReservations.class)));
+        inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));

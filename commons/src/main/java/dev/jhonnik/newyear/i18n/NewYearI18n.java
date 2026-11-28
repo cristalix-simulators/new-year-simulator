@@ -777,6 +777,24 @@ public final class NewYearI18n {
     public static final String TOOLTIP_NEW_YEAR_TOOLTIPS_UNKNOWN_ITEM = "i18n.simulator.new_year.tooltip.new_year_tooltips.unknown_item";
 
     // Tree
+    public static final String ARTIFACT_PAGE_TITLE = "i18n.simulator.new_year.artifact.page.title";
+    public static final String ARTIFACT_PAGE_EMPTY = "i18n.simulator.new_year.artifact.page.empty";
+    public static final String ARTIFACT_PAGE_EQUIP = "i18n.simulator.new_year.artifact.page.equip";
+    public static final String ARTIFACT_PAGE_DELETE = "i18n.simulator.new_year.artifact.page.delete";
+    public static final String ARTIFACT_PAGE_LOCK = "i18n.simulator.new_year.artifact.page.lock";
+    public static final String ARTIFACT_ACTIVE_LIMIT = "i18n.simulator.new_year.artifact.active_limit";
+    public static final String ARTIFACT_COMMAND_USAGE = "i18n.simulator.new_year.artifact.command.usage";
+    public static final String ARTIFACT_COMMAND_UNKNOWN = "i18n.simulator.new_year.artifact.command.unknown";
+    public static final String ARTIFACT_COMMAND_INVALID_AMOUNT = "i18n.simulator.new_year.artifact.command.invalid_amount";
+    public static final String ARTIFACT_COMMAND_AMOUNT_RANGE = "i18n.simulator.new_year.artifact.command.amount_range";
+    public static final String ARTIFACT_COMMAND_NO_SPACE = "i18n.simulator.new_year.artifact.command.no_space";
+    public static final String ARTIFACT_COMMAND_ALL = "i18n.simulator.new_year.artifact.command.all";
+    public static final String ARTIFACT_COMMAND_GIVEN = "i18n.simulator.new_year.artifact.command.given";
+    public static final String ARTIFACT_COMMAND_RECEIVED = "i18n.simulator.new_year.artifact.command.received";
+    public static final String ARTIFACT_COMMAND_PARTIAL = "i18n.simulator.new_year.artifact.command.partial";
+    public static final String SNOW_HOVER_NAME = "i18n.simulator.new_year.snow.hover.name";
+    public static final String SNOW_HOVER_HEALTH = "i18n.simulator.new_year.snow.hover.health";
+    public static final String SNOW_HOVER_HOLD = "i18n.simulator.new_year.snow.hover.hold";
     public static final String TREE_TREE_PROGRESS_HUD_TO_HARVEST = "i18n.simulator.new_year.tree.tree_progress_hud.to_harvest";
     public static final String TREE_TREE_PROGRESS_HUD_NAME_WITH_LEVEL = "i18n.simulator.new_year.tree.tree_progress_hud.name_with_level";
     public static final String TREE_TREE_PROGRESS_HUD_DURABILITY = "i18n.simulator.new_year.tree.tree_progress_hud.durability";

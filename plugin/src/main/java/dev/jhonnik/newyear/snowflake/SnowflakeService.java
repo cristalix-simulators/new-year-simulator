@@ -56,6 +56,10 @@ public class SnowflakeService {
         return give(player, amount);
     }
 
+    public BigNumber giveForSnow(NewYearPlayer player, BigNumber baseAmount) {
+        return give(player, applyMultipliers(player, baseAmount, 1.0));
+    }
+
     private BigNumber applyMultipliers(NewYearPlayer player, BigNumber baseAmount, double toolMultiplier) {
         BigNumber amount = baseAmount.multiply(Math.max(0.0, toolMultiplier));
 

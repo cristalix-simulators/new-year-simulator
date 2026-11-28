@@ -47,6 +47,10 @@ public class TreeAttackService {
         }
     }
 
+    public boolean isAttacking(UUID playerId) {
+        return attacking.contains(playerId);
+    }
+
     public void tick() {
         long now = System.currentTimeMillis();
 
@@ -59,7 +63,7 @@ public class TreeAttackService {
             UUID playerId = bukkitPlayer.getUniqueId();
             TreeTarget target = targetService.findTarget(bukkitPlayer, player);
 
-            if (attacking.contains(playerId)
+            if (isAttacking(playerId)
                     && target != null
                     && toolStatsService.canHit(player)
                     && now >= nextHitAt.getOrDefault(playerId, 0L)) {

@@ -14,6 +14,7 @@ public class NewYearTexture {
     public final ResourceLocation INVENTORY_RESOURCES = register(BASE + "menu/menu_resource.png");
     public final ResourceLocation FORTUNE_WHEEL = register(BASE + "menu/daily_reward_wheel.png");
     public final ResourceLocation INVENTORY_CAT = register(BASE + "menu/menu_cats.png");
+    public final ResourceLocation INVENTORY_ARTIFACT = register(BASE + "menu/menu_artifact.png");
     public final ResourceLocation INVENTORY_OTHER = register(BASE + "menu/menu_other.png");
     public final ResourceLocation GIFT_CRAFT_BACKGROUND = register(BASE + "menu/gift-craft-background.png");
 }

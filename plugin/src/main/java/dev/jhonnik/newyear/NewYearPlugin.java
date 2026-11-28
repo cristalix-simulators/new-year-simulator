@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.artifact.Artifact;
+import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
 import dev.jhonnik.newyear.event.NewYearEventProperties;
 import dev.jhonnik.newyear.flower.Flower;
@@ -35,9 +37,6 @@ import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
 import dev.matswuuu.simulator.wada.WadaModule;
-import dev.jhonnik.newyear.player.persistence.NewYearInventoryDocumentDeserializer;
-import dev.matswuuu.simulator.player.persistence.PlayerInventoryDocument;
-import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.jsontype.NamedType;
 
@@ -50,6 +49,9 @@ public final class NewYearPlugin extends SimulatorPlugin {
                         .configure(builder -> builder.registerSubtypes(
                                 new NamedType(NewYearEventProperties.class, "new-year"),
                                 new NamedType(NewYearPlayerSettingsDocument.class, NewYearPlayerSettingsDocument.TYPE),
+
+                                new NamedType(Artifact.class, Artifact.TYPE),
+                                new NamedType(ArtifactDocument.class, Artifact.TYPE),
 
                                 new NamedType(Flower.class, Flower.TYPE),
                                 new NamedType(FlowerDocument.class, Flower.TYPE),
@@ -95,11 +97,6 @@ public final class NewYearPlugin extends SimulatorPlugin {
                         ))
         );
 
-        objectMapperModule.configure(builder -> builder.addModule(
-                new SimpleModule().addDeserializer(
-                        PlayerInventoryDocument.class, new NewYearInventoryDocumentDeserializer()
-                )
-        ));
         ObjectMapper objectMapper = objectMapperModule.buildMapper();
 
         NewYearConfigModule configModule = registerModule(new NewYearConfigModule(objectMapper));

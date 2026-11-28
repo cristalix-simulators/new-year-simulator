@@ -98,9 +98,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         NewYearPlayer player = super.read();
         player.setCraftDelivery(craftDelivery == null ? new CraftDeliveryState() : craftDelivery);
         player.setQuestPetSlotUnlocked(questPetSlotUnlocked);
-        if ("artifacts".equals(player.getGuideState().getCurrentStageId())) {
-            player.getGuideState().setCurrentStageId("important-npcs");
-        }
 
         player.setGuideGift(guideGift == null ? new GuideGiftState() : guideGift.copy());
 
