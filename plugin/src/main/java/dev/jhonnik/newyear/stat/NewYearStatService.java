@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.stat;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.friend.FriendBoostService;
+import dev.matswuuu.simulator.abuse.AbuseClientService;
 import dev.matswuuu.simulator.booster.Booster;
 import dev.matswuuu.simulator.booster.BoosterService;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -13,10 +14,12 @@ public class NewYearStatService {
 
     private final BoosterService boosterService;
     private final FriendBoostService friendBoostService;
+    private final AbuseClientService abuseService;
 
-    public NewYearStatService(BoosterService boosterService, FriendBoostService friendBoostService) {
+    public NewYearStatService(BoosterService boosterService, FriendBoostService friendBoostService, AbuseClientService abuseService) {
         this.boosterService = boosterService;
         this.friendBoostService = friendBoostService;
+        this.abuseService = abuseService;
     }
 
     public BigNumber getMultiplier(SimulatorPlayer player, String statName) {
@@ -40,7 +43,8 @@ public class NewYearStatService {
 
         return baseMultiplier
                 .multiply(boosterMultiplier)
-                .multiply(friendBoostService.getMultiplier(player.getId(), statName));
+                .multiply(friendBoostService.getMultiplier(player.getId(), statName))
+                .multiply(abuseService.getMultiplier(statName));
     }
 
     public double getMultiplierAsDouble(SimulatorPlayer player, String statName) {

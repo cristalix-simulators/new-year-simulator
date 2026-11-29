@@ -1,5 +1,8 @@
 package dev.jhonnik.newyear;
 
+import dev.matswuuu.simulator.abuse.AbuseClientService;
+import dev.matswuuu.simulator.abuse.AbuseCommand;
+import dev.matswuuu.simulator.abuse.AbuseDonateProcessor;
 import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.artifact.ArtifactFactory;
 import dev.jhonnik.newyear.artifact.ArtifactService;
@@ -197,6 +200,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
     private final MongoDatabase database;
     private final FriendBoostService friendBoostService;
+    private final AbuseClientService abuseService;
 
     private MenuThemeSyncService menuThemeSyncService;
     private FallingSnowService fallingSnowService;
@@ -256,11 +260,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             ObjectMapper objectMapper,
             NewYearConfigModule configModule,
             MongoDatabase database,
-            FriendBoostService friendBoostService
+            FriendBoostService friendBoostService,
+            AbuseClientService abuseService
     ) {
         super(plugin, objectMapper, configModule);
         this.database = database;
         this.friendBoostService = friendBoostService;
+        this.abuseService = abuseService;
     }
 
     @Override
@@ -357,7 +363,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
 
         NewYearPlayerService newYearPlayerService = (NewYearPlayerService) playerService;
-        this.newYearStatService = new NewYearStatService(boosterService, friendBoostService);
+        this.newYearStatService = new NewYearStatService(boosterService, friendBoostService, abuseService);
+        donateService.registerProcessor(new AbuseDonateProcessor(configModule.getAbuseConfig(), abuseService));
         boosterService.setBoosterThxHandler(new NewYearBoosterThxHandler());
         donateService.registerProcessor(new FlowerLuckDonateProcessor(perkService));
         donateService.registerProcessor(new NatureRespawnDonateProcessor(perkService));
@@ -1189,6 +1196,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
 
+        commanderService.registerCommand(new AbuseCommand(abuseService, configModule.getAbuseConfig()));
         commanderService.registerCommand(new OrdersCommand(sleighService));
         commanderService.registerCommand(new SleighCommand(sleighService));
 

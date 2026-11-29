@@ -42,3 +42,6 @@ bin/
 
 ### Deploy ###
 deploy.ps1
+
+### Agents ###
+AGENTS.md

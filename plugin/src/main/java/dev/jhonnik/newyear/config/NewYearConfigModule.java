@@ -29,6 +29,7 @@ import dev.jhonnik.newyear.ui.config.MenuThemeConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.simulator.abuse.AbuseConfig;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
 import lombok.Getter;
@@ -74,6 +75,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<MenuThemeConfig> menuThemeConfig;
     private ConfigSupplier<PatronConfig> patronConfig;
     private ConfigSupplier<CatConfig> catConfig;
+    private ConfigSupplier<AbuseConfig> abuseConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -129,5 +131,6 @@ public final class NewYearConfigModule extends ConfigModule {
         menuThemeConfig = service.registerConfig(MenuThemeConfig.class, "newYear.menuTheme");
         patronConfig = service.registerConfig(PatronConfig.class, "newYear.patron");
         catConfig = service.registerConfig(CatConfig.class, "newYear.cats");
+        abuseConfig = service.registerConfig(AbuseConfig.class, "simulator.abuse");
     }
 }

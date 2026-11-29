@@ -34,6 +34,7 @@ import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
+import dev.matswuuu.simulator.abuse.AbuseModule;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
 import dev.matswuuu.simulator.wada.WadaModule;
@@ -111,12 +112,17 @@ public final class NewYearPlugin extends SimulatorPlugin {
                 new FriendBoostModule(this, configModule.getFriendBoostConfig())
         );
 
+        AbuseModule abuseModule = registerModule(
+                new AbuseModule(this, configModule.getAbuseConfig())
+        );
+
         registerModule(new NewYearModule(
                 this,
                 objectMapper,
                 configModule,
                 mongoModule.getC7xDatabase(),
-                friendBoostModule.getService()
+                friendBoostModule.getService(),
+                abuseModule.getService()
         ));
 
         getLogger().info("New Year Simulator initialized");
