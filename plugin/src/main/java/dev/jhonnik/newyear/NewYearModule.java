@@ -1,9 +1,9 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.abuse.AbuseClientService;
-import dev.jhonnik.newyear.sumo.SnowSumoListener;
-import dev.jhonnik.newyear.sumo.SnowSumoRegisterListener;
-import dev.jhonnik.newyear.sumo.SnowSumoService;
+import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoListener;
+import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoRegisterListener;
+import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoService;
 import ru.cristalix.core.map.IMapService;
 import dev.jhonnik.newyear.abuse.AbuseCommand;
 import dev.jhonnik.newyear.abuse.AbuseDonateProcessor;

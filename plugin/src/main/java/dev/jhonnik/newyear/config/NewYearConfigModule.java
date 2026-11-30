@@ -29,7 +29,7 @@ import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
-import dev.jhonnik.newyear.sumo.SnowSumoConfig;
+import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoConfig;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
 import lombok.Getter;

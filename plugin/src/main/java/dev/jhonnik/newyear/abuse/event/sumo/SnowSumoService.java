@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.sumo;
+package dev.jhonnik.newyear.abuse.event.sumo;
 
 import dev.jhonnik.newyear.abuse.AbuseArenaPayload;
 import dev.jhonnik.newyear.abuse.AbuseClientService;

@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.sumo;
+package dev.jhonnik.newyear.abuse.event.sumo;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;

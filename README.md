@@ -32,7 +32,7 @@ queues roulette spins, so it works across realms. Everything is in the `newYear.
 
 ## Snow sumo
 
-`SnowSumoService` runs a round on the game server: `SnowSumoArena` (map and shrinking platform),
+`abuse/event/sumo` holds the snow sumo. `SnowSumoService` runs a round on the game server: `SnowSumoArena` (map and shrinking platform),
 `SnowSumoRound` (who plays and who is out), `SnowSumoMessenger` (notifications and full nicknames). Configured in
 `newYear.snowSumo`; the arena stays off while `enabled` is false or the map is missing.
 

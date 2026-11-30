@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.sumo;
+package dev.jhonnik.newyear.abuse.event.sumo;
 
 import dev.matswuuu.simulator.reward.config.Reward;
 import jakarta.validation.Valid;
