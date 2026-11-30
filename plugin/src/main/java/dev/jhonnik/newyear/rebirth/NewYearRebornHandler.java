@@ -4,17 +4,14 @@ import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
 import dev.jhonnik.newyear.flower.FlowerService;
-import dev.jhonnik.newyear.flower.attack.FlowerAttackService;
 import dev.jhonnik.newyear.gift.Gift;
-import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.player.NewYearPlayerSession;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tool.ToolService;
-import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.toy.Toy;
-import dev.jhonnik.newyear.tree.TreeAttackService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.game.resource.GameResource;
@@ -28,61 +25,42 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     private final NewYearPlayerService playerService;
     private final ToolService toolService;
-    private final ZoneToolService zoneToolService;
-    private final TreeAttackService treeAttackService;
-    private final FlowerAttackService flowerAttackService;
     private final FlowerService flowerService;
-    private final GiftCraftService giftCraftService;
     private final ElfSimulationService elfSimulationService;
     private final ElfVisualService elfVisualService;
     private final RecyclerService recyclerService;
+    private final NewYearPlayerSession session;
 
     public NewYearRebornHandler(
             ConfigSupplier<RebirthConfig> rebirthConfig,
             NewYearPlayerService playerService,
             ToolService toolService,
-            ZoneToolService zoneToolService,
-            TreeAttackService treeAttackService,
-            FlowerAttackService flowerAttackService,
             FlowerService flowerService,
-            GiftCraftService giftCraftService,
             ElfSimulationService elfSimulationService,
             ElfVisualService elfVisualService,
-            RecyclerService recyclerService
+            RecyclerService recyclerService,
+            NewYearPlayerSession session
     ) {
         super(rebirthConfig);
 
         this.playerService = playerService;
         this.toolService = toolService;
-        this.zoneToolService = zoneToolService;
-        this.treeAttackService = treeAttackService;
-        this.flowerAttackService = flowerAttackService;
         this.flowerService = flowerService;
-        this.giftCraftService = giftCraftService;
         this.elfSimulationService = elfSimulationService;
         this.elfVisualService = elfVisualService;
         this.recyclerService = recyclerService;
+        this.session = session;
     }
 
     @Override
     public void onReborn(NewYearPlayer player, RebirthLevelProperties level) {
-        stopActions(player);
+        session.stopActions(player);
         clearProduction(player);
         restoreInitialState(player);
 
         super.onReborn(player, level);
 
         player.invalidateStatCache();
-    }
-
-    private void stopActions(NewYearPlayer player) {
-        elfVisualService.disable(player);
-        treeAttackService.destroy(player.getId());
-        flowerAttackService.stopAttack(player);
-        zoneToolService.destroy(player);
-
-        giftCraftService.cancel(player);
-
     }
 
     private void clearProduction(NewYearPlayer player) {

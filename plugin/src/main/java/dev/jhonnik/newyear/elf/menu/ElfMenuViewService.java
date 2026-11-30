@@ -55,19 +55,13 @@ public final class ElfMenuViewService {
         }
 
         ElfDonateConfig donate = elfConfig.getDonate();
-        List<String> availableDonateProducts = new ArrayList<>();
-
-        for (String id : List.of(
-                donate.getOfflineWorkPerkId(),
-                donate.getTirelessPerkId(),
-                donate.getExtraEnergyPerkId(),
-                donate.getFastEnergyRecoveryPerkId(),
-                donate.getExtraSlotPerkId()
-        )) {
-            if (!player.hasPerk(id)) {
-                availableDonateProducts.add(id);
-            }
-        }
+        List<ElfDonateProduct> donateProducts = List.of(
+                donateProduct(player, donate.getOfflineWorkPerkId(), ElfDonateProduct.Role.OFFLINE_WORK),
+                donateProduct(player, donate.getTirelessPerkId(), ElfDonateProduct.Role.TIRELESS),
+                donateProduct(player, donate.getExtraEnergyPerkId(), ElfDonateProduct.Role.EXTRA_ENERGY),
+                donateProduct(player, donate.getFastEnergyRecoveryPerkId(), ElfDonateProduct.Role.FAST_ENERGY_RECOVERY),
+                donateProduct(player, donate.getExtraSlotPerkId(), ElfDonateProduct.Role.EXTRA_SLOT)
+        );
 
         return new ElfMenuPayload(
                 openMenu,
@@ -82,7 +76,7 @@ public final class ElfMenuViewService {
                 workforce.isEnergyLocked(),
                 elfConfig.getEnergy().getRestartThreshold(),
                 locations,
-                availableDonateProducts,
+                donateProducts,
                 null,
                 null,
                 -1
@@ -327,5 +321,9 @@ public final class ElfMenuViewService {
         }
 
         return sectionConfig.requireElfPurchaseCost(index);
+    }
+
+    private static ElfDonateProduct donateProduct(NewYearPlayer player, String productId, ElfDonateProduct.Role role) {
+        return new ElfDonateProduct(productId, role, player.hasPerk(productId));
     }
 }

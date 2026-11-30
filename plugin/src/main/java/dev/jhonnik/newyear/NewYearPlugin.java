@@ -34,13 +34,15 @@ import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.button.WrappingPaperCraftButtonData;
 import dev.jhonnik.newyear.wrappingpaper.persistent.WrappingPaperDocument;
 import dev.matswuuu.simulator.SimulatorPlugin;
-import dev.matswuuu.simulator.abuse.AbuseModule;
+import dev.jhonnik.newyear.abuse.AbuseModule;
 import dev.matswuuu.simulator.database.MongoModule;
 import dev.matswuuu.simulator.jackson.ObjectMapperModule;
 import dev.matswuuu.simulator.wada.WadaModule;
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.jsontype.NamedType;
 
+@Slf4j
 public final class NewYearPlugin extends SimulatorPlugin {
 
     @Override
@@ -125,6 +127,6 @@ public final class NewYearPlugin extends SimulatorPlugin {
                 abuseModule.getService()
         ));
 
-        getLogger().info("New Year Simulator initialized");
+        log.info("New Year Simulator initialized.");
     }
 }

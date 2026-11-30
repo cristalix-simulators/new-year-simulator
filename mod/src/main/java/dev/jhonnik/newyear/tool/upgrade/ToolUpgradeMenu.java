@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.DoubleConsumer;
+import static dev.jhonnik.newyear.ui.NewYearMath.clamp01;
 
 public class ToolUpgradeMenu extends AbstractMenu {
 
@@ -255,10 +256,6 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
     private static String getConditionIcon(boolean completed) {
         return completed ? "§a" + COMPLETED_ICON : "§c" + UNCOMPLETED_ICON;
-    }
-
-    private static double clamp(double progress) {
-        return Math.max(0.0, Math.min(1.0, progress));
     }
 
     public void setPayload(ToolUpgradeMenuPayload payload) {
@@ -545,7 +542,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         progressBar.setColor(NewYearMenuTheme.CARD);
         progressBar.getBar().setColor(getProgressColor(completed));
-        progressBar.setProgressInstant(clamp(condition.getProgress()));
+        progressBar.setProgressInstant(clamp01(condition.getProgress()));
 
         VerticalLayout layout = new VerticalLayout()
                 .setSpacing(8)

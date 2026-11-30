@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import static dev.jhonnik.newyear.ui.NewYearMath.clamp01;
 
 final class ToyMachineScene extends Container {
 
@@ -124,7 +125,7 @@ final class ToyMachineScene extends Container {
     }
 
     private static void reveal(Card card, double elapsed) {
-        double t = clamp(elapsed / 420);
+        double t = clamp01(elapsed / 420);
         double ease = 1 - Math.pow(1 - t, 3);
         card.model.setAlpha(ease);
         if (card.ban != null) {
@@ -132,11 +133,11 @@ final class ToyMachineScene extends Container {
         }
         card.model.setScale(.84 + .16 * ease + Math.sin(t * Math.PI) * .07);
         card.model.setPos(new V3(card.modelX, card.modelY + 14 * (1 - ease)));
-        card.name.setAlpha(clamp((elapsed - 80) / 220));
-        card.details.setAlpha(clamp((elapsed - 150) / 220));
+        card.name.setAlpha(clamp01((elapsed - 80) / 220));
+        card.details.setAlpha(clamp01((elapsed - 150) / 220));
         card.rays.setAlpha(ease * .18);
         card.rays.setRotation(new V3(0, 0, Math.max(0, elapsed) / 35));
-        double burst = clamp((elapsed - 60) / 620);
+        double burst = clamp01((elapsed - 60) / 620);
         for (int i = 0; i < card.sparks.length; i++) {
             double angle = 2 * Math.PI * i / card.sparks.length;
             double radius = 18 + 52 * burst;
@@ -205,10 +206,6 @@ final class ToyMachineScene extends Container {
     private static Text centered(String value, double x, double y, double scale) {
         return new Text(value).setPos(new V3(x, y)).setScale(scale)
                 .setOrigin(Relative.TOP).setInteractive(false);
-    }
-
-    private static double clamp(double value) {
-        return Math.max(0, Math.min(1, value));
     }
 
     private static final class Card {

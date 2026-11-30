@@ -23,6 +23,7 @@ diamondpaper = { group = "gg.cristalix", name = "diamondpaper", version.ref = "d
 bukkit-api = { group = "ru.cristalix.core", name = "bukkit-api", version.ref = "bukkit-api" }
 
 simulator-commons = { group = "dev.matswuuu.simulator", name = "commons", version.ref = "simulator" }
+simulator-base-service = { group = "dev.matswuuu.simulator", name = "base-service", version.ref = "simulator" }
 simulator-plugin = { group = "dev.matswuuu.simulator", name = "plugin", version.ref = "simulator" }
 simulator-mod = { group = "dev.matswuuu.simulator", name = "mod", version.ref = "simulator" }
 

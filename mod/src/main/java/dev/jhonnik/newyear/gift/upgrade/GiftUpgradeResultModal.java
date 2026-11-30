@@ -25,6 +25,7 @@ import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenu.fitText;
 
 import java.util.ArrayList;
 import java.util.List;
+import static dev.jhonnik.newyear.ui.NewYearMath.clamp01;
 
 public final class GiftUpgradeResultModal extends AbstractModal {
 
@@ -198,7 +199,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             return;
         }
 
-        double appear = clamp(elapsed / 0.35);
+        double appear = clamp01(elapsed / 0.35);
         double eased = 1 - Math.pow(1 - appear, 3);
 
         double bounce = Math.sin(elapsed * 13) * Math.exp(-elapsed * 5);
@@ -211,7 +212,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                 210 - Math.sin(Math.min(1, elapsed / 0.55) * Math.PI) * 9 + Math.sin(elapsed * 2) * 2
         ));
 
-        double flash = Math.pow(1 - clamp(elapsed / 0.45), 2);
+        double flash = Math.pow(1 - clamp01(elapsed / 0.45), 2);
 
         rays.setColor(wrappingColor.lerpRGB(Palette.WHITE, 0.7));
         rays.setRotation(new V3(0, 0, elapsed * 18));
@@ -234,7 +235,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
             particle.setEnabled(true);
 
-            double progress = clamp(age / lifetime);
+            double progress = clamp01(age / lifetime);
             double travel = 1 - Math.pow(1 - progress, 3);
             double angle = index * Math.PI * 2 / 18 + wave * 0.17;
             double radius = 48 + travel * (85 + index % 4 * 9);
@@ -254,7 +255,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             particle.setRotation(new V3(0, 0, streak ? Math.toDegrees(angle) : 45 + age * 80));
 
             particle.setScale(1 - progress * 0.4);
-            particle.setAlpha(clamp(age / 0.035) * Math.pow(1 - progress, 1.3));
+            particle.setAlpha(clamp01(age / 0.035) * Math.pow(1 - progress, 1.3));
         }
     }
 
@@ -262,7 +263,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
         final double holdUntil = 0.35;
         final double tearAt = 0.72;
 
-        double preparation = clamp((elapsed - holdUntil) / (tearAt - holdUntil));
+        double preparation = clamp01((elapsed - holdUntil) / (tearAt - holdUntil));
 
         double tearTime = elapsed - tearAt;
         boolean tearing = tearTime >= 0;
@@ -272,7 +273,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
             double shake = Math.sin(elapsed * 75) * tension;
 
-            double snap = clamp((preparation - 0.82) / 0.18);
+            double snap = clamp01((preparation - 0.82) / 0.18);
 
             double scaleX = 1 - tension * 0.08 + snap * 0.17;
             double scaleY = 1 - tension * 0.12 + snap * 0.05;
@@ -294,11 +295,11 @@ public final class GiftUpgradeResultModal extends AbstractModal {
             giftDisplay.reset();
         }
 
-        double flash = tearing ? Math.pow(1 - clamp(tearTime / 0.18), 2) : 0;
+        double flash = tearing ? Math.pow(1 - clamp01(tearTime / 0.18), 2) : 0;
 
         rays.setColor(Palette.RED.lerpRGB(Palette.WHITE, flash * 0.8));
         rays.setRotation(new V3(0, 0, elapsed * 12));
-        rays.setScale(tearing ? 0.65 + clamp(tearTime / 0.25) * 0.5 : 0.75);
+        rays.setScale(tearing ? 0.65 + clamp01(tearTime / 0.25) * 0.5 : 0.75);
         rays.setAlpha(tearing ? 0.1 + flash * 0.65 : preparation * 0.12);
 
         for (int i = 0; i < particles.size(); i++) {
@@ -314,7 +315,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
 
             piece.setEnabled(true);
 
-            double progress = clamp(age / lifetime);
+            double progress = clamp01(age / lifetime);
 
             double startX = (i % 6 - 2.5) * 14;
             double startY = (i / 6 - 2.5) * 14;
@@ -362,13 +363,9 @@ public final class GiftUpgradeResultModal extends AbstractModal {
                     1
             ));
 
-            double fade = 1 - clamp((progress - 0.4) / 0.6);
+            double fade = 1 - clamp01((progress - 0.4) / 0.6);
             piece.setAlpha(fade);
         }
-    }
-
-    private static double clamp(double value) {
-        return Math.max(0, Math.min(1, value));
     }
 
     private static Text text(String value, double x, double y) {

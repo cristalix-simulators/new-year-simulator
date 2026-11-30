@@ -49,8 +49,8 @@ public class ElfMenuPayload {
 
     @SerializedName("locations")
     private List<ElfLocationView> locations;
-    @SerializedName("availableDonateProducts")
-    private List<String> availableDonateProducts;
+    @SerializedName("donateProducts")
+    private List<ElfDonateProduct> donateProducts;
 
     @SerializedName("selectedWorldId")
     private String selectedWorldId;

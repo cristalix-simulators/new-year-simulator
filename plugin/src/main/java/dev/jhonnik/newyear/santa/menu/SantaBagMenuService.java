@@ -86,7 +86,11 @@ public final class SantaBagMenuService {
         try {
             santaService.requireUsableBag(player, worldId);
             canContribute = true;
-        } catch (MenuException ignored) {
+        } catch (MenuException exception) {
+            // The menu shows why the bag cannot take gifts right now.
+            if (error == null) {
+                error = exception.getMessage();
+            }
         } catch (RuntimeException exception) {
             log.error(
                     "Failed to check Santa bag availability. playerId={}, worldId={}",

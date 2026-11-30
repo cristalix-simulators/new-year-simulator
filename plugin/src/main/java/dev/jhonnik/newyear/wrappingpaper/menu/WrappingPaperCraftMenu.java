@@ -16,7 +16,10 @@ import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftRecipeDefiniti
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.menu.exception.MenuException;
+import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.number.BigNumber;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -25,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Slf4j
 public class WrappingPaperCraftMenu {
 
     private final Map<UUID, Integer> openedStationLevels = new ConcurrentHashMap<>();
@@ -81,7 +85,12 @@ public class WrappingPaperCraftMenu {
 
         try {
             craftService.enqueue(player, payload.getResultName(), level, payload.getAmount());
-        } catch (IllegalArgumentException ignored) {}
+        } catch (MenuException exception) {
+            NotificationService.fail(player, exception.getMessage());
+        } catch (IllegalArgumentException exception) {
+            log.warn("Rejected wrapping paper craft request. playerId={}, resultName={}, level={}, reason={}",
+                    player.getId(), payload.getResultName(), level, exception.getMessage());
+        }
 
         open(player, level);
     }

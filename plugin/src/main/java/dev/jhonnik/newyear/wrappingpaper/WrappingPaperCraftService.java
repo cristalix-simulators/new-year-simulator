@@ -14,6 +14,7 @@ import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftRecipeDefiniti
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperDefinition;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObjectService;
+import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
 import lombok.Getter;
@@ -63,7 +64,7 @@ public class WrappingPaperCraftService {
         if (FirstGiftGuide.isStage(player, "wrapping-paper")
                 && (level != 1 || result.getRarity() != Rarity.COMMON
                 || amount.compareTo(new BigNumber(1)) != 0)) {
-            throw new IllegalArgumentException(NewYearI18n.WRAPPINGPAPER_TUTORIAL_FIRST_WRAPPING);
+            throw new MenuException(NewYearI18n.WRAPPINGPAPER_TUTORIAL_FIRST_WRAPPING);
         }
 
         Paint paint = findPaint(player, result.getRarity(), level);
@@ -73,11 +74,11 @@ public class WrappingPaperCraftService {
         BigNumber requiredPaper = amount.multiply(recipe.getPaperAmount());
 
         if (paint == null || paint.getQuantity().lessThan(requiredPaint)) {
-            throw new IllegalArgumentException("Not enough paint");
+            throw new MenuException(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_NOT_ENOUGH_INGREDIENTS);
         }
 
         if (paper == null || paper.getQuantity().lessThan(requiredPaper)) {
-            throw new IllegalArgumentException("Not enough paper");
+            throw new MenuException(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_NOT_ENOUGH_INGREDIENTS);
         }
 
         takeQuantity(player, paint, requiredPaint);

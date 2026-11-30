@@ -3,6 +3,10 @@ package dev.jhonnik.newyear;
 import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.abuse.AbuseInviteHud;
+import dev.jhonnik.newyear.abuse.AbuseRollHud;
+import dev.matswuuu.simulator.settings.KeyBind;
+import org.lwjgl.input.Keyboard;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
@@ -87,6 +91,18 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
     private DayNightHud dayNightHud;
 
+    public static KeyBind EVENT_REGISTER;
+
+    @Override
+    protected void registerBinds() {
+        super.registerBinds();
+        EVENT_REGISTER = KeyBind.of(
+                NewYearI18n.KEYBIND_EVENT_REGISTER,
+                Keyboard.KEY_X,
+                () -> getBean(AbuseInviteHud.class).register()
+        );
+    }
+
     @Override
     public String getBindCategory() {
         return "New Year Simulator";
@@ -101,6 +117,19 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         getBean(WorldTeleportMenuManager.class).getMenu().setWorldColumns(1);
 
         registerBean(new NewYearMenuTheme());
+
+        registerBean(new AbuseInviteHud(
+                NewYearI18n.KEYBIND_EVENT_REGISTER,
+                NewYearI18n.ABUSE_INVITE_REGISTER,
+                NewYearI18n.ABUSE_INVITE_UNREGISTER,
+                NewYearI18n.ABUSE_INVITE_REGISTERED,
+                NewYearI18n.ABUSE_INVITE_PLAYERS
+        ));
+        registerBean(new AbuseRollHud(
+                NewYearI18n.ABUSE_ROLL_HEADER,
+                NewYearI18n.ABUSE_ROLL_HEADER_ANONYMOUS,
+                getBean(HudService.class).getTopHud()
+        ));
 
         registerBean(new PetService());
 
@@ -191,8 +220,8 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         InventoryMenu inventoryMenu = getBean(InventoryMenuManager.class).getInventoryMenu();
 
         inventoryMenu.addPage(new GiftPage(inventoryMenu, getBean(GiftReservations.class)));
-        inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new ToyPage(inventoryMenu));
+        inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
         inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));

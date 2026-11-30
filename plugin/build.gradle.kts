@@ -26,6 +26,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 dependencies {
     api(project(":commons"))
+    implementation(project(":abuse-payload"))
 
     api(rootProject.libs.simulator.plugin) {
         exclude(group = "ru.cristalix.core", module = "custom-blocks")

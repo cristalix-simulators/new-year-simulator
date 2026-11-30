@@ -1,0 +1,32 @@
+package dev.jhonnik.newyear.abuse;
+
+import com.google.gson.annotations.SerializedName;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * Server to client: play the abuse roulette animation that lands on {@code titles[winnerIndex]}.
+ */
+@NoArgsConstructor
+@AllArgsConstructor
+@Data
+public class AbuseRollClientPayload {
+
+    public static final String CHANNEL = "sim:abuse-roll";
+
+    /**
+     * Who spun the roulette, empty when unknown.
+     */
+    @SerializedName("initiatorName")
+    private String initiatorName;
+    @SerializedName("titles")
+    private List<String> titles;
+    @SerializedName("winnerIndex")
+    private int winnerIndex;
+    @SerializedName("durationMillis")
+    private long durationMillis;
+
+}

@@ -50,6 +50,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import static dev.jhonnik.newyear.ui.NewYearMath.clamp01;
 
 public final class PatronMenu extends AbstractMenu {
     private static final String SLOT_PRODUCT = "patron-slot";
@@ -476,7 +477,7 @@ public final class PatronMenu extends AbstractMenu {
         fragments.setValue(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SHARDS, next.getFragments(), next.getFragmentsPerKey()));
         fragments.setTooltip(SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SHARDS_TOOLTIP, next.getFragmentsPerKey()));
 
-        fragmentProgress.setProgressInstant(clamp(next.getFragments() / (double) Math.max(1, next.getFragmentsPerKey())));
+        fragmentProgress.setProgressInstant(clamp01(next.getFragments() / (double) Math.max(1, next.getFragmentsPerKey())));
         collectionCount.setValue(next.getPatrons().stream().filter(p -> next.getOwned().contains(p.getId())).count() + " / " + next.getPatrons().size());
 
         updateHeader();
@@ -901,7 +902,7 @@ public final class PatronMenu extends AbstractMenu {
 
         showCharacter(sequence.get(next), ownedBeforeRoll, true);
 
-        float pitch = (float) (1.22 - clamp(elapsed / rollDuration) * 0.4);
+        float pitch = (float) (1.22 - clamp01(elapsed / rollDuration) * 0.4);
 
         play(TICK_SOUND, 0.3f, pitch);
     }
@@ -994,13 +995,13 @@ public final class PatronMenu extends AbstractMenu {
         double switchAge = characterShownAt == 0 ? 10 : (now - characterShownAt) / 1_000_000_000.0;
         double revealAge = revealStartedAt == 0 ? 10 : (now - revealStartedAt) / 1_000_000_000.0;
 
-        double switchPulse = Math.pow(1 - clamp(switchAge / 0.2), 2);
-        double revealPulse = Math.pow(1 - clamp(revealAge / 0.85), 2);
+        double switchPulse = Math.pow(1 - clamp01(switchAge / 0.2), 2);
+        double revealPulse = Math.pow(1 - clamp01(revealAge / 0.85), 2);
 
         double center = expandedScene ? WIDTH / 2 : CENTER_WIDTH / 2;
         double modelY = expandedScene ? 310 : 262;
 
-        double progress = rolling ? clamp((now - rollStartedAt) / 1_000_000_000.0 / rollDuration) : 1;
+        double progress = rolling ? clamp01((now - rollStartedAt) / 1_000_000_000.0 / rollDuration) : 1;
 
         rays.setColor(effectColor.lerpRGB(Palette.WHITE, 0.3));
         rays.setRotation(new V3(0, 0, seconds * 12));
@@ -1050,7 +1051,7 @@ public final class PatronMenu extends AbstractMenu {
             scale *= 1 - switchPulse * 0.075;
 
             if (revealAge < 1) {
-                double appear = 1 - Math.pow(1 - clamp(revealAge / 0.3), 3);
+                double appear = 1 - Math.pow(1 - clamp01(revealAge / 0.3), 3);
                 scale *= 0.85 + appear * 0.15 + Math.sin(revealAge * 13) * Math.exp(-revealAge * 5) * 0.04;
             }
 
@@ -1063,7 +1064,7 @@ public final class PatronMenu extends AbstractMenu {
             double angle = index * Math.PI * 2 / particles.size();
 
             if (revealAge >= 0 && revealAge < 1.35) {
-                double p = clamp(revealAge / 1.35);
+                double p = clamp01(revealAge / 1.35);
                 double travel = 1 - Math.pow(1 - p, 3);
                 double radius = 40 + travel * (165 + index % 6 * 22);
 
@@ -1071,7 +1072,7 @@ public final class PatronMenu extends AbstractMenu {
                 particle.setSize(new V3(index % 4 == 0 ? 3 : 4, index % 4 == 0 ? 14 : 4));
                 particle.setRotation(new V3(0, 0, Math.toDegrees(angle) + revealAge * 70));
                 particle.setColor(index % 3 == 0 ? Palette.WHITE : effectColor.lerpRGB(Palette.WHITE, 0.3));
-                particle.setAlpha(clamp(revealAge / 0.04) * Math.pow(1 - p, 1.3));
+                particle.setAlpha(clamp01(revealAge / 0.04) * Math.pow(1 - p, 1.3));
             } else if (rolling) {
                 double p = (seconds * 0.45 + index * 0.618) % 1;
                 double radius = 55 + (1 - p) * 310;
@@ -1104,9 +1105,9 @@ public final class PatronMenu extends AbstractMenu {
         }
 
         double age = (now - revealStartedAt) / 1_000_000_000.0;
-        double gather = clamp(age / 0.7);
-        double appear = clamp((age - 0.55) / 0.25);
-        double fade = 1 - clamp((age - 2.1) / 0.4);
+        double gather = clamp01(age / 0.7);
+        double appear = clamp01((age - 0.55) / 0.25);
+        double fade = 1 - clamp01((age - 2.1) / 0.4);
 
         keyReward.setAlpha(fade);
 
@@ -1117,7 +1118,7 @@ public final class PatronMenu extends AbstractMenu {
 
             shard.setPos(new V3(110 + Math.cos(angle) * radius, 62 + Math.sin(angle) * radius));
             shard.setRotation(new V3(0, 0, Math.toDegrees(angle) + age * 140));
-            shard.setAlpha(clamp(age / 0.12) * (1 - gather));
+            shard.setAlpha(clamp01(age / 0.12) * (1 - gather));
         }
 
         rewardKey.setAlpha(appear);
@@ -1366,10 +1367,6 @@ public final class PatronMenu extends AbstractMenu {
         if (Enginex.getCurrentScreen() instanceof PatronMenu) {
             SoundPlayer.play(sound, volume * 0.5f, pitch);
         }
-    }
-
-    private static double clamp(double value) {
-        return Math.max(0, Math.min(1, value));
     }
 
     public void resetState() {

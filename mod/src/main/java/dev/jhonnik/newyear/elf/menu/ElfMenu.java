@@ -89,7 +89,10 @@ public final class ElfMenu extends AbstractMenu {
     private static final double ACTION_BUTTON_HEIGHT = 38;
     private static final double UPGRADE_CARD_WIDTH = (DETAILS_CONTENT_WIDTH - 10) / 2;
     private static final double UPGRADE_CARD_HEIGHT = 96;
-    private static final Timer DONATE_REQUEST_TIMER = new Timer("elf-donate-requests", true);
+    private static final long DONATE_REQUEST_TIMEOUT_MILLIS = 10_000L;
+    private static final String DONATE_PRODUCT_REQUEST_CHANNEL = "sim:req-don-prod";
+    private static final String DONATE_PRODUCT_RESPONSE_CHANNEL = "sim:res-don-prod";
+    private final Map<CompletableFuture<RequestDonateProductPayload>, Long> donateRequestDeadlines = new HashMap<>();
     private final DonateModal donateModal = new DonateModal();
     // Локации — Switcher на всю ширину, как категории в GlossaryMenu / AwakeningMenu core
     private final Switcher locationSwitcher = new Switcher("");
@@ -268,6 +271,7 @@ public final class ElfMenu extends AbstractMenu {
         header.getBackgroundCarved().addChild(balanceText);
 
         detailsPanel.registerEvent(PreTickEvent.class, event -> updateActionTimer());
+        registerEvent(PreTickEvent.class, event -> expireDonateRequests());
 
         addModal(donateModal);
         donateModal.setOnEscapeClose(donateModal::close);
@@ -410,6 +414,22 @@ public final class ElfMenu extends AbstractMenu {
         energyBar.setProgressInstant(ratio);
     }
 
+    /**
+     * Fails the donate price requests that got no answer in time. Runs on the client tick, no extra thread.
+     */
+    private void expireDonateRequests() {
+        if (donateRequestDeadlines.isEmpty()) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        for (Map.Entry<CompletableFuture<RequestDonateProductPayload>, Long> entry : new ArrayList<>(donateRequestDeadlines.entrySet())) {
+            if (now >= entry.getValue()) {
+                entry.getKey().completeExceptionally(new TimeoutException("Elf donate request timed out"));
+            }
+        }
+    }
+
     private CompletableFuture<RequestDonateProductPayload> requestDonateProduct(String productId) {
         MessageService service = MessageService.get();
         CompletableFuture<RequestDonateProductPayload> future = new CompletableFuture<>();
@@ -422,7 +442,7 @@ public final class ElfMenu extends AbstractMenu {
 
             @Override
             public String getChannel() {
-                return "sim:res-don-prod";
+                return DONATE_PRODUCT_RESPONSE_CHANNEL;
             }
 
             @Override
@@ -434,25 +454,17 @@ public final class ElfMenu extends AbstractMenu {
             }
         };
 
-        TimerTask timeout = new TimerTask() {
-            @Override
-            public void run() {
-                future.completeExceptionally(new TimeoutException("Elf donate request timed out: " + productId));
-            }
-        };
-
         service.registerListener(listener);
+        donateRequestDeadlines.put(future, System.currentTimeMillis() + DONATE_REQUEST_TIMEOUT_MILLIS);
 
-        future.whenComplete((response, error) -> {
-            timeout.cancel();
+        future.whenComplete((response, error) -> Enginex.getMinecraft().execute(() -> {
+            donateRequestDeadlines.remove(future);
             service.unregisterListener(listener);
-        });
-
-        DONATE_REQUEST_TIMER.schedule(timeout, 10_000L);
+        }));
 
         try {
             service.sendJson(
-                    "sim:req-don-prod",
+                    DONATE_PRODUCT_REQUEST_CHANNEL,
                     new RequestDonateProductPayload(productId, 1)
             );
         } catch (RuntimeException exception) {
@@ -462,8 +474,20 @@ public final class ElfMenu extends AbstractMenu {
         return future;
     }
 
+    private String donateProductId(ElfDonateProduct.Role role) {
+        if (payload == null || payload.getDonateProducts() == null) {
+            return null;
+        }
+        for (ElfDonateProduct product : payload.getDonateProducts()) {
+            if (product.getRole() == role) {
+                return product.getProductId();
+            }
+        }
+        return null;
+    }
+
     private void openDonatePurchase(String productId) {
-        if (requestPending || pendingDonateRequests > 0) {
+        if (productId == null || requestPending || pendingDonateRequests > 0) {
             return;
         }
 
@@ -472,22 +496,24 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     private void renderDonateButtons() {
-        List<String> available = payload.getAvailableDonateProducts();
-        List<String> products = new ArrayList<>();
+        List<ElfDonateProduct> available = payload.getDonateProducts();
+        List<ElfDonateProduct> products = new ArrayList<>();
+        List<String> productIds = new ArrayList<>();
 
         if (available != null) {
-            for (String id : available) {
-                if ("offline-elf-income".equals(id) || "extra-energy".equals(id) || "fast-energy-recovery".equals(id)) {
-                    products.add(id);
+            for (ElfDonateProduct product : available) {
+                if (!product.isOwned() && donateButtonName(product.getRole()) != null) {
+                    products.add(product);
+                    productIds.add(product.getProductId());
                 }
             }
         }
 
-        if (products.equals(renderedDonateProducts)) {
+        if (productIds.equals(renderedDonateProducts)) {
             return;
         }
 
-        renderedDonateProducts = new ArrayList<>(products);
+        renderedDonateProducts = productIds;
         int version = ++donateRenderVersion;
 
         donateButtons.clearChildren();
@@ -501,7 +527,8 @@ public final class ElfMenu extends AbstractMenu {
 
         pendingDonateRequests = products.size();
         for (int index = 0; index < products.size(); index++) {
-            String productId = products.get(index);
+            ElfDonateProduct product = products.get(index);
+            String productId = product.getProductId();
 
             Button button = new Button()
                     .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
@@ -512,8 +539,8 @@ public final class ElfMenu extends AbstractMenu {
 
             NewYearTooltips.text(
                     button,
-                    () -> TextUtil.getLocalizedText(donateButtonName(productId))
-                            + "\n§7" + TextUtil.getLocalizedText(donateButtonDescription(productId))
+                    () -> TextUtil.getLocalizedText(donateButtonName(product.getRole()))
+                            + "\n§7" + TextUtil.getLocalizedText(donateButtonDescription(product.getRole()))
             );
 
             CompoundDisplay icon = new CompoundDisplay()
@@ -565,33 +592,35 @@ public final class ElfMenu extends AbstractMenu {
         }
     }
 
-    private String donateButtonName(String productId) {
-        switch (productId) {
-            case "offline-elf-income":
+    /**
+     * Title of the button of a donate product, {@code null} for products the menu has no button for.
+     */
+    private String donateButtonName(ElfDonateProduct.Role role) {
+        if (role == null) {
+            return null;
+        }
+        switch (role) {
+            case OFFLINE_WORK:
                 return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK;
-            case "extra-energy":
+            case EXTRA_ENERGY:
                 return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY;
-            case "fast-energy-recovery":
+            case FAST_ENERGY_RECOVERY:
                 return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION;
             default:
-                throw new IllegalArgumentException(
-                        "Unknown elf donate product: " + productId
-                );
+                return null;
         }
     }
 
-    private String donateButtonDescription(String productId) {
-        switch (productId) {
-            case "offline-elf-income":
+    private String donateButtonDescription(ElfDonateProduct.Role role) {
+        switch (role) {
+            case OFFLINE_WORK:
                 return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK_DESCRIPTION;
-            case "extra-energy":
+            case EXTRA_ENERGY:
                 return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY_DESCRIPTION;
-            case "fast-energy-recovery":
+            case FAST_ENERGY_RECOVERY:
                 return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION_DESCRIPTION;
             default:
-                throw new IllegalArgumentException(
-                        "Unknown elf donate product: " + productId
-                );
+                return "";
         }
     }
 
@@ -1014,7 +1043,7 @@ public final class ElfMenu extends AbstractMenu {
 
             Button purchase = bottomButton(NewYearI18n.ELF_ELF_MENU_BUY_EXTRA_SLOTS, AbstractMenu.FEATURE_BUTTON);
             NewYearTooltips.text(purchase, NewYearI18n.ELF_ELF_MENU_EXTRA_SLOTS_TOOLTIP);
-            purchase.registerEvent(ButtonLeftActionEvent.class, event -> openDonatePurchase("extra-elf-slot"));
+            purchase.registerEvent(ButtonLeftActionEvent.class, event -> openDonatePurchase(donateProductId(ElfDonateProduct.Role.EXTRA_SLOT)));
             detailsContent.addChild(purchase);
             return;
         }

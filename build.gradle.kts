@@ -42,6 +42,17 @@ subprojects {
     }
 }
 
+// Rebuilds the standalone services from clean and uploads them to the host:
+//   ./gradlew uploadServicesToDev
+//   ./gradlew uploadServicesToTest
+listOf("Dev", "Test").forEach { environment ->
+    tasks.register("uploadServicesTo$environment") {
+        group = "deployment"
+        description = "Rebuilds the services and uploads them to the $environment host."
+        dependsOn(":abuse-service:clean", ":abuse-service:uploadTo$environment")
+    }
+}
+
 allprojects {
     group = "dev.jhonnik.newyear"
     version = "1.0.0-SNAPSHOT"
@@ -51,7 +62,11 @@ allprojects {
     }
 
     repositories {
-        mavenLocal()
+        mavenLocal {
+            content {
+                excludeGroup("dev.matswuuu.simulator")
+            }
+        }
         mavenCentral()
         maven {
             url = uri("https://repo.c7x.dev/repository/maven-public")

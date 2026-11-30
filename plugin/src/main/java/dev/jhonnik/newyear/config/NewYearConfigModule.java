@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.config;
 
 import dev.jhonnik.newyear.artifact.config.ArtifactConfig;
-import java.util.function.Consumer;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
 import dev.jhonnik.newyear.elf.config.ElfConfig;
@@ -29,7 +28,8 @@ import dev.jhonnik.newyear.ui.config.MenuThemeConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
-import dev.matswuuu.simulator.abuse.AbuseConfig;
+import dev.jhonnik.newyear.abuse.config.AbuseConfig;
+import dev.jhonnik.newyear.sumo.SnowSumoConfig;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
 import lombok.Getter;
@@ -76,6 +76,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<PatronConfig> patronConfig;
     private ConfigSupplier<CatConfig> catConfig;
     private ConfigSupplier<AbuseConfig> abuseConfig;
+    private ConfigSupplier<SnowSumoConfig> snowSumoConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -112,25 +113,12 @@ public final class NewYearConfigModule extends ConfigModule {
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
         elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
         santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
-        /*
-        santaEventConfig = new ConfigSupplier<SantaEventConfig>() {
-            @Override
-            public SantaEventConfig get() {
-                return new SantaEventConfig();
-            }
-
-            @Override
-            public void onReload(Consumer<SantaEventConfig> oldConfig,
-                                 Consumer<SantaEventConfig> newConfig) {
-
-            }
-        };
-        */
         friendBoostConfig = service.registerConfig(FriendBoostConfig.class, "newYear.friendBoost");
         fortuneWheelConfig = service.registerConfig(FortuneWheelConfig.class, "newYear.fortuneWheel");
         menuThemeConfig = service.registerConfig(MenuThemeConfig.class, "newYear.menuTheme");
         patronConfig = service.registerConfig(PatronConfig.class, "newYear.patron");
         catConfig = service.registerConfig(CatConfig.class, "newYear.cats");
-        abuseConfig = service.registerConfig(AbuseConfig.class, "simulator.abuse");
+        abuseConfig = service.registerConfig(AbuseConfig.class, "newYear.abuse");
+        snowSumoConfig = service.registerConfig(SnowSumoConfig.class, "newYear.snowSumo");
     }
 }

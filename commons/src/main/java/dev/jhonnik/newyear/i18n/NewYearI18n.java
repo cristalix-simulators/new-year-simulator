@@ -19,13 +19,21 @@ public final class NewYearI18n {
     private NewYearI18n() {
     }
 
+    // Abuse
+    public static final String KEYBIND_EVENT_REGISTER = "i18n.simulator.new_year.keybind.event_register";
+    public static final String ABUSE_INVITE_REGISTER = "i18n.simulator.new_year.abuse.invite.register";
+    public static final String ABUSE_INVITE_UNREGISTER = "i18n.simulator.new_year.abuse.invite.unregister";
+    public static final String ABUSE_INVITE_REGISTERED = "i18n.simulator.new_year.abuse.invite.registered";
+    public static final String ABUSE_INVITE_PLAYERS = "i18n.simulator.new_year.abuse.invite.players";
+    public static final String ABUSE_ROLL_HEADER = "i18n.simulator.new_year.abuse.roll.header";
+    public static final String ABUSE_ROLL_HEADER_ANONYMOUS = "i18n.simulator.new_year.abuse.roll.header_anonymous";
+
     // Common
     public static final String COMMON_LEVEL = "i18n.simulator.new_year.common.level";
     public static final String COMMON_SNOWFLAKES = "i18n.simulator.new_year.common.snowflakes";
     public static final String COMMON_MONEY = "i18n.simulator.new_year.common.money";
     public static final String COMMON_REBIRTHS = "i18n.simulator.new_year.common.rebirths";
     public static final String COMMON_FIRST_TOY_MONEY = "i18n.simulator.new_year.common.first_toy_money";
-    public static final String COMMON_OPEN_INVENTORY_TAKE_GIFT = "i18n.simulator.new_year.common.open_inventory_take_gift";
     public static final String COMMON_PLAYTIME = "i18n.simulator.new_year.common.playtime";
     public static final String COMMON_TOP_PLACE = "i18n.simulator.new_year.common.top_place";
     public static final String COMMON_REQUEST_FAILED = "i18n.simulator.new_year.common.request_failed";
@@ -56,9 +64,6 @@ public final class NewYearI18n {
     public static final String GIFT_GIFT_WRAPPING = "i18n.simulator.new_year.gift.gift.wrapping";
     public static final String GIFT_GIFT_TOY_CONDITION = "i18n.simulator.new_year.gift.gift.toy_condition";
     public static final String GIFT_GIFT_TOY_WEIGHT = "i18n.simulator.new_year.gift.gift.toy_weight";
-    public static final String GIFT_GIFT_BASE_PRICE = "i18n.simulator.new_year.gift.gift.base_price";
-    public static final String GIFT_GIFT_PRICE_BONUS = "i18n.simulator.new_year.gift.gift.price_bonus";
-    public static final String GIFT_GIFT_FINAL_PRICE = "i18n.simulator.new_year.gift.gift.final_price";
     public static final String GIFT_GIFT_PRICE_WITH_BONUS = "i18n.simulator.new_year.gift.gift.price_with_bonus";
     public static final String GIFT_GIFT_GIFT_PRICE = "i18n.simulator.new_year.gift.gift.gift_price";
     public static final String GIFT_GIFT_WRAPPING_RIBBON_BOX = "i18n.simulator.new_year.gift.gift_wrapping.ribbon_box";
@@ -131,76 +136,6 @@ public final class NewYearI18n {
     public static final String GIFT_GIFT_CRAFT_MENU_CATCH_GREEN_ZONE = "i18n.simulator.new_year.gift.gift_craft_menu.catch_green_zone";
     public static final String GIFT_GIFT_CRAFT_MENU_TWISTED_PERCENT = "i18n.simulator.new_year.gift.gift_craft_menu.twisted_percent";
     public static final String GIFT_GIFT_CRAFT_MENU_GIFT_CREATED = "i18n.simulator.new_year.gift.gift_craft_menu.gift_created";
-    public static final String GIFT_GIFT_SELECTION_MANAGER_REQUEST_FAILED_RETRY = "i18n.simulator.new_year.gift.gift_selection_manager.request_failed_retry";
-    public static final String GIFT_GIFT_SELECTION_MANAGER_SELECT_FAILED = "i18n.simulator.new_year.gift.gift_selection_manager.select_failed";
-    public static final String GIFT_GIFT_SELECTION_MANAGER_SERVER_TIMEOUT = "i18n.simulator.new_year.gift.gift_selection_manager.server_timeout";
-    public static final String GIFT_GIFT_THROW_HUD_RELEASE_RMB = "i18n.simulator.new_year.gift.gift_throw_hud.release_rmb";
-    public static final String GIFT_GIFT_THROW_HUD_GIFT = "i18n.simulator.new_year.gift.gift_throw_hud.gift";
-    public static final String GIFT_GIFT_THROW_HUD_HOLD_RMB_TO_THROW = "i18n.simulator.new_year.gift.gift_throw_hud.hold_rmb_to_throw";
-    public static final String GIFT_GIFT_THROW_HUD_PERFECT_EXCLAIM = "i18n.simulator.new_year.gift.gift_throw_hud.perfect_exclaim";
-    public static final String GIFT_GIFT_THROW_HUD_HIT_EXCLAIM = "i18n.simulator.new_year.gift.gift_throw_hud.hit_exclaim";
-    public static final String GIFT_GIFT_THROW_HUD_OBSTACLE = "i18n.simulator.new_year.gift.gift_throw_hud.obstacle";
-    public static final String GIFT_GIFT_THROW_HUD_AIM_AT_CHIMNEY = "i18n.simulator.new_year.gift.gift_throw_hud.aim_at_chimney";
-    public static final String GIFT_GIFT_THROW_HUD_PREPARING = "i18n.simulator.new_year.gift.gift_throw_hud.preparing";
-    public static final String GIFT_GIFT_THROW_HUD_THROW_FAILED = "i18n.simulator.new_year.gift.gift_throw_hud.throw_failed";
-    public static final String GIFT_GIFT_THROW_HUD_PERFECT = "i18n.simulator.new_year.gift.gift_throw_hud.perfect";
-    public static final String GIFT_GIFT_THROW_HUD_STREAK_BONUS = "i18n.simulator.new_year.gift.gift_throw_hud.streak_bonus";
-    public static final String GIFT_GIFT_THROW_HUD_PRECISE_HIT = "i18n.simulator.new_year.gift.gift_throw_hud.precise_hit";
-    public static final String GIFT_GIFT_THROW_HUD_DELIVERED = "i18n.simulator.new_year.gift.gift_throw_hud.delivered";
-    public static final String GIFT_GIFT_THROW_HUD_GIFT_IN_CHIMNEY = "i18n.simulator.new_year.gift.gift_throw_hud.gift_in_chimney";
-    public static final String GIFT_GIFT_THROW_HUD_MISS = "i18n.simulator.new_year.gift.gift_throw_hud.miss";
-    public static final String GIFT_GIFT_THROW_HUD_GIFT_KEPT = "i18n.simulator.new_year.gift.gift_throw_hud.gift_kept";
-    public static final String GIFT_GIFT_THROW_MANAGER_THROW_NO_RESPONSE = "i18n.simulator.new_year.gift.gift_throw_manager.throw_no_response";
-    public static final String GIFT_GIFT_THROW_MANAGER_PREPARING_THROW = "i18n.simulator.new_year.gift.gift_throw_manager.preparing_throw";
-    public static final String GIFT_GIFT_THROW_MANAGER_SENDING_THROW = "i18n.simulator.new_year.gift.gift_throw_manager.sending_throw";
-    public static final String GIFT_GIFT_THROW_MANAGER_IN_FLIGHT = "i18n.simulator.new_year.gift.gift_throw_manager.in_flight";
-    public static final String GIFT_GIFT_THROW_MANAGER_PRESS_RMB_TO_THROW = "i18n.simulator.new_year.gift.gift_throw_manager.press_rmb_to_throw";
-    public static final String GIFT_ORDERS_MENU_ORDERS = "i18n.simulator.new_year.gift.orders_menu.orders";
-    public static final String GIFT_ORDERS_MENU_HISTORY = "i18n.simulator.new_year.gift.orders_menu.history";
-    public static final String GIFT_ORDERS_MENU_YOUR_DELIVERIES = "i18n.simulator.new_year.gift.orders_menu.your_deliveries";
-    public static final String GIFT_ORDERS_MENU_GIFT_DELIVERY = "i18n.simulator.new_year.gift.orders_menu.gift_delivery";
-    public static final String GIFT_ORDERS_MENU_REFRESH_HISTORY = "i18n.simulator.new_year.gift.orders_menu.refresh_history";
-    public static final String GIFT_ORDERS_MENU_LOADING_ORDERS = "i18n.simulator.new_year.gift.orders_menu.loading_orders";
-    public static final String GIFT_ORDERS_MENU_LOADING_ORDERS_HINT = "i18n.simulator.new_year.gift.orders_menu.loading_orders_hint";
-    public static final String GIFT_ORDERS_MENU_ORDERS_LOAD_FAILED = "i18n.simulator.new_year.gift.orders_menu.orders_load_failed";
-    public static final String GIFT_ORDERS_MENU_RETRY = "i18n.simulator.new_year.gift.orders_menu.retry";
-    public static final String GIFT_ORDERS_MENU_RETRY_LOAD_HINT = "i18n.simulator.new_year.gift.orders_menu.retry_load_hint";
-    public static final String GIFT_ORDERS_MENU_LOADING_HISTORY = "i18n.simulator.new_year.gift.orders_menu.loading_history";
-    public static final String GIFT_ORDERS_MENU_HISTORY_EMPTY = "i18n.simulator.new_year.gift.orders_menu.history_empty";
-    public static final String GIFT_ORDERS_MENU_DELIVERIES_AT_NIGHT = "i18n.simulator.new_year.gift.orders_menu.deliveries_at_night";
-    public static final String GIFT_ORDERS_MENU_COME_BACK_AT_NIGHT = "i18n.simulator.new_year.gift.orders_menu.come_back_at_night";
-    public static final String GIFT_ORDERS_MENU_NO_ORDERS = "i18n.simulator.new_year.gift.orders_menu.no_orders";
-    public static final String GIFT_ORDERS_MENU_NO_ORDERS_HINT = "i18n.simulator.new_year.gift.orders_menu.no_orders_hint";
-    public static final String GIFT_ORDERS_MENU_NEXT_PAGE_FAILED = "i18n.simulator.new_year.gift.orders_menu.next_page_failed";
-    public static final String GIFT_ORDERS_MENU_DUPLICATE_PAGE = "i18n.simulator.new_year.gift.orders_menu.duplicate_page";
-    public static final String GIFT_ORDERS_MENU_TOTAL = "i18n.simulator.new_year.gift.orders_menu.total";
-    public static final String GIFT_ORDERS_MENU_RARITY = "i18n.simulator.new_year.gift.orders_menu.rarity";
-    public static final String GIFT_ORDERS_MENU_LEVEL = "i18n.simulator.new_year.gift.orders_menu.level";
-    public static final String GIFT_ORDERS_MENU_URGENT_DELIVERY_COLORED = "i18n.simulator.new_year.gift.orders_menu.urgent_delivery_colored";
-    public static final String GIFT_ORDERS_MENU_REGULAR_DELIVERY_COLORED = "i18n.simulator.new_year.gift.orders_menu.regular_delivery_colored";
-    public static final String GIFT_ORDERS_MENU_URGENT_DELIVERY = "i18n.simulator.new_year.gift.orders_menu.urgent_delivery";
-    public static final String GIFT_ORDERS_MENU_REGULAR_DELIVERY = "i18n.simulator.new_year.gift.orders_menu.regular_delivery";
-    public static final String GIFT_ORDERS_MENU_URGENT_BONUS_HINT = "i18n.simulator.new_year.gift.orders_menu.urgent_bonus_hint";
-    public static final String GIFT_ORDERS_MENU_REWARD_HINT = "i18n.simulator.new_year.gift.orders_menu.reward_hint";
-    public static final String GIFT_ORDERS_MENU_WAITING_URGENT = "i18n.simulator.new_year.gift.orders_menu.waiting_urgent";
-    public static final String GIFT_ORDERS_MENU_WAITING_ADDRESS = "i18n.simulator.new_year.gift.orders_menu.waiting_address";
-    public static final String GIFT_ORDERS_MENU_ANY_GIFT = "i18n.simulator.new_year.gift.orders_menu.any_gift";
-    public static final String GIFT_ORDERS_MENU_OTHER_LOCATION = "i18n.simulator.new_year.gift.orders_menu.other_location";
-    public static final String GIFT_ORDERS_MENU_DISTANCE = "i18n.simulator.new_year.gift.orders_menu.distance";
-    public static final String GIFT_ORDERS_MENU_BY_GIFT_PRICE = "i18n.simulator.new_year.gift.orders_menu.by_gift_price";
-    public static final String GIFT_ORDERS_MENU_ANY_GIFT_TOOLTIP = "i18n.simulator.new_year.gift.orders_menu.any_gift_tooltip";
-    public static final String GIFT_ORDERS_MENU_REQUIRED_GIFT_TOOLTIP = "i18n.simulator.new_year.gift.orders_menu.required_gift_tooltip";
-    public static final String GIFT_ORDERS_MENU_TARGET_TOOLTIP = "i18n.simulator.new_year.gift.orders_menu.target_tooltip";
-    public static final String GIFT_ORDERS_MENU_TIME_UP = "i18n.simulator.new_year.gift.orders_menu.time_up";
-    public static final String GIFT_ORDERS_MENU_BONUS_PERCENT = "i18n.simulator.new_year.gift.orders_menu.bonus_percent";
-    public static final String GIFT_ORDERS_MENU_STATUS_DELIVERED = "i18n.simulator.new_year.gift.orders_menu.status_delivered";
-    public static final String GIFT_ORDERS_MENU_STATUS_EXPIRED = "i18n.simulator.new_year.gift.orders_menu.status_expired";
-    public static final String GIFT_ORDERS_MENU_STATUS_CANCELLED = "i18n.simulator.new_year.gift.orders_menu.status_cancelled";
-    public static final String GIFT_ORDERS_MENU_TOTAL_GRAY = "i18n.simulator.new_year.gift.orders_menu.total_gray";
-    public static final String GIFT_ORDERS_MENU_BONUS_AMOUNT = "i18n.simulator.new_year.gift.orders_menu.bonus_amount";
-    public static final String GIFT_ORDERS_MENU_DELIVERY_REWARD = "i18n.simulator.new_year.gift.orders_menu.delivery_reward";
-    public static final String GIFT_ORDERS_MENU_MANAGER_MENU_CLOSED = "i18n.simulator.new_year.gift.orders_menu_manager.menu_closed";
-    public static final String GIFT_ORDERS_MENU_MANAGER_SERVER_TIMEOUT = "i18n.simulator.new_year.gift.orders_menu_manager.server_timeout";
     public static final String GIFT_GIFT_UPGRADE_MENU_NO_GIFTS = "i18n.simulator.new_year.gift.gift_upgrade_menu.no_gifts";
     public static final String GIFT_GIFT_UPGRADE_MENU_SELECT_GIFT = "i18n.simulator.new_year.gift.gift_upgrade_menu.select_gift";
     public static final String GIFT_GIFT_UPGRADE_MENU_PRICE_AFTER_UPGRADE = "i18n.simulator.new_year.gift.gift_upgrade_menu.price_after_upgrade";
@@ -261,25 +196,6 @@ public final class NewYearI18n {
     public static final String GIFT_GIFT_CRAFT_SERVICE_GIFT_NOT_CONFIGURED = "i18n.simulator.new_year.gift.gift_craft_service.gift_not_configured";
     public static final String GIFT_GIFT_CRAFT_SERVICE_PAPER_RETURN_FAILED = "i18n.simulator.new_year.gift.gift_craft_service.paper_return_failed";
     public static final String GIFT_CHIMNEY_MARKER_SERVICE_GIFT_DELIVERY = "i18n.simulator.new_year.gift.chimney_marker_service.gift_delivery";
-    public static final String GIFT_CHIMNEY_MARKER_SERVICE_URGENT_ORDER = "i18n.simulator.new_year.gift.chimney_marker_service.urgent_order";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_NIGHT_ONLY = "i18n.simulator.new_year.gift.gift_delivery_service.night_only";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_TARGET_UNAVAILABLE = "i18n.simulator.new_year.gift.gift_delivery_service.target_unavailable";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_SELECT_GIFT = "i18n.simulator.new_year.gift.gift_delivery_service.select_gift";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_GIFT_MISSING = "i18n.simulator.new_year.gift.gift_delivery_service.gift_missing";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_WRONG_GIFT = "i18n.simulator.new_year.gift.gift_delivery_service.wrong_gift";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_ORDER_EXPIRED = "i18n.simulator.new_year.gift.gift_delivery_service.order_expired";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_FIRST_DELIVERY = "i18n.simulator.new_year.gift.gift_delivery_service.first_delivery";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_ORDER_COMPLETED = "i18n.simulator.new_year.gift.gift_delivery_service.order_completed";
-    public static final String GIFT_GIFT_DELIVERY_SERVICE_GIFT_DELIVERED_NEXT = "i18n.simulator.new_year.gift.gift_delivery_service.gift_delivered_next";
-    public static final String GIFT_GIFT_SELECTION_SERVICE_GIFT_MISSING = "i18n.simulator.new_year.gift.gift_selection_service.gift_missing";
-    public static final String GIFT_GIFT_SELECTION_SERVICE_NIGHT_ONLY = "i18n.simulator.new_year.gift.gift_selection_service.night_only";
-    public static final String GIFT_GIFT_SELECTION_SERVICE_NOT_IN_HARVEST_ZONE = "i18n.simulator.new_year.gift.gift_selection_service.not_in_harvest_zone";
-    public static final String GIFT_GIFT_THROW_SERVICE_PREVIOUS_THROW = "i18n.simulator.new_year.gift.gift_throw_service.previous_throw";
-    public static final String GIFT_GIFT_THROW_SERVICE_SELECT_GIFT_AND_DELIVERY = "i18n.simulator.new_year.gift.gift_throw_service.select_gift_and_delivery";
-    public static final String GIFT_GIFT_THROW_SERVICE_NIGHT_ONLY = "i18n.simulator.new_year.gift.gift_throw_service.night_only";
-    public static final String GIFT_GIFT_ORDER_SERVICE_ORDER_COMPLETED_BONUS = "i18n.simulator.new_year.gift.gift_order_service.order_completed_bonus";
-    public static final String GIFT_GIFT_ORDER_SERVICE_NEW_ORDER = "i18n.simulator.new_year.gift.gift_order_service.new_order";
-    public static final String GIFT_ORDERS_MENU_SERVICE_HISTORY_LOAD_FAILED = "i18n.simulator.new_year.gift.orders_menu_service.history_load_failed";
     public static final String GIFT_GIFT_INVENTORY_DONATE_PROCESSOR_ONE_PURCHASE_ONLY = "i18n.simulator.new_year.gift.gift_inventory_donate_processor.one_purchase_only";
     public static final String GIFT_GIFT_INVENTORY_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.gift.gift_inventory_donate_processor.already_purchased";
     public static final String GIFT_GIFT_UPGRADE_SERVICE_MENU_OUTDATED = "i18n.simulator.new_year.gift.gift_upgrade_service.menu_outdated";
@@ -339,18 +255,6 @@ public final class NewYearI18n {
     public static final String TOY_TOY_MACHINE_DONATE_PROCESSOR_ONE_PURCHASE_ONLY = "i18n.simulator.new_year.toy.toy_machine_donate_processor.one_purchase_only";
     public static final String TOY_TOY_MACHINE_DONATE_PROCESSOR_ALREADY_AVAILABLE = "i18n.simulator.new_year.toy.toy_machine_donate_processor.already_available";
 
-    // Admin
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_SPAWN = "i18n.simulator.new_year.admin.model_previewer.help_spawn";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_MENU = "i18n.simulator.new_year.admin.model_previewer.help_menu";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_TEXTURE = "i18n.simulator.new_year.admin.model_previewer.help_texture";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_ANIMATION = "i18n.simulator.new_year.admin.model_previewer.help_animation";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_ROTATION = "i18n.simulator.new_year.admin.model_previewer.help_rotation";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_BASE_SIZE = "i18n.simulator.new_year.admin.model_previewer.help_base_size";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_POS = "i18n.simulator.new_year.admin.model_previewer.help_pos";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_SCALE = "i18n.simulator.new_year.admin.model_previewer.help_scale";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_INFO = "i18n.simulator.new_year.admin.model_previewer.help_info";
-    public static final String ADMIN_MODEL_PREVIEWER_HELP_HELP = "i18n.simulator.new_year.admin.model_previewer.help_help";
-
     // Cat
     public static final String CAT_CAT_MANAGER_CATS = "i18n.simulator.new_year.cat.cat_manager.cats";
     public static final String CAT_CAT_MANAGER_MOVE_IN_CHAT = "i18n.simulator.new_year.cat.cat_manager.move_in_chat";
@@ -365,7 +269,6 @@ public final class NewYearI18n {
     public static final String CAT_CAT_MENU_PLATE_STAT = "i18n.simulator.new_year.cat.cat_menu.plate_stat";
     public static final String CAT_CAT_MENU_RESET_POSITION = "i18n.simulator.new_year.cat.cat_menu.reset_position";
     public static final String CAT_CAT_MENU_YOUR_SNOWFLAKES = "i18n.simulator.new_year.cat.cat_menu.your_snowflakes";
-    public static final String CAT_CAT_MENU_RESET_POSITION_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.reset_position_tooltip";
     public static final String CAT_CAT_MENU_OWNED = "i18n.simulator.new_year.cat.cat_menu.owned";
     public static final String CAT_CAT_MENU_DONATE = "i18n.simulator.new_year.cat.cat_menu.donate";
     public static final String CAT_CAT_MENU_JOIN_WORLD = "i18n.simulator.new_year.cat.cat_menu.join_world";
@@ -373,8 +276,6 @@ public final class NewYearI18n {
     public static final String CAT_CAT_MENU_IN_COLLECTION = "i18n.simulator.new_year.cat.cat_menu.in_collection";
     public static final String CAT_CAT_MENU_COLLECTED_COUNT = "i18n.simulator.new_year.cat.cat_menu.collected_count";
     public static final String CAT_CAT_MENU_CATEGORY_EMPTY = "i18n.simulator.new_year.cat.cat_menu.category_empty";
-    public static final String CAT_CAT_MENU_CURRENTLY_EQUIPPED = "i18n.simulator.new_year.cat.cat_menu.currently_equipped";
-    public static final String CAT_CAT_MENU_ALREADY_OWNED = "i18n.simulator.new_year.cat.cat_menu.already_owned";
     public static final String CAT_CAT_MENU_REWARD_ONLY = "i18n.simulator.new_year.cat.cat_menu.reward_only";
     public static final String CAT_CAT_MENU_COMPANION_HINT = "i18n.simulator.new_year.cat.cat_menu.companion_hint";
     public static final String CAT_CAT_MENU_SELECT_CAT = "i18n.simulator.new_year.cat.cat_menu.select_cat";
@@ -426,7 +327,6 @@ public final class NewYearI18n {
     public static final String ELF_ELF_MENU_LOCATION_TAB_OPEN_HINT = "i18n.simulator.new_year.elf.elf_menu.location_tab_open_hint";
     public static final String ELF_ELF_MENU_LOCATION_TAB_LOCKED_HINT = "i18n.simulator.new_year.elf.elf_menu.location_tab_locked_hint";
     public static final String ELF_ELF_MENU_LOCATION_UNAVAILABLE = "i18n.simulator.new_year.elf.elf_menu.location_unavailable";
-    public static final String ELF_ELF_MENU_LOCATION_LEVEL = "i18n.simulator.new_year.elf.elf_menu.location_level";
     public static final String ELF_ELF_MENU_SECTION_SLOT = "i18n.simulator.new_year.elf.elf_menu.section_slot";
     public static final String ELF_ELF_MENU_STATUS = "i18n.simulator.new_year.elf.elf_menu.status";
     public static final String ELF_ELF_MENU_WORKPLACE = "i18n.simulator.new_year.elf.elf_menu.workplace";
@@ -533,7 +433,6 @@ public final class NewYearI18n {
     public static final String ELF_ELF_VISUAL_SERVICE_CARRYING = "i18n.simulator.new_year.elf.elf_visual_service.carrying";
     public static final String ELF_ELF_VISUAL_SERVICE_DELIVERING = "i18n.simulator.new_year.elf.elf_visual_service.delivering";
     public static final String ELF_ELF_ENERGY_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.elf.elf_energy_donate_processor.already_purchased";
-    public static final String ELF_ELF_ENERGY_DONATE_PROCESSOR_ACTIVATED = "i18n.simulator.new_year.elf.elf_energy_donate_processor.activated";
     public static final String ELF_ELF_OFFLINE_WORK_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.elf.elf_offline_work_donate_processor.already_purchased";
     public static final String ELF_EXTRA_ELF_SLOT_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.elf.extra_elf_slot_donate_processor.already_purchased";
     public static final String ELF_EXTRA_ELF_SLOT_DONATE_PROCESSOR_ACTIVATED = "i18n.simulator.new_year.elf.extra_elf_slot_donate_processor.activated";
@@ -675,11 +574,8 @@ public final class NewYearI18n {
 
     // Player
     public static final String PLAYER_GIFT_PAGE_EMPTY = "i18n.simulator.new_year.player.gift_page.empty";
-    public static final String PLAYER_GIFT_PAGE_UNMARK_DELETE_FIRST = "i18n.simulator.new_year.player.gift_page.unmark_delete_first";
     public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL = "i18n.simulator.new_year.player.new_year_settings_page.snowfall";
     public static final String PLAYER_NEW_YEAR_SETTINGS_PAGE_SNOWFALL_DESCRIPTION = "i18n.simulator.new_year.player.new_year_settings_page.snowfall_description";
-    public static final String PLAYER_RESOURCE_PAGE_TITLE = "i18n.simulator.new_year.player.resource_page.title";
-    public static final String PLAYER_RESOURCE_PAGE_EMPTY = "i18n.simulator.new_year.player.resource_page.empty";
     public static final String PLAYER_TOY_PAGE_EMPTY = "i18n.simulator.new_year.player.toy_page.empty";
     public static final String PLAYER_INVENTORY_EXPANSION_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.player.inventory_expansion_donate_processor.already_purchased";
 
@@ -689,7 +585,6 @@ public final class NewYearI18n {
     public static final String RECYCLER_RECYCLER_BAR_WORKING = "i18n.simulator.new_year.recycler.recycler_bar.working";
     public static final String RECYCLER_RECYCLER_SERVICE_OFFLINE_REPORT_HEADER = "i18n.simulator.new_year.recycler.recycler_service.offline_report_header";
     public static final String RECYCLER_RECYCLER_SERVICE_OFFLINE_REPORT_EMPTY = "i18n.simulator.new_year.recycler.recycler_service.offline_report_empty";
-    public static final String RECYCLER_RECYCLER_SERVICE_OFFLINE_REPORT_LEVEL_SUFFIX = "i18n.simulator.new_year.recycler.recycler_service.offline_report_level_suffix";
     public static final String RECYCLER_RECYCLER_OFFLINE_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.recycler.recycler_offline_donate_processor.already_purchased";
     public static final String RECYCLER_RECYCLER_SPEED_DONATE_PROCESSOR_ALREADY_PURCHASED = "i18n.simulator.new_year.recycler.recycler_speed_donate_processor.already_purchased";
 
@@ -704,7 +599,6 @@ public final class NewYearI18n {
     public static final String SANTA_SANTA_BAG_MENU_BAG_FULL = "i18n.simulator.new_year.santa.santa_bag_menu.bag_full";
     public static final String SANTA_SANTA_BAG_MENU_SELECTED_COUNT = "i18n.simulator.new_year.santa.santa_bag_menu.selected_count";
     public static final String SANTA_SANTA_BAG_MENU_SUBMITTING = "i18n.simulator.new_year.santa.santa_bag_menu.submitting";
-    public static final String SANTA_SANTA_BAG_MENU_SUBMIT_COUNT = "i18n.simulator.new_year.santa.santa_bag_menu.submit_count";
     public static final String SANTA_SANTA_BAG_MENU_SUBMIT_CONFIRM = "i18n.simulator.new_year.santa.santa_bag_menu.submit_confirm";
     public static final String SANTA_SANTA_BAG_MENU_REQUEST_FAILED = "i18n.simulator.new_year.santa.santa_bag_menu.request_failed";
     public static final String SANTA_SANTA_ROLL_HUD_MORE_SUFFIX = "i18n.simulator.new_year.santa.santa_roll_hud.more_suffix";
@@ -717,7 +611,6 @@ public final class NewYearI18n {
     public static final String SANTA_SANTA_BAG_HOVER_INFO_TITLE = "i18n.simulator.new_year.santa.santa_bag_hover_info.title";
     public static final String SANTA_SANTA_BAG_HOVER_INFO_BAG_FILL = "i18n.simulator.new_year.santa.santa_bag_hover_info.bag_fill";
     public static final String SANTA_SANTA_BAG_HOVER_INFO_TO_OPEN = "i18n.simulator.new_year.santa.santa_bag_hover_info.to_open";
-    public static final String SANTA_SANTA_BAG_HOVER_INFO_COME_CLOSER = "i18n.simulator.new_year.santa.santa_bag_hover_info.come_closer";
     public static final String SANTA_SANTA_VISUAL_NEXT_BAG_IN = "i18n.simulator.new_year.santa.santa_visual.next_bag_in";
     public static final String SANTA_SANTA_VISUAL_BAG_APPEARING = "i18n.simulator.new_year.santa.santa_visual.bag_appearing";
     public static final String SANTA_SANTA_VISUAL_SANTA_DEPARTING = "i18n.simulator.new_year.santa.santa_visual.santa_departing";
@@ -925,7 +818,6 @@ public final class NewYearI18n {
     public static final String FRIEND_FRIEND_BOOST_CONFIG_DESCRIPTION = "i18n.simulator.new_year.friend.friend_boost_config.description";
 
     // Guide
-    public static final String GUIDE_DELIVER_GUIDE_GIFT_REQUIREMENT_HANDLER_DELIVER_FIRST_GIFT = "i18n.simulator.new_year.guide.deliver_guide_gift_requirement_handler.deliver_first_gift";
     public static final String GUIDE_ROLL_PATRON_REQUIREMENT_HANDLER_GET_PATRON = "i18n.simulator.new_year.guide.roll_patron_requirement_handler.get_patron";
 
     // Rebirth
@@ -934,13 +826,6 @@ public final class NewYearI18n {
     public static final String REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_POINTS_LIMIT = "i18n.simulator.new_year.rebirth.give_rebirth_points_command.points_limit";
     public static final String REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_GIVEN_TO_PLAYER = "i18n.simulator.new_year.rebirth.give_rebirth_points_command.given_to_player";
     public static final String REBIRTH_GIVE_REBIRTH_POINTS_COMMAND_RECEIVED = "i18n.simulator.new_year.rebirth.give_rebirth_points_command.received";
-    public static final String REBIRTH_SET_REBIRTH_COMMAND_REBIRTHS_INTEGER = "i18n.simulator.new_year.rebirth.set_rebirth_command.rebirths_integer";
-    public static final String REBIRTH_SET_REBIRTH_COMMAND_REBIRTHS_NEGATIVE = "i18n.simulator.new_year.rebirth.set_rebirth_command.rebirths_negative";
-    public static final String REBIRTH_SET_REBIRTH_COMMAND_PLAYER_REBIRTHS = "i18n.simulator.new_year.rebirth.set_rebirth_command.player_rebirths";
-    public static final String REBIRTH_SET_REBIRTH_COMMAND_YOUR_REBIRTHS = "i18n.simulator.new_year.rebirth.set_rebirth_command.your_rebirths";
-
-    // Snowflake
-    public static final String SNOWFLAKE_SNOWFLAKE_SERVICE_RECEIVED = "i18n.simulator.new_year.snowflake.snowflake_service.received";
 
     // Stat
     public static final String STAT_NEW_YEAR_STAT_SERVICE_INVALID_HARVEST_BONUS = "i18n.simulator.new_year.stat.new_year_stat_service.invalid_harvest_bonus";
@@ -953,34 +838,25 @@ public final class NewYearI18n {
     public static final String TOOL_CONDITION_NAME = "i18n.simulator.new_year.tool.condition_name";
     public static final String ELF_LOCATION_HINT = "i18n.simulator.new_year.elf.location_hint";
     public static final String TOOL_UPGRADE_COST_NAME = "i18n.simulator.new_year.tool.upgrade_cost_name";
-    public static final String GIFT_NEW_ORDER_NOTIFICATION = "i18n.simulator.new_year.gift.new_order_notification";
 
     // Additional templates used by the current source tree
-    public static final String GIFT_UNKNOWN_TOY = "i18n.simulator.new_year.gift.unknown_toy";
-    public static final String CAT_PRICE = "i18n.simulator.new_year.cat.price";
     public static final String SLEIGH_WOOD_LEVEL = "i18n.simulator.new_year.sleigh.wood_level";
     public static final String SLEIGH_NEXT_ORDER = "i18n.simulator.new_year.sleigh.next_order";
     public static final String SLEIGH_ORDER_BONUS = "i18n.simulator.new_year.sleigh.order_bonus";
     public static final String SLEIGH_FUEL_CAPACITY = "i18n.simulator.new_year.sleigh.fuel_capacity";
     public static final String SLEIGH_WOOD_NEEDED = "i18n.simulator.new_year.sleigh.wood_needed";
     public static final String GIFT_PROTECTION_COUNT = "i18n.simulator.new_year.gift.protection_count";
-    public static final String GIFT_ORDER_WORLD = "i18n.simulator.new_year.gift.order_world";
     public static final String SLEIGH_NEW_ORDER = "i18n.simulator.new_year.sleigh.new_order";
 
     // Additional templates used by the current source tree
     public static final String RECYCLER_ITEM_COUNT = "i18n.simulator.new_year.recycler.item_count";
     public static final String COMMON_JOIN_TEXT = "i18n.simulator.new_year.common.join_text";
     public static final String RECYCLER_OFFLINE_REPORT_LINE = "i18n.simulator.new_year.recycler.offline_report_line";
-    public static final String GIFT_ORDERS_KEY_HINT = "i18n.simulator.new_year.gift.orders_key_hint";
-    public static final String COMMON_JOIN_LINES = "i18n.simulator.new_year.common.join_lines";
 
     // Additional templates used by the current source tree
     public static final String DAYNIGHT_NIGHT_GENITIVE = "i18n.simulator.new_year.daynight.night_genitive";
     public static final String DAYNIGHT_DAY_GENITIVE = "i18n.simulator.new_year.daynight.day_genitive";
-    public static final String GIFT_ORDERS_KEY_UNBOUND = "i18n.simulator.new_year.gift.orders_key_unbound";
     public static final String SLEIGH_GIFT_DELIVERED = "i18n.simulator.new_year.sleigh.gift_delivered";
-    public static final String SLEIGH_FUEL = "i18n.simulator.new_year.sleigh.fuel";
-    public static final String SLEIGH_RETURNING_DETAIL = "i18n.simulator.new_year.sleigh.returning_detail";
     public static final String SLEIGH_RETURNING = "i18n.simulator.new_year.sleigh.returning";
     public static final String SLEIGH_GIFT_DROPPED = "i18n.simulator.new_year.sleigh.gift_dropped";
     public static final String SLEIGH_GIFT_DELIVERY = "i18n.simulator.new_year.sleigh.gift_delivery";
@@ -990,28 +866,20 @@ public final class NewYearI18n {
     public static final String SLEIGH_PRESS_SPACE = "i18n.simulator.new_year.sleigh.press_space";
     public static final String SLEIGH_AUTOPILOT = "i18n.simulator.new_year.sleigh.autopilot";
     public static final String SLEIGH_UNLIMITED_FUEL = "i18n.simulator.new_year.sleigh.unlimited_fuel";
-    public static final String SLEIGH_AUTO_RETURN = "i18n.simulator.new_year.sleigh.auto_return";
     public static final String SLEIGH_OPEN_HINT = "i18n.simulator.new_year.sleigh.open_hint";
     public static final String SLEIGH_SLEIGH_NAME = "i18n.simulator.new_year.sleigh.sleigh_name";
     public static final String SLEIGH_REFUEL = "i18n.simulator.new_year.sleigh.refuel";
     public static final String SLEIGH_DROP_CONTROL = "i18n.simulator.new_year.sleigh.drop_control";
     public static final String SLEIGH_RETURN_CONTROL = "i18n.simulator.new_year.sleigh.return_control";
-    public static final String SLEIGH_REFUEL_ONE = "i18n.simulator.new_year.sleigh.refuel_one";
-    public static final String SLEIGH_REFUEL_TEN = "i18n.simulator.new_year.sleigh.refuel_ten";
     public static final String SLEIGH_GIFT_DELIVERY_BUTTON = "i18n.simulator.new_year.sleigh.gift_delivery_button";
     public static final String SLEIGH_ORDERS_DELIVERY_BUTTON = "i18n.simulator.new_year.sleigh.orders_delivery_button";
     public static final String SLEIGH_PREPARATION = "i18n.simulator.new_year.sleigh.preparation";
     public static final String SLEIGH_DEPARTURE = "i18n.simulator.new_year.sleigh.departure";
     public static final String SLEIGH_ORDERS = "i18n.simulator.new_year.sleigh.orders";
     public static final String SLEIGH_MENU_TITLE = "i18n.simulator.new_year.sleigh.menu_title";
-    public static final String SLEIGH_NO_REFUEL_REQUIRED = "i18n.simulator.new_year.sleigh.no_refuel_required";
-    public static final String SLEIGH_FREE_FUEL_DEPARTURE = "i18n.simulator.new_year.sleigh.free_fuel_departure";
-    public static final String SLEIGH_FUEL_DEPARTURE = "i18n.simulator.new_year.sleigh.fuel_departure";
     public static final String SLEIGH_APPROACH_STATION = "i18n.simulator.new_year.sleigh.approach_station";
     public static final String SLEIGH_NIGHT_DEPARTURE = "i18n.simulator.new_year.sleigh.night_departure";
     public static final String SLEIGH_NO_ORDERS = "i18n.simulator.new_year.sleigh.no_orders";
-    public static final String SLEIGH_AUTOMATIC_ORDERS = "i18n.simulator.new_year.sleigh.automatic_orders";
-    public static final String SLEIGH_ACTION_PENDING = "i18n.simulator.new_year.sleigh.action_pending";
     public static final String SLEIGH_ORDER_SLOTS_FULL = "i18n.simulator.new_year.sleigh.order_slots_full";
     public static final String SLEIGH_CANCEL = "i18n.simulator.new_year.sleigh.cancel";
     public static final String SLEIGH_READY = "i18n.simulator.new_year.sleigh.ready";
@@ -1055,13 +923,13 @@ public final class NewYearI18n {
     public static final String SLEIGH_NO_DETOUR = "i18n.simulator.new_year.sleigh.no_detour";
     public static final String SLEIGH_DELIVERY_POINT_OBSTRUCTED = "i18n.simulator.new_year.sleigh.delivery_point_obstructed";
     public static final String SLEIGH_INFINITE_FUEL_OWNED = "i18n.simulator.new_year.sleigh.infinite_fuel_owned";
+    public static final String SLEIGH_FAST_ORDER_REFRESH_OWNED = "i18n.simulator.new_year.sleigh.fast_order_refresh_owned";
     public static final String COMMON_VISUAL_EFFECTS = "i18n.simulator.new_year.common.visual_effects";
     public static final String SLEIGH_DELIVERY_ORDERS = "i18n.simulator.new_year.sleigh.delivery_orders";
     public static final String ELF_DONATE_ACTIVE = "i18n.simulator.new_year.elf.donate_active";
     public static final String FLOWER_LUCK_OWNED = "i18n.simulator.new_year.flower.luck_owned";
     public static final String GIFT_TUTORIAL_STATION_REQUIRED = "i18n.simulator.new_year.gift.tutorial_station_required";
     public static final String GIFT_GIFT_UNAVAILABLE = "i18n.simulator.new_year.gift.gift_unavailable";
-    public static final String GIFT_OPEN_SLEIGH_MENU = "i18n.simulator.new_year.gift.open_sleigh_menu";
     public static final String GIFT_SINGLE_SACK = "i18n.simulator.new_year.gift.single_sack";
     public static final String GIFT_FIVE_GIFT_SLOTS = "i18n.simulator.new_year.gift.five_gift_slots";
     public static final String GIFT_NO_LOCATION_GIFTS = "i18n.simulator.new_year.gift.no_location_gifts";
@@ -1081,7 +949,6 @@ public final class NewYearI18n {
     public static final String WRAPPINGPAPER_TUTORIAL_FIRST_WRAPPING = "i18n.simulator.new_year.wrappingpaper.tutorial_first_wrapping";
     public static final String TOOL_CONDITION_COMPLETE = "i18n.simulator.new_year.tool.condition_complete";
     public static final String TOOL_CONDITION_INCOMPLETE = "i18n.simulator.new_year.tool.condition_incomplete";
-    public static final String SLEIGH_TUTORIAL_OPEN = "i18n.simulator.new_year.sleigh.tutorial_open";
     public static final String GIFT_PROTECTION_TIP = "i18n.simulator.new_year.gift.protection_tip";
     public static final String GIFT_PROTECTED_UPGRADE_TIP = "i18n.simulator.new_year.gift.protected_upgrade_tip";
     public static final String GIFT_PROTECTED_UPGRADE_CONFIRM = "i18n.simulator.new_year.gift.protected_upgrade_confirm";

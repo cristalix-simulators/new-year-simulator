@@ -2,7 +2,7 @@ package dev.jhonnik.newyear.stat;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.friend.FriendBoostService;
-import dev.matswuuu.simulator.abuse.AbuseClientService;
+import dev.jhonnik.newyear.abuse.AbuseClientService;
 import dev.matswuuu.simulator.booster.Booster;
 import dev.matswuuu.simulator.booster.BoosterService;
 import dev.matswuuu.simulator.number.BigNumber;

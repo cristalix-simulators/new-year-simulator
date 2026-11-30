@@ -38,6 +38,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import static dev.jhonnik.newyear.ui.NewYearMath.clamp;
 
 public final class CatManager implements Bean {
 
@@ -524,10 +525,6 @@ public final class CatManager implements Bean {
         double x = mouseX();
         double y = mouseY();
         return x >= left && x <= left + hud.getSizeX() && y >= top && y <= top + hud.getSizeY();
-    }
-
-    private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(Math.max(min, max), value));
     }
 
     private void finishDrag() {
