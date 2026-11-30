@@ -50,7 +50,8 @@ public class SnowflakeService {
     ) {
         TreeSnowflakeRate rate = snowflakesConfig.get().requireTreeRate(treeLevel);
 
-        BigNumber baseAmount = collectedWood.divide(rate.getWoodRequired()).floor();
+        BigNumber baseAmount = collectedWood.divide(rate.getWoodRequired()).floor()
+                .multiply(rate.getSnowflakesPerReward());
         BigNumber amount = applyMultipliers(player, baseAmount, toolMultiplier);
 
         return give(player, amount);
