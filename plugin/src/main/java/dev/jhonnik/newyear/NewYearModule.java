@@ -79,7 +79,6 @@ import dev.jhonnik.newyear.gift.sleigh.listener.SleighRequestListener;
 import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
-import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradeNpcListener;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.glossary.listener.ToyGlossaryItemsPayloadListener;
@@ -102,7 +101,6 @@ import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.patron.command.PatronAdminCommand;
 import dev.jhonnik.newyear.patron.donate.PatronKeyDonateProcessor;
 import dev.jhonnik.newyear.patron.donate.PatronSlotDonateProcessor;
-import dev.jhonnik.newyear.patron.listener.PatronNpcListener;
 import dev.jhonnik.newyear.patron.listener.PatronPayloadListener;
 import dev.jhonnik.newyear.patron.listener.PatronPlayerQuitListener;
 import dev.jhonnik.newyear.player.*;
@@ -130,7 +128,6 @@ import dev.jhonnik.newyear.tool.ToolFactory;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.tool.donate.ToolDonateProcessor;
 import dev.jhonnik.newyear.tool.persistent.ToolDocument;
-import dev.jhonnik.newyear.tool.upgrade.PlayerFlexibleNpcInteractToolUpgradeListener;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeMenu;
 import dev.jhonnik.newyear.tool.upgrade.ToolUpgradeViewFactory;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
@@ -150,7 +147,8 @@ import dev.jhonnik.newyear.tree.structure.TreeStructureFactory;
 import dev.jhonnik.newyear.tree.tool.TreeToolStatsService;
 import dev.jhonnik.newyear.tree.wood.WoodFactory;
 import dev.jhonnik.newyear.tree.wood.config.persistent.WoodDocument;
-import dev.jhonnik.newyear.ui.FeatureMenuNpcListener;
+import dev.jhonnik.newyear.ui.NpcInteractListener;
+import dev.jhonnik.newyear.ui.OpenFeatureMenuPayload;
 import dev.jhonnik.newyear.ui.MenuThemeSyncService;
 import dev.jhonnik.newyear.ui.listener.MenuThemeListener;
 import dev.jhonnik.newyear.weather.FallingSnowService;
@@ -1196,16 +1194,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
 
         plugin.getServer().getPluginManager().registerEvents(
-                new FeatureMenuNpcListener(messageService), plugin
-        );
-
-        plugin.getServer().getPluginManager().registerEvents(
                 new MenuThemeListener(menuThemeSyncService),
-                plugin
-        );
-
-        plugin.getServer().getPluginManager().registerEvents(
-                new PatronNpcListener(patronService),
                 plugin
         );
 
@@ -1218,10 +1207,17 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 .registerEvents(new CatPayloadListener(catService), plugin);
 
         plugin.getServer().getPluginManager().registerEvents(
-                new PlayerFlexibleNpcInteractToolUpgradeListener(toolUpgradeMenu), plugin
-        );
-        plugin.getServer().getPluginManager().registerEvents(
-                new GiftUpgradeNpcListener(giftUpgradeService), plugin
+                new NpcInteractListener()
+                        .register(NpcInteractListener.FORTUNE_WHEEL, (player, value) -> messageService.send(
+                                player.getPlayer(), OpenFeatureMenuPayload.CHANNEL, new OpenFeatureMenuPayload("fortune-wheel")
+                        ))
+                        .register(NpcInteractListener.CATS, (player, value) -> messageService.send(
+                                player.getPlayer(), OpenFeatureMenuPayload.CHANNEL, new OpenFeatureMenuPayload("cats")
+                        ))
+                        .register(NpcInteractListener.PATRON, (player, value) -> patronService.open(player))
+                        .register(NpcInteractListener.GIFT_UPGRADE, (player, value) -> giftUpgradeService.open(player))
+                        .register(NpcInteractListener.TOOL_UPGRADE, toolUpgradeMenu::openSelected),
+                plugin
         );
     }
 
