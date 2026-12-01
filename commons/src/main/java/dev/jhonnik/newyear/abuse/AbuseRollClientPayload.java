@@ -28,5 +28,10 @@ public class AbuseRollClientPayload {
     private int winnerIndex;
     @SerializedName("durationMillis")
     private long durationMillis;
+    /**
+     * The strip behind each title, 256x32, in the order of {@code titles}. An empty entry means no picture.
+     */
+    @SerializedName("banners")
+    private List<String> banners;
 
 }

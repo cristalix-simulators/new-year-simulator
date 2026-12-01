@@ -34,5 +34,10 @@ public class AbuseInvitePayload {
      */
     @SerializedName("registeredCount")
     private int registeredCount;
+    /**
+     * Picture on top of the card, 512x256. Empty or {@code null} means no picture.
+     */
+    @SerializedName("banner")
+    private String banner;
 
 }

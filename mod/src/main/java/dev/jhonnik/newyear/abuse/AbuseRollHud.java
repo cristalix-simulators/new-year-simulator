@@ -39,6 +39,7 @@ public class AbuseRollHud implements Bean {
     private AbuseRollElement element;
 
     private List<String> titles;
+    private List<String> banners;
     private int winnerIndex;
     private long startTime;
     private long durationMillis;
@@ -79,6 +80,7 @@ public class AbuseRollHud implements Bean {
         }
 
         this.titles = payload.getTitles();
+        this.banners = payload.getBanners();
         this.winnerIndex = payload.getWinnerIndex();
         this.durationMillis = Math.max(1, payload.getDurationMillis());
         this.startTime = System.currentTimeMillis();
@@ -133,7 +135,14 @@ public class AbuseRollHud implements Bean {
         int size = titles.size();
         String previous = size > 1 ? titles.get(Math.floorMod(winnerIndex - 1, size)) : null;
         String next = size > 1 ? titles.get(Math.floorMod(winnerIndex + 1, size)) : null;
-        element.showWinner(titles.get(winnerIndex), previous, next);
+        element.showWinner(titles.get(winnerIndex), previous, next, bannerAt(winnerIndex));
+    }
+
+    /**
+     * The strip of the title with this index, {@code null} when the server sent none.
+     */
+    private String bannerAt(int index) {
+        return banners != null && index < banners.size() ? banners.get(index) : null;
     }
 
     /**
@@ -144,7 +153,7 @@ public class AbuseRollHud implements Bean {
         int index = Math.floorMod(winnerIndex - (FRAMES - frame), size);
         String previous = size > 1 ? titles.get(Math.floorMod(index - 1, size)) : null;
         String next = size > 1 ? titles.get(Math.floorMod(index + 1, size)) : null;
-        element.showReel(previous, titles.get(index), next);
+        element.showReel(previous, titles.get(index), next, bannerAt(index));
     }
 
     private void hideAnimated() {

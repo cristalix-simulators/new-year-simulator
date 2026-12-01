@@ -493,7 +493,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getWrappingPaperCraftConfig()
         );
         SleighOrderService sleighOrderService = new SleighOrderService(
-                configModule.getGiftDeliveryConfig(), sleighOrderCatalog
+                configModule.getGiftDeliveryConfig(), sleighOrderCatalog, newYearStatService
         );
         sleighStationService = new SleighStationService(
                 configModule.getGiftDeliveryConfig(), worldService, visualObjectService
@@ -510,7 +510,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 sleighStationService,
                 menuService,
                 guideGiftService,
-                guideService
+                guideService,
+                newYearStatService
         );
         repeat(sleighService::tick, 1L, 1L);
 

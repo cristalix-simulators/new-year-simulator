@@ -83,7 +83,8 @@ public class AbuseInviteHud implements Bean {
         String playersText = TextUtil.getLocalizedText(SimulatorI18n.of(playersKey, payload.getRegisteredCount()));
         this.element = new AbuseInviteElement(
                 payload.getTitle(), payload.getDescription(), registered, registeredText, playersText,
-                KeyBind.getDisplayString(bindDescription), hint, payload.getRemainingMillis() / 1000.0, totalMillis / 1000.0);
+                KeyBind.getDisplayString(bindDescription), hint, payload.getRemainingMillis() / 1000.0, totalMillis / 1000.0,
+                payload.getBanner());
         container.addChild(element);
         if (registered && !wasRegistered) {
             element.playRegisteredEffect();

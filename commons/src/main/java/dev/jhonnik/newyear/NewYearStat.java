@@ -11,6 +11,11 @@ public class NewYearStat {
     public static final String PAPER_PRODUCTION_SPEED = "paper-production-speed";
     public static final String ENERGY_RECOVERY = "energy-recovery";
     public static final String ENERGY_CAPACITY = "energy-capacity";
+    public static final String SLEIGH_SPEED = "sleigh-speed";
+    public static final String SLEIGH_FUEL_CAPACITY = "sleigh-fuel-capacity";
+    public static final String SLEIGH_FUEL_EFFICIENCY = "sleigh-fuel-efficiency";
+    public static final String SLEIGH_ORDER_SPEED = "sleigh-order-speed";
+    public static final String SLEIGH_ORDER_BONUS = "sleigh-order-bonus";
 
     private NewYearStat() {
     }

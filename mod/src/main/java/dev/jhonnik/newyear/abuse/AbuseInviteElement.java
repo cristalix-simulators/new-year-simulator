@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.abuse;
 
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.animation.Animation;
@@ -29,6 +30,8 @@ public class AbuseInviteElement extends VerticalLayout {
     // The client wraps text by its own units, which are half of the element units.
     private static final int TEXT_WIDTH = INNER_WIDTH / 2;
     private static final int PROGRESS_HEIGHT = 2;
+    // The banner textures are 512x256, twice as wide as tall.
+    private static final double BANNER_RATIO = 2;
     private static final double NUDGE_DISTANCE = 14;
     private static final double NUDGE_SECONDS = 0.3;
 
@@ -43,15 +46,22 @@ public class AbuseInviteElement extends VerticalLayout {
      * @param playersText      how many are registered and how many places there are, {@code null} when unknown
      * @param remainingSeconds time left of the registration
      * @param totalSeconds     whole length of the registration, the progress line starts at the part that is left
+     * @param banner           picture on top of the card, 512x256, {@code null} or empty for none
      */
     public AbuseInviteElement(String title, String description, boolean registered, String registeredText,
-                              String playersText, String keyName, String hint, double remainingSeconds, double totalSeconds) {
+                              String playersText, String keyName, String hint, double remainingSeconds, double totalSeconds,
+                              String banner) {
         setInset(14);
         setSpacing(10);
         setCarveSize(2);
         setColor(AbstractMenu.SURFACE_DIM);
         setOutlineColor(registered ? AbstractMenu.SUCCESS : AbstractMenu.OUTLINE_MUTED);
         setOriginAndAlign(Relative.RIGHT);
+
+        if (banner != null && !banner.trim().isEmpty()) {
+            addChild(SimulatorTexture.image(SimulatorTexture.register(banner))
+                    .setSize(new V3(INNER_WIDTH, INNER_WIDTH / BANNER_RATIO, 1)));
+        }
 
         Text titleText = new Text(TextUtil.getLocalizedText(title))
                 .setFont(Font.MINECRAFT_FIVE)

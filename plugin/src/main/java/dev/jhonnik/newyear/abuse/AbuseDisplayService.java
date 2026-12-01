@@ -102,6 +102,7 @@ public final class AbuseDisplayService {
 
         AbuseConfig abuseConfig = config.get();
         List<String> titles = new ArrayList<>();
+        List<String> banners = new ArrayList<>();
         int winnerIndex = -1;
         for (String id : payload.getCandidateIds()) {
             AbuseProperties abuse = abuseConfig.find(id).orElse(null);
@@ -112,6 +113,7 @@ public final class AbuseDisplayService {
                 winnerIndex = titles.size();
             }
             titles.add(abuse.getDisplayName());
+            banners.add(abuse.getRollBanner() == null ? "" : abuse.getRollBanner());
         }
         if (winnerIndex < 0) {
             return;
@@ -121,7 +123,7 @@ public final class AbuseDisplayService {
         resolveName(payload.getInitiator()).thenAccept(name ->
                 MinecraftServer.SERVER.postToMainThread(() -> {
                     AbuseRollClientPayload clientPayload = new AbuseRollClientPayload(
-                            name, titles, winner, payload.getDurationMillis());
+                            name, titles, winner, payload.getDurationMillis(), banners);
                     for (UUID playerId : readyPlayers) {
                         Player player = Bukkit.getPlayer(playerId);
                         if (player != null) {
@@ -149,7 +151,8 @@ public final class AbuseDisplayService {
         }
 
         this.inviteEndTime = snapshot.getEndTime();
-        this.invite = new AbuseInvitePayload(abuse.getEventId(), abuse.getDisplayName(), abuse.getDescription(), 0, false, 0);
+        this.invite = new AbuseInvitePayload(abuse.getEventId(), abuse.getDisplayName(), abuse.getDescription(), 0, false, 0,
+                abuse.getBanner());
         this.inviteRegistered = 0;
         this.registeredPlayers.clear();
         for (UUID playerId : readyPlayers) {
@@ -207,7 +210,7 @@ public final class AbuseDisplayService {
      */
     private AbuseInvitePayload invitePayload(long remainingMillis, boolean registered) {
         return new AbuseInvitePayload(invite.getEventId(), invite.getTitle(), invite.getDescription(),
-                remainingMillis, registered, inviteRegistered);
+                remainingMillis, registered, inviteRegistered, invite.getBanner());
     }
 
     private void closeInvite() {

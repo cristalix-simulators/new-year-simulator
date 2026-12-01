@@ -24,6 +24,16 @@ public class AbuseProperties {
     private String texture = "";
 
     /**
+     * Picture on top of the registration popup of an arena abuse, 512x256 (2:1). Empty means no picture.
+     */
+    private String banner = "";
+
+    /**
+     * Strip behind the title of this abuse while the roulette spins, 256x32. Empty means no picture.
+     */
+    private String rollBanner = "";
+
+    /**
      * Stat name to multiplier, e.g. {@code income-bonus: 3.0}.
      */
     private Map<String, Double> modifiers = new HashMap<>();

@@ -10,7 +10,9 @@ import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
 import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.guide.GuideGiftService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.route.SleighRoutePlanner;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
@@ -53,6 +55,7 @@ public final class SleighService {
     private final SleighStationService stations;
     private final GuideGiftService guideGifts;
     private final GuideService guide;
+    private final NewYearStatService stats;
     private final SleighRoutePlanner routePlanner = new SleighRoutePlanner();
     private final Map<UUID, Flight> flights = new HashMap<>();
     private long revision;
@@ -71,8 +74,10 @@ public final class SleighService {
             SleighStationService stations,
             MenuService menuService,
             GuideGiftService guideGifts,
-            GuideService guide
+            GuideService guide,
+            NewYearStatService stats
     ) {
+        this.stats = stats;
         this.config = config;
         this.dayNight = dayNight;
         this.delivery = delivery;
@@ -89,6 +94,27 @@ public final class SleighService {
 
     private SleighConfig settings() {
         return config.get().getSleigh();
+    }
+
+    /**
+     * The size of the tank of this player, grown by the sleigh fuel capacity stat.
+     */
+    private double fuelCapacity(NewYearPlayer player) {
+        return settings().getFuelCapacity() * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_FUEL_CAPACITY);
+    }
+
+    /**
+     * Fuel spent per block of the path, cut by the sleigh fuel efficiency stat.
+     */
+    private double fuelPerBlock(NewYearPlayer player) {
+        return settings().getFuelPerBlock() / stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_FUEL_EFFICIENCY);
+    }
+
+    /**
+     * Flight speed of this player, grown by the sleigh speed stat.
+     */
+    private double blocksPerSecond(NewYearPlayer player) {
+        return settings().getBlocksPerSecond() * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_SPEED);
     }
 
     public void open(NewYearPlayer player) {
@@ -219,7 +245,7 @@ public final class SleighService {
         require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         String worldId = world.getId();
         double fuel = fuel(player, worldId);
-        int needed = (int) Math.ceil((settings().getFuelCapacity() - fuel) / settings().getFuelPerWood());
+        int needed = (int) Math.ceil((fuelCapacity(player) - fuel) / settings().getFuelPerWood());
         int amount = Math.min(count, needed);
         require(amount > 0, NewYearI18n.SLEIGH_TANK_FULL);
         List<Wood> wood = player.getInventory().getItems(Wood.class).stream()
@@ -237,7 +263,7 @@ public final class SleighService {
                 break;
             }
         }
-        setFuel(player, worldId, Math.min(settings().getFuelCapacity(), fuel + amount * settings().getFuelPerWood()));
+        setFuel(player, worldId, Math.min(fuelCapacity(player), fuel + amount * settings().getFuelPerWood()));
     }
 
     private void start(NewYearPlayer player, boolean ordersMode) {
@@ -256,7 +282,7 @@ public final class SleighService {
         require(chooseGift(player, flight) != null, ordersMode ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT : NewYearI18n.SLEIGH_NO_REGULAR_GIFTS);
         Location takeoff = flight.home.clone();
         takeoff.setY(flight.height);
-        double cost = flight.home.distance(takeoff) * settings().getFuelPerBlock();
+        double cost = flight.home.distance(takeoff) * fuelPerBlock(player);
         require(hasUnlimitedFuel(player) || fuel(player, flight.worldId) >= cost * 2 + 1, NewYearI18n.SLEIGH_INSUFFICIENT_DEPARTURE_FUEL);
         route(player, flight, takeoff, false);
         flights.put(player.getId(), flight);
@@ -470,7 +496,7 @@ public final class SleighService {
         }
         double distance = routePlanner.distance(flight.to, points);
         double reserve = returning ? 0 : routePlanner.distance(flight.home, flight.history) + distance;
-        require(hasUnlimitedFuel(player) || availableFuel + 1.0E-9 >= (distance + reserve) * settings().getFuelPerBlock(),
+        require(hasUnlimitedFuel(player) || availableFuel + 1.0E-9 >= (distance + reserve) * fuelPerBlock(player),
                 NewYearI18n.SLEIGH_INSUFFICIENT_ROUND_TRIP_FUEL);
         flight.path.clear();
         flight.path.addAll(points);
@@ -522,12 +548,12 @@ public final class SleighService {
         flight.to = destination.clone();
         flight.returning = returning;
         double distance = flight.from.distance(destination);
-        flight.reservedFuel = hasUnlimitedFuel(player) ? 0 : distance * settings().getFuelPerBlock();
+        flight.reservedFuel = hasUnlimitedFuel(player) ? 0 : distance * fuelPerBlock(player);
         if (flight.reservedFuel > 0) {
             setFuel(player, flight.worldId, Math.max(0, fuel(player, flight.worldId) - flight.reservedFuel));
         }
         flight.phaseAt = System.currentTimeMillis();
-        flight.duration = Math.max(1000L, (long) (distance / settings().getBlocksPerSecond() * 1000));
+        flight.duration = Math.max(1000L, (long) (distance / blocksPerSecond(player) * 1000));
     }
 
     private void finish(NewYearPlayer player, String message) {
@@ -543,7 +569,7 @@ public final class SleighService {
         double remaining = flight.window ? 0 : 1 - Math.min(1, viewElapsed(flight) / (double) Math.max(1, flight.duration));
         double unused = flight.reservedFuel * remaining;
         if (unused > 0) {
-            setFuel(player, flight.worldId, Math.min(settings().getFuelCapacity(), fuel(player, flight.worldId) + unused));
+            setFuel(player, flight.worldId, Math.min(fuelCapacity(player), fuel(player, flight.worldId) + unused));
         }
         flight.reservedFuel = 0;
     }
@@ -664,7 +690,7 @@ public final class SleighService {
         view.setNight(dayNight.isNight());
         view.setGuideDepartureAllowed(isGuideDepartureAllowed(player, player.getCurrentWorld()));
         view.setMessage(message);
-        view.setCapacity(settings().getFuelCapacity());
+        view.setCapacity(fuelCapacity(player));
         view.setModel(settings().getModel());
         view.setCameraHeight(settings().getCameraHeight());
         view.setCameraSide(settings().getCameraSide());
@@ -686,7 +712,7 @@ public final class SleighService {
         }
         view.setNextOrderMillis(player.getCraftDelivery().getRemainingOrderMillis());
         view.setOrderTimerRate(player.getCraftDelivery().getOrders().size() >= settings().getMaximumOrders() ? 0
-                : player.hasPerk(settings().getFastOrdersPerkId()) ? settings().getFastOrdersMultiplier() : 1);
+                : orders.timerRate(player));
         for (CraftDeliveryState.Order order : player.getCraftDelivery().getOrders()) {
             SleighPayload.OrderView data = new SleighPayload.OrderView();
             data.setId(order.getId());

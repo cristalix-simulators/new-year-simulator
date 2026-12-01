@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.gift.sleigh.order;
 
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.delivery.order.GiftOrderCatalog;
@@ -19,11 +21,23 @@ public final class SleighOrderService {
 
     private final ConfigSupplier<GiftDeliveryConfig> config;
     private final GiftOrderCatalog catalog;
+    private final NewYearStatService stats;
     private final Map<UUID, Long> lastTicks = new HashMap<>();
 
-    public SleighOrderService(ConfigSupplier<GiftDeliveryConfig> config, GiftOrderCatalog catalog) {
+    public SleighOrderService(ConfigSupplier<GiftDeliveryConfig> config, GiftOrderCatalog catalog,
+                              NewYearStatService stats) {
         this.config = config;
         this.catalog = catalog;
+        this.stats = stats;
+    }
+
+    /**
+     * How fast the order timer of this player runs: the fast orders perk and the sleigh order speed stat both speed
+     * it up.
+     */
+    public double timerRate(NewYearPlayer player) {
+        double perk = player.hasPerk(settings().getFastOrdersPerkId()) ? settings().getFastOrdersMultiplier() : 1;
+        return perk * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_ORDER_SPEED);
     }
 
     private SleighConfig settings() {
@@ -65,7 +79,7 @@ public final class SleighOrderService {
         if (previous == null || state.getOrders().size() >= settings().getMaximumOrders()) {
             return;
         }
-        double speed = player.hasPerk(settings().getFastOrdersPerkId()) ? settings().getFastOrdersMultiplier() : 1;
+        double speed = timerRate(player);
         state.setRemainingOrderMillis(Math.max(0, state.getRemainingOrderMillis() - (long) (Math.min(1000, now - previous) * speed)));
         if (state.getRemainingOrderMillis() > 0 || player.getCurrentWorld() == null) {
             return;
@@ -80,7 +94,7 @@ public final class SleighOrderService {
         order.setDisplayName(template.getDisplayName());
         order.setRarity(template.getRarity());
         order.setCreatedAt(now);
-        order.setBonus(settings().getOrderBonus());
+        order.setBonus(settings().getOrderBonus() * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_ORDER_BONUS));
         state.getOrders().add(order);
         NotificationService.send(player, NewYearI18n.SLEIGH_NEW_ORDER,
                 order.getDisplayName(), Math.round(order.getBonus() * 100));
