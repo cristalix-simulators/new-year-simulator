@@ -17,12 +17,20 @@ public final class FeatureMenu extends AbstractMenu {
         content.setPos(new V3(14, 14));
         CarvedRectangle panel = new CarvedRectangle()
                 .setSize(new V3(content.getSizeX() + 28, content.getSizeY() + 28))
-                .setCarveSize(2)
+                .setCarveSize(4)
                 .setColor(NewYearMenuTheme.PANEL)
                 .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(content);
 
         getRootElement().addChild(panel);
+        setHeader(title);
+    }
+
+    /**
+     * Shows the content right over the world under the header, without the shared plate.
+     */
+    public void setFloatingContent(LoadingContainer content) {
+        getRootElement().addChild(content);
         setHeader(title);
     }
 

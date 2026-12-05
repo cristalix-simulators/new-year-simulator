@@ -13,6 +13,7 @@ import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
+import dev.jhonnik.newyear.ui.PixelCanvas;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.HasRarityElement;
@@ -20,10 +21,6 @@ import dev.matswuuu.simulator.element.Wrapper;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
-import dev.xdark.clientapi.opengl.GlStateManager;
-import dev.xdark.clientapi.render.BufferBuilder;
-import dev.xdark.clientapi.render.DefaultVertexFormats;
-import dev.xdark.clientapi.render.Tessellator;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
@@ -43,7 +40,6 @@ import gg.cristalix.enginex.event.element.InputTextUpdateEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import org.lwjgl.opengl.GL11;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -55,9 +51,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         10, 25, 50, GiftUpgradeMath.MAX_PERCENT
     };
 
-    private static final double WHEEL_SIZE = 296;
+    private static final double WHEEL_SIZE = ChanceRing.RESOLUTION * 2;
     private static final double WHEEL_CENTER = WHEEL_SIZE / 2;
-    private static final double RING_RADIUS = 125;
 
     private static final long INPUT_DELAY = 250_000_000L;
     private static final long RESPONSE_TIMEOUT = 10_000_000_000L;
@@ -76,7 +71,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private final Random visualRandom = new Random();
 
-    private final SolidRing ring = new SolidRing();
+    private final ChanceRing ring = new ChanceRing(GiftUpgradeMenu::chanceColor);
     private final List<Rectangle> sparkles = new ArrayList<>();
     private final List<Button> giftButtons = new ArrayList<>();
 
@@ -93,10 +88,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setSize(new V3(WHEEL_SIZE, WHEEL_SIZE))
             .setPos(new V3(20, 16));
 
-    private final Container needle = new Container()
-            .setSize(new V3(WHEEL_SIZE, WHEEL_SIZE))
-            .setOriginAndAlign(Relative.CENTER)
-            .setInteractive(false);
+    private final PixelCanvas needle = ChanceRing.createPointer();
 
     private final Text percentText = text("", WHEEL_CENTER, 124).setColor(Palette.GREEN);
     private final Text chanceCaption = text("", WHEEL_CENTER, 167).setColor(NewYearMenuTheme.MUTED);
@@ -142,8 +134,8 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final Text targetMultiplier = text("", 126, 26).setColor(Palette.GREEN);
 
     private final Input percentInput = new Input()
-            .setSize(new V3(296, 40))
-            .setPos(new V3(20, 440))
+            .setSize(new V3(296, 38))
+            .setPos(new V3(20, 432))
             .setPlaceholder("")
             .setMaxLength(5)
             .setFilter(AbstractTextInput.NUMBERS_FILTER + ".,")
@@ -151,11 +143,11 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             .setFocusedTextColor(Palette.WHITE)
             .setColor(NewYearMenuTheme.CARD);
 
-    private final Text inputHint = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_YOUR_CHANCE, 168, 500).setColor(NewYearMenuTheme.MUTED);
-    private final Text statusText = text("", 168, 534).setColor(NewYearMenuTheme.MUTED);
+    private final Text inputHint = text(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_YOUR_CHANCE, 168, 492).setColor(NewYearMenuTheme.MUTED);
+    private final Text statusText = text("", 168, 526).setColor(NewYearMenuTheme.MUTED);
 
-    private final Button upgradeButton = button(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_GIFT_BUTTON, 296, 44)
-            .setPos(new V3(20, 326))
+    private final Button upgradeButton = button(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_UPGRADE_GIFT_BUTTON, 296, 38)
+            .setPos(new V3(20, 336))
             .setButtonColor(NewYearMenuTheme.PRIMARY);
 
     private final Text protectionCount = new Text(SimulatorI18n.of(NewYearI18n.GIFT_PROTECTION_COUNT, 0))
@@ -297,7 +289,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         for (int i = 0; i < PRESETS.length; i++) {
             final int percent = PRESETS[i];
 
-            Button preset = button(percent + "%", 68, 36).setPos(new V3(20 + i * 76, 386));
+            Button preset = button(percent + "%", 68, 38).setPos(new V3(20 + i * 76, 384));
 
             preset.registerEvent(
                     ButtonLeftActionEvent.class,
@@ -363,42 +355,10 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     }
 
     private void buildWheel() {
-        wheel.addChild(ring);
-
-        for (int i = 0; i < 40; i++) {
-            double angle = i * 9.0;
-            double radians = Math.toRadians(angle);
-            double radius = SolidRing.polygonRadius(radians, 144);
-
-            wheel.addChild(new Rectangle()
-                    .setSize(new V3(1, i % 5 == 0 ? 8 : 4))
-                    .setOrigin(Relative.CENTER)
-                    .setPos(new V3(
-                            WHEEL_CENTER + Math.sin(radians) * radius,
-                            WHEEL_CENTER - Math.cos(radians) * radius
-                    ))
-                    .setRotation(new V3(0, 0, angle))
-                    .setColor(NewYearMenuTheme.MUTED)
-                    .setInteractive(false));
-        }
-
-        for (int row = 0; row < 7; row++) {
-            needle.addChild(new Rectangle()
-                    .setSize(new V3(1 + row * 2, 1))
-                    .setPos(new V3(WHEEL_CENTER, 13 + row))
-                    .setOrigin(Relative.TOP)
-                    .setColor(Palette.WHITE)
-                    .setInteractive(false));
-        }
-
-        needle.addChild(new Rectangle()
-                .setSize(new V3(3, 22))
-                .setPos(new V3(WHEEL_CENTER, 20))
-                .setOrigin(Relative.TOP)
-                .setColor(Palette.WHITE)
-                .setInteractive(false));
+        needle.setOriginAndAlign(Relative.CENTER);
 
         wheel.addChild(
+                ring,
                 percentText,
                 chanceCaption,
                 multiplierText,
@@ -1210,11 +1170,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         fitText(chanceCaption, caption, 196, 0.95);
         chanceCaption.setColor(displayedResult == Result.FAILURE ? Palette.RED : displayedResult == Result.SUCCESS ? Palette.GREEN : NewYearMenuTheme.MUTED);
         fitText(multiplierText, valid ? SimulatorI18n.of(NewYearI18n.GIFT_GIFT_UPGRADE_MENU_PRICE_MULTIPLIER, formatMultiplier(percent)) : "", 196, 0.95);
-        paintRing(valid ? percent : 0);
-    }
-
-    private void paintRing(double percent) {
-        ring.setPercent(percent);
+        ring.setPercent(valid ? percent : 0);
     }
 
     private void setNeedleAngle(double angle) {
@@ -1318,7 +1274,7 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         return new CarvedRectangle().setSize(new V3(width, height))
                 .setColor(NewYearMenuTheme.PANEL)
                 .setOutlineColor(NewYearMenuTheme.BORDER)
-                .setCarveSize(2);
+                .setCarveSize(4);
     }
 
     @Override
@@ -1336,178 +1292,5 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         previewDueAt = 0;
         timedOut = false;
         super.close();
-    }
-
-    private static final class SolidRing extends Rectangle {
-        private static final double HALF_THICKNESS = 9;
-        private double percent;
-
-        private SolidRing() {
-            setSize(new V3(WHEEL_SIZE, WHEEL_SIZE));
-            setInteractive(false);
-        }
-
-        private void setPercent(double percent) {
-            this.percent = Math.max(0, Math.min(100, percent));
-        }
-
-        @Override
-        public void render(double partialTicks, double mouseX, double mouseY) {
-            double alpha = getAbsoluteAlpha();
-            if (alpha <= 0) {
-                return;
-            }
-            double winningSize = percent * 3.6;
-            double winningStart = 180 - winningSize / 2;
-            int previousShadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);
-
-            GlStateManager.enableBlend();
-            GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GlStateManager.disableTexture2D();
-            GlStateManager.shadeModel(GL11.GL_SMOOTH);
-
-            try {
-                Tessellator tessellator = Enginex.getClientApi().tessellator();
-                BufferBuilder buffer = tessellator.getBufferBuilder();
-                buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                appendArc(buffer, winningStart + winningSize, 360 - winningSize, NewYearMenuTheme.CARD, alpha);
-                appendChanceArc(buffer, winningStart, winningSize, alpha);
-                tessellator.draw();
-            } finally {
-                GlStateManager.enableTexture2D();
-                GlStateManager.disableBlend();
-                GlStateManager.color(1, 1, 1, 1);
-                GlStateManager.shadeModel(previousShadeModel);
-            }
-        }
-
-        private static double polygonRadius(double angle, double radius) {
-            double sector = Math.PI * 2 / 12;
-            double normalized = (angle % sector + sector) % sector;
-            double local = normalized - sector / 2;
-
-            return radius * Math.cos(sector / 2) / Math.cos(local);
-        }
-
-        private static void appendArc(
-                BufferBuilder buffer,
-                double startDegrees,
-                double sweepDegrees,
-                Color color,
-                double alpha
-        ) {
-            if (sweepDegrees <= 0) {
-                return;
-            }
-
-            List<Double> points = arcPoints(startDegrees, sweepDegrees);
-
-            double innerRadius = RING_RADIUS - HALF_THICKNESS;
-            double outerRadius = RING_RADIUS + HALF_THICKNESS;
-
-            int opacity = (int) Math.round(color.getIntAlpha() * Math.max(0, Math.min(1, alpha)));
-
-            for (int i = 0; i < points.size() - 1; i++) {
-                double from = Math.toRadians(points.get(i));
-                double to = Math.toRadians(points.get(i + 1));
-
-                vertex(buffer, from, innerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
-                vertex(buffer, to, innerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
-                vertex(buffer, to, outerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
-                vertex(buffer, from, outerRadius, color.getIntR(), color.getIntG(), color.getIntB(), opacity);
-            }
-        }
-
-        private static void appendChanceArc(
-                BufferBuilder buffer,
-                double startDegrees,
-                double sweepDegrees,
-                double alpha
-        ) {
-            if (sweepDegrees <= 0) {
-                return;
-            }
-
-            List<Double> points = arcPoints(startDegrees, sweepDegrees);
-
-            double innerRadius = RING_RADIUS - HALF_THICKNESS;
-            double outerRadius = RING_RADIUS + HALF_THICKNESS;
-
-            for (int i = 0; i < points.size() - 1; i++) {
-                double fromDegrees = points.get(i);
-                double toDegrees = points.get(i + 1);
-
-                Color fromColor = chanceColor(Math.abs(fromDegrees - 180) / 180.0);
-                Color toColor = chanceColor(Math.abs(toDegrees - 180) / 180.0);
-
-                double from = Math.toRadians(fromDegrees);
-                double to = Math.toRadians(toDegrees);
-
-                gradientVertex(buffer, from, innerRadius, fromColor, alpha);
-                gradientVertex(buffer, to, innerRadius, toColor, alpha);
-                gradientVertex(buffer, to, outerRadius, toColor, alpha);
-                gradientVertex(buffer, from, outerRadius, fromColor, alpha);
-            }
-        }
-
-        private static void gradientVertex(
-                BufferBuilder buffer,
-                double angle,
-                double radius,
-                Color color,
-                double alpha
-        ) {
-            int opacity = (int) Math.round(color.getIntAlpha() * Math.max(0, Math.min(1, alpha)));
-
-            vertex(
-                    buffer,
-                    angle,
-                    radius,
-                    color.getIntR(),
-                    color.getIntG(),
-                    color.getIntB(),
-                    opacity
-            );
-        }
-
-        private static List<Double> arcPoints(double start, double sweep) {
-            double end = start + sweep;
-
-            SortedSet<Double> points = new TreeSet<>();
-            points.add(start);
-            points.add(end);
-
-            int steps = Math.max(1, (int) Math.ceil(sweep));
-
-            for (int i = 1; i < steps; i++) {
-                points.add(start + sweep * i / steps);
-            }
-
-            for (double corner = (Math.floor(start / 30) + 1) * 30;
-                corner < end;
-                corner += 30) {
-                points.add(corner);
-            }
-
-            return new ArrayList<>(points);
-        }
-
-        private static void vertex(
-                BufferBuilder buffer,
-                double angle,
-                double radius,
-                int red,
-                int green,
-                int blue,
-                int alpha
-        ) {
-            double projectedRadius = polygonRadius(angle, radius);
-
-            buffer.pos(
-                    WHEEL_CENTER + Math.sin(angle) * projectedRadius,
-                    WHEEL_CENTER - Math.cos(angle) * projectedRadius,
-                    0
-            ).color(red, green, blue, alpha).endVertex();
-        }
     }
 }

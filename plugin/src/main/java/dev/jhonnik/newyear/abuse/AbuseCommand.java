@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.abuse;
 
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
+import dev.jhonnik.newyear.abuse.config.AbuseProperties;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +14,6 @@ import ru.cristalix.core.commander.type.CommandExecutorType;
 /**
  * {@code /abuse start <id>}, {@code /abuse roll}, {@code /abuse stop} and the {@code forcestart} and
  * {@code forceroll} variants that ignore the cooldown and replace a running abuse.
- * Admin commands are never queued, unlike paid roulette spins.
  */
 @Slf4j
 public class AbuseCommand extends BukkitCommand {
@@ -21,8 +21,8 @@ public class AbuseCommand extends BukkitCommand {
     public AbuseCommand(AbuseClientService abuseService, ConfigSupplier<AbuseConfig> config) {
         super("abuse");
         AbuseConfig abuseConfig = config.get();
-        addSubCommand(new Start("start", false, abuseService, abuseConfig.getStartPermission()));
-        addSubCommand(new Start("forcestart", true, abuseService, abuseConfig.getStartPermission()));
+        addSubCommand(new Start("start", false, abuseService, config, abuseConfig.getStartPermission()));
+        addSubCommand(new Start("forcestart", true, abuseService, config, abuseConfig.getStartPermission()));
         addSubCommand(new Roll("roll", false, abuseService, abuseConfig.getStartPermission()));
         addSubCommand(new Roll("forceroll", true, abuseService, abuseConfig.getStartPermission()));
         addSubCommand(new Stop(abuseService, abuseConfig.getStopPermission()));
@@ -30,16 +30,22 @@ public class AbuseCommand extends BukkitCommand {
 
     private static final class Start extends BukkitCommand {
 
-        private final StringArgument idArgument = StringArgument.builder()
-                .name("id")
-                .build();
+        private final StringArgument idArgument;
         private final boolean force;
         private final AbuseClientService abuseService;
 
-        Start(String name, boolean force, AbuseClientService abuseService, String permission) {
+        Start(String name, boolean force, AbuseClientService abuseService,
+              ConfigSupplier<AbuseConfig> config, String permission) {
             super(name);
             this.force = force;
             this.abuseService = abuseService;
+            this.idArgument = StringArgument.builder()
+                    .name("id")
+                    .tabCompleter((_, input) -> config.get().getAbuses().stream()
+                            .map(AbuseProperties::getId)
+                            .filter(id -> id.startsWith(input.toLowerCase()))
+                            .toList())
+                    .build();
             setPermission(permission);
             setAllowedExecutors(CommandExecutorType.PLAYER);
             setArguments(idArgument);
@@ -61,9 +67,6 @@ public class AbuseCommand extends BukkitCommand {
 
     }
 
-    /**
-     * Rolls the roulette without payment. Unlike a paid spin it is never queued.
-     */
     private static final class Roll extends BukkitCommand {
 
         private final boolean force;

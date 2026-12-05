@@ -109,8 +109,8 @@ allprojects {
     }
 }
 
-// mod and plugin always build from clean.
-configure(subprojects.filter { it.name in listOf("mod", "plugin") }) {
+// The mods and plugins always build from clean.
+configure(subprojects.filter { it.name in listOf("mod", "plugin", "event-mod", "event-plugin") }) {
     val clean = tasks.named("clean")
     tasks.named("build") { dependsOn(clean) }
     tasks.configureEach { if (name != "clean") mustRunAfter(clean) }

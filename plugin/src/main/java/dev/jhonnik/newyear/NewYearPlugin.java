@@ -16,6 +16,8 @@ import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
 import dev.jhonnik.newyear.guide.requirement.RollPatronRequirement;
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItem;
+import dev.jhonnik.newyear.abuse.persistent.AbuseRouletteItemDocument;
 import dev.jhonnik.newyear.paint.Paint;
 import dev.jhonnik.newyear.paint.persistent.PaintDocument;
 import dev.jhonnik.newyear.paper.Paper;
@@ -69,6 +71,9 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
                                 new NamedType(Tool.class, Tool.TYPE),
                                 new NamedType(ToolDocument.class, Tool.TYPE),
+
+                                new NamedType(AbuseRouletteItem.class, AbuseRouletteItem.TYPE),
+                                new NamedType(AbuseRouletteItemDocument.class, AbuseRouletteItem.TYPE),
 
                                 new NamedType(Paint.class, Paint.TYPE),
                                 new NamedType(PaintDocument.class, Paint.TYPE),

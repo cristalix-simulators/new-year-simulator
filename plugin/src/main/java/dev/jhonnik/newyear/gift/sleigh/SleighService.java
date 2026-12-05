@@ -186,14 +186,12 @@ public final class SleighService {
                     }
                 }
                 case HIT -> {
-                    require(flight != null && flight.id.equals(request.getSessionId())
-                            && flight.window && Objects.equals(flight.attempt, request.getAttemptId()), NewYearI18n.SLEIGH_ATTEMPT_COMPLETE);
-                    long elapsed = System.currentTimeMillis() - flight.phaseAt;
-                    require(request.getElapsedMillis() >= 0
-                            && request.getElapsedMillis() <= flight.duration
-                            && Math.abs(elapsed - request.getElapsedMillis()) <= settings().getTimingToleranceMillis(),
-                            NewYearI18n.SLEIGH_ATTEMPT_TOO_LATE);
-                    double progress = request.getElapsedMillis() / (double) flight.duration;
+                    // A press for a window that is already closed changes nothing, its result was sent when it closed.
+                    if (flight == null || !flight.id.equals(request.getSessionId())
+                            || !flight.window || !Objects.equals(flight.attempt, request.getAttemptId())) {
+                        break;
+                    }
+                    double progress = pressedAt(flight, request.getElapsedMillis()) / (double) flight.duration;
                     boolean hit = Math.abs(progress - flight.center) <= settings().getTargetWidth() / 2;
                     flight.window = false;
                     flight.attempt = null;
@@ -352,7 +350,9 @@ public final class SleighService {
                 send(player, null, false, "");
                 continue;
             }
-            if (now < flight.phaseAt + flight.duration) {
+            // A window stays open longer than the player sees it, so that a press sent in time still arrives.
+            long latency = flight.window ? settings().getMaxLatencyMillis() : 0;
+            if (now < flight.phaseAt + flight.duration + latency) {
                 continue;
             }
             if (!flight.window) {
@@ -389,6 +389,16 @@ public final class SleighService {
             }
             send(player, null, false, "");
         }
+    }
+
+    /**
+     * The moment of the window at which the player pressed. The client counts from the arrival of the window, so its
+     * time is behind the server time by the latency of the player, which is trusted up to the configured limit.
+     */
+    private long pressedAt(Flight flight, long clientElapsed) {
+        long serverElapsed = System.currentTimeMillis() - flight.phaseAt;
+        long pressed = Math.max(serverElapsed - settings().getMaxLatencyMillis(), Math.min(serverElapsed, clientElapsed));
+        return Math.max(0, Math.min(flight.duration, pressed));
     }
 
     private boolean isGuideDepartureAllowed(NewYearPlayer player, SimulatorWorld world) {

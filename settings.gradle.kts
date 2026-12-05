@@ -25,6 +25,6 @@ plugins {
 }
 
 rootProject.name = "new-year-simulator"
-listOf("plugin", "mod", "commons", "abuse-payload", "abuse-service")
+listOf("plugin", "mod", "commons", "abuse-payload", "abuse-service", "client-commons", "event-commons", "event-plugin", "event-mod")
     .filter { file(it).isDirectory }
     .forEach { include(it) }

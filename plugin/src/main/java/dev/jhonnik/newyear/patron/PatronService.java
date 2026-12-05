@@ -331,7 +331,10 @@ public final class PatronService {
         Set<Integer> slots = new LinkedHashSet<>();
         slots.add(0);
 
-        if (!config.get().isSecondSlotRequiresQuest() || player.getPatrons().isQuestSlotUnlocked()) {
+        // The flag is what a quest unlocked before the slot became a perk reward, so it still counts.
+        if (!config.get().isSecondSlotRequiresQuest()
+                || player.getPatrons().isQuestSlotUnlocked()
+                || player.hasPerk(config.get().getQuestSlotPerk())) {
             slots.add(1);
         }
 

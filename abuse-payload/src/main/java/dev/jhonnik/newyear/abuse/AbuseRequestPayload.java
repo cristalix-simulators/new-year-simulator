@@ -12,8 +12,8 @@ import java.util.UUID;
 /**
  * Realm to abuse service request.
  *
- * <p>Responses: {@code started}, {@code queued}, {@code stopped}, {@code busy}, {@code cooldown},
- * {@code queue-full}, {@code unknown}, {@code disabled}, {@code not-running}.
+ * <p>Responses: {@code started}, {@code stopped}, {@code busy}, {@code cooldown},
+ * {@code unknown}, {@code disabled}, {@code not-running}.
  */
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -46,10 +46,12 @@ public class AbuseRequestPayload extends CorePackage {
         START,
         /** Admin stop of the running abuse, starts the cooldown. */
         STOP,
-        /** Paid roulette spin: random abuse, queued while busy. */
+        /** Legacy purchase-time request. */
         ROULETTE,
         /** Admin roll: random abuse with the roulette animation, never queued. */
-        ROLL
+        ROLL,
+        /** Uses a roulette item to start a random abuse immediately. */
+        ACTIVATE
     }
 
 }

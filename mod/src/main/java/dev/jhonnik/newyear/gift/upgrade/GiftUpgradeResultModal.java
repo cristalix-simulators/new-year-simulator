@@ -77,7 +77,7 @@ public final class GiftUpgradeResultModal extends AbstractModal {
         content.addChild(
                 new CarvedRectangle()
                         .setSize(new V3(600, 470))
-                        .setCarveSize(3)
+                        .setCarveSize(4)
                         .setColor(NewYearMenuTheme.PANEL)
                         .setOutlineColor(NewYearMenuTheme.BORDER)
                         .setInteractive(false),

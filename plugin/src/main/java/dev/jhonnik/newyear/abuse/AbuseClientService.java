@@ -165,16 +165,6 @@ public final class AbuseClientService {
                 .orElse(1.0);
     }
 
-    /**
-     * Cheap pre-payment check for roulette purchases, the service stays authoritative.
-     */
-    public boolean hasRouletteCapacity(int spins) {
-        AbuseConfig abuseConfig = config.get();
-        return abuseConfig.isEnabled()
-                && !abuseConfig.getAbuses().isEmpty()
-                && snapshot.getQueueSize() + spins <= abuseConfig.getMaxQueue();
-    }
-
     public CompletableFuture<String> request(AbuseRequestPayload.Action action,
                                              String abuseId,
                                              boolean force,

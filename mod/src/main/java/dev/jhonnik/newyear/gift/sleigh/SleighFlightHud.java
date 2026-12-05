@@ -20,23 +20,23 @@ import java.util.Locale;
 final class SleighFlightHud extends Container {
 
     private static final double WIDTH = 440;
-    private static final double INSET = 12;
+    private static final double INSET = 14;
     private static final double CONTENT = WIDTH - INSET * 2;
     private static final double BOTTOM_OFFSET = -116;
 
-    private static final double HEADER_Y = 10;
-    private static final double RULE_Y = 34;
-    private static final double INSTRUCTION_Y = 42;
-    private static final double FIRST_ROW_Y = 70;
+    private static final double HEADER_Y = 14;
+    private static final double RULE_Y = 38;
+    private static final double INSTRUCTION_Y = 48;
+    private static final double FIRST_ROW_Y = 74;
     private static final double TIMING_HEIGHT = 22;
     private static final double KEYS_HEIGHT = 24;
     private static final double FUEL_WIDTH = 24;
-    private static final double FUEL_BORDER = 1;
+    private static final double FUEL_BORDER = 2;
     static final String FUEL_ICON = "\ue3bb";
     private static final double ROW_GAP = 8;
 
     private final CarvedRectangle background = new CarvedRectangle()
-            .setCarveSize(2)
+            .setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL.alpha(0.92))
             .setOutlineColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
@@ -54,7 +54,7 @@ final class SleighFlightHud extends Container {
             .setInteractive(false);
 
     private final Rectangle rule = new Rectangle()
-            .setSize(new V3(CONTENT, 1))
+            .setSize(new V3(CONTENT, 2))
             .setPos(new V3(INSET, RULE_Y))
             .setColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
@@ -131,8 +131,8 @@ final class SleighFlightHud extends Container {
     }
 
     private static CarvedRectangle keycap(String key) {
-        Text text = new Text(key).setScale(0.85).setOriginAndAlign(Relative.CENTER).setInteractive(false);
-        double width = Math.max(20, text.getSizeX() * 0.85 + 12);
+        Text text = new Text(key).setOriginAndAlign(Relative.CENTER).setInteractive(false);
+        double width = Math.max(24, Math.ceil(text.getSizeX() / 2) * 2 + 12);
         return new CarvedRectangle()
                 .setSize(new V3(width, KEYS_HEIGHT))
                 .setCarveSize(2)
@@ -142,7 +142,7 @@ final class SleighFlightHud extends Container {
                 .addChild(text);
     }
 
-    /** Строка в одну линию: если не помещается, уменьшается масштаб, текст не обрезается. */
+    /** Keeps the text on one line, shrinking it when it does not fit. */
     private static void fit(Text text, String value, double width, double maxScale) {
         String clean = value == null ? "" : value.replace('\n', ' ');
         text.setValue(TextUtil.getLocalizedText(clean));
@@ -157,7 +157,7 @@ final class SleighFlightHud extends Container {
         timing.setEnabled(withTiming);
 
         double keyRowHeight = Math.max(KEYS_HEIGHT, keys.getSizeY());
-        double bottomPadding = INSET + 4;
+        double bottomPadding = INSET;
         double y = FIRST_ROW_Y;
         fuelGauge.setSize(new V3(FUEL_WIDTH, FIRST_ROW_Y + keyRowHeight + bottomPadding));
 
@@ -191,14 +191,14 @@ final class SleighFlightHud extends Container {
         boolean window = view.isWindow() && !submitted;
         layout(window);
 
-        // шапка: фаза слева, подарок справа — каждой половина ширины
+        // header: phase on the left, gift on the right, half of the width each
         fit(phase, view.isReturning() ? NewYearI18n.SLEIGH_RETURNING : submitted ? NewYearI18n.SLEIGH_GIFT_DROPPED
                 : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT, CONTENT / 2 - 6, 1.3);
         phase.setColor(window ? AbstractMenu.SUCCESS_HOVER : NewYearMenuTheme.TITLE);
         fit(gift, view.isReturning() ? "" : " " + TextUtil.getLocalizedText(view.getGiftName()), CONTENT / 2 - 6, 1);
         background.setOutlineColor(window ? AbstractMenu.SUCCESS : NewYearMenuTheme.BORDER);
 
-        // инструкция / сообщение сервера / ошибка
+        // instruction, server message or error
         boolean hasError = System.nanoTime() < errorUntil;
         String message = hasError ? error : view.getMessage();
         String line = view.isReturning() ? NewYearI18n.SLEIGH_AWAIT_LANDING
@@ -211,7 +211,7 @@ final class SleighFlightHud extends Container {
         fit(instruction, line, CONTENT, 1);
         instruction.setColor(hasError ? AbstractMenu.DANGER_HOVER : Palette.WHITE);
 
-        // шкала сброса
+        // drop timing bar
         if (window) {
             double progress = Math.max(0, Math.min(1, elapsed / (double) Math.max(1, view.getDurationMillis())));
             zone.setPos(new V3(CONTENT * (view.getTargetCenter() - view.getTargetWidth() / 2), 6));
@@ -223,7 +223,7 @@ final class SleighFlightHud extends Container {
 
         updateFuel(view, elapsed);
 
-        // клавиши: доступная — белая, недоступная — приглушённая
+        // keys: available are white, unavailable are muted
         dropLabel.setColor(window ? Palette.WHITE : NewYearMenuTheme.MUTED);
         returnLabel.setColor(view.isReturning() ? NewYearMenuTheme.MUTED : Palette.WHITE);
     }

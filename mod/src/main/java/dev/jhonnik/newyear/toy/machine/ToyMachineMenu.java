@@ -33,11 +33,11 @@ public final class ToyMachineMenu extends AbstractMenu {
 
     private final ToyMachinePossibleToys possibleToys = new ToyMachinePossibleToys();
     private final double contentWidth = possibleToys.getSizeX();
-    private final CarvedRectangle panel = new CarvedRectangle().setCarveSize(2)
+    private final CarvedRectangle panel = new CarvedRectangle().setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER);
     private final CarvedRectangle lockFooter = new CarvedRectangle()
             .setColor(AbstractMenu.BACKGROUND_COLOR)
-            .setSize(new V3(contentWidth + 28, 36))
+            .setSize(new V3(contentWidth + 28, 38))
             .setEnabled(false)
             .addChild(new Text(SimulatorI18n.of(SimulatorI18n.LOOTBOX_LOCK))
                     .setPos(new V3(14, 0))
@@ -46,9 +46,9 @@ public final class ToyMachineMenu extends AbstractMenu {
             .setPos(new V3(14, 14));
     private final ResourceLayout balanceLayout = new ResourceLayout();
     private final AmountInput amountInput = new AmountInput();
-    private final Button freeSpin = button("", 0, 0, contentWidth, 42)
+    private final Button freeSpin = button("", 0, 0, contentWidth, 38)
             .setButtonColorInstant(ButtonColor.GREEN);
-    private final Button take = button("", 0, 0, contentWidth, 42)
+    private final Button take = button("", 0, 0, contentWidth, 38)
             .setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private final ToyMachineResultModal resultModal =
             new ToyMachineResultModal(this::dismissResults);
@@ -76,8 +76,8 @@ public final class ToyMachineMenu extends AbstractMenu {
         amountInput.setAmount(new BigNumber(1));
 
         content.addChild(
-                getBlock(getTitleElement("i18n.simulator.shop.quantity_tooltip", contentWidth), amountInput),
                 getBlock(getTitleElement(NewYearI18n.TOY_TOY_MACHINE_MENU_POSSIBLE_TOYS, contentWidth), possibleToys),
+                getBlock(getTitleElement("i18n.simulator.shop.quantity_tooltip", contentWidth), amountInput),
                 freeSpin,
                 take
         );

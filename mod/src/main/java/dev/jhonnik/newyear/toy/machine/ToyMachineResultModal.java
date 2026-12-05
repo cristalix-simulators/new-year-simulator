@@ -26,7 +26,7 @@ final class ToyMachineResultModal extends AbstractModal {
     private final Runnable onDismiss;
     private final Container content = new Container().setSize(new V3(340, 436));
     private final CarvedRectangle background = new CarvedRectangle()
-            .setSize(new V3(340, 436)).setCarveSize(2)
+            .setSize(new V3(340, 436)).setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER).setInteractive(false);
     private static final double VIEWPORT_HEIGHT =

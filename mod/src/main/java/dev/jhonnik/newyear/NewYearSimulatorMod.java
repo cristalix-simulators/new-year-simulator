@@ -5,6 +5,8 @@ import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.abuse.AbuseInviteHud;
 import dev.jhonnik.newyear.abuse.AbuseRollHud;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItem;
+import dev.jhonnik.newyear.player.inventory.NewYearOtherItemsPage;
 import dev.matswuuu.simulator.settings.KeyBind;
 import org.lwjgl.input.Keyboard;
 import dev.jhonnik.newyear.cat.CatManager;
@@ -71,7 +73,6 @@ import dev.matswuuu.simulator.pet.PetPage;
 import dev.matswuuu.simulator.pet.PetService;
 import dev.matswuuu.simulator.player.InventoryMenu;
 import dev.matswuuu.simulator.player.InventoryMenuManager;
-import dev.matswuuu.simulator.player.OtherItemsPage;
 import dev.matswuuu.simulator.player.hud.MainHud;
 import dev.matswuuu.simulator.player.hud.StaticValueElement;
 import dev.matswuuu.simulator.player.hud.TopHud;
@@ -121,9 +122,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new AbuseInviteHud(
                 NewYearI18n.KEYBIND_EVENT_REGISTER,
                 NewYearI18n.ABUSE_INVITE_REGISTER,
-                NewYearI18n.ABUSE_INVITE_UNREGISTER,
-                NewYearI18n.ABUSE_INVITE_REGISTERED,
-                NewYearI18n.ABUSE_INVITE_PLAYERS
+                NewYearI18n.ABUSE_INVITE_UNREGISTER
         ));
         registerBean(new AbuseRollHud(
                 NewYearI18n.ABUSE_ROLL_HEADER,
@@ -150,6 +149,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
         GameObject.REGISTRY.registerSubtype(Tool.TYPE, Tool.class);
         GameObject.REGISTRY.registerSubtype(Paint.TYPE, Paint.class);
+        GameObject.REGISTRY.registerSubtype(AbuseRouletteItem.TYPE, AbuseRouletteItem.class);
         GameObject.REGISTRY.registerSubtype(Paper.TYPE, Paper.class);
         GameObject.REGISTRY.registerSubtype(WrappingPaper.TYPE, WrappingPaper.class);
         GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
@@ -224,7 +224,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         inventoryMenu.addPage(new ArtifactPage(inventoryMenu));
         inventoryMenu.addPage(new PetPage(inventoryMenu));
         inventoryMenu.addPage(new AuraPage(inventoryMenu));
-        inventoryMenu.addPage(new OtherItemsPage(inventoryMenu));
+        inventoryMenu.addPage(new NewYearOtherItemsPage(inventoryMenu));
         inventoryMenu.addPage(new NotificationHistoryPage(inventoryMenu));
         inventoryMenu.addPage(new NewYearSettingsPage(inventoryMenu));
 

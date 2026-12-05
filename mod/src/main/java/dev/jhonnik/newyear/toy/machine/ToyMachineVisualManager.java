@@ -7,7 +7,6 @@ import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
-import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 import org.lwjgl.input.Mouse;
 
@@ -19,17 +18,16 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
 
     private final Map<UUID, ToyMachineVisual> machines = new HashMap<>();
     private final ToyMachineHoverInfo hoverInfo = new ToyMachineHoverInfo();
-    private final TopHudVisibility topHudVisibility;
 
     private boolean rightButtonWasDown;
 
     public ToyMachineVisualManager(TopHudVisibility topHudVisibility) {
-        this.topHudVisibility = topHudVisibility;
+        hoverInfo.setShownListener(shown -> topHudVisibility.setBlocked(TopHudBlocker.TOY_MACHINE_HOVER, shown));
     }
 
     @Override
     public void init() {
-        Overlay.add(hoverInfo);
+        hoverInfo.register();
 
         Enginex.registerEvent(
                 GameTickPre.class,
@@ -70,7 +68,7 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
         boolean rightButtonDown = Mouse.isButtonDown(1);
 
         if (Enginex.getScreen() != null) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             rightButtonWasDown = rightButtonDown;
             return;
         }
@@ -78,18 +76,17 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
         ToyMachineVisual machine = getHoveredMachine();
 
         if (machine == null) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
         } else {
             hoverInfo.update(machine.getData());
-            hoverInfo.setEnabled(true);
-            topHudVisibility.setBlocked(TopHudBlocker.TOY_MACHINE_HOVER, true);
+            hoverInfo.setShown(true);
         }
 
         if (rightButtonDown && !rightButtonWasDown && machine != null) {
             ToyMachineVisualData data = machine.getData();
 
             if (data.isPurchaseRequired()) {
-                hideHoverInfo();
+                hoverInfo.setShown(false);
 
                 new ToyMachinePurchaseMenu().openPurchase(data.getDonateProductId()
                 );
@@ -102,11 +99,6 @@ public class ToyMachineVisualManager implements VisualManager<ToyMachineVisualDa
         }
 
         rightButtonWasDown = rightButtonDown;
-    }
-
-    private void hideHoverInfo() {
-        hoverInfo.setEnabled(false);
-        topHudVisibility.setBlocked(TopHudBlocker.TOY_MACHINE_HOVER, false);
     }
 
     private ToyMachineVisual getHoveredMachine() {

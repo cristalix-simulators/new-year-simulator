@@ -68,16 +68,16 @@ public final class ElfMenu extends AbstractMenu {
     private static final double FOOTER_INSET = 12;
     private static final double FOOTER_HEIGHT = 58;
     private static final double DONATE_BUTTON_WIDTH = 144;
-    private static final double DONATE_BUTTON_HEIGHT = 42;
+    private static final double DONATE_BUTTON_HEIGHT = 38;
     private static final double DONATE_BUTTON_GAP = 8;
     private static final double FOOTER_SECTION_GAP = 14;
     private static final double ENERGY_BAR_HEIGHT = 16;
 
-    // Рабочая зона: заголовок места → карточка эльфа (пауза справа) → вкладки → содержимое вкладки
+    // Working area: place title, elf card, tabs, tab content, pause button
     private static final double HERO_Y = 28;
     private static final double HERO_HEIGHT = 84;
-    private static final double PAUSE_HEIGHT = 34;
-    private static final double TAB_HEIGHT = 34;
+    private static final double PAUSE_HEIGHT = 38;
+    private static final double TAB_HEIGHT = 38;
     private static final double TABS_Y = HERO_Y + HERO_HEIGHT + 10;
     private static final double TAB_CONTENT_Y = TABS_Y + TAB_HEIGHT + 12;
     private static final double DETAILS_BOTTOM = PANEL_HEIGHT - DETAILS_INSET * 2;
@@ -88,7 +88,7 @@ public final class ElfMenu extends AbstractMenu {
     private static final double COLUMN_WIDTH = (DETAILS_CONTENT_WIDTH - GAP) / 2;
     private static final double ACTION_BUTTON_HEIGHT = 38;
     private static final double UPGRADE_CARD_WIDTH = (DETAILS_CONTENT_WIDTH - 10) / 2;
-    private static final double UPGRADE_CARD_HEIGHT = 96;
+    private static final double UPGRADE_CARD_HEIGHT = 104;
     private static final long DONATE_REQUEST_TIMEOUT_MILLIS = 10_000L;
     private static final String DONATE_PRODUCT_REQUEST_CHANNEL = "sim:req-don-prod";
     private static final String DONATE_PRODUCT_RESPONSE_CHANNEL = "sim:res-don-prod";
@@ -103,7 +103,7 @@ public final class ElfMenu extends AbstractMenu {
     private final VerticalScrollView<VerticalLayout> placesScroll = new VerticalScrollView<>(VerticalLayout.class);
     private final CarvedRectangle placesPanel = new CarvedRectangle()
             .setSize(PLACES_SIZE)
-            .setCarveSize(2)
+            .setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER);
     private final Container detailsContent = new Container()
@@ -111,7 +111,7 @@ public final class ElfMenu extends AbstractMenu {
             .setPos(new V3(DETAILS_INSET, DETAILS_INSET));
     private final CarvedRectangle detailsPanel = new CarvedRectangle()
             .setSize(DETAILS_SIZE)
-            .setCarveSize(2)
+            .setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER)
             .addChild(detailsContent);
@@ -148,7 +148,7 @@ public final class ElfMenu extends AbstractMenu {
     private final VerticalLayout content = new VerticalLayout().setSpacing(10);
     private final CarvedRectangle energyFooter = new CarvedRectangle()
             .setSize(new V3(CONTENT_WIDTH, FOOTER_HEIGHT))
-            .setCarveSize(2)
+            .setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER);
     private final Map<String, PlaceRow> placeRows = new HashMap<>();
@@ -1235,8 +1235,9 @@ public final class ElfMenu extends AbstractMenu {
                 .setPos(new V3(0, TAB_CONTENT_Y));
         content.addChild(sectionTitle(NewYearI18n.ELF_ELF_MENU_TOY_SELECTION));
 
+        double orderWidth = (DETAILS_CONTENT_WIDTH - 8) / 2;
         Button rarityOrder = new Button(settings.isRareFirst() ? NewYearI18n.ELF_ELF_MENU_RARER_FIRST : NewYearI18n.ELF_ELF_MENU_COMMON_FIRST)
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 26));
+                .setSize(new V3(orderWidth, ACTION_BUTTON_HEIGHT)).setPos(new V3(0, 26));
         rarityOrder.setTooltip(NewYearI18n.ELF_ELF_MENU_SORT_HINT);
         rarityOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfGiftSettings next = settings.copy();
@@ -1245,23 +1246,23 @@ public final class ElfMenu extends AbstractMenu {
         });
 
         Button bonusOrder = new Button(settings.isBestBonusFirst() ? NewYearI18n.ELF_ELF_MENU_HIGHER_BONUS_FIRST : NewYearI18n.ELF_ELF_MENU_LOWER_BONUS_FIRST)
-                .setSize(new V3(DETAILS_CONTENT_WIDTH, 32)).setPos(new V3(0, 64));
+                .setSize(new V3(orderWidth, ACTION_BUTTON_HEIGHT)).setPos(new V3(orderWidth + 8, 26));
         bonusOrder.setTooltip(NewYearI18n.ELF_ELF_MENU_BONUS_HINT);
         bonusOrder.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfGiftSettings next = settings.copy();
             next.setBestBonusFirst(!next.isBestBonusFirst());
             sendGiftSettings(section, slot, next);
         });
-        content.addChild(rarityOrder, bonusOrder, sectionTitle(NewYearI18n.ELF_ELF_MENU_ALLOWED_RARITIES, 106));
+        content.addChild(rarityOrder, bonusOrder, sectionTitle(NewYearI18n.ELF_ELF_MENU_ALLOWED_RARITIES, 74));
 
-        double width = (DETAILS_CONTENT_WIDTH - 16) / 3;
+        double width = Math.floor((DETAILS_CONTENT_WIDTH - 16) / 6) * 2;
         Rarity[] rarities = Rarity.values();
         for (int index = 0; index < rarities.length; index++) {
             Rarity rarity = rarities[index];
             boolean allowed = settings.getAllowedRarities().contains(rarity);
             Button button = new Button(SimulatorI18n.of(NewYearI18n.COMMON_COLORED_NAME, allowed ? "✓ " : "✕ ", rarity.getDisplayName()))
-                    .setSize(new V3(width, 30))
-                    .setPos(new V3((index % 3) * (width + 8), 132 + (index / 3) * 36))
+                    .setSize(new V3(width, ACTION_BUTTON_HEIGHT))
+                    .setPos(new V3((index % 3) * (width + 8), 100 + (index / 3) * (ACTION_BUTTON_HEIGHT + 8)))
                     .setButtonColorInstant(allowed ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL);
             button.getTextElement().setScale(0.85);
             button.registerEvent(ButtonLeftActionEvent.class, event -> {
@@ -1274,7 +1275,7 @@ public final class ElfMenu extends AbstractMenu {
             content.addChild(button);
         }
         content.addChild(fitText(NewYearI18n.ELF_ELF_MENU_RARITIES_HINT,
-                0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 208)).setColor(NewYearMenuTheme.MUTED));
+                0.8, DETAILS_CONTENT_WIDTH, 15).setPos(new V3(0, 194)).setColor(NewYearMenuTheme.MUTED));
         detailsContent.addChild(content);
     }
 
@@ -1381,7 +1382,7 @@ public final class ElfMenu extends AbstractMenu {
     }
 
     /**
-     * Карточка улучшения: название, «текущее → следующее» и своя кнопка покупки (или максимум).
+     * Upgrade card: name, current and next value, own purchase button or the maximum state.
      */
     private CarvedRectangle createUpgradeCard(ElfSectionView section, ElfSlotView slot, ElfUpgradeView upgrade) {
         boolean maximum = upgrade.getNextCost() == null || upgrade.getNextValue() == null;
@@ -1403,8 +1404,8 @@ public final class ElfMenu extends AbstractMenu {
         NewYearTooltips.text(card, upgrade.getDescription() == null ? "" : upgrade.getDescription());
 
         Button action = new Button(maximum ? NewYearI18n.ELF_ELF_MENU_MAX_REACHED : SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_UPGRADE_FOR, formatted(upgrade.getNextCost())))
-                .setSize(new V3(innerWidth, 30))
-                .setPos(new V3(12, UPGRADE_CARD_HEIGHT - 12 - 30))
+                .setSize(new V3(innerWidth, ACTION_BUTTON_HEIGHT))
+                .setPos(new V3(12, UPGRADE_CARD_HEIGHT - 10 - ACTION_BUTTON_HEIGHT))
                 .setButtonColorInstant(maximum ? NewYearMenuTheme.NEUTRAL : NewYearMenuTheme.PRIMARY);
 
         if (maximum) {
@@ -1425,9 +1426,8 @@ public final class ElfMenu extends AbstractMenu {
         Button pause = fullButton(
                 slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_RESUME_WORK : NewYearI18n.ELF_ELF_MENU_PAUSE_WORK,
                 PRIMARY_BUTTON,
-                30
-        ).setSize(new V3(DETAILS_CONTENT_WIDTH, PAUSE_HEIGHT))
-                .setPos(new V3(0, DETAILS_BOTTOM - PAUSE_HEIGHT));
+                PAUSE_HEIGHT
+        ).setPos(new V3(0, DETAILS_BOTTOM - PAUSE_HEIGHT));
 
         pause.registerEvent(ButtonLeftActionEvent.class, event -> {
             ElfMenuActionPayload action = createSlotAction(ElfMenuAction.SET_PAUSED, section, slot);

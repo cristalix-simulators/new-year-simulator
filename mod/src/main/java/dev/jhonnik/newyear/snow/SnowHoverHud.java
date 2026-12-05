@@ -5,44 +5,28 @@ import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
+import dev.matswuuu.simulator.element.hover.HoverInfo;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
-import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.palette.Palette;
-import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.math.Relative;
-import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.render.context.type.Overlay;
 
-public final class SnowHoverHud extends VerticalLayout implements Bean {
+public final class SnowHoverHud implements Bean {
 
-    private final TopHudVisibility topHudVisibility;
-    private final Text nameText = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1.24)
-            .setOriginAndAlign(Relative.CENTER);
-    private final Text healthText = new Text().setOriginAndAlign(Relative.CENTER);
-    private final Text actionText = new Text(NewYearI18n.SNOW_HOVER_HOLD).setOriginAndAlign(Relative.CENTER);
+    private final HoverInfo hoverInfo;
     private SnowFocusPayload focus;
     private Object world;
+    private boolean shown;
 
     public SnowHoverHud(TopHudVisibility topHudVisibility) {
-        this.topHudVisibility = topHudVisibility;
-        setInset(14);
-        setSpacing(8);
-        setColor(Palette.BLACK_62);
-        setCarveSize(2);
-        setPos(new V3(0, 16));
-        setOriginAndAlign(Relative.TOP);
-        setSkipRenderWhenPlayerListOpen(true);
-        setSkipRenderWhenDebugInfoOpen(true);
-        setEnabled(false);
-        addChild(nameText, healthText, actionText);
+        hoverInfo = new HoverInfo()
+                .setTitle(NewYearI18n.SNOW_HOVER_NAME)
+                .setAction(NewYearI18n.SNOW_HOVER_HOLD)
+                .setShownListener(visible -> topHudVisibility.setBlocked(TopHudBlocker.SNOW_HOVER, visible));
     }
 
     @Override
     public void init() {
-        Overlay.add(this);
+        hoverInfo.register();
         MessageService.registerListener(SnowFocusPayload.class, SnowFocusPayload.CHANNEL,
                 payload -> Enginex.getMinecraft().execute(() -> update(payload)));
         Enginex.registerEvent(GameTickPre.class, event -> updateVisibility());
@@ -52,8 +36,7 @@ public final class SnowHoverHud extends VerticalLayout implements Bean {
         world = Enginex.getMinecraft().getWorld();
         focus = payload.getLayers() > 0 ? payload : null;
         if (focus != null) {
-            nameText.setValue(NewYearI18n.SNOW_HOVER_NAME);
-            healthText.setValue(SimulatorI18n.of(NewYearI18n.SNOW_HOVER_HEALTH, focus.getHealth(), focus.getMaxHealth()));
+            hoverInfo.setDescription(SimulatorI18n.of(NewYearI18n.SNOW_HOVER_HEALTH, focus.getHealth(), focus.getMaxHealth()));
         }
         updateVisibility();
     }
@@ -65,9 +48,9 @@ public final class SnowHoverHud extends VerticalLayout implements Bean {
             focus = null;
         }
         boolean visible = world != null && focus != null && Enginex.getScreen() == null;
-        if (isEnabled() != visible) {
-            setEnabled(visible);
-            topHudVisibility.setBlocked(TopHudBlocker.SNOW_HOVER, visible);
+        if (shown != visible) {
+            shown = visible;
+            hoverInfo.setShown(visible);
         }
     }
 }

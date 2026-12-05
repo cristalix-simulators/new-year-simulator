@@ -97,6 +97,40 @@ services:
         limits:
           memory: 2560M
 
+  event-server:
+    extends:
+      file: docker-compose.yml
+      service: event-server
+    container_name: new-year-test-event
+    restart: unless-stopped
+    ports:
+      - "52102:52102"
+    networks:
+      - new-year-simulator-test-network
+    environment:
+      SERVER_PORT: 52102
+      REALM_TYPE: NYSE
+      REALM_ID: 100
+      CONFIG_GIT_URL: https://config@gitlab.com/matswuuu_cristalix/simulators/configs.git
+      CONFIG_GIT_BRANCH: test
+      CONFIG_DIR: new-year
+      MONGO_PLAYER_COLLECTION: new-year-players-test
+      PROFILE: test
+      SIMULATOR_NAMESPACE: mtsw-new-year-simulator-test
+      LOKI_APP: new-year-simulator-test
+      MULTIARENA_SERVER: true
+      DISABLE_AUTO_HELPER: true
+      JVM_OPTS: >
+        -Xms128M
+        -Xmx2048M
+    volumes:
+      - ./event-server/dumps:/server/dumps
+      - ./event-server/crash_logs:/server/crash_logs
+    deploy:
+      resources:
+        limits:
+          memory: 2560M
+
   core-service:
     extends:
       file: docker-compose.yml

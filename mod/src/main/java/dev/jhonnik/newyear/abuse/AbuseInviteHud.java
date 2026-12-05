@@ -3,14 +3,16 @@ package dev.jhonnik.newyear.abuse;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
-import dev.matswuuu.simulator.settings.KeyBind;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
+import dev.xdark.clientapi.settings.KeyBinding;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.element.Container;
+import gg.cristalix.enginex.event.component.SocialsUpdateStateEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.PostOverlay;
 import gg.cristalix.enginex.util.TextUtil;
+import org.lwjgl.input.Keyboard;
 
 /**
  * Registration popup on the right side of the screen. The key registers for the arena of a running arena abuse and,
@@ -24,8 +26,6 @@ public class AbuseInviteHud implements Bean {
     private final String bindDescription;
     private final String registerHintKey;
     private final String unregisterHintKey;
-    private final String registeredKey;
-    private final String playersKey;
 
     private Container container;
     private AbuseInviteElement element;
@@ -38,16 +38,11 @@ public class AbuseInviteHud implements Bean {
      * @param bindDescription   description of the bind that calls {@link #register()}
      * @param registerHintKey   i18n key of what the key does for a player who is not registered
      * @param unregisterHintKey i18n key of what the key does for a registered player
-     * @param registeredKey     i18n key of the line a registered player sees
-     * @param playersKey        i18n key of the registered and free places line, its arguments are the two numbers
      */
-    public AbuseInviteHud(String bindDescription, String registerHintKey, String unregisterHintKey, String registeredKey,
-                          String playersKey) {
+    public AbuseInviteHud(String bindDescription, String registerHintKey, String unregisterHintKey) {
         this.bindDescription = bindDescription;
         this.registerHintKey = registerHintKey;
         this.unregisterHintKey = unregisterHintKey;
-        this.registeredKey = registeredKey;
-        this.playersKey = playersKey;
     }
 
     @Override
@@ -58,6 +53,8 @@ public class AbuseInviteHud implements Bean {
                 .setPos(new V3(RIGHT_MARGIN, 0));
         container.setSkipRenderWhenDebugInfoOpen(true);
         container.setSkipRenderWhenPlayerListOpen(true);
+        container.registerEvent(SocialsUpdateStateEvent.class,
+                event -> container.setPosX(event.isMenuOpened() ? event.getOffset() : RIGHT_MARGIN));
 
         MessageService.registerListener(AbuseInvitePayload.class, AbuseInvitePayload.CHANNEL, this::onInvite);
         Enginex.registerEvent(GameTickPre.class, event -> tick());
@@ -79,16 +76,27 @@ public class AbuseInviteHud implements Bean {
         this.totalMillis = sameInvite ? Math.max(totalMillis, payload.getRemainingMillis()) : payload.getRemainingMillis();
 
         String hint = TextUtil.getLocalizedText(SimulatorI18n.of(registered ? unregisterHintKey : registerHintKey));
-        String registeredText = TextUtil.getLocalizedText(SimulatorI18n.of(registeredKey));
-        String playersText = TextUtil.getLocalizedText(SimulatorI18n.of(playersKey, payload.getRegisteredCount()));
         this.element = new AbuseInviteElement(
-                payload.getTitle(), payload.getDescription(), registered, registeredText, playersText,
-                KeyBind.getDisplayString(bindDescription), hint, payload.getRemainingMillis() / 1000.0, totalMillis / 1000.0,
-                payload.getBanner());
+                payload.getTitle(), payload.getDescription(), registered, payload.getRegisteredCount(),
+                keyName(), hint, payload.getRemainingMillis() / 1000.0,
+                totalMillis / 1000.0, payload.getBanner(), this::register);
         container.addChild(element);
         if (registered && !wasRegistered) {
             element.playRegisteredEffect();
         }
+    }
+
+    /**
+     * The plain name of the bound key: the client would give a picture of the key instead.
+     */
+    private String keyName() {
+        KeyBinding binding = Enginex.getClientApi().settingsManager().getBindingByName(bindDescription);
+        if (binding == null) {
+            return "?";
+        }
+        int code = binding.getKeyCode();
+        // Mouse buttons are bound with negative codes.
+        return code < 0 ? "M" + (code + 101) : Keyboard.getKeyName(code);
     }
 
     private void tick() {

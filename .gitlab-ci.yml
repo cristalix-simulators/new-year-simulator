@@ -32,11 +32,13 @@ build:
   extends: .gradle-cache
   script:
     - chmod +x ./gradlew
-    - ./gradlew :plugin:shadowJar :mod:bundle --no-daemon --parallel
+    - ./gradlew :plugin:shadowJar :mod:bundle :event-plugin:shadowJar :event-mod:bundle --no-daemon --parallel
   artifacts:
     paths:
       - plugin/build/libs/plugin-*.jar
       - mod/build/libs/mod-bundle-*.jar
+      - event-plugin/build/libs/event-plugin-*.jar
+      - event-mod/build/libs/event-mod-bundle-*.jar
     expire_in: 1 day
 
 pull-dependencies:
@@ -137,6 +139,24 @@ push-game-server:
         .
     - docker push $CI_REGISTRY_IMAGE/$CI_COMMIT_SHORT_SHA:latest
     - docker push $CI_REGISTRY_IMAGE/game-server:latest
+
+push-event-server:
+  <<: *docker-build
+  needs:
+    - job: build
+      artifacts: true
+    - job: pull-dependencies
+      artifacts: true
+  script:
+    - docker build
+        -t $CI_REGISTRY_IMAGE/event-server:latest
+        -t $CI_REGISTRY_IMAGE/event-server/$CI_COMMIT_SHORT_SHA:latest
+        -f docker/plugin/Dockerfile
+        --build-arg MODULE=event-plugin
+        --build-arg MOD=event-mod
+        .
+    - docker push $CI_REGISTRY_IMAGE/event-server/$CI_COMMIT_SHORT_SHA:latest
+    - docker push $CI_REGISTRY_IMAGE/event-server:latest
 
 sync:
   stage: sync

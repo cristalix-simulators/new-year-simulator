@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.snow;
 
 import dev.jhonnik.newyear.NewYearStat;
+import dev.jhonnik.newyear.artifact.ArtifactService;
+import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.jhonnik.newyear.snow.config.SnowMiningConfig;
@@ -15,6 +17,7 @@ import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.event.block.FakeBlockBreakEvent;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.resource.GameResource;
+import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.player.FakeMiningService;
 import dev.matswuuu.simulator.util.PlayerUtils;
@@ -58,6 +61,8 @@ public final class SnowMiningService implements Listener {
     private final SnowflakeService snowflakes;
     private final FakeMiningService fakeMining;
     private final TreeAttackService attackInput;
+    private final ArtifactService artifacts;
+    private final GuideService guide;
     private final Map<UUID, SnowFocusPayload> sentFocus = new HashMap<>();
     private final Map<UUID, SnowArea> areas = new HashMap<>();
     private final Map<UUID, Map<UUID, SnowField>> fields = new HashMap<>();
@@ -72,7 +77,9 @@ public final class SnowMiningService implements Listener {
             MessageService messages,
             SnowflakeService snowflakes,
             FakeMiningService fakeMining,
-            TreeAttackService attackInput
+            TreeAttackService attackInput,
+            ArtifactService artifacts,
+            GuideService guide
     ) {
         this.worldService = worldService;
         this.config = config;
@@ -83,6 +90,8 @@ public final class SnowMiningService implements Listener {
         this.snowflakes = snowflakes;
         this.fakeMining = fakeMining;
         this.attackInput = attackInput;
+        this.artifacts = artifacts;
+        this.guide = guide;
         loadAreas();
     }
 
@@ -321,6 +330,7 @@ public final class SnowMiningService implements Listener {
                 PlayerUtils.sendBlockChanges(bukkitPlayer, bukkitPlayer.getWorld(), List.of(restored));
             }
             giveRewards(player, bukkitPlayer, pile.originalLayers);
+            dropArtifact(player);
             bukkitPlayer.playSound(location, Sound.BLOCK_SNOW_BREAK, 0.8f, 1.0f);
             return;
         }
@@ -339,10 +349,37 @@ public final class SnowMiningService implements Listener {
             GameResource reward = gameObjects.create("money");
             reward.setValue(money);
             player.addResource("money", money);
-            messages.send(bukkitPlayer, ResourcePickupPayload.CHANNEL,
-                    new ResourcePickupPayload("snow:money", reward, 1, null, 0L));
+            showPickup(bukkitPlayer, "snow:money", reward);
         }
-        snowflakes.giveForSnow(player, settings.getSnowflakesPerLayer().multiply(layers));
+        BigNumber flakes = snowflakes.giveForSnow(player, settings.getSnowflakesPerLayer().multiply(layers));
+        if (flakes.greaterThan(BigNumber.ZERO)) {
+            GameResource reward = gameObjects.create("snowflakes");
+            reward.setValue(flakes);
+            showPickup(bukkitPlayer, "snow:snowflakes", reward);
+        }
+    }
+
+    private void showPickup(Player player, String key, GameResource reward) {
+        messages.send(player, ResourcePickupPayload.CHANNEL, new ResourcePickupPayload(key, reward, 1, null, 0L));
+    }
+
+    /**
+     * A rare artifact from the snow. The guide step about it gives one for sure.
+     */
+    private void dropArtifact(NewYearPlayer player) {
+        if (!isArtifactGuideStep(player)) {
+            artifacts.tryDropFromSnow(player);
+        } else if (artifacts.drop(player, 1.0)) {
+            player.incrementStatistic(GuideActionRequirement.SNOW_ARTIFACTS, new BigNumber(1));
+        }
+    }
+
+    private boolean isArtifactGuideStep(NewYearPlayer player) {
+        var state = player.getGuideState();
+        return !state.isSkipped() && !state.isCompleted() && guide.getCurrentRequirement(player)
+                .filter(current -> current.getRequirement() instanceof GuideActionRequirement action
+                        && GuideActionRequirement.SNOW_ARTIFACTS.equals(action.getStatistic()))
+                .isPresent();
     }
 
     private CustomBlockData removeSnow(CustomWorldData worldData, World world, CustomBlockData snow) {

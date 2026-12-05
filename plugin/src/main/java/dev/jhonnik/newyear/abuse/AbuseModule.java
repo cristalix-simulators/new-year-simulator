@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.abuse;
 
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
+import dev.jhonnik.newyear.abuse.listener.AbuseListener;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.AppModule;
 import lombok.Getter;

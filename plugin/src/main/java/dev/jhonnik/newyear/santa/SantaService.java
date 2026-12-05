@@ -38,6 +38,7 @@ public final class SantaService {
     private final AtomicReference<SantaEventConfig> pendingConfig = new AtomicReference<>();
 
     private SantaEventConfig config;
+    private long nextTargetUpdateAt;
 
     public SantaService(
             SimulatorWorldService worldService,
@@ -209,17 +210,18 @@ public final class SantaService {
             }
         }
 
-        int remaining = bag.getTarget() - bag.getProgress();
         List<UUID> accepted = new ArrayList<>();
         long now = System.currentTimeMillis();
 
         for (UUID id : ids) {
-            if (accepted.size() >= remaining) {
+            if (bag.getPhase() != SantaEventPhase.COLLECTING) {
                 break;
             }
 
-            playerService.takeItem(player, available.get(id));
-            bag.addGift(now);
+            Gift gift = available.get(id);
+            playerService.takeItem(player, gift);
+            int points = SantaBagContribution.points(bag.getConfig().getBag().getGiftWeights(), gift.getRarity());
+            bag.addGift(points, now);
             accepted.add(id);
         }
 
@@ -245,6 +247,7 @@ public final class SantaService {
 
         long now = System.currentTimeMillis();
 
+        refreshBagTargets(now);
         drops.values().removeIf(drop -> drop.isExpired(now));
 
         for (SantaBag bag : List.copyOf(bags.values())) {
@@ -299,6 +302,35 @@ public final class SantaService {
                 dropGifts(flight, now);
             }
         }
+    }
+
+    private void refreshBagTargets(long now) {
+        if (now < nextTargetUpdateAt) {
+            return;
+        }
+        nextTargetUpdateAt = now + config.getBag().getTargetUpdateInterval().toMillis();
+
+        for (SantaBag bag : bags.values()) {
+            if (bag.getPhase() == SantaEventPhase.COLLECTING) {
+                bag.updateTarget(calculateTarget(config, bag.getDefinition(), bag.getLocation().getWorld()), now);
+            }
+        }
+    }
+
+    private int calculateTarget(SantaEventConfig settings, SantaLocationDefinition definition, World world) {
+        if (settings.getBag().getTargetPerPlayer() == 0) {
+            return definition.getTarget();
+        }
+
+        int players = 0;
+        for (Player bukkitPlayer : world.getPlayers()) {
+            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player != null && player.isModsLoaded()) {
+                players++;
+            }
+        }
+
+        return settings.getBag().calculateTarget(definition.getTarget(), players);
     }
 
     private void resetBag(SantaBag previous) {
@@ -371,6 +403,7 @@ public final class SantaService {
         }
 
         config = updated;
+        nextTargetUpdateAt = now + updated.getBag().getTargetUpdateInterval().toMillis();
         bags.clear();
         bags.putAll(loaded);
 
@@ -425,7 +458,8 @@ public final class SantaService {
             throw new IllegalStateException("Invalid Santa ground height range: " + definition.getWorldId());
         }
 
-        return new SantaBag(config, definition, location, first, second);
+        int target = calculateTarget(config, definition, world);
+        return new SantaBag(config, definition, location, first, second, target);
     }
 
     private Set<UUID> collectParticipants(SantaBag bag) {

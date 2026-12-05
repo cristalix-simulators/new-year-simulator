@@ -18,14 +18,10 @@ public class AbuseConfig {
     private boolean enabled = false;
 
     /**
-     * Same value as in the service, used to refuse roulette purchases before payment.
-     */
-    private int maxQueue = 5;
-
-    /**
-     * Donate product that buys one roulette spin.
+     * Donate product that grants a roulette item.
      */
     private String donateProductId = "abuse-roulette";
+    private String itemTexture = "";
 
     private String startPermission = "simulator.abuse.start";
     private String stopPermission = "simulator.abuse.stop";
@@ -40,7 +36,6 @@ public class AbuseConfig {
      */
     private String startedMessage = "";
     private String endedMessage = "";
-    private String queueFullMessage = "";
 
     private List<AbuseProperties> abuses = new ArrayList<>();
 

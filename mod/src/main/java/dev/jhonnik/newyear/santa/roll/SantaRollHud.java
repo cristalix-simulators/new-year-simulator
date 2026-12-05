@@ -56,7 +56,7 @@ public final class SantaRollHud extends VerticalLayout {
 
         CarvedRectangle background = new CarvedRectangle().setSize(new V3(WIDTH, CARD_HEIGHT + 8))
                 .setPos(new V3(0, 8))
-                .setCarveSize(2)
+                .setCarveSize(4)
                 .setColor(AbstractMenu.BACKGROUND_COLOR)
                 .setOutlineColor(AbstractMenu.OUTLINE_SUBTLE)
                 .setInteractive(false);

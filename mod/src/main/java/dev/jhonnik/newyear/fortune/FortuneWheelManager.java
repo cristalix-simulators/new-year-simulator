@@ -23,7 +23,7 @@ public final class FortuneWheelManager implements Bean {
         }
         FeatureMenu screen = new FeatureMenu(NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_TITLE);
         page = new FortuneWheelPage(screen, this);
-        screen.setContent(page);
+        screen.setFloatingContent(page);
         screen.setOnOpen(page::open);
         MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
                 payload -> {

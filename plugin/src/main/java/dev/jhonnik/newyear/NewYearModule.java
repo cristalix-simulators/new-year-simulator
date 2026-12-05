@@ -1,12 +1,15 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.abuse.AbuseClientService;
-import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoListener;
-import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoRegisterListener;
-import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoService;
+import dev.jhonnik.newyear.abuse.event.ArenaEventService;
+import dev.jhonnik.newyear.abuse.event.listener.ArenaEventListener;
+import dev.jhonnik.newyear.abuse.event.listener.ArenaRegisterListener;
 import ru.cristalix.core.map.IMapService;
 import dev.jhonnik.newyear.abuse.AbuseCommand;
-import dev.jhonnik.newyear.abuse.AbuseDonateProcessor;
+import dev.jhonnik.newyear.abuse.donate.AbuseDonateProcessor;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItem;
+import dev.jhonnik.newyear.abuse.persistent.AbuseRouletteItemDocument;
+import dev.jhonnik.newyear.abuse.listener.UseAbuseRouletteItemListener;
 import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.artifact.ArtifactFactory;
 import dev.jhonnik.newyear.artifact.ArtifactService;
@@ -206,7 +209,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private final MongoDatabase database;
     private final FriendBoostService friendBoostService;
     private final AbuseClientService abuseService;
-    private SnowSumoService snowSumoService;
+    private ArenaEventService arenaEventService;
     private NewYearOfflineSimulationService offlineSimulationService;
     private NewYearPlayerSession playerSession;
     private GuideGiftService guideGiftService;
@@ -389,21 +392,23 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     }
 
     /**
-     * Stats, the abuses with the snow sumo and the simple perk donates.
+     * Stats, the abuses with their arena events and the simple perk donates.
      */
     private void registerStatsAndAbuse() {
         this.newYearPlayerService = (NewYearPlayerService) playerService;
         this.newYearStatService = new NewYearStatService(boosterService, friendBoostService, abuseService);
         abuseService.setMessageService(messageService);
-        this.snowSumoService = new SnowSumoService(
+        this.arenaEventService = new ArenaEventService(
                 plugin,
-                configModule.getSnowSumoConfig(),
-                IMapService.get(),
+                configModule.getArenaConfigs(),
                 rewardService,
                 abuseService,
-                worldService
+                CoreApi.get().getSocketClient()
         );
-        donateService.registerProcessor(new AbuseDonateProcessor(configModule.getAbuseConfig(), abuseService));
+        GameObject.REGISTRY.registerSubtype(AbuseRouletteItem.TYPE, AbuseRouletteItem.class);
+        GameObjectDocument.REGISTRY.registerSubtype(AbuseRouletteItem.TYPE, AbuseRouletteItemDocument.class);
+        donateService.registerProcessor(new AbuseDonateProcessor(configModule.getAbuseConfig(), newYearPlayerService));
+        messageService.registerListener(new UseAbuseRouletteItemListener(abuseService, newYearPlayerService, messageService));
         boosterService.setBoosterThxHandler(new NewYearBoosterThxHandler());
         donateService.registerProcessor(new FlowerLuckDonateProcessor(perkService));
         donateService.registerProcessor(new NatureRespawnDonateProcessor(perkService));
@@ -829,7 +834,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 messageService,
                 snowflakeService,
                 fakeMiningService,
-                treeAttackService
+                treeAttackService,
+                artifactService,
+                guideService
         );
         configModule.getSnowMiningConfig().onReload(ignored ->
                 Bukkit.getScheduler().runTask(plugin, snowMiningService::reload)
@@ -1096,7 +1103,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     protected void registerMessageListeners() {
         super.registerMessageListeners();
 
-        messageService.registerListener(new SnowSumoRegisterListener(snowSumoService));
+        messageService.registerListener(new ArenaRegisterListener(arenaEventService));
 
         messageService.registerListener(
                 new PlayerSettingsUpdatePayloadListener<>(
@@ -1182,7 +1189,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         super.registerEventListeners();
 
         plugin.getServer().getPluginManager().registerEvents(snowMiningService, plugin);
-        plugin.getServer().getPluginManager().registerEvents(new SnowSumoListener(snowSumoService), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new ArenaEventListener(arenaEventService), plugin);
 
         plugin.getServer().getPluginManager().registerEvents(new SleighPlayerListener(sleighService), plugin);
 
@@ -1311,8 +1318,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
     @Override
     public void destroy() {
-        if (snowSumoService != null) {
-            snowSumoService.shutdown();
+        if (arenaEventService != null) {
+            arenaEventService.shutdown();
         }
         tasks.forEach(BukkitTask::cancel);
         tasks.clear();

@@ -92,14 +92,14 @@ public final class PatronMenu extends AbstractMenu {
     private final List<Rectangle> platform = new ArrayList<>();
     private final ProgressBar summonProgress = new ProgressBar()
             .setSize(new V3(240, 8)).setOrigin(Relative.CENTER)
-            .setCarveSize(1).setInset(1).setInteractive(false);
+            .setCarveSize(2).setInset(2).setInteractive(false);
     private final Text patronName = centered("", 1.3).setFont(Font.MINECRAFT_FIVE).setColor(NewYearMenuTheme.TITLE);
     private final Text patronRarity = centered("", 1).setColor(NewYearMenuTheme.MUTED);
     private final Text status = centered("", 1).setColor(NewYearMenuTheme.TITLE);
     private final Text collectionCount = new Text().setOrigin(Relative.TOP_RIGHT).setPos(new V3(RIGHT_WIDTH - 16, 43)).setScale(0.9).setColor(NewYearMenuTheme.MUTED);
     private final Text fragments = new Text().setPos(new V3(16, 275)).setScale(0.95).setColor(NewYearMenuTheme.MUTED);
     private final Text headerBalance = new Text().setOriginAndAlign(Relative.RIGHT).setPos(new V3(-16, 0)).setScale(1.1).setColor(NewYearMenuTheme.TITLE);
-    private final ProgressBar fragmentProgress = new ProgressBar().setSize(new V3(LEFT_WIDTH - 32, 10)).setPos(new V3(16, 309)).setCarveSize(1).setInset(1);
+    private final ProgressBar fragmentProgress = new ProgressBar().setSize(new V3(LEFT_WIDTH - 32, 10)).setPos(new V3(16, 309)).setCarveSize(2).setInset(2);
 
     private final VerticalScrollView<VerticalLayout> activeStats = new VerticalScrollView<>(VerticalLayout.class);
     private final VerticalScrollView<VerticalLayout> previewStats = new VerticalScrollView<>(VerticalLayout.class);
@@ -187,13 +187,13 @@ public final class PatronMenu extends AbstractMenu {
         right.setPos(new V3(RIGHT_LEFT, 0));
         right.setSize(new V3(RIGHT_WIDTH, HEIGHT));
 
-        roll.setPos(new V3(16, 15));
-        roll.setSize(new V3(210, 44));
+        roll.setPos(new V3(16, 18));
+        roll.setSize(new V3(210, 38));
         roll.setButtonColor(NewYearMenuTheme.PRIMARY);
         roll.getTextElement().setScale(1.05);
 
-        paidRoll.setPos(new V3(242, 15));
-        paidRoll.setSize(new V3(210, 44));
+        paidRoll.setPos(new V3(242, 18));
+        paidRoll.setSize(new V3(210, 38));
         paidRoll.setButtonColor(ButtonColor.BLUE_86);
         paidRoll.getTextElement().setScale(1.05);
 
@@ -268,7 +268,7 @@ public final class PatronMenu extends AbstractMenu {
             Text caption = new Text().setPos(new V3(14, 35)).setScale(0.78).setClientAutoSkip(132 / 0.78).setColor(NewYearMenuTheme.MUTED);
             Text number = centered(String.valueOf(index + 1), 0.85).setFont(Font.MINECRAFT_FIVE).setPos(new V3(234, 17)).setColor(NewYearMenuTheme.MUTED);
             Text badge = new Text().setOrigin(Relative.TOP_RIGHT).setPos(new V3(240, 37)).setScale(0.68).setColor(ACTIVE);
-            Rectangle marker = new Rectangle().setPos(new V3(0, 9)).setSize(new V3(3, 40)).setInteractive(false);
+            Rectangle marker = new Rectangle().setPos(new V3(0, 8)).setSize(new V3(4, 42)).setInteractive(false);
 
             button.addChild(marker, name, caption, number, badge);
             button.registerEvent(ButtonLeftActionEvent.class, event -> selectSlot(slot));
@@ -403,11 +403,11 @@ public final class PatronMenu extends AbstractMenu {
     }
 
     private static CarvedRectangle panel(double width, double height) {
-        return new CarvedRectangle().setSize(new V3(width, height)).setCarveSize(2).setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER);
+        return new CarvedRectangle().setSize(new V3(width, height)).setCarveSize(4).setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER);
     }
 
     private static Rectangle separator(double width) {
-        return new Rectangle().setSize(new V3(width, 1)).setColor(NewYearMenuTheme.BORDER).setInteractive(false);
+        return new Rectangle().setSize(new V3(width, 2)).setColor(NewYearMenuTheme.BORDER).setInteractive(false);
     }
 
     private static Rectangle effectRectangle() {

@@ -57,8 +57,8 @@ public class SleighConfig {
     private long windowMillis = 3000;
 
     @Min(0)
-    @Max(500)
-    private long timingToleranceMillis = 200;
+    @Max(5000)
+    private long maxLatencyMillis = 1500;
 
     @DecimalMin("0.01")
     @DecimalMax("0.5")

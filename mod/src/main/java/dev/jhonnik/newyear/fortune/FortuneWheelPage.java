@@ -5,6 +5,7 @@ import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
+import dev.jhonnik.newyear.ui.IcePixelArt;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.CompoundDisplay;
@@ -33,12 +34,16 @@ import java.util.*;
 import java.util.function.BooleanSupplier;
 
 public final class FortuneWheelPage extends LoadingContainer {
+    private static final double WIDTH = 416;
+    private static final double HEIGHT = 462;
+    private static final double BUTTON_HEIGHT = 38;
+    private static final double TAB_GAP = 8;
     private static final String RESULT_SOUND = NewYearSound.UPGRADER_SUCCESS;
 
     private final FeatureMenu menu;
     private final FortuneWheelManager manager;
-    private final Button hourly = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_HOURLY, 208);
-    private final Button daily = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_DAILY, 208);
+    private final Button hourly = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_HOURLY, 204);
+    private final Button daily = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_DAILY, 204);
     private final Button spin = button(NewYearI18n.FORTUNE_FORTUNE_WHEEL_PAGE_SPIN_FREE, 256);
     private final Text title = centered("", 1.16).setFont(Font.MINECRAFT_FIVE);
     private final Text status = centered("", 0.75);
@@ -53,7 +58,7 @@ public final class FortuneWheelPage extends LoadingContainer {
 
     public FortuneWheelPage(FeatureMenu menu, FortuneWheelManager manager) {
         this.menu = menu;
-        setSize(new V3(688, 476));
+        setSize(new V3(WIDTH, HEIGHT));
         this.manager = manager;
         setLoadingEnabled(false);
 
@@ -96,25 +101,25 @@ public final class FortuneWheelPage extends LoadingContainer {
     }
 
     private void updateLayout() {
-        double width = getSizeX() > 0 ? getSizeX() : 688;
-        double height = getSizeY() > 0 ? getSizeY() : 476;
+        double width = getSizeX() > 0 ? getSizeX() : WIDTH;
+        double height = getSizeY() > 0 ? getSizeY() : HEIGHT;
         double centerX = width / 2;
 
-        double tabWidth = Math.max(1, Math.min(208, (width - 40) / 2));
-        hourly.setSize(new V3(tabWidth, 34));
-        daily.setSize(new V3(tabWidth, 34));
-        hourly.setPos(new V3(centerX - tabWidth - 6, 8));
-        daily.setPos(new V3(centerX + 6, 8));
+        double tabWidth = (width - TAB_GAP) / 2;
+        hourly.setSize(new V3(tabWidth, BUTTON_HEIGHT));
+        daily.setSize(new V3(tabWidth, BUTTON_HEIGHT));
+        hourly.setPos(new V3(0, 0));
+        daily.setPos(new V3(tabWidth + TAB_GAP, 0));
 
-        title.setPos(new V3(centerX, 64));
+        title.setPos(new V3(centerX, 60));
 
-        double buttonWidth = Math.max(1, Math.min(256, width - 32));
-        double buttonY = height - 44;
-        double statusY = buttonY - 36;
-        double wheelTop = 88;
+        double buttonWidth = Math.min(256, width);
+        double buttonY = height - BUTTON_HEIGHT;
+        double statusY = buttonY - 40;
+        double wheelTop = 78;
 
-        double availableWidth = Math.max(1, width - 32);
-        double availableHeight = Math.max(1, statusY - 12 - wheelTop);
+        double availableWidth = Math.max(1, width);
+        double availableHeight = Math.max(1, statusY - 18 - wheelTop);
 
         double scale = Math.min(1, Math.min(availableWidth / WheelElement.SIZE, availableHeight / WheelElement.SIZE));
 
@@ -129,12 +134,12 @@ public final class FortuneWheelPage extends LoadingContainer {
         wheel.setEnabled(payload != null && displayedSize >= 1);
 
         status.setPos(new V3(centerX, statusY));
-        cooldown.setPos(new V3(centerX, buttonY - 15));
+        cooldown.setPos(new V3(centerX, buttonY - 18));
 
-        spin.setSize(new V3(buttonWidth, 34));
+        spin.setSize(new V3(buttonWidth, BUTTON_HEIGHT));
         spin.setPos(new V3(centerX - buttonWidth / 2, buttonY));
 
-        double textWidth = Math.max(1, width - 32);
+        double textWidth = Math.max(1, width);
         title.setClientAutoSkip(textWidth / 1.16);
         status.setClientAutoSkip(textWidth / 0.75);
         cooldown.setClientAutoSkip(textWidth / 0.65);
@@ -253,17 +258,18 @@ public final class FortuneWheelPage extends LoadingContainer {
     }
 
     private static Button button(String text, double width) {
-        return new Button(text).setSize(new V3(width, 34)).setButtonColor(NewYearMenuTheme.NEUTRAL);
+        return new Button(text).setSize(new V3(width, BUTTON_HEIGHT)).setButtonColor(NewYearMenuTheme.NEUTRAL);
     }
 
     private static Text centered(String value, double scale) {
-        return new Text(value).setOrigin(Relative.CENTER).setScale(scale).setInteractive(false);
+        return new Text(value).setOrigin(Relative.CENTER).setScale(scale).setShadow(true).setInteractive(false);
     }
 
     private static final class WheelElement extends Container {
         private static final double SIZE = 288;
         private static final double CENTER = SIZE / 2;
         private static final double ICON_RADIUS = 94;
+        private static final double RIM_RADIUS = 63;
         private static final int PIXELS = 144;
         private static final double PIXEL_CENTER = PIXELS / 2.0;
         private static final int[] SECTOR_COLORS = {
@@ -336,8 +342,8 @@ public final class FortuneWheelPage extends LoadingContainer {
             }
 
             sections.addAll(updated);
-            faceTexture = upload(faceLocation, new int[PIXELS * PIXELS]);
-            upload(frameLocation, createFrame());
+            faceTexture = IcePixelArt.upload(faceLocation, PIXELS, new int[PIXELS * PIXELS]);
+            IcePixelArt.upload(frameLocation, PIXELS, createFrame());
             frameLoaded = true;
 
             face.setTexture(faceLocation);
@@ -549,18 +555,8 @@ public final class FortuneWheelPage extends LoadingContainer {
                     boolean lightSide = dx + dy < 0;
                     int color = 0;
 
-                    if (radius >= 63 && radius <= 71) {
-                        if (radius < 64.5) {
-                            color = 0xFF112238;
-                        } else if (radius < 66) {
-                            color = 0xFF3B7597;
-                        } else if (radius < 69) {
-                            color = lightSide ? 0xFFB6EEFF : 0xFF65BADC;
-                        } else if (radius < 70) {
-                            color = lightSide ? 0xFF67BFE0 : 0xFF397494;
-                        } else {
-                            color = 0xFF15263C;
-                        }
+                    if (radius >= RIM_RADIUS) {
+                        color = IcePixelArt.rimColor(radius - RIM_RADIUS, lightSide);
                     }
 
                     if (radius <= 12) {
@@ -577,9 +573,9 @@ public final class FortuneWheelPage extends LoadingContainer {
                 }
             }
 
-            drawCrystal(pixels, 5, 72, 5);
-            drawCrystal(pixels, 138, 72, 5);
-            drawCrystal(pixels, 72, 138, 5);
+            IcePixelArt.drawCrystal(pixels, PIXELS, 5, 72, 5);
+            IcePixelArt.drawCrystal(pixels, PIXELS, 138, 72, 5);
+            IcePixelArt.drawCrystal(pixels, PIXELS, 72, 138, 5);
             drawSnowflake(pixels, 72, 72);
 
             for (int y = 0; y <= 15; y++) {
@@ -588,8 +584,7 @@ public final class FortuneWheelPage extends LoadingContainer {
                 for (int x = -halfWidth; x <= halfWidth; x++) {
                     boolean outline = y == 0 || y == 15 || Math.abs(x) == halfWidth;
 
-                    put(
-                            pixels,
+                    IcePixelArt.put(pixels, PIXELS,
                             72 + x,
                             2 + y,
                             outline ? 0xFF15344D : x < 0 ? 0xFFE0FAFF : 0xFF78D5F4
@@ -600,40 +595,17 @@ public final class FortuneWheelPage extends LoadingContainer {
             return pixels;
         }
 
-        private static void drawCrystal(int[] pixels, int centerX, int centerY, int radius) {
-            for (int y = -radius; y <= radius; y++) {
-                for (int x = -radius; x <= radius; x++) {
-                    int distance = Math.abs(x) + Math.abs(y);
-
-                    if (distance > radius) {
-                        continue;
-                    }
-
-                    int color;
-                    if (distance == radius) {
-                        color = 0xFF214B6B;
-                    } else if (x + y < 0) {
-                        color = 0xFFC6F4FF;
-                    } else {
-                        color = 0xFF68C9EB;
-                    }
-
-                    put(pixels, centerX + x, centerY + y, color);
-                }
-            }
-        }
-
         private static void drawSnowflake(int[] pixels, int centerX, int centerY) {
             int color = 0xFFD4F6FF;
 
             for (int offset = -6; offset <= 6; offset++) {
-                put(pixels, centerX + offset, centerY, color);
-                put(pixels, centerX, centerY + offset, color);
+                IcePixelArt.put(pixels, PIXELS, centerX + offset, centerY, color);
+                IcePixelArt.put(pixels, PIXELS, centerX, centerY + offset, color);
             }
 
             for (int offset = -4; offset <= 4; offset++) {
-                put(pixels, centerX + offset, centerY + offset, color);
-                put(pixels, centerX + offset, centerY - offset, color);
+                IcePixelArt.put(pixels, PIXELS, centerX + offset, centerY + offset, color);
+                IcePixelArt.put(pixels, PIXELS, centerX + offset, centerY - offset, color);
             }
 
             for (int direction : new int[]{
@@ -642,27 +614,10 @@ public final class FortuneWheelPage extends LoadingContainer {
                 for (int side : new int[]{
                     -1, 1
                 }) {
-                    put(pixels, centerX + direction * 4, centerY + side, color);
-                    put(pixels, centerX + side, centerY + direction * 4, color);
+                    IcePixelArt.put(pixels, PIXELS, centerX + direction * 4, centerY + side, color);
+                    IcePixelArt.put(pixels, PIXELS, centerX + side, centerY + direction * 4, color);
                 }
             }
-        }
-
-        private static void put(int[] pixels, int x, int y, int color) {
-            if (x >= 0 && x < PIXELS && y >= 0 && y < PIXELS) {
-                pixels[y * PIXELS + x] = color;
-            }
-        }
-
-        private static DynamicTexture upload(ResourceLocation location, int[] pixels) {
-            RenderEngine engine = Enginex.getClientApi().renderEngine();
-            DynamicTexture texture = engine.newDynamicTexture(PIXELS, PIXELS, pixels);
-
-            engine.loadTexture(location, texture);
-            engine.bindTexture(texture);
-            texture.setBlurMipmap(false, false);
-
-            return texture;
         }
 
         private void clear() {

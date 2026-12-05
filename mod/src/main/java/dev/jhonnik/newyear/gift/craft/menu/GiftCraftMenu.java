@@ -139,14 +139,14 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setLineHeight(24);
     private final Button pressButton = new Button(NewYearI18n.GIFT_GIFT_CRAFT_MENU_HOLD_PRESS)
             .setPos(new V3(14, 218))
-            .setSize(new V3(contentWidth, 42));
+            .setSize(new V3(contentWidth, 38));
     private final Text feedback = new Text("")
             .setPos(new V3(14, 270))
             .setLineHeight(24)
             .setColor(Palette.GREEN_LIGHT);
     private final Button next = new Button(NewYearI18n.GIFT_GIFT_CRAFT_MENU_START_ASSEMBLY)
             .setPos(new V3(-48, -48))
-            .setSize(new V3(contentWidth + 24, 42))
+            .setSize(new V3(contentWidth + 24, 38))
             .setOriginAndAlign(Relative.BOTTOM_RIGHT);
     private final ItemSpinModal craftedModal = new ItemSpinModal();
 

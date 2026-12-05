@@ -45,11 +45,11 @@ public final class CatMenu extends LoadingContainer {
     private static final double DEFAULT_HEIGHT = 498;
     private static final double GAP = 14;
     private static final double INSET = 14;
-    private static final double FILTER_HEIGHT = 34;
+    private static final double CONTROL_HEIGHT = 38;
     private static final double SHOWCASE_WIDTH = 302;
     private static final double CARD_HEIGHT = 132;
     private static final double CARD_IMAGE = 72;
-    private static final double SETTINGS_HEIGHT = 58;
+    private static final double SETTINGS_HEIGHT = 72;
     private static final int COLUMNS = 3;
 
     private static final String[] FILTERS = {
@@ -128,7 +128,7 @@ public final class CatMenu extends LoadingContainer {
         });
 
         // витрина
-        previewFrame.setOriginAndAlign(Relative.TOP).addChild(preview);
+        previewFrame.setCarveSize(2).setOriginAndAlign(Relative.TOP).addChild(preview);
         preview.setOriginAndAlign(Relative.CENTER).setInteractive(false).setEnabled(false);
 
         title.setFont(Font.MINECRAFT_FIVE).setScale(1.3).setColor(NewYearMenuTheme.TITLE);
@@ -201,7 +201,7 @@ public final class CatMenu extends LoadingContainer {
         return new CarvedRectangle()
                 .setColor(color)
                 .setOutlineColor(NewYearMenuTheme.BORDER)
-                .setCarveSize(2);
+                .setCarveSize(4);
     }
 
     void updateStatSelection() {
@@ -488,8 +488,9 @@ public final class CatMenu extends LoadingContainer {
         }
 
         if (cat.getSource() == CatPayload.Source.SNOWFLAKES && cat.isAffordable()) {
+            String formattedPrice = new BigNumber(cat.getPrice()).getFormatted();
             menu.confirm(
-                    SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_CONFIRM, cat.getTitle(), cat.getPrice()),
+                    SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_BUY_CONFIRM, cat.getTitle(), formattedPrice),
                     confirmed -> {
                         CatPayload.Cat current = selected();
                         if (confirmed && isOwnInventory() && !manager.isBusy()
@@ -515,10 +516,10 @@ public final class CatMenu extends LoadingContainer {
         layoutHeight = height;
 
         // категории
-        filters.setSize(new V3(width, FILTER_HEIGHT));
-        sizeSwitcher(filters, width, FILTER_HEIGHT);
+        filters.setSize(new V3(width, CONTROL_HEIGHT));
+        sizeSwitcher(filters, width, CONTROL_HEIGHT);
 
-        double bodyY = FILTER_HEIGHT + GAP;
+        double bodyY = CONTROL_HEIGHT + GAP;
         double bodyHeight = Math.max(1, height - bodyY - GAP - SETTINGS_HEIGHT);
         double collectionX = SHOWCASE_WIDTH + GAP;
         double collectionWidth = width - collectionX;
@@ -532,8 +533,7 @@ public final class CatMenu extends LoadingContainer {
         preview.setSize(new V3(previewSize - 12, previewSize - 12));
 
         double detailsY = INSET + previewSize + 12;
-        double actionHeight = 34;
-        double actionY = bodyHeight - INSET - actionHeight;
+        double actionY = bodyHeight - INSET - CONTROL_HEIGHT;
         double detailsWidth = inner - details.getBar().getPosX() - details.getBar().getSizeX();
         double textWidth = detailsWidth - 16;
 
@@ -543,18 +543,17 @@ public final class CatMenu extends LoadingContainer {
         title.setClientAutoSkip(textWidth / (2 * 1.3));
         description.setClientAutoSkip(textWidth / 2);
         selectHint.setClientAutoSkip(inner / 2);
-        action.setPos(new V3(INSET, actionY)).setSize(new V3(inner, actionHeight));
+        action.setPos(new V3(INSET, actionY)).setSize(new V3(inner, CONTROL_HEIGHT));
 
         settings.setPos(new V3(0, height - SETTINGS_HEIGHT)).setSize(new V3(width, SETTINGS_HEIGHT));
         settingsDivider.setPos(new V3(INSET, 0)).setSize(new V3(width - INSET * 2, 1));
 
-        double controlSize = 28;
-        double controlY = SETTINGS_HEIGHT - controlSize;
-        double resetX = width - INSET - controlSize;
-        statHeading.setPos(new V3(INSET, 7));
-        statSwitcher.setPos(new V3(INSET, controlY));
-        sizeSwitcher(statSwitcher, resetX - GAP - INSET, controlSize);
-        resetPosition.setPos(new V3(resetX, controlY)).setSize(new V3(controlSize, controlSize));
+        double controlY = SETTINGS_HEIGHT - CONTROL_HEIGHT;
+        double resetX = width - INSET - CONTROL_HEIGHT;
+        statHeading.setPos(new V3(INSET, 8));
+        statSwitcher.setPos(new V3(INSET, controlY)).setSize(new V3(resetX - GAP - INSET, CONTROL_HEIGHT));
+        sizeSwitcher(statSwitcher, resetX - GAP - INSET, CONTROL_HEIGHT);
+        resetPosition.setPos(new V3(resetX, controlY)).setSize(new V3(CONTROL_HEIGHT, CONTROL_HEIGHT));
 
         collectionPanel.setPos(new V3(collectionX, bodyY)).setSize(new V3(collectionWidth, bodyHeight));
         heading.setPos(new V3(INSET, 12));

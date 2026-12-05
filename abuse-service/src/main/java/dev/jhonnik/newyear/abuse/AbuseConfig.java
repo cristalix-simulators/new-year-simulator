@@ -24,11 +24,6 @@ public class AbuseConfig {
     private Duration cooldown = Duration.ofMinutes(30);
 
     /**
-     * Max roulette spins waiting for the cooldown to pass.
-     */
-    private int maxQueue = 5;
-
-    /**
      * Length of the roulette animation, the rolled abuse starts when it is over.
      * Zero starts it at once.
      */
@@ -46,7 +41,18 @@ public class AbuseConfig {
      */
     private Duration arenaMaxDuration = Duration.ofMinutes(30);
 
+    /**
+     * Arena abuses: how long to gather the registered players of the other servers after the first list arrived.
+     */
+    private Duration arenaGatherDuration = Duration.ofSeconds(5);
+
     private List<AbuseProperties> abuses = new ArrayList<>();
+
+    public Optional<AbuseProperties> findArena(String eventId) {
+        return abuses.stream()
+                .filter(abuse -> abuse.getType() == AbuseType.ARENA && eventId.equals(abuse.getEventId()))
+                .findFirst();
+    }
 
     public Optional<AbuseProperties> find(String id) {
         return abuses.stream().filter(abuse -> abuse.getId().equals(id)).findFirst();

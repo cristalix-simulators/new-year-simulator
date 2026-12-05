@@ -28,6 +28,14 @@ public class ArtifactConfig implements GameObjectConfig {
     @DecimalMin("1.0")
     private double bloomRarityMultiplier = 2.0;
 
+    /**
+     * The chance of an artifact from a fully cleared snow pile. Shovels have no drop upgrade, so it is the same for
+     * everybody.
+     */
+    @DecimalMin("0.0")
+    @DecimalMax("1.0")
+    private double snowDropChance = 0.001;
+
     @NotEmpty
     private Map<Rarity, Double> rarityWeights = new EnumMap<>(Rarity.class);
 

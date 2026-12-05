@@ -53,7 +53,7 @@ public class AbuseRollElement extends VerticalLayout {
     public AbuseRollElement(String header) {
         setInset(14);
         setSpacing(8);
-        setCarveSize(2);
+        setCarveSize(4);
         setColor(AbstractMenu.SURFACE_DIM);
         setOriginAndAlign(Relative.TOP);
 

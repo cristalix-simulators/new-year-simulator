@@ -151,15 +151,17 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 .setSpacing(7)
                 .addChild(getTitleElement(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_BATCH_INGREDIENTS,
                                 LEFT_WIDTH - INSET * 2),
-                        createIngredientRow(paintNameText,
+                        createDetailRow(paintNameText,
                                 paintRequirementText),
-                        createIngredientRow(paperNameText,
+                        createDetailRow(paperNameText,
                                 paperRequirementText));
 
         VerticalLayout durationRows = new VerticalLayout()
                 .setSpacing(7)
-                .addChild(createDurationRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ONE_PAPER, unitDurationText),
-                        createDurationRow(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_WHOLE_BATCH, batchDurationText));
+                .addChild(createDetailRow(new Text(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ONE_PAPER),
+                                unitDurationText.setColor(Palette.CYAN_LIGHT)),
+                        createDetailRow(new Text(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_WHOLE_BATCH),
+                                batchDurationText.setColor(Palette.YELLOW_LIGHT)));
 
         BlockElement<VerticalLayout> durationSection = getBlock(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFT_TIME, LEFT_CONTENT_WIDTH, durationRows);
 
@@ -619,7 +621,7 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         activeDescriptionText.setValue(SimulatorI18n.of(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFTING_LEVEL, paper.getLevel()));
     }
 
-    private CarvedRectangle createIngredientRow(Text titleText, Text value) {
+    private CarvedRectangle createDetailRow(Text titleText, Text value) {
         titleText
                 .setPos(new V3(10, 0))
                 .setOriginAndAlign(Relative.LEFT);
@@ -632,10 +634,6 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
                 .setCarveSize(2)
                 .setColor(NewYearMenuTheme.CARD)
                 .addChild(titleText, value);
-    }
-
-    private Container createDurationRow(String title, Text value) {
-        return createValueRow(title, value, LEFT_CONTENT_WIDTH);
     }
 
     private Container createValueRow(String title, Text value, double width) {

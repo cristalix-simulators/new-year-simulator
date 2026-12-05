@@ -18,6 +18,11 @@ public class AbuseProperties {
     private String eventId;
 
     /**
+     * Fewest registered players, of all servers together, for an arena to be created.
+     */
+    private int minPlayers = 2;
+
+    /**
      * Registration window of an arena abuse.
      */
     private Duration registration = Duration.ofSeconds(45);

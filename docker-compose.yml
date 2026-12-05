@@ -33,6 +33,18 @@ services:
     cap_add:
       - SYS_PTRACE
 
+  event-server:
+    <<: *defaults
+    image: registry.gitlab.com/matswuuu_cristalix/simulators/new-year-simulator/event-server:latest
+    secrets:
+      - app_secrets
+    volumes:
+      - ${HOME}/maps_cache:/home/root/maps_cache
+      - ./event-server/dumps:/server/dumps
+      - ./event-server/crash_logs:/server/crash_logs
+    cap_add:
+      - SYS_PTRACE
+
   core-service:
     <<: *defaults
     image: registry.gitlab.com/matswuuu_cristalix/simulators/core/simulator-service:latest

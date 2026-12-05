@@ -87,6 +87,12 @@ public class ArtifactService {
         tryDrop(player, "shears", blooming ? settings.getBloomChanceMultiplier() : 1.0, rarityMultiplier);
     }
 
+    public void tryDropFromSnow(NewYearPlayer player) {
+        if (ThreadLocalRandom.current().nextDouble() < config.get().getSnowDropChance()) {
+            drop(player, 1.0);
+        }
+    }
+
     private void tryDrop(NewYearPlayer player, String toolCategory, double chanceMultiplier, double rarityMultiplier) {
         if (!Double.isFinite(rarityMultiplier) || rarityMultiplier < 1.0
                 || !Double.isFinite(chanceMultiplier) || chanceMultiplier < 1.0) {
@@ -108,6 +114,15 @@ public class ArtifactService {
             return;
         }
 
+        drop(player, rarityMultiplier);
+    }
+
+    /**
+     * Gives a random artifact, the rarity depends on the luck of the player.
+     *
+     * @return whether the player got it, which is not the case with a full inventory
+     */
+    public boolean drop(NewYearPlayer player, double rarityMultiplier) {
         ArtifactConfig settings = config.get();
         Map<Rarity, List<ArtifactDefinition>> groups = new EnumMap<>(Rarity.class);
 
@@ -137,7 +152,7 @@ public class ArtifactService {
         }
 
         if (sum <= 0 || !Double.isFinite(sum)) {
-            return;
+            return false;
         }
         double roll = ThreadLocalRandom.current().nextDouble(sum);
         Rarity chosen = weights.keySet().iterator().next();
@@ -155,12 +170,14 @@ public class ArtifactService {
         ArtifactDefinition definition = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
         Artifact artifact = objects.create(definition, player);
 
-        if (players.addItem(player, artifact)) {
-            messages.send(
-                    player.getPlayer(),
-                    ResourcePickupPayload.CHANNEL,
-                    new ResourcePickupPayload("artifact:" + artifact.getId(), artifact, 1, null, 0L)
-            );
+        if (!players.addItem(player, artifact)) {
+            return false;
         }
+        messages.send(
+                player.getPlayer(),
+                ResourcePickupPayload.CHANNEL,
+                new ResourcePickupPayload("artifact:" + artifact.getId(), artifact, 1, null, 0L)
+        );
+        return true;
     }
 }

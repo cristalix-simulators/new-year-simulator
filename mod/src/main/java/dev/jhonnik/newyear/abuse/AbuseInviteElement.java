@@ -6,69 +6,79 @@ import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.animation.easing.EasingFunc;
 import gg.cristalix.enginex.animation.simple.SimpleAnimation;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
+import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
+import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.util.MathUtil;
 import gg.cristalix.enginex.util.TextUtil;
 
 /**
- * Registration card, built like the other HUDs of the project (see the guide HUD): the title, what it is about, a
- * divider, the key with what it does and the time left on one row, and a progress line that runs out with the
- * registration.
+ * Registration card, built like the other HUDs of the project: the banner, the title, what it is about, a line that
+ * runs out with the registration, how many are registered with the time left on one row, and the button with the key.
  *
- * <p>A registered player sees it clearly: the frame and the progress line turn green, the title turns green with a
- * check mark, and the key now says what it does next, leaving the list.
+ * <p>A registered player sees it clearly: the title gets a check mark, the frame and the line turn green, and the
+ * button now offers what the key does next, leaving the list.
  */
 public class AbuseInviteElement extends VerticalLayout {
 
+    private static final String CHECK_MARK = "\uE3F2";
+    private static final String PLAYERS_ICON = "\uE0F7";
+    private static final String KEY_COLOR = "§6";
+    private static final String RESET = "§r";
     private static final int INNER_WIDTH = 250;
     // The client wraps text by its own units, which are half of the element units.
     private static final int TEXT_WIDTH = INNER_WIDTH / 2;
     private static final int PROGRESS_HEIGHT = 2;
+    private static final int ROW_HEIGHT = 16;
+    private static final int BUTTON_HEIGHT = 38;
     // The banner textures are 512x256, twice as wide as tall.
     private static final double BANNER_RATIO = 2;
     private static final double NUDGE_DISTANCE = 14;
     private static final double NUDGE_SECONDS = 0.3;
 
     private final Text secondsText = new Text()
-            .setColor(AbstractMenu.TEXT_PRIMARY)
+            .setColor(Palette.YELLOW_LIGHT)
             .setOriginAndAlign(Relative.RIGHT);
     private int shownSeconds = -1;
 
     /**
-     * @param registered      whether the player is registered
-     * @param registeredText  the line that says so, shown when registered
-     * @param playersText      how many are registered and how many places there are, {@code null} when unknown
+     * @param registered       whether the player is registered
+     * @param playersCount     how many are registered
+     * @param keyName          the name of the key that does what the button does
+     * @param hint             what the button does
      * @param remainingSeconds time left of the registration
-     * @param totalSeconds     whole length of the registration, the progress line starts at the part that is left
+     * @param totalSeconds     whole length of the registration, the line starts at the part that is left
      * @param banner           picture on top of the card, 512x256, {@code null} or empty for none
+     * @param onPress          the button was clicked
      */
-    public AbuseInviteElement(String title, String description, boolean registered, String registeredText,
-                              String playersText, String keyName, String hint, double remainingSeconds, double totalSeconds,
-                              String banner) {
+    public AbuseInviteElement(String title, String description, boolean registered, int playersCount, String keyName,
+                              String hint, double remainingSeconds, double totalSeconds, String banner,
+                              Runnable onPress) {
         setInset(14);
         setSpacing(10);
-        setCarveSize(2);
+        setCarveSize(4);
         setColor(AbstractMenu.SURFACE_DIM);
         setOutlineColor(registered ? AbstractMenu.SUCCESS : AbstractMenu.OUTLINE_MUTED);
         setOriginAndAlign(Relative.RIGHT);
+        setChildOrigin(Relative.TOP_LEFT);
 
         if (banner != null && !banner.trim().isEmpty()) {
             addChild(SimulatorTexture.image(SimulatorTexture.register(banner))
                     .setSize(new V3(INNER_WIDTH, INNER_WIDTH / BANNER_RATIO, 1)));
         }
 
-        Text titleText = new Text(TextUtil.getLocalizedText(title))
+        String name = TextUtil.getLocalizedText(title);
+        addChild(new Text(registered ? CHECK_MARK + " " + name : name)
                 .setFont(Font.MINECRAFT_FIVE)
                 .setScale(1.16)
                 .setClientAutoSkip(TEXT_WIDTH)
-                .setColor(registered ? AbstractMenu.SUCCESS_HOVER : AbstractMenu.ACCENT_HOVER);
-        addChild(titleText);
+                .setColor(registered ? AbstractMenu.SUCCESS_HOVER : AbstractMenu.ACCENT_HOVER));
 
         if (description != null && !description.isEmpty()) {
             addChild(new Text(TextUtil.getLocalizedText(description))
@@ -76,47 +86,40 @@ public class AbuseInviteElement extends VerticalLayout {
                     .setColor(AbstractMenu.TEXT_PRIMARY));
         }
 
-        addChild(new Rectangle()
-                .setColor(registered ? AbstractMenu.SUCCESS_MUTED : AbstractMenu.SURFACE_DIVIDER)
-                .setSize(new V3(INNER_WIDTH, 1)));
+        addChild(progressLine(registered, remainingSeconds, totalSeconds));
 
-        if (playersText != null) {
-            addChild(new Text(playersText)
-                    .setClientAutoSkip(TEXT_WIDTH)
-                    .setColor(AbstractMenu.TEXT_PRIMARY));
-        }
+        Text countText = new Text(PLAYERS_ICON + " " + playersCount)
+                .setColor(AbstractMenu.TEXT_HOVER)
+                .setOriginAndAlign(Relative.LEFT);
+        addChild(new Container()
+                .setSize(new V3(INNER_WIDTH, ROW_HEIGHT))
+                .addChild(countText, secondsText));
 
-        if (registered) {
-            addChild(new Text("\uE3F2 " + registeredText)
-                    .setClientAutoSkip(TEXT_WIDTH)
-                    .setColor(AbstractMenu.SUCCESS_HOVER));
-        }
+        Button button = new Button(KEY_COLOR + "[" + keyName + "]" + RESET + "  " + hint,
+                registered ? AbstractMenu.REMOVE_BUTTON : AbstractMenu.PRIMARY_BUTTON);
+        button.setSize(new V3(INNER_WIDTH, BUTTON_HEIGHT));
+        button.registerEvent(ButtonLeftActionEvent.class, event -> onPress.run());
+        addChild(button);
 
-        // The key name already comes as a key icon, no extra frame around it, and it stays quiet.
-        Text keyText = new Text(keyName)
-                .setColor(AbstractMenu.TEXT_HOVER);
+        setSecondsLeft((int) Math.ceil(remainingSeconds));
+    }
 
-        Text hintText = new Text(hint)
-                .setColor(AbstractMenu.TEXT_PRIMARY);
-        HorizontalLayout keyAndHint = new HorizontalLayout()
-                .setSpacing(8)
-                .addChild(keyText, hintText);
-        keyAndHint.setOriginAndAlign(Relative.LEFT);
-
-        Container keyRow = new Container()
-                .setSize(new V3(INNER_WIDTH, 24))
-                .addChild(keyAndHint, secondsText);
-        addChild(keyRow);
-
+    /**
+     * The divider of the card is also the time of the registration: the bright part runs out.
+     */
+    private static Container progressLine(boolean registered, double remainingSeconds, double totalSeconds) {
         // Registering or leaving builds the card again, the line must continue where it was and not start over.
         double leftPart = totalSeconds <= 0 ? 1 : Math.max(0, Math.min(1, remainingSeconds / totalSeconds));
+        Rectangle track = new Rectangle()
+                .setColor(registered ? AbstractMenu.SUCCESS_MUTED : AbstractMenu.SURFACE_DIVIDER)
+                .setSize(new V3(INNER_WIDTH, PROGRESS_HEIGHT));
         Rectangle progress = new Rectangle()
                 .setColor(registered ? AbstractMenu.SUCCESS : AbstractMenu.ACCENT)
                 .setSize(new V3(INNER_WIDTH * leftPart, PROGRESS_HEIGHT));
-        addChild(progress);
         SimpleAnimation.playSize(progress, new V3(0, PROGRESS_HEIGHT), remainingSeconds, EasingFunc.LINEAR);
-
-        setSecondsLeft((int) Math.ceil(remainingSeconds));
+        return new Container()
+                .setSize(new V3(INNER_WIDTH, PROGRESS_HEIGHT))
+                .addChild(track, progress);
     }
 
     /**

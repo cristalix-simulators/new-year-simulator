@@ -10,7 +10,6 @@ import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
-import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 import org.lwjgl.input.Mouse;
 
@@ -23,16 +22,15 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private final Map<UUID, FlowerVisual> flowers = new HashMap<>();
     private final FlowerHoverInfo hoverInfo = new FlowerHoverInfo();
-    private final TopHudVisibility topHudVisibility;
     private UUID attackingFlowerId;
 
     public FlowerVisualManager(TopHudVisibility topHudVisibility) {
-        this.topHudVisibility = topHudVisibility;
+        hoverInfo.setShownListener(shown -> topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, shown));
     }
 
     @Override
     public void init() {
-        Overlay.add(hoverInfo);
+        hoverInfo.register();
 
         Enginex.registerEvent(GameTickPre.class, event -> updateAttackInput());
 
@@ -98,7 +96,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
 
     private void updateAttackInput() {
         if (Enginex.getScreen() != null) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             stopAttack();
             return;
         }
@@ -106,13 +104,13 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         FlowerVisual hoveredFlower = getHoveredFlower();
 
         if (hoveredFlower == null) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             stopAttack();
             return;
         }
 
         if (!hoveredFlower.isWithinAttackDistance()) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             stopAttack();
             return;
         }
@@ -121,10 +119,9 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         boolean rightButtonDown = Mouse.isButtonDown(1);
         boolean attacking = Objects.equals(attackingFlowerId, hoveredFlowerId);
 
-        hoverInfo.update(hoveredFlower.getData(), rightButtonDown && attacking);
+        hoverInfo.update(hoveredFlower, rightButtonDown && attacking);
 
-        hoverInfo.setEnabled(true);
-        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, true);
+        hoverInfo.setShown(true);
 
         if (!rightButtonDown) {
             stopAttack();
@@ -138,12 +135,7 @@ public class FlowerVisualManager implements VisualManager<FlowerVisualData, Flow
         stopAttack();
         startAttack(hoveredFlowerId);
 
-        hoverInfo.update(hoveredFlower.getData(), true);
-    }
-
-    private void hideHoverInfo() {
-        hoverInfo.setEnabled(false);
-        topHudVisibility.setBlocked(TopHudBlocker.FLOWER_HOVER, false);
+        hoverInfo.update(hoveredFlower, true);
     }
 
     private void startAttack(UUID flowerId) {

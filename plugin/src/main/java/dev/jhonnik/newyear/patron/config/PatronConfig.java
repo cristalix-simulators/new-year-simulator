@@ -24,6 +24,12 @@ public class PatronConfig {
 
     private boolean secondSlotRequiresQuest;
 
+    /**
+     * The perk a quest unlocks the second slot with.
+     */
+    @NotBlank
+    private String questSlotPerk = "patron-quest-slot";
+
     @NotBlank
     private String donateSlotProduct = "patron-slot";
 

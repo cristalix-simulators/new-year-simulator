@@ -7,6 +7,8 @@ import dev.matswuuu.simulator.base.BaseServiceApp;
 import dev.matswuuu.simulator.base.ServiceContext;
 import dev.matswuuu.simulator.mongo.MongoConfig;
 import lombok.extern.slf4j.Slf4j;
+import ru.cristalix.core.multiarena.IMultiArenaService;
+import ru.cristalix.core.multiarena.MultiArenaService;
 
 /**
  * Standalone service that owns the cross-realm abuse state of the new-year simulator.
@@ -37,6 +39,11 @@ public class AbuseApp extends BaseServiceApp {
 
         this.abuseService = new AbuseService(context.getSocketClient(), context.getExecutor(), database, abuseConfig);
         abuseService.init();
+
+        IMultiArenaService multiArenaService = new MultiArenaService(context.getSocketClient());
+        context.getCoreApi().registerService(IMultiArenaService.class, multiArenaService);
+        new ArenaService(context.getSocketClient(), multiArenaService, context.getExecutor(), database, abuseConfig)
+                .init();
     }
 
     @Override

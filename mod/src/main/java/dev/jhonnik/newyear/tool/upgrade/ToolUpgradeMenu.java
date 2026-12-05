@@ -52,14 +52,14 @@ public class ToolUpgradeMenu extends AbstractMenu {
     private static final double SCROLL_BAR_WIDTH = 14;
     private static final double SCROLL_CONTENT_WIDTH = CONTENT_WIDTH - SCROLL_BAR_WIDTH;
 
-    private static final double CONTENT_SPACING = 8;
+    private static final double CONTENT_SPACING = 10;
     private static final double UPGRADE_BUTTON_HEIGHT = 38;
 
     private static final V3 UPGRADES_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 90);
     private static final V3 REQUIREMENTS_SCROLL_SIZE = new V3(SCROLL_CONTENT_WIDTH, 120);
-    private static final double OPTION_HEIGHT = 40;
+    private static final double OPTION_HEIGHT = 38;
     private static final double CONDITION_HEIGHT = 50;
-    private static final double STATUS_HEIGHT = 34;
+    private static final double STATUS_HEIGHT = 38;
 
     private static final String COMPLETED_ICON = "\uE0EB";
     private static final String UNCOMPLETED_ICON = "\uE0EC";
@@ -190,7 +190,7 @@ public class ToolUpgradeMenu extends AbstractMenu {
 
         CarvedRectangle panel = new CarvedRectangle()
                 .setSize(PANEL_SIZE)
-                .setCarveSize(2)
+                .setCarveSize(4)
                 .setColor(NewYearMenuTheme.PANEL)
                 .setOutlineColor(NewYearMenuTheme.BORDER)
                 .addChild(

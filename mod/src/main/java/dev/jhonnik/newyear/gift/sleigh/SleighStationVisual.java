@@ -1,8 +1,10 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudBlocker;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
+import dev.matswuuu.simulator.element.hover.HoverInfo;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.matswuuu.simulator.visual.VisualObject;
@@ -13,7 +15,6 @@ import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
-import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 
 import java.util.ArrayList;
@@ -28,19 +29,20 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
     private static final double HOVER_DISTANCE_SQUARED = 16;
     private static final double DEPARTURE_DISTANCE_SQUARED = 36;
 
-    private final TopHudVisibility topHudVisibility;
     private final BooleanSupplier openMenu;
-    private final SleighHoverInfo stationHover = new SleighHoverInfo();
+    private final HoverInfo stationHover = new HoverInfo()
+            .setTitle(NewYearI18n.SLEIGH_SLEIGH_NAME)
+            .setDescription(NewYearI18n.SLEIGH_OPEN_HINT);
     private final Map<UUID, Station> stations = new HashMap<>();
 
     SleighStationVisual(TopHudVisibility topHudVisibility, BooleanSupplier openMenu) {
-        this.topHudVisibility = topHudVisibility;
+        stationHover.setShownListener(shown -> topHudVisibility.setBlocked(TopHudBlocker.SLEIGH_HOVER, shown));
         this.openMenu = openMenu;
     }
 
     @Override
     public void init() {
-        Overlay.get().addChild(stationHover);
+        stationHover.register();
         Enginex.registerEvent(MousePress.class, event -> {
             if (Enginex.getScreen() == null && event.getState()
                     && (event.getButton() == 0 || event.getButton() == 1)
@@ -130,13 +132,11 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
         }
         boolean hovered = Enginex.getScreen() == null && !Enginex.getGameSettings().isChatScreenOpened()
                 && isLookingAtStation();
-        stationHover.setEnabled(hovered);
-        topHudVisibility.setBlocked(TopHudBlocker.SLEIGH_HOVER, hovered);
+        stationHover.setShown(hovered);
     }
 
     void hideHint() {
-        stationHover.setEnabled(false);
-        topHudVisibility.setBlocked(TopHudBlocker.SLEIGH_HOVER, false);
+        stationHover.setShown(false);
     }
 
     @Override
@@ -146,7 +146,7 @@ final class SleighStationVisual implements VisualManager<SleighStationData, Slei
             station.removeModel();
         }
         stations.clear();
-        Overlay.get().removeChild(stationHover);
+        stationHover.unregister();
     }
 
     static final class Station extends AbstractElement<Station> implements VisualObject {

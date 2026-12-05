@@ -12,8 +12,6 @@ import ru.cristalix.core.network.Capability;
 import ru.cristalix.core.network.ISocketClient;
 
 import java.time.Duration;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Authoritative cross-realm abuse state: one running abuse, a shared cooldown after it ends,
- * a roulette roll in progress and a FIFO queue of paid roulette spins.
+ * and a roulette roll in progress.
  * State is persisted so a service restart keeps it.
  */
 @Slf4j
@@ -39,7 +37,7 @@ public class AbuseService {
     private final ConfigSupplier<AbuseConfig> config;
     private final MongoCollection<AbuseStateData> collection;
 
-    private final Deque<UUID> queue = new ArrayDeque<>();
+    private List<UUID> legacyPaidSpins = List.of();
     private String runningAbuseId;
     private long startTime;
     private long endTime;
@@ -134,7 +132,8 @@ public class AbuseService {
         return switch (request.getAction()) {
             case START -> handleStart(current, request, now);
             case STOP -> handleStop(now);
-            case ROULETTE -> handleRoulette(current, request, now);
+            case ROULETTE -> "disabled";
+            case ACTIVATE -> handleRoll(current, request, now);
             case ROLL -> handleRoll(current, request, now);
         };
     }
@@ -171,7 +170,7 @@ public class AbuseService {
     }
 
     /**
-     * Admin roll: same animation as the roulette but never queued. Refused while an abuse runs or
+     * Starts a random abuse with the roulette animation. Refused while an abuse runs or
      * during the cooldown, {@code force} ignores both and replaces what is running.
      */
     private String handleRoll(AbuseConfig current, AbuseRequestPayload request, long now) {
@@ -197,51 +196,15 @@ public class AbuseService {
         return "started";
     }
 
-    private String handleRoulette(AbuseConfig current, AbuseRequestPayload request, long now) {
-        List<AbuseProperties> pool = current.getAbuses();
-        if (pool.isEmpty()) {
-            return "unknown";
-        }
-
-        if (runningAbuseId == null && pendingAbuseId == null && now >= cooldownUntil && queue.isEmpty()) {
-            beginRoll(pool, request.getPlayerId(), now);
-            return "started";
-        }
-
-        if (queue.size() >= current.getMaxQueue()) {
-            log.warn("Roulette spin rejected, queue is full. playerId={}, queueSize={}", request.getPlayerId(), queue.size());
-            return "queue-full";
-        }
-
-        queue.add(request.getPlayerId());
-        save();
-        broadcast();
-        log.info("Roulette spin queued. playerId={}, queueSize={}", request.getPlayerId(), queue.size());
-        return "queued";
-    }
-
     private synchronized void run() {
         long now = System.currentTimeMillis();
         if (runningAbuseId != null && isFinished(now)) {
             endRunning(now, true);
         }
 
-        if (pendingAbuseId != null) {
-            if (now >= rollEnd) {
-                finishRoll(now);
-            }
-            return;
+        if (pendingAbuseId != null && now >= rollEnd) {
+            finishRoll(now);
         }
-
-        AbuseConfig current = config.get();
-        if (!current.isEnabled() || runningAbuseId != null || now < cooldownUntil || queue.isEmpty()) {
-            return;
-        }
-        if (current.getAbuses().isEmpty()) {
-            return;
-        }
-
-        beginRoll(current.getAbuses(), queue.poll(), now);
     }
 
     /**
@@ -349,7 +312,7 @@ public class AbuseService {
     }
 
     private synchronized AbuseSnapshot snapshot() {
-        return new AbuseSnapshot(runningAbuseId, startTime, endTime, initiator, cooldownUntil, queue.size());
+        return new AbuseSnapshot(runningAbuseId, startTime, endTime, initiator, cooldownUntil, 0);
     }
 
     private void broadcast() {
@@ -371,8 +334,10 @@ public class AbuseService {
         this.pendingAbuseId = data.getPendingAbuseId();
         this.pendingPlayer = data.getPendingPlayer();
         this.rollEnd = data.getRollEnd();
-        this.queue.addAll(data.getQueue());
-        log.info("Abuse state loaded. runningAbuseId={}, cooldownUntil={}, queueSize={}", runningAbuseId, cooldownUntil, queue.size());
+        // Keep previously paid spins for reconciliation without scheduling them.
+        this.legacyPaidSpins = data.getQueue() == null ? List.of() : List.copyOf(data.getQueue());
+        log.info("Abuse state loaded. runningAbuseId={}, cooldownUntil={}, legacyPaidSpins={}",
+                runningAbuseId, cooldownUntil, legacyPaidSpins.size());
     }
 
     private void save() {
@@ -386,7 +351,7 @@ public class AbuseService {
         data.setPendingAbuseId(pendingAbuseId);
         data.setPendingPlayer(pendingPlayer);
         data.setRollEnd(rollEnd);
-        data.setQueue(List.copyOf(queue));
+        data.setQueue(legacyPaidSpins);
 
         lastSave = lastSave
                 .handle((ignored, error) -> null)

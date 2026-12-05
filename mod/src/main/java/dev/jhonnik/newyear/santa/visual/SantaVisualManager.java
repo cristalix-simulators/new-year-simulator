@@ -12,7 +12,6 @@ import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.MutableV3;
 import gg.cristalix.enginex.math.boundingbox.util.BoundingBoxUtil;
-import gg.cristalix.enginex.render.context.type.Overlay;
 import gg.cristalix.enginex.render.context.type.WorldContext;
 
 import org.lwjgl.input.Mouse;
@@ -25,7 +24,6 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
 
     private final SantaBagMenuManager bagMenuManager;
     private final SantaBagHoverInfo hoverInfo = new SantaBagHoverInfo();
-    private final TopHudVisibility topHudVisibility;
     private final SantaRollManager rollManager;
     private boolean rightButtonDown;
 
@@ -35,13 +33,13 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
             SantaRollManager rollManager
     ) {
         this.bagMenuManager = bagMenuManager;
-        this.topHudVisibility = topHudVisibility;
+        hoverInfo.setShownListener(shown -> topHudVisibility.setBlocked(TopHudBlocker.SANTA_BAG_HOVER, shown));
         this.rollManager = rollManager;
     }
 
     @Override
     public void init() {
-        Overlay.add(hoverInfo);
+        hoverInfo.register();
 
         Enginex.registerEvent(GameTickPre.class, event -> updateInput());
         Enginex.registerEvent(MousePress.class, event -> {
@@ -60,19 +58,18 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
         rightButtonDown = pressed;
 
         if (rollManager.isBusy()) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             return;
         }
 
         if (hovered == null || hovered.getData().getKind() != SantaVisualKind.BAG
                 || !isWithinInteractionDistance(hovered.getData())) {
-            hideHoverInfo();
+            hoverInfo.setShown(false);
             return;
         }
 
         hoverInfo.update(hovered.getData());
-        hoverInfo.setEnabled(true);
-        topHudVisibility.setBlocked(TopHudBlocker.SANTA_BAG_HOVER, true);
+        hoverInfo.setShown(true);
     }
 
     private void interact(SantaVisualData data) {
@@ -131,11 +128,6 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
         double dz = playerPosition.getZ() - position[2];
 
         return dx * dx + dy * dy + dz * dz <= distance * distance;
-    }
-
-    private void hideHoverInfo() {
-        hoverInfo.setEnabled(false);
-        topHudVisibility.setBlocked(TopHudBlocker.SANTA_BAG_HOVER, false);
     }
 
     @Override

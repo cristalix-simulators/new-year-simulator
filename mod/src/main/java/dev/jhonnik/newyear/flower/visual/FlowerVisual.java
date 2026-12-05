@@ -33,6 +33,8 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
     private final ProgressBar progressBar;
 
     private boolean attacking;
+    private long hitCooldownMillis;
+    private long nextHitAt;
 
     public FlowerVisual(FlowerVisualData data) {
         setOrigin(new V3(0.5, 0, 0.5));
@@ -71,9 +73,22 @@ public class FlowerVisual extends AbstractElement<FlowerVisual> implements Visua
 
     public void applyAttackState(FlowerAttackStatePayload payload) {
         attacking = payload.isAttacking();
+        hitCooldownMillis = payload.getTotalCooldownMillis();
+        nextHitAt = System.currentTimeMillis() + payload.getRemainingCooldownMillis();
         data.setHealth(payload.getHealth());
         data.setMaxHealth(payload.getMaxHealth());
         updateProgressBar();
+    }
+
+    /**
+     * Share of the cooldown before the next hit that has already passed, zero while not attacked.
+     */
+    double getHitProgress() {
+        if (!attacking || hitCooldownMillis <= 0) {
+            return 0;
+        }
+        double remaining = nextHitAt - System.currentTimeMillis();
+        return Math.max(0, Math.min(1, 1 - remaining / hitCooldownMillis));
     }
 
     private void updateProgressBar() {

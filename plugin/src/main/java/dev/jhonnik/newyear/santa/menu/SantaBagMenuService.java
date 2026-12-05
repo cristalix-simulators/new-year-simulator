@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -116,6 +117,7 @@ public final class SantaBagMenuService {
                         player.getCraftDelivery().reservedGiftIds(),
                         bag == null ? 0 : bag.getProgress(),
                         bag == null ? 0 : bag.getTarget(),
+                        bag == null ? Map.of() : bag.getConfig().getBag().getGiftWeights(),
                         acceptedCount,
                         canContribute,
                         error

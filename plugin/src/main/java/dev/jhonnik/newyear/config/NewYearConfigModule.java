@@ -29,7 +29,7 @@ import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperConfig;
 import dev.jhonnik.newyear.wrappingpaper.config.WrappingPaperCraftConfig;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
-import dev.jhonnik.newyear.abuse.event.sumo.SnowSumoConfig;
+import dev.jhonnik.newyear.abuse.event.config.ArenaEventConfig;
 import dev.matswuuu.config.ConfigurationService;
 import dev.matswuuu.simulator.config.ConfigModule;
 import lombok.Getter;
@@ -38,6 +38,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
+import java.util.List;
 import java.util.function.Predicate;
 
 @Getter
@@ -47,6 +48,11 @@ public final class NewYearConfigModule extends ConfigModule {
             FileSystems.getDefault().getPathMatcher("glob:git/*/*");
     private static final PathMatcher PATH_MATCHER =
             FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/**");
+    /**
+     * The realm settings of the arena realm, they would override the ones of the game servers.
+     */
+    private static final PathMatcher EVENT_REALM_MATCHER =
+            FileSystems.getDefault().getPathMatcher("glob:git/*/new-year/event/eventRealm.yml");
 
     private ConfigSupplier<ArtifactConfig> artifactConfig;
     private ConfigSupplier<FlowerConfig> flowerConfig;
@@ -76,7 +82,9 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<PatronConfig> patronConfig;
     private ConfigSupplier<CatConfig> catConfig;
     private ConfigSupplier<AbuseConfig> abuseConfig;
-    private ConfigSupplier<SnowSumoConfig> snowSumoConfig;
+    private ConfigSupplier<ArenaEventConfig> snowSumoConfig;
+    private ConfigSupplier<ArenaEventConfig> raceConfig;
+    private ConfigSupplier<ArenaEventConfig> frostHydraConfig;
 
     public NewYearConfigModule(ObjectMapper objectMapper) {
         super(objectMapper);
@@ -85,7 +93,7 @@ public final class NewYearConfigModule extends ConfigModule {
     @Override
     public Predicate<Path> getConfigFilter() {
         return path -> ROOT_MATCHER.matches(path)
-                || PATH_MATCHER.matches(path);
+                || PATH_MATCHER.matches(path) && !EVENT_REALM_MATCHER.matches(path);
     }
 
     @Override
@@ -119,6 +127,15 @@ public final class NewYearConfigModule extends ConfigModule {
         patronConfig = service.registerConfig(PatronConfig.class, "newYear.patron");
         catConfig = service.registerConfig(CatConfig.class, "newYear.cats");
         abuseConfig = service.registerConfig(AbuseConfig.class, "newYear.abuse");
-        snowSumoConfig = service.registerConfig(SnowSumoConfig.class, "newYear.snowSumo");
+        snowSumoConfig = service.registerConfig(ArenaEventConfig.class, "newYear.snowSumo");
+        raceConfig = service.registerConfig(ArenaEventConfig.class, "newYear.race");
+        frostHydraConfig = service.registerConfig(ArenaEventConfig.class, "newYear.frostHydra");
+    }
+
+    /**
+     * The events that run on the arena realm.
+     */
+    public List<ConfigSupplier<ArenaEventConfig>> getArenaConfigs() {
+        return List.of(snowSumoConfig, raceConfig, frostHydraConfig);
     }
 }

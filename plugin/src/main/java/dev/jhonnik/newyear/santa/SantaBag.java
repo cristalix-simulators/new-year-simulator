@@ -16,6 +16,7 @@ public final class SantaBag {
     private final Location secondCorner;
 
     private SantaEventPhase phase = SantaEventPhase.COLLECTING;
+    private int target;
     private int progress;
     private long phaseEndsAt;
 
@@ -24,21 +25,26 @@ public final class SantaBag {
             SantaLocationDefinition definition,
             Location location,
             Location firstCorner,
-            Location secondCorner
+            Location secondCorner,
+            int target
     ) {
         this.config = config;
         this.definition = definition;
         this.location = location.clone();
         this.firstCorner = firstCorner.clone();
         this.secondCorner = secondCorner.clone();
+        this.target = target;
     }
 
     public String getWorldId() {
         return definition.getWorldId();
     }
 
-    public int getTarget() {
-        return definition.getTarget();
+    void updateTarget(int target, long now) {
+        this.target = Math.max(progress, target);
+        if (progress >= this.target) {
+            startLaunching(now);
+        }
     }
 
     public double getProgressFraction() {
@@ -57,12 +63,12 @@ public final class SantaBag {
         return secondCorner.clone();
     }
 
-    void addGift(long now) {
+    void addGift(int points, long now) {
         if (phase != SantaEventPhase.COLLECTING) {
             throw new IllegalStateException("Santa bag is not accepting gifts");
         }
 
-        progress++;
+        progress += Math.min(points, target - progress);
 
         if (progress >= getTarget()) {
             startLaunching(now);
@@ -70,11 +76,8 @@ public final class SantaBag {
     }
 
     void restoreProgress(int previousProgress, long now) {
-        progress = Math.min(previousProgress, getTarget());
-
-        if (progress >= getTarget()) {
-            startLaunching(now);
-        }
+        progress = previousProgress;
+        updateTarget(target, now);
     }
 
     void startFlight(long now) {
