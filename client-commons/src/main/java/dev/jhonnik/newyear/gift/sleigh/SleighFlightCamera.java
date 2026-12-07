@@ -35,6 +35,7 @@ public final class SleighFlightCamera {
     /**
      * @param focus the height above the sleigh position of the point the camera looks at
      */
+    @SuppressWarnings({"deprecation", "removal"}) // the client API has no other setter for the angle of an entity
     public void orient(OrientCamera event, V3 sleighPosition, float heading, double height, double distance,
                        double focus) {
         Entity origin = Enginex.getMinecraft().getRenderViewEntity();
@@ -53,6 +54,11 @@ public final class SleighFlightCamera {
         double originX = origin.getLastX() + (origin.getX() - origin.getLastX()) * partial;
         double originY = origin.getLastY() + (origin.getY() - origin.getLastY()) * partial;
         double originZ = origin.getLastZ() + (origin.getZ() - origin.getLastZ()) * partial;
+        // The game rebuilds the list of visible chunks, and draws the entities of those chunks only, when the view
+        // entity moves or turns. The view entity stands still during a flight, so it turns with the camera: otherwise
+        // a turn of the sleigh shows chunks without blocks and hides the rider and the pets for a moment.
+        origin.setAngle(yaw, pitch);
+        origin.setPrevRotationPitch(pitch);
         event.setCancelled(true);
         GlStateManager.loadIdentity();
         GlStateManager.rotate(pitch, 1, 0, 0);
