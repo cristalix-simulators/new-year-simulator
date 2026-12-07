@@ -1,25 +1,22 @@
 package dev.jhonnik.newyear.abuse.donate;
 
-import dev.jhonnik.newyear.abuse.AbuseRouletteItem;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItemService;
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
-import dev.jhonnik.newyear.player.NewYearPlayerService;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.donate.DonateProcessor;
 import dev.matswuuu.simulator.donate.PurchaseData;
 import dev.matswuuu.simulator.donate.PurchaseStatus;
-import dev.matswuuu.simulator.number.BigNumber;
-import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 
 public class AbuseDonateProcessor implements DonateProcessor<NewYearPlayer, Void> {
 
     private final ConfigSupplier<AbuseConfig> config;
-    private final NewYearPlayerService playerService;
+    private final AbuseRouletteItemService rouletteItems;
 
-    public AbuseDonateProcessor(ConfigSupplier<AbuseConfig> config, NewYearPlayerService playerService) {
+    public AbuseDonateProcessor(ConfigSupplier<AbuseConfig> config, AbuseRouletteItemService rouletteItems) {
         this.config = config;
-        this.playerService = playerService;
+        this.rouletteItems = rouletteItems;
     }
 
     @Override
@@ -37,12 +34,6 @@ public class AbuseDonateProcessor implements DonateProcessor<NewYearPlayer, Void
 
     @Override
     public void process(NewYearPlayer player, PurchaseData<Void> purchaseData) {
-        TextureDisplay display = new TextureDisplay();
-        display.setPath(config.get().getItemTexture());
-
-        AbuseRouletteItem item = new AbuseRouletteItem();
-        item.setDisplay(display);
-        item.setQuantity(new BigNumber(purchaseData.count()));
-        playerService.addItem(player, item);
+        rouletteItems.give(player, purchaseData.count());
     }
 }

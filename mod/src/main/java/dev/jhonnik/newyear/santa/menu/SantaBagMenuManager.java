@@ -32,14 +32,7 @@ public class SantaBagMenuManager implements Bean {
         lastOpenAt = now;
         pendingOpen = UUID.randomUUID();
 
-        try {
-            MessageService.get().sendJson(
-                    OpenSantaBagRequest.CHANNEL,
-                    new OpenSantaBagRequest(pendingOpen, worldId)
-            );
-        } catch (RuntimeException e) {
-            pendingOpen = null;
-        }
+        MessageService.get().sendJson(OpenSantaBagRequest.CHANNEL, new OpenSantaBagRequest(pendingOpen, worldId));
     }
 
     private void handlePayload(SantaBagMenuPayload payload) {

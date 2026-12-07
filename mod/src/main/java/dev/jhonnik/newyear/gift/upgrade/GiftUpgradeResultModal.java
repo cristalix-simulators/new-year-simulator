@@ -21,7 +21,7 @@ import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenu.fitText;
+import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuElements.fitText;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.daynight;
 import gg.cristalix.wada.Wada;
 import gg.cristalix.wada.color.Color;
 import gg.cristalix.wada.component.vignette.data.Vignette;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -28,10 +27,6 @@ public final class NightVignetteService {
         Wada.get().getVignetteHighlighter().show(Vignette.builder()
                 .color(color)
                 .build(), player);
-    }
-
-    public void removeOfflinePlayers() {
-        phases.keySet().removeIf(playerId -> Bukkit.getPlayer(playerId) == null);
     }
 
     public void forget(Player player) {

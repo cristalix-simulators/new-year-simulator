@@ -2,13 +2,13 @@ package dev.jhonnik.newyear.santa.roll;
 
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.ui.HudContainer;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.player.hud.TopHud;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
@@ -32,8 +32,8 @@ public final class SantaRollManager implements Bean {
 
     private static final int MAX_ACTIVE_ROLLS = 3;
 
-    private static final double WIDTH = 660;
-    private static final double ROW_HEIGHT = 120;
+    private static final double WIDTH = SantaRollHud.WIDTH;
+    private static final double ROW_HEIGHT = SantaRollHud.HEIGHT + 6;
     private static final double QUEUE_HEIGHT = 20;
 
     private static final long RETRY_NANOS = 2_000_000_000L;
@@ -43,13 +43,12 @@ public final class SantaRollManager implements Bean {
     private static final long ROW_EXIT_NANOS = 200_000_000L;
     private static final long ROW_MOVE_NANOS = 450_000_000L;
 
-    private final Container root = new Container()
+    private final Container root = new HudContainer()
             .setSize(new V3(WIDTH, QUEUE_HEIGHT))
             .setOriginAndAlign(Relative.TOP)
             .setInteractive(false);
 
     private final Text queued = new Text()
-            .setScale(0.7)
             .setColor(Palette.WHITE_86)
             .setOriginAndAlign(Relative.TOP_RIGHT)
             .setPos(new V3(-8, 0))
@@ -68,8 +67,6 @@ public final class SantaRollManager implements Bean {
 
     public SantaRollManager(NewYearMenuTheme menuTheme) {
         menuTheme.watchRoot(root);
-        root.setSkipRenderWhenDebugInfoOpen(true);
-        root.setSkipRenderWhenPlayerListOpen(true);
         root.addChild(queued);
 
         root.registerEvent(
@@ -133,14 +130,7 @@ public final class SantaRollManager implements Bean {
 
         pending.lastSentAt = System.nanoTime();
 
-        try {
-            MessageService.get().sendJson(
-                    PickupSantaDropRequest.CHANNEL,
-                    pending.request
-            );
-        } catch (RuntimeException exception) {
-            fail(pending, NewYearI18n.COMMON_REQUEST_FAILED);
-        }
+        MessageService.get().sendJson(PickupSantaDropRequest.CHANNEL, pending.request);
     }
 
     private void handlePayload(SantaRollPayload payload) {
@@ -541,8 +531,6 @@ public final class SantaRollManager implements Bean {
         private long moveStartedAt;
 
         private RollSlot() {
-            hud.setScale(1);
-
             container = new Container()
                     .setSize(new V3(WIDTH, ROW_HEIGHT))
                     .setInteractive(false)

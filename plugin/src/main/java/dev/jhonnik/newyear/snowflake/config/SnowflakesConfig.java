@@ -2,7 +2,6 @@ package dev.jhonnik.newyear.snowflake.config;
 
 import dev.matswuuu.simulator.rare.Rarity;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
@@ -10,9 +9,6 @@ import java.util.Map;
 
 @Data
 public class SnowflakesConfig {
-
-    @NotBlank
-    private String resourceName;
 
     @NotEmpty
     private Map<Integer, Map<Rarity, @Valid SnowflakeRange>> flowers;

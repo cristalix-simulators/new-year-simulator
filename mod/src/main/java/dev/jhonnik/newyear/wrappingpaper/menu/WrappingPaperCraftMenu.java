@@ -159,9 +159,9 @@ public class WrappingPaperCraftMenu extends AbstractMenu {
         VerticalLayout durationRows = new VerticalLayout()
                 .setSpacing(7)
                 .addChild(createDetailRow(new Text(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_ONE_PAPER),
-                                unitDurationText.setColor(Palette.CYAN_LIGHT)),
+                                unitDurationText.setColor(NewYearMenuTheme.TITLE)),
                         createDetailRow(new Text(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_WHOLE_BATCH),
-                                batchDurationText.setColor(Palette.YELLOW_LIGHT)));
+                                batchDurationText.setColor(NewYearMenuTheme.TITLE)));
 
         BlockElement<VerticalLayout> durationSection = getBlock(NewYearI18n.WRAPPINGPAPER_WRAPPING_PAPER_CRAFT_MENU_CRAFT_TIME, LEFT_CONTENT_WIDTH, durationRows);
 

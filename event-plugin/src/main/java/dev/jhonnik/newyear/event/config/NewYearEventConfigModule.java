@@ -15,7 +15,8 @@ import java.util.function.Predicate;
 
 /**
  * The configs of the arena realm: the root of the config repository, the event directory, the resource pack and the
- * gift delivery, whose sleigh the race flies.
+ * gift delivery, whose sleigh the race flies. The donate config is read only for the values that the event configs
+ * refer to, such as the icon of the roulette item.
  */
 @Getter
 public final class NewYearEventConfigModule extends BaseConfigModule {
@@ -33,10 +34,12 @@ public final class NewYearEventConfigModule extends BaseConfigModule {
         String configDir = ConfigDirectory.require();
         PathMatcher event = ConfigDirectory.matcher(configDir, "event/**");
         PathMatcher resourcePack = ConfigDirectory.matcher(configDir, "resourcePack.yml");
+        PathMatcher donate = ConfigDirectory.matcher(configDir, "donate.yml");
         PathMatcher delivery = ConfigDirectory.matcher(configDir, "gift/giftDelivery.yml");
         return path -> ConfigDirectory.rootMatcher().matches(path)
                 || event.matches(path)
                 || resourcePack.matches(path)
+                || donate.matches(path)
                 || delivery.matches(path);
     }
 

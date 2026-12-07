@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.abuse;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -12,13 +11,11 @@ import java.util.UUID;
 /**
  * Realm to abuse service request.
  *
- * <p>Responses: {@code started}, {@code stopped}, {@code busy}, {@code cooldown},
- * {@code unknown}, {@code disabled}, {@code not-running}.
+ * <p>The service sends the request back with the {@link AbuseResponse} filled in.
  */
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@AllArgsConstructor
 @Data
 public class AbuseRequestPayload extends CorePackage {
 
@@ -32,7 +29,9 @@ public class AbuseRequestPayload extends CorePackage {
      */
     private boolean force;
     private UUID playerId;
-    private String response;
+    private AbuseResponse response;
+    /** Epoch millis when the current blocking phase is expected to end, or zero if unknown. */
+    private long blockedUntil;
 
     public AbuseRequestPayload(Action action, String abuseId, boolean force, UUID playerId) {
         this.action = action;
@@ -46,9 +45,7 @@ public class AbuseRequestPayload extends CorePackage {
         START,
         /** Admin stop of the running abuse, starts the cooldown. */
         STOP,
-        /** Legacy purchase-time request. */
-        ROULETTE,
-        /** Admin roll: random abuse with the roulette animation, never queued. */
+        /** Admin roll: random abuse with the roulette animation. */
         ROLL,
         /** Uses a roulette item to start a random abuse immediately. */
         ACTIVATE

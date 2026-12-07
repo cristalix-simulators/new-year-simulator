@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.abuse.AbuseBannerData;
 import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.artifact.persistence.ArtifactDocument;
 import dev.jhonnik.newyear.config.NewYearConfigModule;
@@ -61,6 +62,7 @@ public final class NewYearPlugin extends SimulatorPlugin {
                                 new NamedType(Flower.class, Flower.TYPE),
                                 new NamedType(FlowerDocument.class, Flower.TYPE),
 
+                                new NamedType(AbuseBannerData.class, AbuseBannerData.TYPE),
                                 new NamedType(FlowerVisualData.class, FlowerVisualData.TYPE),
 
                                 new NamedType(Gift.class, Gift.TYPE),
@@ -109,9 +111,7 @@ public final class NewYearPlugin extends SimulatorPlugin {
 
         NewYearConfigModule configModule = registerModule(new NewYearConfigModule(objectMapper));
 
-        MongoModule mongoModule = registerModule(
-                new MongoModule(this, objectMapper, configModule.getMongoConfig())
-        );
+        registerModule(new MongoModule(this, objectMapper, configModule.getMongoConfig()));
 
         registerModule(new WadaModule(this, true));
 
@@ -127,7 +127,6 @@ public final class NewYearPlugin extends SimulatorPlugin {
                 this,
                 objectMapper,
                 configModule,
-                mongoModule.getC7xDatabase(),
                 friendBoostModule.getService(),
                 abuseModule.getService()
         ));

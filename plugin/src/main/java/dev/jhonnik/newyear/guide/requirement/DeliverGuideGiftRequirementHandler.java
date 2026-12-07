@@ -1,7 +1,7 @@
 package dev.jhonnik.newyear.guide.requirement;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
-import dev.jhonnik.newyear.guide.GuideGiftState;
+import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.simulator.guide.GuideRequirementContext;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -12,6 +12,12 @@ public final class DeliverGuideGiftRequirementHandler
         implements RequirementHandler<
         GuideRequirementContext,
         DeliverGuideGiftRequirement> {
+
+    private final GuideGiftService guideGifts;
+
+    public DeliverGuideGiftRequirementHandler(GuideGiftService guideGifts) {
+        this.guideGifts = guideGifts;
+    }
 
     @Override
     public BigNumber getRequired(DeliverGuideGiftRequirement requirement) {
@@ -24,13 +30,7 @@ public final class DeliverGuideGiftRequirementHandler
             return BigNumber.ZERO;
         }
 
-        GuideGiftState state = player.getGuideGift();
-
-        boolean completed = state.isDelivered()
-                && requirement.getWorldId().equals(state.getWorldId())
-                && requirement.getChimneyId().equals(state.getChimneyId());
-
-        return completed ? new BigNumber(1, 0) : BigNumber.ZERO;
+        return guideGifts.isDelivered(player) ? new BigNumber(1, 0) : BigNumber.ZERO;
     }
 
     @Override

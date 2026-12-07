@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import dev.jhonnik.newyear.gift.GiftLockService;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.daynight.DayNightService;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
 
 public final class SleighService {
 
+    private final GiftLockService giftLocks;
     private final ConfigSupplier<GiftDeliveryConfig> config;
     private final DayNightService dayNight;
     private final GiftDeliveryService delivery;
@@ -75,8 +77,10 @@ public final class SleighService {
             MenuService menuService,
             GuideGiftService guideGifts,
             GuideService guide,
-            NewYearStatService stats
+            NewYearStatService stats,
+            GiftLockService giftLocks
     ) {
+        this.giftLocks = giftLocks;
         this.stats = stats;
         this.config = config;
         this.dayNight = dayNight;
@@ -197,7 +201,11 @@ public final class SleighService {
                     flight.attempt = null;
                     if (hit) {
                         Gift gift = findGift(player, flight.giftId);
-                        require(gift != null, NewYearI18n.SLEIGH_GIFT_MISSING);
+                        if (gift == null) {
+                            error = NewYearI18n.SLEIGH_GIFT_MISSING;
+                            nextLeg(player, flight);
+                            break;
+                        }
                         CraftDeliveryState.Order order = flight.orderId == null ? null : player.getCraftDelivery().getOrders()
                                 .stream().filter(value -> value.getId().equals(flight.orderId)
                                 && gift.getId().equals(value.getGiftId())).findFirst().orElse(null);
@@ -310,6 +318,8 @@ public final class SleighService {
                 if (!updateIdle) {
                     continue;
                 }
+                // Polled: the state depends on perks, the inventory and the guide, which have no change events.
+                // Only a changed state is sent.
                 IdleState state = idleState(player);
                 if (!state.equals(idleStates.put(player.getId(), state))) {
                     send(player, null, false, "");
@@ -322,8 +332,8 @@ public final class SleighService {
                 finish(player, NewYearI18n.SLEIGH_FLIGHT_COMPLETE);
                 continue;
             }
-            hideFlyingPlayer(bukkit, flight);
             if (updateIdle) {
+                // Wada markers have no events, markers added during the flight are hidden here.
                 hideFlightMarkers(bukkit, flight);
             }
             Location nextPosition = position(flight, now);
@@ -446,8 +456,7 @@ public final class SleighService {
         }
         flight.orderId = null;
         return player.getInventory().getItems(Gift.class).stream()
-                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
-                .filter(gift -> !player.getGuideGift().matchesGift(gift.getId()))
+                .filter(gift -> !giftLocks.isLocked(player, gift.getId()))
                 .min(Comparator.comparing(Gift::getFinalPrice)).orElse(null);
     }
 
@@ -770,13 +779,27 @@ public final class SleighService {
         return flights.containsKey(playerId);
     }
 
-    public void disconnect(Player player) {
-        Flight flight = flights.remove(player.getUniqueId());
+    /**
+     * A joining player, or one who changed the world, must not see the flying ones either.
+     */
+    public void hideFlyingPlayersFrom(Player viewer) {
+        flights.forEach((id, flight) -> {
+            Player target = Bukkit.getPlayer(id);
+            if (target != null && !target.equals(viewer) && viewer.canSee(target)) {
+                flight.hiddenFrom.add(viewer.getUniqueId());
+                viewer.hidePlayer(plugin, target);
+            }
+        });
+    }
+
+    public void disconnect(NewYearPlayer player) {
+        Flight flight = flights.remove(player.getId());
         if (flight != null) {
-            restorePlayer(player, flight, true);
+            refundUnusedFuel(player, flight);
+            restorePlayer(player.getPlayer(), flight, true);
         }
-        orders.disconnect(player.getUniqueId());
-        idleStates.remove(player.getUniqueId());
+        orders.disconnect(player.getId());
+        idleStates.remove(player.getId());
     }
 
     private static final class Flight {

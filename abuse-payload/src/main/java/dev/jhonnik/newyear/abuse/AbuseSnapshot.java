@@ -26,7 +26,6 @@ public class AbuseSnapshot {
      * Epoch millis until which no new abuse may start.
      */
     private long cooldownUntil;
-    private int queueSize;
 
     public boolean active() {
         return abuseId != null && System.currentTimeMillis() < endTime;

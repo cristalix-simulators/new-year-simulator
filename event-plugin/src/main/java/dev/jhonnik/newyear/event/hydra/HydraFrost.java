@@ -169,6 +169,9 @@ final class HydraFrost {
             }
             double decay = fight.lanterns().warms(player.getLocation())
                     ? settings.getLanternDecayPerSecond() : settings.getDecayPerSecond();
+            if (fighter.has(HydraBuff.WARMTH, fight.now())) {
+                decay *= fight.config().getGifts().getWarmthDecayMultiplier();
+            }
             fighter.setFrost(Math.max(0, fighter.getFrost() - decay / TICKS_PER_SECOND));
         }
     }

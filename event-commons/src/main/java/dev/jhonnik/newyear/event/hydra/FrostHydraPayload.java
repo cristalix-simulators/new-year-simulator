@@ -21,7 +21,7 @@ public final class FrostHydraPayload {
 
     /**
      * Server to client: the state of the hydra. The client draws its model, turned the way the server says, and the bar
-     * of its health. The hydra is a world model of the client: a model on an entity does not turn.
+     * of its health.
      */
     public static final String BOSS = "sim:hydra-boss";
 
@@ -210,29 +210,21 @@ public final class FrostHydraPayload {
          */
         @SerializedName("active")
         private boolean active;
+        /**
+         * The model of the hydra with the animation it plays now.
+         */
         @SerializedName("model")
         private ModelDisplay model;
         /**
-         * Where the model stands.
+         * Where the hydra stands: x, y and z.
          */
-        @SerializedName("x")
-        private double x;
-        @SerializedName("y")
-        private double y;
-        @SerializedName("z")
-        private double z;
+        @SerializedName("pos")
+        private double[] pos;
         /**
          * The degrees added to the yaw for the model to look that way.
          */
         @SerializedName("modelYaw")
         private double modelYaw;
-        @SerializedName("animation")
-        private String animation;
-        /**
-         * Grows with every started animation, so the same one can start again.
-         */
-        @SerializedName("animationId")
-        private int animationId;
         /**
          * Where the hydra is turned, in degrees of the game.
          */
@@ -294,6 +286,11 @@ public final class FrostHydraPayload {
          */
         @SerializedName("duration")
         private long duration;
+        /**
+         * The texture of the picture of the buff, empty for none.
+         */
+        @SerializedName("texture")
+        private String texture;
     }
 
     @NoArgsConstructor

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.gift.delivery;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.NewYearStat;
@@ -68,7 +69,7 @@ public class GiftDeliveryService {
         BigNumber reward = newYearStatService.applyBonus(player, gift.getFinalPrice(), NewYearStat.INCOME_BONUS)
                 .multiply(1 + orderBonus);
         playerService.takeItem(player, gift);
-        player.addResource("money", reward);
+        player.addResource(NewYearResource.MONEY, reward);
         if (tutorialDelivery) {
             player.getGuideGift().setDelivered(true);
         }

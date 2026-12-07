@@ -26,14 +26,6 @@ public final class FeatureMenu extends AbstractMenu {
         setHeader(title);
     }
 
-    /**
-     * Shows the content right over the world under the header, without the shared plate.
-     */
-    public void setFloatingContent(LoadingContainer content) {
-        getRootElement().addChild(content);
-        setHeader(title);
-    }
-
     public void setOnOpen(Runnable onOpen) {
         this.onOpen = onOpen;
     }

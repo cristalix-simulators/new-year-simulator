@@ -16,7 +16,6 @@ public class DayNightService {
     private DayNightPhase currentPhase;
     private long phaseEndsAtMillis;
     private long phaseDurationMillis;
-    private long nightSequence;
     private final List<Consumer<DayNightPhase>> phaseChangeListeners = new ArrayList<>();
 
     public DayNightService(ConfigSupplier<DayNightConfig> config) {
@@ -32,10 +31,6 @@ public class DayNightService {
                 currentPhase = DayNightPhase.NIGHT;
             } else {
                 currentPhase = DayNightPhase.DAY;
-            }
-
-            if (currentPhase == DayNightPhase.NIGHT) {
-                nightSequence++;
             }
 
             long nextPhaseStartedAt = phaseEndsAtMillis;
@@ -65,10 +60,6 @@ public class DayNightService {
         phaseDurationMillis = getConfiguredDurationMillis(phase);
         phaseEndsAtMillis = System.currentTimeMillis() + phaseDurationMillis;
 
-        if (previousPhase == DayNightPhase.DAY && phase == DayNightPhase.NIGHT) {
-            nightSequence++;
-        }
-
         if (previousPhase != null && previousPhase != currentPhase) {
             notifyPhaseChanged();
         }
@@ -79,13 +70,13 @@ public class DayNightService {
         return currentPhase;
     }
 
-    public long getNightSequence() {
-        tick();
-        return nightSequence;
-    }
-
     public boolean isNight() {
         return getCurrentPhase() == DayNightPhase.NIGHT;
+    }
+
+    public long getPhaseEndsAtMillis() {
+        tick();
+        return phaseEndsAtMillis;
     }
 
     public long getPhaseDurationMillis() {

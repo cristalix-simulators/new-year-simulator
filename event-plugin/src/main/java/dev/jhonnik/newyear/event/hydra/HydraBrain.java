@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.event.hydra;
 
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -46,6 +47,11 @@ final class HydraBrain {
      */
     private HydraAttackType entry;
     private long pauseUntil;
+    /**
+     * The attack the hydra has picked and gathers itself for: the players see it coming before it starts.
+     */
+    private HydraAttackType preparing;
+    private long preparedAt;
     private long stunUntil;
     private int hits;
     private final Set<UUID> hitters = new HashSet<>();
@@ -80,6 +86,7 @@ final class HydraBrain {
             attack.abort();
         }
         stunUntil = 0;
+        preparing = null;
         entry = phase == 2 ? HydraAttackType.FROST_BREATH : HydraAttackType.ABSOLUTE_ZERO;
         run(new PhaseShiftAttack(fight));
     }
@@ -121,6 +128,17 @@ final class HydraBrain {
             }
             stunUntil = 0;
             rest();
+        }
+
+        if (preparing != null) {
+            watch();
+            if (fight.now() < preparedAt) {
+                return;
+            }
+            HydraAttackType type = preparing;
+            preparing = null;
+            run(type.create(fight));
+            return;
         }
 
         if (attack != null) {
@@ -194,7 +212,14 @@ final class HydraBrain {
         usedAt.put(type, fight.now());
         last = type;
         aimed = type.isGeneral() ? 0 : aimed + 1;
-        run(type.create(fight));
+        Duration lead = fight.config().getAttacks().getLeadIn().getOrDefault(type.name(), Duration.ZERO);
+        if (lead.isZero()) {
+            run(type.create(fight));
+            return;
+        }
+        preparing = type;
+        preparedAt = fight.now() + FrostHydraFight.ticks(lead);
+        fight.startGathering(type.isStrong());
     }
 
     private void run(HydraAttack next) {
@@ -270,6 +295,7 @@ final class HydraBrain {
             attack = null;
         }
         entry = null;
+        preparing = null;
         stunUntil = 0;
     }
 

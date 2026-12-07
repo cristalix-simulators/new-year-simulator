@@ -4,25 +4,33 @@ import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.xdark.clientapi.event.gui.ScreenDisplay;
+import dev.xdark.clientapi.event.input.KeyPress;
+import dev.xdark.clientapi.gui.ingame.InventoryCreativeScreen;
+import dev.xdark.clientapi.gui.ingame.InventorySurvivalScreen;
 import dev.xdark.clientapi.event.lifecycle.GameTickPre;
 import gg.cristalix.enginex.Enginex;
+import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Everything the arena games show the same way, from the briefing to the results. A game adds its own things and fills
- * the cards at the bottom of the screen with {@link #setAbilities}.
+ * Everything the arena games show the same way, from the briefing and the countdown to the results. A game adds its own things and fills
+ * the cards at the bottom of the screen with {@link #setAbilities} and the cards at the left with {@link #setEffects}.
  */
 public final class ArenaHudManager implements Bean {
 
     private final BriefingMenu briefingMenu = new BriefingMenu();
-    private final ControlsHud controlsHud = new ControlsHud();
     private final TopHud topHud = new TopHud();
     private final StandingsHud standingsHud = new StandingsHud();
     private final AbilityHud abilityHud = new AbilityHud();
+    private final EffectHud effectHud = new EffectHud();
+    private final ControlsHud controlsHud = new ControlsHud();
     private final BannerHud bannerHud = new BannerHud();
+    private final LaunchHud launchHud = new LaunchHud();
+    private final BriefingHint briefingHint = new BriefingHint();
     private final ResultsHud resultsHud = new ResultsHud();
 
     private ArenaPayload.Briefing briefing;
@@ -32,15 +40,25 @@ public final class ArenaHudManager implements Bean {
     private ArenaPayload.Results results;
     private long returnAt;
     private List<Ability> abilities = Collections.emptyList();
+    private List<Effect> effects = Collections.emptyList();
     private boolean briefingShown;
+    private boolean briefingReading;
+    /**
+     * The game is on, and the guide is read when the player asks for it.
+     */
+    private boolean guideReadable;
+    private boolean reopenRequested;
 
     @Override
     public void init() {
-        controlsHud.init();
         topHud.init();
         standingsHud.init();
         abilityHud.init();
+        controlsHud.init();
+        effectHud.init();
         bannerHud.init();
+        launchHud.init();
+        briefingHint.init();
         resultsHud.init();
         MessageService.registerListener(ArenaPayload.Briefing.class, ArenaPayload.BRIEFING,
                 payload -> Enginex.getMinecraft().execute(() -> onBriefing(payload)));
@@ -54,6 +72,25 @@ public final class ArenaHudManager implements Bean {
                         () -> standingsHud.post(ArenaElements.localize(payload.getText()))));
         MessageService.registerListener(ArenaPayload.Results.class, ArenaPayload.RESULTS,
                 payload -> Enginex.getMinecraft().execute(() -> onResults(payload)));
+        // There is nothing to keep in the inventory on the events, the hotbar is all there is: the screen of the
+        // inventory is not shown, whatever the key it is opened with, in any game mode.
+        Enginex.registerEvent(ScreenDisplay.class, event -> {
+            if (event.getScreen() instanceof InventorySurvivalScreen || event.getScreen() instanceof InventoryCreativeScreen) {
+                event.setCancelled(true);
+            }
+        });
+        Enginex.registerEvent(KeyPress.class, event -> {
+            if (event.getKey() != Keyboard.KEY_TAB || Enginex.getScreen() != null || briefing == null) {
+                return;
+            }
+            if (briefingReading && briefingMenu.isClosedByPlayer()) {
+                reopenRequested = true;
+                event.setCancelled(true);
+            } else if (guideReadable) {
+                // The player list is not wanted here, TAB shows the controls while it is held.
+                event.setCancelled(true);
+            }
+        });
         Enginex.registerEvent(GameTickPre.class, event -> tick());
     }
 
@@ -71,6 +108,14 @@ public final class ArenaHudManager implements Bean {
      */
     public void setAbilities(List<Ability> abilities) {
         this.abilities = new ArrayList<>(abilities);
+    }
+
+    /**
+     * The cards at the left of the screen, from the top: what is on the player for a while. An empty list takes them
+     * away.
+     */
+    public void setEffects(List<Effect> effects) {
+        this.effects = new ArrayList<>(effects);
     }
 
     private void onBriefing(ArenaPayload.Briefing payload) {
@@ -106,10 +151,11 @@ public final class ArenaHudManager implements Bean {
         boolean launching = ArenaPayload.PHASE_LAUNCH.equals(phase);
         boolean playing = ArenaPayload.PHASE_PLAYING.equals(phase);
         long left = Math.max(0, phaseEnd - now);
+        guideReadable = launching || playing;
+        controlsHud.setVisible(guideReadable && Enginex.getScreen() == null && Keyboard.isKeyDown(Keyboard.KEY_TAB));
         updateBriefing(reading, ArenaPayload.PHASE_WAITING.equals(phase), left);
 
         boolean watching = hud != null && hud.getNote() != null && !hud.getNote().isEmpty();
-        controlsHud.setVisible((launching || playing) && !watching);
         topHud.setVisible(playing && hud != null);
         standingsHud.setVisible(playing && hud != null);
         standingsHud.tick();
@@ -117,33 +163,51 @@ public final class ArenaHudManager implements Bean {
             topHud.render(hud.getTimeLeft() <= 0 ? 0 : Math.max(1, hud.getTimeLeft() - (now - hudAt)),
                     hud.getHeadline());
         }
+        effectHud.setVisible(playing && !watching);
+        if (playing) {
+            effectHud.render(effects);
+        }
         abilityHud.setVisible(playing);
         if (playing) {
             abilityHud.render(watching
                     ? Collections.singletonList(
-                            new Ability(ArenaElements.localize(hud.getNote()), "", 0, AbstractMenu.TEXT_HOVER, false))
+                            new Ability(ArenaElements.localize(hud.getNote()), "", 0, AbstractMenu.TEXT_HOVER))
                     : abilities);
         }
-        bannerHud.tick(launching ? (left + 999) / 1000 : 0);
+        launchHud.tick(launching, left, briefing == null ? 0 : briefing.getMillisTotal());
+        bannerHud.tick();
         if (results != null) {
             resultsHud.tick(Math.max(0, returnAt - now), results.getReturnIn());
         }
     }
 
     /**
-     * The briefing stays on the screen while it is time to read it: whatever closes it, it comes back.
+     * The briefing stays on the screen while it is time to read it, unless the player closed it with its key: then the
+     * time and the key that opens it again are shown at the top. Anything else that closes it, it comes back.
      */
     private void updateBriefing(boolean reading, boolean waiting, long left) {
+        briefingReading = reading;
         if (reading) {
             briefingMenu.renderTimer(waiting, left, briefing.getMillisTotal());
-            if (Enginex.getScreen() == null) {
+            if (reopenRequested) {
+                reopenRequested = false;
+                briefingMenu.forgetClosed();
+            }
+            if (Enginex.getScreen() == null && !briefingMenu.isClosedByPlayer()) {
                 briefingMenu.open();
                 briefingShown = true;
             }
-        } else if (briefingShown) {
-            briefingShown = false;
-            if (Enginex.getCurrentScreen() == briefingMenu) {
-                briefingMenu.close();
+            briefingHint.tick(briefingMenu.isClosedByPlayer(), BriefingMenu.timerText(waiting, left),
+                    briefing.getMillisTotal() <= 0 ? 0 : left / (double) briefing.getMillisTotal());
+        } else {
+            reopenRequested = false;
+            briefingMenu.forgetClosed();
+            briefingHint.tick(false, "", 0);
+            if (briefingShown) {
+                briefingShown = false;
+                if (Enginex.getCurrentScreen() == briefingMenu) {
+                    briefingMenu.close();
+                }
             }
         }
     }

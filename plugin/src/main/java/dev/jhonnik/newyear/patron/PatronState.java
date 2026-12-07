@@ -10,6 +10,9 @@ public class PatronState {
     private Set<String> owned = new LinkedHashSet<>();
     private Map<Integer, String> equipped = new LinkedHashMap<>();
 
+    /**
+     * Keys and fragments saved before they became resources of the inventory, moved there when the player joins.
+     */
     private long keys;
     private int fragments;
     private boolean questSlotUnlocked;

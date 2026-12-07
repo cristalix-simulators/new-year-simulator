@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.artifact;
 
+import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.artifact.config.ArtifactConfig;
 import dev.jhonnik.newyear.artifact.config.ArtifactDefinition;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -178,6 +180,7 @@ public class ArtifactService {
                 ResourcePickupPayload.CHANNEL,
                 new ResourcePickupPayload("artifact:" + artifact.getId(), artifact, 1, null, 0L)
         );
+        NewYearSounds.play(player.getPlayer(), NewYearSound.ARTIFACT_OBTAIN);
         return true;
     }
 }

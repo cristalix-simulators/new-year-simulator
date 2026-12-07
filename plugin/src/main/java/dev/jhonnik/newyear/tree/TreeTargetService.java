@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.tree;
 
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.jhonnik.newyear.util.VoxelRay;
 import dev.matswuuu.simulator.util.WorldUtils;
 import dev.matswuuu.simulator.world.CustomBlockData;
 import dev.matswuuu.simulator.world.CustomWorldData;
@@ -14,7 +15,6 @@ import java.util.UUID;
 public class TreeTargetService {
 
     private static final double MAX_DISTANCE = 4.0;
-    private static final double STEP = 0.1;
 
     private final TreeService treeService;
 
@@ -43,22 +43,13 @@ public class TreeTargetService {
         UUID worldId = bukkitPlayer.getWorld().getUID();
         CustomWorldData worldData = player.getWorldData(worldId).orElse(null);
 
-        int previousX = Integer.MIN_VALUE;
-        int previousY = Integer.MIN_VALUE;
-        int previousZ = Integer.MIN_VALUE;
+        VoxelRay ray = new VoxelRay(eye.getX(), eye.getY(), eye.getZ(),
+                direction.getX(), direction.getY(), direction.getZ(), MAX_DISTANCE);
 
-        for (double distance = 0; distance <= MAX_DISTANCE; distance += STEP) {
-            int x = (int) Math.floor(eye.getX() + direction.getX() * distance);
-            int y = (int) Math.floor(eye.getY() + direction.getY() * distance);
-            int z = (int) Math.floor(eye.getZ() + direction.getZ() * distance);
-
-            if (x == previousX && y == previousY && z == previousZ) {
-                continue;
-            }
-
-            previousX = x;
-            previousY = y;
-            previousZ = z;
+        while (ray.next()) {
+            int x = ray.getX();
+            int y = ray.getY();
+            int z = ray.getZ();
 
             long blockKey = WorldUtils.getBlockKey(x, y, z);
 

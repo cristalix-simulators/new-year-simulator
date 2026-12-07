@@ -25,7 +25,7 @@ public final class ChimneyMarkerService {
 
     public ChimneyMarkerService(ConfigSupplier<GiftDeliveryConfig> config, Function<NewYearPlayer, Chimney> targetProvider) {
         this.targetProvider = targetProvider;
-        config.onReload(ignored -> reloadMarkers());
+        config.onReload(ignored -> clear());
     }
 
     public void tick() {
@@ -36,10 +36,6 @@ public final class ChimneyMarkerService {
                 syncPlayer(player);
             }
         }
-
-        markersByPlayer.keySet().removeIf(
-                playerId -> Bukkit.getPlayer(playerId) == null
-        );
     }
 
     public void syncPlayer(NewYearPlayer player) {
@@ -90,7 +86,11 @@ public final class ChimneyMarkerService {
         }
     }
 
-    private void reloadMarkers() {
+    public void destroy(UUID playerId) {
+        markersByPlayer.remove(playerId);
+    }
+
+    public void clear() {
         for (UUID playerId : new ArrayList<>(markersByPlayer.keySet())) {
             removeWorldMarker(playerId, Bukkit.getPlayer(playerId));
         }

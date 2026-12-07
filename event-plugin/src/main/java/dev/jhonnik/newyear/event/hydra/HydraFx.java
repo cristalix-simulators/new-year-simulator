@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 final class HydraFx {
 
     private static final int RING_POINTS = 28;
-    private static final V3 BAR_SIZE = new V3(120, 14);
-    private static final double BAR_SCALE = 0.5;
+    private static final V3 BAR_SIZE = new V3(160, 18);
+    private static final double BAR_SCALE = 0.6;
     private static final double LIFT = 0.35;
 
     private final Supplier<Collection<Player>> viewers;
@@ -118,7 +118,7 @@ final class HydraFx {
      */
     WorldReactiveProgress bar(Location at, double part, Color color) {
         WorldReactiveProgress bar = WorldReactiveProgress.builder()
-                .location(at)
+                .location(level(at))
                 .size(BAR_SIZE)
                 .scale(BAR_SCALE)
                 .small(true)
@@ -126,6 +126,8 @@ final class HydraFx {
                 .currentProgress(part)
                 .maxProgress(1)
                 .lookAtPlayer(true)
+                .adjustForTimer(false)
+                .progressAnimated(false)
                 .key("frost-hydra-" + createdObjects++)
                 .whoCanViewPlayer(viewers.get())
                 .build();
@@ -140,8 +142,18 @@ final class HydraFx {
         }
     }
 
+    /**
+     * The bar turns to the player on its own, the way the model it floats over is turned must not tilt it.
+     */
+    private static Location level(Location at) {
+        Location level = at.clone();
+        level.setYaw(0);
+        level.setPitch(0);
+        return level;
+    }
+
     void moveBar(WorldReactiveProgress bar, Location at) {
-        Wada.get().getReactiveProgressManager().setLocation(bar, at);
+        Wada.get().getReactiveProgressManager().setLocation(bar, level(at));
     }
 
     void removeBar(WorldReactiveProgress bar) {

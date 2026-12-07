@@ -22,8 +22,8 @@ import java.util.UUID;
  */
 final class SnowballStrikeAttack extends HydraAttack {
 
-    private static final int LOCK_TICK = 38;
-    private static final int LAUNCH_TICK = 47;
+    private static final int LOCK_TICK = 28;
+    private static final int LAUNCH_TICK = 58;
     private static final int FLIGHT_TICKS = 9;
     private static final double ARC = 3;
     private static final double GROUP_RADIUS = 4;
@@ -57,7 +57,7 @@ final class SnowballStrikeAttack extends HydraAttack {
 
     @Override
     int duration() {
-        return head == HydraHead.MID ? 60 : 66;
+        return head == HydraHead.MID ? 72 : 78;
     }
 
     @Override

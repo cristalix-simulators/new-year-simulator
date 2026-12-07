@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.event.race;
 
+import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.event.common.Ability;
 import dev.jhonnik.newyear.event.common.ArenaElements;
 import dev.jhonnik.newyear.event.common.ArenaHudManager;
@@ -74,17 +76,11 @@ public final class RaceManager implements Bean {
      */
     private static final double PREDICT_LEAD_SECONDS = 0.1;
     private static final double PREDICT_MAX_SECONDS = 0.5;
-    private static final Set<Integer> BLOCKED_KEYS = new HashSet<>(Arrays.asList(Keyboard.KEY_SPACE, Keyboard.KEY_W,
-            Keyboard.KEY_A, Keyboard.KEY_S, Keyboard.KEY_D, Keyboard.KEY_LSHIFT, Keyboard.KEY_LCONTROL));
+    private static final Set<Integer> BLOCKED_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            Keyboard.KEY_SPACE, Keyboard.KEY_W, Keyboard.KEY_A, Keyboard.KEY_S, Keyboard.KEY_D, Keyboard.KEY_LSHIFT,
+            Keyboard.KEY_LCONTROL)));
 
     private static boolean racing;
-
-    /**
-     * Whether a race is on, so other screens can stay out of its way.
-     */
-    public static boolean isRacing() {
-        return racing;
-    }
 
     private final ArenaHudManager arenaHud;
     private final SleighFlightCamera camera = new SleighFlightCamera();
@@ -193,8 +189,6 @@ public final class RaceManager implements Bean {
     public void togglePlayers() {
         showPlayers = !showPlayers;
     }
-
-    // ---------------------------------------------------------------- messages
 
     private void onStart(RacePayload.Start payload) {
         clear();
@@ -344,8 +338,6 @@ public final class RaceManager implements Bean {
         }
     }
 
-    // ---------------------------------------------------------------- every frame and tick
-
     private void onCamera(OrientCamera event) {
         if (!active || hiddenPlayer == null || hiddenPlayer != Enginex.getMinecraft().getPlayer()) {
             return;
@@ -358,6 +350,7 @@ public final class RaceManager implements Bean {
     /**
      * Moves the sleigh once per frame, from the keys that are held.
      */
+    @SuppressWarnings("deprecation")
     private void frame() {
         long now = System.nanoTime();
         double seconds = lastFrame == 0 ? 0 : Math.min(MAX_FRAME_SECONDS, (now - lastFrame) / 1_000_000_000.0);
@@ -370,6 +363,10 @@ public final class RaceManager implements Bean {
                     axis(keys, Keyboard.KEY_SPACE, Keyboard.KEY_LSHIFT));
         }
 
+        // The real player is what the world is drawn around: its chunks, the pets that follow it and the sky. The
+        // server carries it to the sleigh only in steps and a little late, so every frame it is put where the
+        // sleigh is, else all of that jumps by a step and shows holes or flickers.
+        hiddenPlayer.teleport(flight.getX(), flight.getY(), flight.getZ());
         updateRider();
         updateOthers(seconds);
         hiddenPlayer.setInvisible(true);
@@ -469,7 +466,7 @@ public final class RaceManager implements Bean {
     }
 
     /**
-     * The origin of the sleigh model: the rider sits {@link #seat()} away from it, the flight is the position of the rider.
+     * The origin of the sleigh model: the rider sits {@link #seat} away from it, the flight is the position of the rider.
      */
     private V3 sled() {
         V3 seat = seat(flight.getYaw());
@@ -520,6 +517,9 @@ public final class RaceManager implements Bean {
                     new double[]{flight.getX(), flight.getY(), flight.getZ()}, flight.getYaw(), flight.isBoosting(),
                     flight.getPitch(), flight.getSpeed()));
         }
+        if (RacePayload.PHASE_RUNNING.equals(phase) && flight.isBoosting()) {
+            SoundPlayer.play(NewYearSound.RACE_NITRO, 0.35f, 1.0f);
+        }
         arenaHud.setAbilities(Collections.singletonList(boostAbility()));
     }
 
@@ -530,19 +530,17 @@ public final class RaceManager implements Bean {
         String title = ArenaElements.localize(NewYearI18n.RACE_HUD_BOOST);
         if (flight.isBoosting()) {
             return new Ability(title, ArenaElements.localize(NewYearI18n.RACE_HUD_BOOSTING), 1,
-                    AbstractMenu.ACCENT_HOVER, false);
+                    AbstractMenu.ACCENT_HOVER);
         }
         double left = flight.getCooldownLeft();
         if (left <= 0) {
             return new Ability(title, ArenaElements.localize(NewYearI18n.ARENA_ABILITY_READY), 1,
-                    AbstractMenu.ACCENT_HOVER, false);
+                    AbstractMenu.ACCENT_HOVER);
         }
         return new Ability(title,
                 ArenaElements.localize(SimulatorI18n.of(NewYearI18n.ARENA_SECONDS, ArenaElements.tenths(left))),
-                1 - left / start.getFlight().getBoostCooldown(), AbstractMenu.TEXT_MUTED, false);
+                1 - left / start.getFlight().getBoostCooldown(), AbstractMenu.TEXT_MUTED);
     }
-
-    // ---------------------------------------------------------------- the rider
 
     private void createVisuals() {
         World world = Enginex.getMinecraft().getWorld();

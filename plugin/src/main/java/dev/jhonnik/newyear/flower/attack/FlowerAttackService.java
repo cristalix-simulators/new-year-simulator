@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -18,6 +19,7 @@ import java.util.function.BiConsumer;
 public class FlowerAttackService {
 
     private final Map<UUID, SpawnedFlower> sessions = new HashMap<>();
+    private final List<UUID> tickPlayers = new ArrayList<>();
     private final Map<UUID, Long> lastHitNanos = new HashMap<>();
     private final Map<UUID, Long> sentCooldownMillis = new HashMap<>();
     private final FlowerToolStatsService tools;
@@ -79,55 +81,64 @@ public class FlowerAttackService {
     }
 
     public void tick() {
+        if (sessions.isEmpty()) {
+            return;
+        }
         long now = System.nanoTime();
-        for (Map.Entry<UUID, SpawnedFlower> entry : new ArrayList<>(sessions.entrySet())) {
-            UUID playerId = entry.getKey();
-            SpawnedFlower flower = entry.getValue();
-            if (sessions.get(playerId) != flower) {
-                continue;
+        // A completed flower can stop the sessions of other players, so the walk goes over a snapshot of the ids.
+        // The buffer is reused to keep the tick free of allocations.
+        tickPlayers.addAll(sessions.keySet());
+        try {
+            for (UUID playerId : tickPlayers) {
+                SpawnedFlower flower = sessions.get(playerId);
+                if (flower != null) {
+                    tickSession(playerId, flower, now);
+                }
             }
+        } finally {
+            tickPlayers.clear();
+        }
+    }
 
-            Player bukkitPlayer = Bukkit.getPlayer(playerId);
-            if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
-                sessions.remove(playerId);
-                lastHitNanos.remove(playerId);
-                sentCooldownMillis.remove(playerId);
-                continue;
-            }
-            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-            if (player == null) {
-                sessions.remove(playerId);
-                continue;
-            }
-            if (!canContinue(player, bukkitPlayer, flower)) {
-                stopAttack(player);
-                continue;
-            }
+    private void tickSession(UUID playerId, SpawnedFlower flower, long now) {
+        Player bukkitPlayer = Bukkit.getPlayer(playerId);
+        if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+            destroy(playerId);
+            return;
+        }
+        NewYearPlayer player = bukkitPlayer.getBungeePlayer();
+        if (player == null) {
+            destroy(playerId);
+            return;
+        }
+        if (!canContinue(player, bukkitPlayer, flower)) {
+            stopAttack(player);
+            return;
+        }
 
-            long cooldownMillis = tools.getCooldownMillis(player);
-            Long sentCooldown = sentCooldownMillis.get(playerId);
-            if (sentCooldown == null || sentCooldown.longValue() != cooldownMillis) {
-                sendState(player, flower, true);
-            }
-            long cooldown = TimeUnit.MILLISECONDS.toNanos(cooldownMillis);
-            Long previous = lastHitNanos.get(playerId);
-            if (previous != null && now - previous < cooldown) {
-                continue;
-            }
-            lastHitNanos.put(playerId, now);
+        long cooldownMillis = tools.getCooldownMillis(player);
+        Long sentCooldown = sentCooldownMillis.get(playerId);
+        if (sentCooldown == null || sentCooldown.longValue() != cooldownMillis) {
+            sendState(player, flower, true);
+        }
+        long cooldown = TimeUnit.MILLISECONDS.toNanos(cooldownMillis);
+        Long previous = lastHitNanos.get(playerId);
+        if (previous != null && now - previous < cooldown) {
+            return;
+        }
+        lastHitNanos.put(playerId, now);
 
-            if (!flower.isDestroyed()) {
-                flower.damage(tools.getDamage(player));
-                sendState(player, flower, true);
-            }
-            if (!flower.isDestroyed()) {
-                continue;
-            }
+        if (!flower.isDestroyed()) {
+            flower.damage(tools.getDamage(player));
+            sendState(player, flower, true);
+        }
+        if (!flower.isDestroyed()) {
+            return;
+        }
 
-            completionHandler.accept(player, flower);
-            if (!flower.isSpawned()) {
-                sessions.remove(playerId, flower);
-            }
+        completionHandler.accept(player, flower);
+        if (!flower.isSpawned()) {
+            sessions.remove(playerId, flower);
         }
     }
 
@@ -168,9 +179,9 @@ public class FlowerAttackService {
                         flower.getHealth(), flower.getMaxHealth(), totalCooldown, remainingMillis));
     }
 
-    public void destroy(NewYearPlayer player) {
-        sessions.remove(player.getId());
-        lastHitNanos.remove(player.getId());
-        sentCooldownMillis.remove(player.getId());
+    public void destroy(UUID playerId) {
+        sessions.remove(playerId);
+        lastHitNanos.remove(playerId);
+        sentCooldownMillis.remove(playerId);
     }
 }

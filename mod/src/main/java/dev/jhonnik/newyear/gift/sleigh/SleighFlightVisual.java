@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
+import gg.cristalix.enginex.sound.SoundPlayer;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.matswuuu.simulator.Bean;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
 import dev.xdark.clientapi.entity.EntityPlayerSP;
@@ -65,6 +67,7 @@ final class SleighFlightVisual implements Bean {
             if (!drop.isFinished()) {
                 return false;
             }
+            SoundPlayer.play(drop.isHit() ? NewYearSound.GIFT_DROP_SUCCESS : NewYearSound.GIFT_DROP_FAIL, 0.6f, 1.0f);
             drop.dispose();
             return true;
         });

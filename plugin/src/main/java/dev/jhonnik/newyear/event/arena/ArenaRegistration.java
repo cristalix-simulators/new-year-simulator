@@ -1,5 +1,7 @@
-package dev.jhonnik.newyear.abuse.event;
+package dev.jhonnik.newyear.event.arena;
 
+import dev.jhonnik.newyear.sound.NewYearSounds;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.abuse.AbuseClientService;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -74,9 +76,11 @@ public final class ArenaRegistration {
                 messenger.send(player, rules.fullMessage());
                 return;
             }
-            registered.add(id);
-        } else {
-            registered.remove(id);
+            if (registered.add(id)) {
+                NewYearSounds.play(player, NewYearSound.EVENT_JOIN);
+            }
+        } else if (registered.remove(id)) {
+            NewYearSounds.play(player, NewYearSound.EVENT_LEAVE);
         }
         abuseService.setInviteRegistered(player, registered.contains(id));
         abuseService.updateInviteCounts(registered.size());

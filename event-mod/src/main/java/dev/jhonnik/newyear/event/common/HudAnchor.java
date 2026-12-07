@@ -39,6 +39,14 @@ public final class HudAnchor extends Container {
     }
 
     /**
+     * Keeps the anchor drawn over the player list, for a part of the HUD that is shown while the list is held.
+     */
+    public HudAnchor overPlayerList() {
+        setSkipRenderWhenPlayerListOpen(false);
+        return this;
+    }
+
+    /**
      * Puts the anchor on the screen, hidden until it is shown.
      */
     public void attach() {

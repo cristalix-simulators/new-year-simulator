@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.friend.config;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import gg.cristalix.wada.color.palette.Palette;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -91,5 +92,10 @@ public final class FriendBoostConfig {
 
         @NotNull
         private String texture = "";
+
+        @AssertTrue(message = "Unknown friend boost color")
+        public boolean isColorKnown() {
+            return color == null || Palette.getByName(color) != null;
+        }
     }
 }

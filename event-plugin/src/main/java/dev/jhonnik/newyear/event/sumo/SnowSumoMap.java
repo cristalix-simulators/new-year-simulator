@@ -4,8 +4,10 @@ import dev.jhonnik.newyear.event.sumo.config.SnowSumoConfig;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import dev.matswuuu.world.BaseWorld;
 import dev.matswuuu.world.WorldPoint;
+import dev.matswuuu.world.zone.WorldZone;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
+import ru.cristalix.core.math.V3;
 import org.bukkit.World;
 
 import java.util.List;
@@ -14,29 +16,39 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The arena map of the snow sumo: where the platform is and where players wait and watch. The map is built by hand,
- * with holes and buildings, and is never changed by the game. Every arena loads its own copy of it.
+ * The arena map of the snow sumo: the zone of the play, where players wait and watch. The map is built by hand, with
+ * holes and buildings, and is never changed by the game. Every arena loads its own copy of it.
  */
 @Slf4j
 public class SnowSumoMap {
 
     private static final int GROUND_ATTEMPTS = 24;
-    /**
-     * Ground is looked for at most this many blocks above and below the standing level.
-     */
-    private static final int GROUND_REACH = 4;
 
     private final Location center;
     private final Location spawn;
+    private final double minX;
+    private final double maxX;
+    private final double minZ;
+    private final double maxZ;
+    private final double bottom;
+    private final double halfSize;
 
     public SnowSumoMap(BaseWorld map, SnowSumoConfig config) {
-        Location point = SimulatorWorldService.requireLocation(List.of(map), config.getCenterPoint());
-        // The center is the middle of the block of the point: everything is counted from it.
-        this.center = new Location(point.getWorld(), point.getBlockX() + 0.5, point.getY(), point.getBlockZ() + 0.5);
+        WorldZone zone = SimulatorWorldService.requireZone(List.of(map), config.getZone());
+        V3 min = zone.getMinVector();
+        V3 max = zone.getMaxVector();
+        this.minX = min.getX();
+        this.maxX = max.getX();
+        this.minZ = min.getZ();
+        this.maxZ = max.getZ();
+        this.bottom = min.getY();
+        this.halfSize = Math.max(maxX - minX, maxZ - minZ) / 2;
         this.spawn = map.getPoint(config.getSpawnPoint())
                 .map(WorldPoint::getAdjustedLocation)
-                .orElse(center);
-        log.info("Snow sumo map is ready. center={}", center);
+                .orElseThrow(() -> new IllegalStateException("No point found for %s".formatted(config.getSpawnPoint())));
+        // The center is the middle of the zone, at the standing level of the spawn: everything is counted from it.
+        this.center = new Location(spawn.getWorld(), (minX + maxX) / 2, spawn.getY(), (minZ + maxZ) / 2);
+        log.info("Snow sumo map is ready. center={}, halfSize={}, bottom={}", center, halfSize, bottom);
     }
 
     public Location getSpawn() {
@@ -52,16 +64,21 @@ public class SnowSumoMap {
     }
 
     /**
-     * A random place to stand on, at most {@code radius} blocks from the center along the ground. Places closer to
-     * the center come up more often. Holes are skipped.
+     * A random block surface to stand on inside the zone, at most {@code radius} blocks from the center. Places closer
+     * to the center come up more often. Holes and surfaces more than {@code reach} blocks above or below the
+     * standing level are skipped.
      */
-    public Optional<Location> randomGround(double radius) {
+    public Optional<Location> randomGround(double radius, int reach) {
         Random random = ThreadLocalRandom.current();
         for (int attempt = 0; attempt < GROUND_ATTEMPTS; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double distance = random.nextDouble() * radius;
-            Optional<Location> ground = groundAt(center.getX() + Math.cos(angle) * distance,
-                    center.getZ() + Math.sin(angle) * distance);
+            double x = center.getX() + Math.cos(angle) * distance;
+            double z = center.getZ() + Math.sin(angle) * distance;
+            if (x < minX || x > maxX || z < minZ || z > maxZ) {
+                continue;
+            }
+            Optional<Location> ground = groundAt(x, z, reach);
             if (ground.isPresent()) {
                 return ground;
             }
@@ -72,11 +89,11 @@ public class SnowSumoMap {
     /**
      * The place to stand on in this column that is the closest to the standing level.
      */
-    private Optional<Location> groundAt(double x, double z) {
+    private Optional<Location> groundAt(double x, double z, int reach) {
         World world = center.getWorld();
         int blockX = (int) Math.floor(x);
         int blockZ = (int) Math.floor(z);
-        for (int offset = 0; offset <= GROUND_REACH; offset++) {
+        for (int offset = 0; offset <= reach; offset++) {
             for (int y : new int[]{center.getBlockY() + offset, center.getBlockY() - offset}) {
                 if (world.getBlockAt(blockX, y - 1, blockZ).getType().isSolid()
                         && !world.getBlockAt(blockX, y, blockZ).getType().isSolid()
@@ -97,10 +114,17 @@ public class SnowSumoMap {
     }
 
     /**
-     * Below this height a player has fallen off.
+     * The distance from the center to a side of the square that covers the whole zone.
      */
-    public double fallLimit(double depth) {
-        return center.getY() - depth;
+    public double halfSize() {
+        return halfSize;
+    }
+
+    /**
+     * Below this height, the bottom of the zone, a player has fallen off.
+     */
+    public double fallLimit() {
+        return bottom;
     }
 
 }

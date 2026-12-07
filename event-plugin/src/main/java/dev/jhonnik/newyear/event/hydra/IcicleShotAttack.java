@@ -11,8 +11,8 @@ import org.bukkit.Sound;
  */
 final class IcicleShotAttack extends HydraAttack {
 
-    private static final int LOCK_TICK = 12;
-    private static final int SHOT_TICK = 21;
+    private static final int LOCK_TICK = 10;
+    private static final int SHOT_TICK = 36;
     private static final int FLIGHT_TICKS = 5;
     private static final double SHOT_HEIGHT = 1;
     private static final float TURN = 14;
@@ -32,7 +32,7 @@ final class IcicleShotAttack extends HydraAttack {
 
     @Override
     int duration() {
-        return 25;
+        return 40;
     }
 
     @Override

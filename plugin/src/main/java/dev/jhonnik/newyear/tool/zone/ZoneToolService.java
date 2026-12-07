@@ -128,10 +128,6 @@ public class ZoneToolService {
         return category.equals(activeCategories.get(player.getId()));
     }
 
-    public boolean isInToolZone(NewYearPlayer player) {
-        return findCurrentBinding(player).isPresent();
-    }
-
     private void clearHotbar(NewYearPlayer player) {
         Player bukkitPlayer = player.getPlayer();
         if (bukkitPlayer == null) return;

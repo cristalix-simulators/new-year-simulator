@@ -73,14 +73,15 @@ public final class SantaVisualManager implements VisualManager<SantaVisualData, 
     }
 
     private void interact(SantaVisualData data) {
-        if (rollManager.isBusy() || !isWithinInteractionDistance(data)) {
+        if (!isWithinInteractionDistance(data)) {
             return;
         }
 
-        if (data.getKind() == SantaVisualKind.BAG) {
-            bagMenuManager.requestOpen(data.getWorldId());
-        } else if (data.getKind() == SantaVisualKind.DROP) {
+        if (data.getKind() == SantaVisualKind.DROP) {
+            // Gifts are picked up one after another without waiting, their rolls line up in a queue.
             rollManager.requestPickup(data.getDropId());
+        } else if (data.getKind() == SantaVisualKind.BAG && !rollManager.isBusy()) {
+            bagMenuManager.requestOpen(data.getWorldId());
         }
     }
 

@@ -32,6 +32,7 @@ public class ElfEntity extends SimpleFakeLivingEntity {
     private int lastProgressTick;
 
     private double movementSpeed;
+    private String animation;
 
     public ElfEntity(
             FakeEntityAPI api,
@@ -71,12 +72,8 @@ public class ElfEntity extends SimpleFakeLivingEntity {
                 nbt.setString(BedrockModelParameters.TEXTURE, modelDisplay.getTexturePath());
             }
 
-            String animation = modelDisplay.getAnimation();
-
-            nbt.setString(
-                    BedrockModelParameters.ANIMATION,
-                    animation == null || animation.isBlank() ? "idle" : animation
-            );
+            animation = animationOrIdle(modelDisplay.getAnimation());
+            nbt.setString(BedrockModelParameters.ANIMATION, animation);
 
             return nbt;
         });
@@ -368,8 +365,16 @@ public class ElfEntity extends SimpleFakeLivingEntity {
         return getLocation().distanceSquared(target) <= distance * distance;
     }
 
-    public void setAnimation(String animation) {
-        String selected = animation == null || animation.isBlank() ? "idle" : animation;
+    private static String animationOrIdle(String animation) {
+        return animation == null || animation.isBlank() ? "idle" : animation;
+    }
+
+    public void setAnimation(String requested) {
+        String selected = animationOrIdle(requested);
+        if (selected.equals(animation)) {
+            return;
+        }
+        animation = selected;
 
         updateCustomNBT(nbt -> {
             nbt.setString(BedrockModelParameters.ANIMATION, selected);

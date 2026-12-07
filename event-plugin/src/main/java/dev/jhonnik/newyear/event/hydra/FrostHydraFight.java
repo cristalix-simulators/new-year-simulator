@@ -1,15 +1,16 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaSounds;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
-import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.jhonnik.newyear.event.arena.ArenaMessenger;
 import dev.matswuuu.message.MessageService;
 import gg.cristalix.wada.component.particle.data.SpawnZone;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
+import java.util.PriorityQueue;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.inventory.ItemStack;
@@ -39,12 +40,6 @@ class FrostHydraFight {
     private static final int DEATH_TICKS = 500;
     private static final int DEFEAT_HIDE_TICK = 60;
     private static final int HUD_PERIOD = 10;
-    /**
-     * The state of the hydra goes to the clients at most this often, and at least that often.
-     */
-    private static final int BOSS_PERIOD = 3;
-    private static final int BOSS_REFRESH = 20;
-    private static final int SNOWBALL_PERIOD = 20;
     private static final int HOTBAR_SLOTS = 9;
     /**
      * Aiming ahead: this part of the way a player would go, and not farther than this.
@@ -52,6 +47,12 @@ class FrostHydraFight {
     private static final double LEAD = 0.7;
     private static final double MAX_LEAD = 4;
     private static final long MILLIS_PER_TICK = 50;
+    /**
+     * The state of the hydra goes to the clients at most this often, and at least that often.
+     */
+    private static final int BOSS_PERIOD = 3;
+    private static final int BOSS_REFRESH = 20;
+    private static final int SNOWBALL_PERIOD = 20;
 
     private enum Stage {
         APPEARING, FIGHTING, DYING, DEFEATED, OVER
@@ -59,7 +60,7 @@ class FrostHydraFight {
 
     private static final int RADAR_PERIOD = 10;
 
-    private record Delayed(long tick, Runnable action) {
+    private record Delayed(long tick, long order, Runnable action) {
     }
 
     private final FrostHydraConfig config;
@@ -71,7 +72,9 @@ class FrostHydraFight {
      */
     private final Consumer<Boolean> onDecided;
     private final Map<UUID, Fighter> fighters = new LinkedHashMap<>();
-    private final List<Delayed> delayed = new ArrayList<>();
+    private final PriorityQueue<Delayed> delayed = new PriorityQueue<>(
+            Comparator.comparingLong(Delayed::tick).thenComparingLong(Delayed::order));
+    private long delayedOrder;
 
     private final HydraFx fx;
     private final HydraZones zones;
@@ -98,15 +101,9 @@ class FrostHydraFight {
     private long tick;
     private long stageStart;
     /**
-     * Whether the hydra is on the arena, and the animation of its model.
-     */
-    private boolean shown;
-    /**
-     * The hitboxes of the hydra while it can be fought.
+     * The hydra while it is on the arena.
      */
     private HydraMob mob;
-    private String animation;
-    private int animationId;
     private int startPlayers;
     private double maxHealth;
     private double health;
@@ -142,8 +139,6 @@ class FrostHydraFight {
     static int ticks(Duration duration) {
         return (int) (duration.toMillis() / MILLIS_PER_TICK);
     }
-
-    // ---------------------------------------------------------------- the parts, for each other and the attacks
 
     FrostHydraConfig config() {
         return config;
@@ -339,7 +334,7 @@ class FrostHydraFight {
     }
 
     void later(int ticks, Runnable action) {
-        delayed.add(new Delayed(tick + ticks, action));
+        delayed.add(new Delayed(tick + ticks, delayedOrder++, action));
     }
 
     void toast(String key) {
@@ -356,13 +351,26 @@ class FrostHydraFight {
     }
 
     void animate(String animation) {
-        this.animation = animation;
-        animationId++;
-        syncBoss(true);
+        if (mob != null) {
+            mob.animate(animation);
+            syncBoss(true);
+        }
     }
 
     HydraAggro aggro() {
         return aggro;
+    }
+
+    /**
+     * The hydra picked its next attack: the heads flash once, and before a strong attack it roars.
+     */
+    void startGathering(boolean roar) {
+        if (roar) {
+            fx.sound(arena.getHydra(), Sound.ENTITY_ENDERDRAGON_GROWL, 3f, 1.1f);
+        }
+        for (HydraHead head : HydraHead.values()) {
+            fx.burst(WadaParticle.SHATTER, head(head), 4, 0.3);
+        }
     }
 
     void showStun() {
@@ -371,15 +379,11 @@ class FrostHydraFight {
         }
     }
 
-    // ---------------------------------------------------------------- the course of the fight
-
     void start() {
         startPlayers = fighters.size();
         maxHealth = Math.max(config.getBoss().getMinHealth(), config.getBoss().getHealthPerPlayer() * startPlayers);
         health = maxHealth;
-        shown = true;
-        animation = "spawn";
-        mob = new HydraMob(arena, config.getBoss(), facing.yaw());
+        mob = new HydraMob(arena.getHydra(), config.getBoss(), "spawn");
         toast(config.getMessages().getSpawnStart());
 
         Location floor = arena.getHydra().add(0, 0.3, 0);
@@ -459,9 +463,6 @@ class FrostHydraFight {
             return;
         }
 
-        if (mob != null) {
-            mob.turn(facing.yaw());
-        }
         aggro.tick();
         frost.tick();
         lanterns.tick();
@@ -494,8 +495,14 @@ class FrostHydraFight {
     }
 
     private void runDelayed() {
-        List<Delayed> due = delayed.stream().filter(entry -> entry.tick() <= tick).toList();
-        delayed.removeAll(due);
+        if (delayed.isEmpty() || delayed.peek().tick() > tick) {
+            return;
+        }
+        // Taken out first: an action added while these run waits for the next tick.
+        List<Delayed> due = new ArrayList<>();
+        while (!delayed.isEmpty() && delayed.peek().tick() <= tick) {
+            due.add(delayed.poll());
+        }
         due.forEach(entry -> entry.action().run());
     }
 
@@ -535,7 +542,6 @@ class FrostHydraFight {
     private void decide(Stage next) {
         stage = next;
         stageStart = tick;
-        removeMob();
         brain.stop();
         delayed.clear();
         minions.clear();
@@ -580,7 +586,7 @@ class FrostHydraFight {
     private void retreat() {
         long time = tick - stageStart;
         if (time == DEFEAT_HIDE_TICK) {
-            shown = false;
+            removeMob();
             syncBoss(true);
         }
         if (time >= ticks(config.getDefeatDuration())) {
@@ -588,33 +594,44 @@ class FrostHydraFight {
         }
     }
 
-    // ---------------------------------------------------------------- snowballs and the health
+    /**
+     * The pause between two snowballs of the player.
+     */
+    int cooldownTicks(Player player) {
+        Fighter fighter = fighters.get(player.getUniqueId());
+        return fighter != null && fighter.has(HydraBuff.FLURRY, tick)
+                ? config.getGifts().getFlurryCooldownTicks() : config.getSnowballs().getCooldownTicks();
+    }
 
     void onThrow(Snowball snowball, Player shooter) {
         snowballs.track(snowball, shooter);
     }
 
-    /**
-     * @param hit the entity the snowball ran into, {@code null} for a block
-     */
-    void onLand(Snowball snowball, Entity hit) {
-        snowballs.land(snowball, hit);
-    }
-
-    boolean isHydra(Entity entity) {
-        return mob != null && mob.is(entity);
+    void onLand(Snowball snowball) {
+        snowballs.land(snowball);
     }
 
     private void removeMob() {
-        if (mob != null) {
-            mob.remove();
-            mob = null;
-        }
+        mob = null;
     }
 
     List<HydraTarget> snowTargets() {
         List<HydraTarget> targets = minions.targets();
         if (mob != null) {
+            // The heads come before the body: they stick out of it, and a hit on one counts more.
+            for (HydraHead head : HydraHead.values()) {
+                targets.add(new HydraTarget() {
+                    @Override
+                    public boolean contains(double x, double y, double z) {
+                        return mob != null && inHead(head(head), x, y, z);
+                    }
+
+                    @Override
+                    public void hit(Fighter by) {
+                        hitHead(by, head);
+                    }
+                });
+            }
             targets.add(new HydraTarget() {
                 @Override
                 public boolean contains(double x, double y, double z) {
@@ -630,11 +647,29 @@ class FrostHydraFight {
         return targets;
     }
 
+    private boolean inHead(Location mouth, double x, double y, double z) {
+        double reach = config.getBoss().getHeadHitboxRadius();
+        return Math.abs(x - mouth.getX()) <= reach && Math.abs(y - mouth.getY()) <= reach
+                && Math.abs(z - mouth.getZ()) <= reach;
+    }
+
+    private void hitHead(Fighter by, HydraHead head) {
+        fx.burst(WadaParticle.STARS, head(head), 4, 0.5);
+        damage(by, config.getBoss().getHeadDamageMultiplier());
+    }
+
     private boolean isShielded() {
         return minions.hasElves();
     }
 
     void damage(Fighter by) {
+        damage(by, 1);
+    }
+
+    /**
+     * @param multiplier how much more than a plain hit of the body it counts
+     */
+    private void damage(Fighter by, double multiplier) {
         if (!isVulnerable()) {
             return;
         }
@@ -643,7 +678,8 @@ class FrostHydraFight {
             return;
         }
         FrostHydraConfig.Snowballs settings = config.getSnowballs();
-        double amount = by.has(HydraBuff.VOLLEY, tick) ? settings.getVolleyDamage() : settings.getDamage();
+        double amount = (by.has(HydraBuff.VOLLEY, tick) ? settings.getVolleyDamage() : settings.getDamage())
+                * multiplier;
         if (brain.isStunned()) {
             amount *= settings.getStunMultiplier();
         }
@@ -654,7 +690,7 @@ class FrostHydraFight {
         by.addScore(config.getScore().getHydraHit(), tick);
         Player player = by.player();
         if (player != null) {
-            player.playSound(player.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.4f, 1.6f);
+            ArenaSounds.play(player, NewYearSound.SNOWBALL_HIT, 0.5f, 1f);
         }
 
         if (health <= 0) {
@@ -684,8 +720,14 @@ class FrostHydraFight {
         if (player == null) {
             return;
         }
+        // Only what is missing is sent again: items that are set every second flicker in the hand.
         for (int slot = 0; slot < HOTBAR_SLOTS; slot++) {
-            player.getInventory().setItem(slot, new ItemStack(Material.SNOW_BALL, config.getSnowballs().getStack()));
+            ItemStack held = player.getInventory().getItem(slot);
+            if (held == null || held.getType() != Material.SNOW_BALL
+                    || held.getAmount() != config.getSnowballs().getStack()) {
+                player.getInventory().setItem(slot,
+                        new ItemStack(Material.SNOW_BALL, config.getSnowballs().getStack()));
+            }
         }
     }
 
@@ -703,27 +745,16 @@ class FrostHydraFight {
         }
     }
 
-    // ---------------------------------------------------------------- what the players see
-
-    private int healthPercent() {
-        return (int) Math.ceil(health / maxHealth * 100);
-    }
-
     private FrostHydraPayload.Boss boss() {
-        if (!shown) {
+        if (mob == null) {
             return new FrostHydraPayload.Boss();
         }
         int need = brain.interruptNeed();
-        Location at = arena.getHydra();
         return new FrostHydraPayload.Boss(
                 true,
-                model(),
-                at.getX(),
-                at.getY(),
-                at.getZ(),
-                config.getBoss().getModelYaw(),
-                animation,
-                animationId,
+                mob.display(),
+                mob.position(),
+                mob.modelYaw(),
                 Math.round(facing.yaw()),
                 Math.round(health / maxHealth * 1000) / 1000.0,
                 config.getBoss().getSecondPhaseHealth(),
@@ -734,14 +765,6 @@ class FrostHydraFight {
                 brain.isStunned(),
                 need > 0 ? Math.min(need, brain.interruptHits()) : 0,
                 need);
-    }
-
-    private ModelDisplay model() {
-        ModelDisplay model = new ModelDisplay();
-        model.setPath(config.getBoss().getModel().getPath());
-        model.setTexturePath(config.getBoss().getModel().getTexturePath());
-        model.setScale(config.getBoss().getModel().getScale());
-        return model;
     }
 
     /**
@@ -772,7 +795,8 @@ class FrostHydraFight {
         fighter.getBuffs().forEach((buff, end) -> {
             if (end > tick) {
                 buffs.add(new FrostHydraPayload.Buff(buff.name(), (end - tick) * MILLIS_PER_TICK,
-                        config.getGifts().getBuffDuration().toMillis()));
+                        config.getGifts().getBuffDuration().toMillis(),
+                        config.getGifts().getBuffTextures().getOrDefault(buff.name(), "")));
             }
         });
         messageService.send(player, FrostHydraPayload.HUD, new FrostHydraPayload.Hud(
@@ -817,8 +841,6 @@ class FrostHydraFight {
         }
     }
 
-    // ---------------------------------------------------------------- leaving and the end
-
     /**
      * The player left the fight for good, their points are gone.
      */
@@ -857,6 +879,7 @@ class FrostHydraFight {
      */
     void dispose() {
         stage = Stage.OVER;
+        lanterns.clear();
         removeMob();
         brain.stop();
         delayed.clear();
@@ -875,7 +898,6 @@ class FrostHydraFight {
             }
         }
         fx.clear();
-        shown = false;
     }
 
 }

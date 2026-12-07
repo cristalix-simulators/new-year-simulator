@@ -1,4 +1,4 @@
-package dev.jhonnik.newyear.abuse.event.config;
+package dev.jhonnik.newyear.event.arena.config;
 
 import dev.matswuuu.simulator.reward.config.Reward;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;

@@ -16,6 +16,10 @@ public class TreeAttackPayload {
 
     public static final String CHANNEL = NewYearChannel.CHANNEL_TREE_ATTACK;
     public static final String HIT_FEEDBACK_CHANNEL = NewYearChannel.CHANNEL_TREE_HIT_FEEDBACK;
+    /**
+     * The body of a hit feedback message, only its arrival matters.
+     */
+    public static final String HIT_FEEDBACK = "hit";
     @SerializedName("attacking")
     private boolean attacking;
 }

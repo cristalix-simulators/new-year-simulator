@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.cat;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.cat.config.CatConfig;
 import dev.jhonnik.newyear.cat.config.CatDefinition;
@@ -88,7 +89,7 @@ public final class CatService {
                         throw new MenuException(NewYearI18n.CAT_CAT_SERVICE_PRICE_CHANGED);
                     }
 
-                    Map<String, Long> cost = Collections.singletonMap("snowflakes", cat.getPrice());
+                    Map<String, Long> cost = Collections.singletonMap(NewYearResource.SNOWFLAKES, cat.getPrice());
 
                     if (!playerService.hasEnoughItems(player, cost)) {
                         throw new MenuException(NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES);
@@ -116,7 +117,7 @@ public final class CatService {
             }
         } catch (MenuException exception) {
             error = exception.getMessage();
-        } catch (Exception exception) {
+        } catch (RuntimeException exception) {
             error = NewYearI18n.COMMON_ACTION_FAILED;
 
             log.error(
@@ -197,7 +198,7 @@ public final class CatService {
         state.setPlayerId(player.getId());
         state.setRevision(revisions.merge(player.getId(), 1L, Long::sum));
 
-        state.setBalance(player.requireResource("snowflakes").getValue().getFormatted());
+        state.setBalance(player.requireResource(NewYearResource.SNOWFLAKES).getValue().getFormatted());
         state.setError(error);
         state.setFlowersCollected(player.getStatistic(CatPayload.FLOWERS_STAT).toLong());
         state.setWoodCollected(player.getStatistic(CatPayload.WOOD_STAT).toLong());
@@ -227,7 +228,7 @@ public final class CatService {
                         cat.getProductId(),
                         player.getCats().getOwned().contains(entry.getKey()),
                         cat.getSource() == CatPayload.Source.SNOWFLAKES
-                                && playerService.hasEnoughItems(player, Collections.singletonMap("snowflakes", cat.getPrice()))
+                                && playerService.hasEnoughItems(player, Collections.singletonMap(NewYearResource.SNOWFLAKES, cat.getPrice()))
                 ));
             }
         }

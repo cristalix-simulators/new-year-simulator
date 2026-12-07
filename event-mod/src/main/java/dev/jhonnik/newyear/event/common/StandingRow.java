@@ -10,7 +10,7 @@ import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
 
 /**
- * A line of the standings: the place, the player and their number. The own line is blue, a player who is out is grey.
+ * A line of the standings: the place, the player and their number. The own line is blue, a player who is out is grey while the game runs.
  */
 final class StandingRow {
 
@@ -43,9 +43,10 @@ final class StandingRow {
     }
 
     /**
-     * @param row the line, {@code null} hides it
+     * @param row    the line, {@code null} hides it
+     * @param dimOut whether a player who is out is shown grey; the final results show everybody the same way
      */
-    void render(ArenaPayload.Row row) {
+    void render(ArenaPayload.Row row, boolean dimOut) {
         element.setEnabled(row != null);
         if (row == null) {
             return;
@@ -57,8 +58,9 @@ final class StandingRow {
         // The name takes what the value leaves. The text of the game is truncated in its own pixels, two units each.
         double room = width - NAME_X - value.getSizeX() - PADDING * 2;
         String shown = TextUtil.truncateMessage(row.getName(), (int) (room / 2), false);
-        name.setValue(row.isOut() ? "\u00a78" + shown.replaceAll("\u00a7.", "") : shown);
-        value.setColor(row.isOut() ? AbstractMenu.TEXT_MUTED : AbstractMenu.TEXT_PRIMARY);
+        boolean dim = dimOut && row.isOut();
+        name.setValue(dim ? "\u00a78" + shown.replaceAll("\u00a7.", "") : shown);
+        value.setColor(dim ? AbstractMenu.TEXT_MUTED : AbstractMenu.TEXT_PRIMARY);
     }
 
 }

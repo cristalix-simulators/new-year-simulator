@@ -17,7 +17,7 @@ import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
-import dev.matswuuu.simulator.menu.payload.ShowMenuErrorPayload;
+import dev.matswuuu.simulator.menu.MenuService;
 import dev.matswuuu.simulator.util.LazyLoadingUtils;
 import org.bukkit.entity.Player;
 
@@ -32,15 +32,18 @@ public class GiftCraftMenu {
     private final GiftCraftService craftService;
     private final MessageService messageService;
     private final ConfigSupplier<GiftCraftConfig> craftConfig;
+    private final MenuService menuService;
 
     public GiftCraftMenu(
             GiftCraftService craftService,
             MessageService messageService,
-            ConfigSupplier<GiftCraftConfig> craftConfig
+            ConfigSupplier<GiftCraftConfig> craftConfig,
+            MenuService menuService
     ) {
         this.craftService = craftService;
         this.messageService = messageService;
         this.craftConfig = craftConfig;
+        this.menuService = menuService;
 
         messageService.registerListener(
                 NewYearChannel.GIFT_CRAFT_ACTION,
@@ -140,11 +143,7 @@ public class GiftCraftMenu {
             message = NewYearI18n.COMMON_ACTION_FAILED;
         }
 
-        messageService.send(
-                player.getPlayer(),
-                "sim:menu-error",
-                new ShowMenuErrorPayload(message)
-        );
+        menuService.showError(player, message);
     }
 
     private void handleItemsRequest(Player bukkitPlayer, GiftCraftItemsPayload request) {

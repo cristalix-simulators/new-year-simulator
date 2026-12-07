@@ -11,11 +11,13 @@ final class SleighGiftDrop extends WorldBedrockModel {
     private final ModelDisplay display;
     private final long startedAt = System.nanoTime();
     private final double x, y, z, targetX, targetY, targetZ;
+    private final boolean hit;
     private boolean disposed;
 
     SleighGiftDrop(ModelDisplay display, double x, double y, double z, double[] target, boolean hit) {
         super(display.getPath());
         this.display = display;
+        this.hit = hit;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -43,6 +45,10 @@ final class SleighGiftDrop extends WorldBedrockModel {
                 z + (targetZ - z) * t));
         setRotation(new V3(t * 100, t * 240, t * 35));
         setAlpha(1 - Math.max(0, (t - 0.85) / 0.15));
+    }
+
+    boolean isHit() {
+        return hit;
     }
 
     boolean isFinished() {

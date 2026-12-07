@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The sleigh race. The platform disappears when the countdown ends, everybody flies through the same rings and the
+ * The sleigh race. Everybody flies through the same rings and the
  * first one to collect {@link #targetScore} points wins. The rings are generated again for every race. The
  * registration and the rewards are in the same config section, which the game servers read.
  */
@@ -37,9 +37,8 @@ public class RaceConfig {
     private Duration arrivalTimeout = Duration.ofSeconds(20);
 
     /**
-     * The arena map. It needs the zone {@link #arenaZone} (the box the sleighs fly in), the point
-     * {@link #spawnPoint} (the middle of the start grid, on the platform) and the zone {@link #startZone}
-     * (a polygon around the platform). It must be open space: there is nothing to fly around.
+     * The arena map. It needs the zone {@link #arenaZone} (the box the sleighs fly in) and the point
+     * {@link #spawnPoint} (the middle of the start grid, on the platform).
      */
     @Valid
     private RaceWorldDefinition world;
@@ -51,11 +50,6 @@ public class RaceConfig {
      */
     @NotBlank
     private String arenaZone = "race-arena";
-    /**
-     * Every block inside this zone is removed when the countdown ends and put back after the race.
-     */
-    @NotBlank
-    private String startZone = "race-start";
 
     /**
      * Players stand on the start platform in rows of this many, this far from each other.
@@ -70,6 +64,12 @@ public class RaceConfig {
      */
     @NotNull
     private Duration prepareDuration = Duration.ofSeconds(15);
+    /**
+     * The countdown before the start, after the briefing is closed: a bar at the top of the screen. The last seconds
+     * are heard.
+     */
+    @NotNull
+    private Duration launchDuration = Duration.ofSeconds(5);
     /**
      * The race ends when this time is over even if nobody collected enough points, the best score wins.
      */
@@ -86,8 +86,6 @@ public class RaceConfig {
      */
     @Positive
     private int targetScore = 30;
-
-    // ---------------------------------------------------------------- the rings
 
     /**
      * The first ring is this far from the start, in blocks. The rings between the start and the loop are a smooth curve
@@ -106,11 +104,18 @@ public class RaceConfig {
     @NotNull
     private List<RaceShape> shapes = new ArrayList<>(List.of(RaceShape.values()));
     /**
-     * The loop fits in the middle of the arena zone, this many blocks short of its walls. It stays at the
-     * middle height and goes up and down by up to {@link #heightWave} blocks along the way.
+     * The rings of the loop are about this many blocks apart. The loop is as large as the arena allows, but never
+     * larger than {@link #ringCount} times this, so the rings are close enough to be flown one after another.
+     */
+    @Positive
+    private double ringSpacing = 24;
+    /**
+     * The loop keeps this many blocks short of the walls of the arena zone. It flies this many blocks above the start
+     * and goes up and down by up to {@link #heightWave} blocks along the way.
      */
     @DecimalMin("0")
     private double loopMargin = 8;
+    private double loopHeight = 10;
     private double heightWave = 7;
     /**
      * Radius of a ring at the start of the loop, it gets down to {@link #minRingRadius} at the end of it.
@@ -135,8 +140,6 @@ public class RaceConfig {
      */
     @NotNull
     private Duration passCooldown = Duration.ofSeconds(8);
-
-    // ---------------------------------------------------------------- the flight
 
     /**
      * The sleigh is flown with the keys: A and D turn it, W and S make it faster or slower, space climbs and shift dives.
@@ -173,8 +176,6 @@ public class RaceConfig {
     @Positive
     private double boostCooldownSeconds = 5;
 
-    // ---------------------------------------------------------------- the camera
-
     /**
      * The camera of the race: this high above the sleigh and this far behind it, looking at a point
      * {@link #cameraFocus} above it. A higher focus makes the view flatter and shows more of the way ahead.
@@ -183,8 +184,6 @@ public class RaceConfig {
     @Positive
     private double cameraDistance = 10;
     private double cameraFocus = 2.5;
-
-    // ---------------------------------------------------------------- look
 
     /**
      * Models of a ring and of the ring that a player should fly through next, drawn by the client of the player: the

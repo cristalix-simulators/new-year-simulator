@@ -15,6 +15,14 @@ import java.util.Map;
 @Data
 public class PatronConfig {
 
+    /**
+     * Resources of the inventory that hold the summon keys and their fragments.
+     */
+    @NotBlank
+    private String keyResource;
+    @NotBlank
+    private String fragmentResource;
+
     @Min(1)
     private int fragmentsPerKey = 10;
 

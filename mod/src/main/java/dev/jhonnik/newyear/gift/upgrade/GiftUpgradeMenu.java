@@ -1,6 +1,5 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
-import gg.cristalix.enginex.util.TextUtil;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
@@ -41,9 +40,9 @@ import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.*;
+
+import static dev.jhonnik.newyear.gift.upgrade.GiftUpgradeMenuElements.*;
 
 public final class GiftUpgradeMenu extends AbstractMenu {
 
@@ -68,10 +67,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
     private static final String FAILURE_SOUND = NewYearSound.UPGRADER_FAILURE;
 
-
     private final Random visualRandom = new Random();
 
-    private final ChanceRing ring = new ChanceRing(GiftUpgradeMenu::chanceColor);
+    private final ChanceRing ring = new ChanceRing(GiftUpgradeMenuElements::chanceColor);
     private final List<Rectangle> sparkles = new ArrayList<>();
     private final List<Button> giftButtons = new ArrayList<>();
 
@@ -173,9 +171,9 @@ public final class GiftUpgradeMenu extends AbstractMenu {
     private final GiftUpgradeResultModal resultModal = new GiftUpgradeResultModal(this::resumeAfterResult);
     private final DonateModal catalystPurchaseModal = new DonateModal();
 
-    private static final Color CHANCE_RED = Palette.RED_LIGHT;
-    private static final Color CHANCE_YELLOW = Palette.YELLOW_LIGHT;
-    private static final Color CHANCE_GREEN = Palette.GREEN_LIGHT;
+    static final Color CHANCE_RED = Palette.RED_LIGHT;
+    static final Color CHANCE_YELLOW = Palette.YELLOW_LIGHT;
+    static final Color CHANCE_GREEN = Palette.GREEN_LIGHT;
 
     private String percentInputValue = "50";
 
@@ -828,27 +826,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
     }
 
-    private static double clampPercent(double percent) {
-        if (!Double.isFinite(percent)) {
-            return 50.0;
-        }
-
-        double limited = Math.max(GiftUpgradeMath.MIN_PERCENT, Math.min(GiftUpgradeMath.MAX_PERCENT, percent));
-
-        return Math.round(limited * 100.0) / 100.0;
-    }
-
-    private static String formatPercent(double percent) {
-        return BigDecimal.valueOf(percent)
-                .setScale(2, RoundingMode.HALF_UP)
-                .stripTrailingZeros()
-                .toPlainString();
-    }
-
-    private static String formatMultiplier(double percent) {
-        return formatPercent(GiftUpgradeMath.priceMultiplier(percent));
-    }
-
     private void rebuildInventory() {
         List<String> currentInventory = new ArrayList<>();
 
@@ -1002,25 +979,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
 
         fitText(statusText, status, 296, 0.9);
         statusText.setColor(error ? Palette.RED : NewYearMenuTheme.MUTED);
-    }
-
-    private static Gift createLocalPreview(Gift source, double percent) {
-        if (source == null || source.getPrice() == null) {
-            return null;
-        }
-        Gift preview = new Gift();
-        preview.setId(source.getId());
-        preview.setName(source.getName());
-        preview.setDisplayName(source.getDisplayName());
-        preview.setDescription(source.getDescription());
-        preview.setDisplay(source.getDisplay());
-        preview.setRarity(source.getRarity());
-        preview.setPrice(source.getPrice().multiply(GiftUpgradeMath.priceMultiplier(percent)));
-        preview.setPriceBonus(source.getPriceBonus());
-        preview.setLevel(source.getLevel());
-        preview.setToyCondition(source.getToyCondition());
-        preview.setToyWeight(source.getToyWeight());
-        return preview;
     }
 
     private void renderTarget() {
@@ -1196,16 +1154,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
         }
     }
 
-    private static Color chanceColor(double progress) {
-        double value = Math.max(0, Math.min(1, progress));
-
-        if (value <= 0.5) {
-            return CHANCE_RED.lerpRGB(CHANCE_YELLOW, value * 2);
-        }
-
-        return CHANCE_YELLOW.lerpRGB(CHANCE_GREEN, (value - 0.5) * 2);
-    }
-
     private void clearResult() {
         resultModal.hide();
 
@@ -1247,34 +1195,6 @@ public final class GiftUpgradeMenu extends AbstractMenu {
             renderedDisplays.put(display, gift.getId());
         }
         display.setEnabled(true);
-    }
-
-    static void fitText(Text text, String value, double maxWidth, double preferredScale) {
-        String singleLine = value == null ? "" : TextUtil.getLocalizedText(value).replace('\n', ' ').replace('\r', ' ');
-        text.setScale(1);
-        text.setValue(singleLine);
-        double width = text.getSize().getX();
-        double scale = width <= 0 ? preferredScale : Math.min(preferredScale, maxWidth / width);
-        text.setScale(scale);
-    }
-
-    private static double normalize(double angle) {
-        return (angle % 360 + 360) % 360;
-    }
-
-    private static Text text(String value, double x, double y) {
-        return new Text(value).setOrigin(Relative.CENTER).setPos(new V3(x, y));
-    }
-
-    private static Button button(String value, double width, double height) {
-        return new Button().setText(value).setSize(new V3(width, height)).setButtonColor(NewYearMenuTheme.NEUTRAL);
-    }
-
-    private static CarvedRectangle panel(double width, double height) {
-        return new CarvedRectangle().setSize(new V3(width, height))
-                .setColor(NewYearMenuTheme.PANEL)
-                .setOutlineColor(NewYearMenuTheme.BORDER)
-                .setCarveSize(4);
     }
 
     @Override

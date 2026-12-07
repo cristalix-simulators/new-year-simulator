@@ -3,6 +3,8 @@ package dev.jhonnik.newyear.abuse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
+import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import com.mongodb.reactivestreams.client.MongoCollection;
@@ -11,6 +13,7 @@ import dev.jhonnik.newyear.abuse.arena.ArenaOutcome;
 import dev.jhonnik.newyear.abuse.arena.ArenaPlayersPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaRealm;
 import dev.jhonnik.newyear.abuse.arena.ArenaResultPayload;
+import dev.jhonnik.newyear.abuse.arena.ArenaRewardsAckPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaRewardsPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaSettings;
 import dev.jhonnik.newyear.abuse.arena.ArenaWinnersPayload;
@@ -26,6 +29,7 @@ import ru.cristalix.core.network.Capability;
 import ru.cristalix.core.network.ISocketClient;
 import ru.cristalix.core.realm.RealmId;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,7 +43,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Arena games run on the arena realm: gathers the registered players of all game servers into arenas, and keeps the
- * outcomes of the finished games until the game servers claim them.
+ * outcomes of the finished games until the game servers claim them and confirm that the rewards were given. Roulette
+ * items that have to be given back wait in the same place.
  */
 @Slf4j
 public class ArenaService {
@@ -50,6 +55,13 @@ public class ArenaService {
     private static final String EVENT_ID = "eventId";
     private static final String PLACE = "place";
     private static final String PARTICIPATION = "participation";
+    private static final String ROULETTE_REFUND = "rouletteRefund";
+    private static final String CLAIM_ID = "claimId";
+    private static final String CLAIMED_AT = "claimedAt";
+    /**
+     * A claim that was not confirmed for this long is given to the next claim.
+     */
+    private static final Duration CLAIM_TIMEOUT = Duration.ofMinutes(5);
 
     /**
      * The list one server sent.
@@ -80,12 +92,16 @@ public class ArenaService {
         socketClient.registerCapabilities(
                 capability(ArenaPlayersPayload.class),
                 capability(ArenaResultPayload.class),
-                capability(ArenaRewardsPayload.class)
+                capability(ArenaRewardsPayload.class),
+                capability(ArenaRewardsAckPayload.class),
+                capability(RouletteRefundPayload.class)
         );
 
         socketClient.addListener(ArenaPlayersPayload.class, (realmId, payload) -> gather(realmId, payload));
         socketClient.addListener(ArenaResultPayload.class, (_, payload) -> accept(payload));
         socketClient.addListener(ArenaRewardsPayload.class, this::claim);
+        socketClient.addListener(ArenaRewardsAckPayload.class, (_, payload) -> acknowledge(payload));
+        socketClient.addListener(RouletteRefundPayload.class, (_, payload) -> refund(payload));
     }
 
     private static Capability capability(Class<?> payload) {
@@ -95,8 +111,6 @@ public class ArenaService {
                 .notification(false)
                 .build();
     }
-
-    // ---------------------------------------------------------------- gathering
 
     /**
      * The registration closes on every server at about the same time, the first list opens a short window for the rest.
@@ -144,7 +158,7 @@ public class ArenaService {
             }
 
             split(players, maxPlayers).forEach(group -> createArena(eventId, abuse, group, hiding));
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to launch arena. eventId={}", eventId, e);
             refuse(eventId, players, ArenaPlayersPayload.Refusal.UNAVAILABLE);
         }
@@ -209,8 +223,6 @@ public class ArenaService {
                 socketClient.forward(realmId, new ArenaPlayersPayload(eventId, ids, refusal)));
     }
 
-    // ---------------------------------------------------------------- results
-
     private void accept(ArenaResultPayload payload) {
         if (!payload.getWinners().isEmpty()) {
             socketClient.write(BaseServiceApp.NAMESPACE,
@@ -233,19 +245,84 @@ public class ArenaService {
                                 payload.getEventId(), payload.getOutcomes().size()));
     }
 
+    private void refund(RouletteRefundPayload payload) {
+        Mono.from(rewards.updateOne(
+                        Filters.eq(ID, payload.getPlayerId().toString()),
+                        Updates.push(PLACEMENTS, new Document(ROULETTE_REFUND, true)),
+                        new UpdateOptions().upsert(true)))
+                .subscribe(
+                        null,
+                        error -> log.error("Failed to save a roulette refund. playerId={}",
+                                payload.getPlayerId(), error));
+    }
+
+    /**
+     * Marks everything that is not claimed yet and sends it, nothing is removed before the server confirms it.
+     */
     private void claim(RealmId realmId, ArenaRewardsPayload payload) {
-        Mono.from(rewards.findOneAndDelete(Filters.eq(ID, payload.getPlayerId().toString())))
+        String claimId = UUID.randomUUID().toString();
+        long now = System.currentTimeMillis();
+        FindOneAndUpdateOptions options = new FindOneAndUpdateOptions()
+                .arrayFilters(List.of(Filters.or(
+                        Filters.exists("open." + CLAIMED_AT, false),
+                        Filters.lt("open." + CLAIMED_AT, now - CLAIM_TIMEOUT.toMillis()))))
+                .returnDocument(ReturnDocument.AFTER);
+
+        Mono.from(rewards.findOneAndUpdate(
+                        Filters.eq(ID, payload.getPlayerId().toString()),
+                        Updates.combine(
+                                Updates.set(PLACEMENTS + ".$[open]." + CLAIM_ID, claimId),
+                                Updates.set(PLACEMENTS + ".$[open]." + CLAIMED_AT, now)),
+                        options))
                 .map(document -> document.getList(PLACEMENTS, Document.class).stream()
-                        .map(placement -> new ArenaRewardsPayload.Placement(placement.getString(EVENT_ID),
-                                new ArenaOutcome(placement.getInteger(PLACE), placement.getBoolean(PARTICIPATION))))
+                        .filter(placement -> claimId.equals(placement.getString(CLAIM_ID)))
+                        .map(ArenaService::toPlacement)
                         .toList())
                 .defaultIfEmpty(List.of())
                 .subscribe(
                         placements -> {
+                            payload.setClaimId(claimId);
                             payload.setPlacements(placements);
                             socketClient.forward(realmId, payload);
                         },
                         error -> log.error("Failed to claim arena outcomes. playerId={}", payload.getPlayerId(), error));
+    }
+
+    private static ArenaRewardsPayload.Placement toPlacement(Document placement) {
+        if (placement.getBoolean(ROULETTE_REFUND, false)) {
+            return new ArenaRewardsPayload.Placement(null, null, true);
+        }
+        return new ArenaRewardsPayload.Placement(placement.getString(EVENT_ID),
+                new ArenaOutcome(placement.getInteger(PLACE), placement.getBoolean(PARTICIPATION)), false);
+    }
+
+    private void acknowledge(ArenaRewardsAckPayload payload) {
+        String playerId = payload.getPlayerId().toString();
+        Mono<?> update = payload.isDelivered()
+                ? remove(playerId, payload.getClaimId())
+                : release(playerId, payload.getClaimId());
+
+        update.subscribe(
+                null,
+                error -> log.error("Failed to acknowledge a claim. playerId={}, claimId={}, delivered={}",
+                        playerId, payload.getClaimId(), payload.isDelivered(), error));
+    }
+
+    private Mono<?> remove(String playerId, String claimId) {
+        return Mono.from(rewards.updateOne(
+                        Filters.eq(ID, playerId),
+                        Updates.pull(PLACEMENTS, new Document(CLAIM_ID, claimId))))
+                .then(Mono.from(rewards.deleteOne(
+                        Filters.and(Filters.eq(ID, playerId), Filters.size(PLACEMENTS, 0)))));
+    }
+
+    private Mono<?> release(String playerId, String claimId) {
+        return Mono.from(rewards.updateOne(
+                Filters.eq(ID, playerId),
+                Updates.combine(
+                        Updates.unset(PLACEMENTS + ".$[claimed]." + CLAIM_ID),
+                        Updates.unset(PLACEMENTS + ".$[claimed]." + CLAIMED_AT)),
+                new UpdateOptions().arrayFilters(List.of(Filters.eq("claimed." + CLAIM_ID, claimId)))));
     }
 
 }

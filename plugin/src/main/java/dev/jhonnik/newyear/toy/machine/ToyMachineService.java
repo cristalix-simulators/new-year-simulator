@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.toy.machine;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -10,7 +11,6 @@ import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineDefinition;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
-import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.notification.NotificationService;
@@ -37,8 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
-public class ToyMachineService
-        implements PayloadListener<ToyMachineMenuPayload.Request> {
+public class ToyMachineService {
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<ToyMachineConfig> config;
@@ -112,13 +111,7 @@ public class ToyMachineService
         }
     }
 
-    @Override
-    public @NonNull String getChannel() {
-        return ToyMachineMenuPayload.ACTION;
-    }
-
-    @Override
-    public void onMessage(
+    public void handle(
             @NonNull Player bukkitPlayer,
             ToyMachineMenuPayload.@NonNull Request input
     ) {
@@ -294,7 +287,7 @@ public class ToyMachineService
         if (freeSpin) {
             player.setNextFreeToySpinAt(System.currentTimeMillis() + cooldownMillis);
         } else {
-            player.subtractResource("money", total);
+            player.subtractResource(NewYearResource.MONEY, total);
         }
         player.incrementStatistic(GuideActionRequirement.TOY_MACHINE_USES, new BigNumber(amount));
 
@@ -339,7 +332,7 @@ public class ToyMachineService
         }
 
         BigNumber total = price.multiply(amount);
-        if (player.requireResource("money").getValue().lessThan(total)) {
+        if (player.requireResource(NewYearResource.MONEY).getValue().lessThan(total)) {
             throw new IllegalStateException(
                     SimulatorI18n.of(NewYearI18n.TOY_TOY_MACHINE_SERVICE_NOT_ENOUGH_COINS, amount)
             );
@@ -482,7 +475,7 @@ public class ToyMachineService
 
         view.setRevision(session.revision);
 
-        GameResource money = player.requireResource("money");
+        GameResource money = player.requireResource(NewYearResource.MONEY);
 
         view.setMoney(money.getValue());
         view.setFreeToySlots(freeToySlots(player));

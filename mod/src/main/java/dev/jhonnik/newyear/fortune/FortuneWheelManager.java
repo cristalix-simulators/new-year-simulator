@@ -23,7 +23,7 @@ public final class FortuneWheelManager implements Bean {
         }
         FeatureMenu screen = new FeatureMenu(NewYearI18n.FORTUNE_FORTUNE_WHEEL_MANAGER_TITLE);
         page = new FortuneWheelPage(screen, this);
-        screen.setFloatingContent(page);
+        screen.setContent(page);
         screen.setOnOpen(page::open);
         MessageService.registerListener(OpenFeatureMenuPayload.class, OpenFeatureMenuPayload.CHANNEL,
                 payload -> {
@@ -63,12 +63,7 @@ public final class FortuneWheelManager implements Bean {
 
     private void send() {
         lastSentAt = System.nanoTime();
-        try {
-            MessageService.get().sendJson(FortuneWheelPayload.REQUEST_CHANNEL, pending);
-        } catch (RuntimeException exception) {
-            pending = null;
-            page.showError(NewYearI18n.COMMON_REQUEST_FAILED);
-        }
+        MessageService.get().sendJson(FortuneWheelPayload.REQUEST_CHANNEL, pending);
     }
 
     private void handle(FortuneWheelPayload payload) {

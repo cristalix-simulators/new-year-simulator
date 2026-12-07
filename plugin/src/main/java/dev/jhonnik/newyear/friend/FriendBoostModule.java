@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.friend;
 
 import dev.jhonnik.newyear.friend.config.FriendBoostConfig;
 import dev.jhonnik.newyear.friend.listener.FriendBoostListener;
+import dev.jhonnik.newyear.util.ModuleScheduler;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.AppModule;
 import gg.cristalix.wada.Wada;
@@ -10,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 import ru.cristalix.core.CoreApi;
 import ru.cristalix.core.locate.ILocateService;
 import ru.cristalix.core.locate.LocateService;
@@ -24,14 +24,13 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 public final class FriendBoostModule implements AppModule {
 
     private final Plugin plugin;
     private final ConfigSupplier<FriendBoostConfig> configSupplier;
-    private final AtomicBoolean reloadRequested = new AtomicBoolean();
+    private final ModuleScheduler scheduler;
 
     @Getter
     private FriendBoostService service;
@@ -40,7 +39,6 @@ public final class FriendBoostModule implements AppModule {
     private FriendBoostListener listener;
     private IRealmService realmService;
     private FriendBoostConfig activeConfig;
-    private BukkitTask task;
 
     private CompletableFuture<Void> realmMapRequest;
     private boolean realmMapReady;
@@ -49,12 +47,12 @@ public final class FriendBoostModule implements AppModule {
     public FriendBoostModule(Plugin plugin, ConfigSupplier<FriendBoostConfig> configSupplier) {
         this.plugin = plugin;
         this.configSupplier = configSupplier;
+        this.scheduler = new ModuleScheduler(plugin);
     }
 
     @Override
     public void init() {
         activeConfig = configSupplier.get();
-        validate(activeConfig);
 
         CoreApi coreApi = CoreApi.get();
 
@@ -102,21 +100,12 @@ public final class FriendBoostModule implements AppModule {
 
         Bukkit.getOnlinePlayers().forEach(player -> service.join(player.getUniqueId()));
 
-        configSupplier.onReload(ignored -> reloadRequested.set(true));
+        configSupplier.onReload(ignored -> scheduler.run(this::applyConfig));
 
-        task = Bukkit.getScheduler().runTaskTimer(
-                plugin,
-                this::tick,
-                1L,
-                20L
-        );
+        scheduler.repeat(this::tick, 1L, 20L);
     }
 
     private void tick() {
-        if (reloadRequested.getAndSet(false)) {
-            applyConfig();
-        }
-
         refreshRealmMap();
 
         if (realmMapReady) {
@@ -161,34 +150,25 @@ public final class FriendBoostModule implements AppModule {
         try {
             realmMapRequest = realmService.fillRealmMap()
                     .orTimeout(activeConfig.getRequestTimeoutSeconds(), TimeUnit.SECONDS);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
+            // The realm service fails at once when the socket is not connected; the next attempt is scheduled.
             nextRealmMapAttempt = now + TimeUnit.SECONDS.toNanos(activeConfig.getRefreshSeconds());
 
             log.warn("Friend boost realm map request failed.", e);
         }
     }
 
+    /**
+     * The config module validated the new config before it went live, see the {@code @AssertTrue} checks.
+     */
     private void applyConfig() {
-        try {
-            FriendBoostConfig updated = configSupplier.get();
-            validate(updated);
+        FriendBoostConfig updated = configSupplier.get();
 
-            service.configure(updated);
-            displayService.configure(updated);
-            activeConfig = updated;
+        service.configure(updated);
+        displayService.configure(updated);
+        activeConfig = updated;
 
-            log.info("Friend boost config reloaded.");
-        } catch (Exception e) {
-            log.error("Friend boost config reload failed.", e);
-        }
-    }
-
-    private static void validate(FriendBoostConfig config) {
-        if (!config.isSettingsValid()) {
-            throw new IllegalArgumentException("Invalid friend boost timing or multiplier");
-        }
-
-        FriendBoostDisplayService.requireColor(config);
+        log.info("Friend boost config reloaded.");
     }
 
     private Set<RealmId> resolveRealmIds() {
@@ -225,10 +205,7 @@ public final class FriendBoostModule implements AppModule {
 
     @Override
     public void destroy() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
+        scheduler.cancelAll();
 
         if (listener != null) {
             HandlerList.unregisterAll(listener);

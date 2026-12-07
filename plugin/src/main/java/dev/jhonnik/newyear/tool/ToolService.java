@@ -86,23 +86,6 @@ public class ToolService {
         return requirementService.areRequirementsCompleted(level, context);
     }
 
-    public boolean canPurchaseUpgrade(NewYearPlayer player, Tool tool, String upgradeId) {
-        ToolUpgradeDefinition upgradeDefinition = getUpgradeDefinition(tool, upgradeId).orElse(null);
-
-        if (upgradeDefinition == null) {
-            return false;
-        }
-
-        ToolUpgradeLevelDefinition nextLevel =
-                upgradeDefinition.getNextLevel(tool.getUpgradeLevel(upgradeId)).orElse(null);
-
-        if (nextLevel == null) {
-            return false;
-        }
-
-        return hasEnoughCost(player, nextLevel) && areRequirementsCompleted(player, nextLevel);
-    }
-
     public boolean tryPurchaseUpgrade(NewYearPlayer player, String toolName, String upgradeId) {
         if (toolName == null || upgradeId == null) {
             return false;

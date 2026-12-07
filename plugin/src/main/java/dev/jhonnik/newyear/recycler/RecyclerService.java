@@ -15,6 +15,7 @@ import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.jhonnik.newyear.tree.wood.config.WoodDefinition;
+import dev.jhonnik.newyear.util.ModuleScheduler;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
 import dev.matswuuu.simulator.number.BigNumber;
@@ -24,7 +25,6 @@ import dev.matswuuu.simulator.visual.display.Display;
 import dev.matswuuu.simulator.visual.display.texture.TextureDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ public final class RecyclerService {
     private static final int MAX_COMPLETIONS_PER_TICK = 500;
     private static final long MILLIS_PER_TICK = 50;
 
-    private final Plugin plugin;
+    private final ModuleScheduler scheduler;
     private final ConfigSupplier<RecyclerConfig> config;
     private final GameObjectService objects;
     private final NewYearPlayerService players;
@@ -59,14 +59,14 @@ public final class RecyclerService {
     private final Map<UUID, ScheduledCompletion> scheduledCompletions = new HashMap<>();
 
     public RecyclerService(
-            Plugin plugin,
+            ModuleScheduler scheduler,
             ConfigSupplier<RecyclerConfig> config,
             GameObjectService objects,
             NewYearPlayerService players,
             VisualObjectService visuals,
             NewYearStatService newYearStatService
     ) {
-        this.plugin = plugin;
+        this.scheduler = scheduler;
         this.config = config;
         this.objects = objects;
         this.players = players;
@@ -298,7 +298,7 @@ public final class RecyclerService {
 
         long remaining = Math.max(0, deadline - System.currentTimeMillis());
         long delay = Math.max(1, Math.ceilDiv(remaining, MILLIS_PER_TICK));
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> completeDueWork(playerId), delay);
+        BukkitTask task = scheduler.later(() -> completeDueWork(playerId), delay);
         scheduledCompletions.put(playerId, new ScheduledCompletion(deadline, task));
     }
 
@@ -317,12 +317,16 @@ public final class RecyclerService {
     private void cancelCompletion(UUID playerId) {
         ScheduledCompletion scheduled = scheduledCompletions.remove(playerId);
         if (scheduled != null) {
-            scheduled.task().cancel();
+            scheduler.cancel(scheduled.task());
         }
     }
 
+    public void release(UUID playerId) {
+        cancelCompletion(playerId);
+    }
+
     public void shutdown() {
-        scheduledCompletions.values().forEach(completion -> completion.task().cancel());
+        scheduledCompletions.values().forEach(completion -> scheduler.cancel(completion.task()));
         scheduledCompletions.clear();
     }
 
@@ -475,10 +479,6 @@ public final class RecyclerService {
         }
 
         return report;
-    }
-
-    private double getSpeedMultiplier(NewYearPlayer player) {
-        return player.hasPerk(SPEED_DONATE_ID) ? 2.0 : 1.0;
     }
 
     private long getUnitDurationMillis(NewYearPlayer player, RecyclerStock stock, RecyclerSimulationContext context) {

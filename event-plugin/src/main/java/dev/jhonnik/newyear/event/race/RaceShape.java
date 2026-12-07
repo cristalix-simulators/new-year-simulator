@@ -12,7 +12,7 @@ public enum RaceShape {
     /**
      * A plain ellipse whose edge wobbles a little.
      */
-    ELLIPSE(false) {
+    ELLIPSE {
         @Override
         double[] at(double angle, double[] phases) {
             double wobble = 0.8 + 0.12 * Math.sin(2 * angle + phases[0]) + 0.08 * Math.sin(3 * angle + phases[1]);
@@ -22,7 +22,7 @@ public enum RaceShape {
     /**
      * A square with round corners: long straights and four turns.
      */
-    ROUNDED_SQUARE(false) {
+    ROUNDED_SQUARE {
         @Override
         double[] at(double angle, double[] phases) {
             double cos = Math.cos(angle);
@@ -34,7 +34,7 @@ public enum RaceShape {
     /**
      * A figure eight: the way crosses itself in the middle, one pass above the other.
      */
-    FIGURE_EIGHT(true) {
+    FIGURE_EIGHT {
         @Override
         double[] at(double angle, double[] phases) {
             return new double[]{Math.cos(angle) * 0.9, Math.sin(2 * angle) * 0.9, Math.sin(angle)};
@@ -43,7 +43,7 @@ public enum RaceShape {
     /**
      * A clover with three lobes: three wide turns one after the other.
      */
-    TREFOIL(false) {
+    TREFOIL {
         @Override
         double[] at(double angle, double[] phases) {
             double radius = 0.72 + 0.25 * Math.cos(3 * angle + phases[0]);
@@ -53,26 +53,12 @@ public enum RaceShape {
     /**
      * A circle with big hills: the way goes up and down three times.
      */
-    ROLLER_COASTER(true) {
+    ROLLER_COASTER {
         @Override
         double[] at(double angle, double[] phases) {
             return new double[]{Math.cos(angle) * 0.9, Math.sin(angle) * 0.9, Math.sin(3 * angle + phases[2])};
         }
     };
-
-    private final boolean fullWave;
-
-    RaceShape(boolean fullWave) {
-        this.fullWave = fullWave;
-    }
-
-    /**
-     * Whether the shape uses all the height of the flight area, because it needs it: the figure eight must cross over
-     * itself, the roller coaster is made of the hills.
-     */
-    boolean isFullWave() {
-        return fullWave;
-    }
 
     /**
      * @param angle  where on the curve, in radians, a whole turn is 2 pi

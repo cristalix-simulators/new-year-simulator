@@ -19,7 +19,7 @@ public class CatPayload {
 
     public static final String REQUEST_CHANNEL = "nye:cat-request";
     public static final String CHANNEL = "nye:cat-state";
-    public static final String DELIVERED_GIFTS_CHANNEL = "nye:cat-delivered-gifts";
+    public static final String DELIVERED_GIFTS_CHANNEL = "nye:cat-gifts";
 
     @SerializedName("requestId")
     private UUID requestId;

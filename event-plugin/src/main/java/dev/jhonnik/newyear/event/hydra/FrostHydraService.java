@@ -15,7 +15,6 @@ import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 
@@ -77,6 +76,11 @@ public class FrostHydraService implements ArenaGame {
     }
 
     @Override
+    public Duration getLaunchDuration() {
+        return config.get().getLaunchDuration();
+    }
+
+    @Override
     public ArenaPayload.Guide getGuide() {
         List<String> rules = List.of(
                 NewYearI18n.FROST_HYDRA_GUIDE_FROST,
@@ -92,8 +96,6 @@ public class FrostHydraService implements ArenaGame {
         return new ArenaPayload.Guide(NewYearI18n.FROST_HYDRA_GUIDE_TITLE, NewYearI18n.FROST_HYDRA_GUIDE_GOAL,
                 rules, controls);
     }
-
-    // ---------------------------------------------------------------- the fight
 
     @Override
     public void prepare(List<Player> players) {
@@ -213,8 +215,6 @@ public class FrostHydraService implements ArenaGame {
         }
     }
 
-    // ---------------------------------------------------------------- events
-
     boolean isParticipant(Player player) {
         return fight != null && fight.isViewer(player);
     }
@@ -229,7 +229,7 @@ public class FrostHydraService implements ArenaGame {
 
     void onThrow(Snowball snowball, Player shooter) {
         fight.onThrow(snowball, shooter);
-        shooter.setCooldown(Material.SNOW_BALL, config.get().getSnowballs().getCooldownTicks());
+        shooter.setCooldown(Material.SNOW_BALL, fight.cooldownTicks(shooter));
         // The thrown snowball is gone from the stack, put it back right after the throw.
         arena.getContext().after(1, task -> {
             if (fight != null) {
@@ -238,14 +238,10 @@ public class FrostHydraService implements ArenaGame {
         });
     }
 
-    void onLand(Snowball snowball, Entity hit) {
+    void onLand(Snowball snowball) {
         if (fight != null) {
-            fight.onLand(snowball, hit);
+            fight.onLand(snowball);
         }
-    }
-
-    boolean isHydra(Entity entity) {
-        return fight != null && fight.isHydra(entity);
     }
 
 }

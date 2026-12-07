@@ -15,7 +15,8 @@ import java.util.Map;
  */
 public final class SnowSumoPayload {
     /**
-     * Server to client: the player is in a round or is not any more, and when the dash is ready again.
+     * Server to client: the player is in a round or is not any more, when the dash is ready again and how long the
+     * bonuses last.
      */
     public static final String HUD = "sim:sumo-hud";
 
@@ -47,6 +48,11 @@ public final class SnowSumoPayload {
          */
         @SerializedName("dashCooldown")
         private long dashCooldown;
+        /**
+         * How long a timed bonus lasts, in milliseconds, for the bar of its card.
+         */
+        @SerializedName("bonusDuration")
+        private long bonusDuration;
         /**
          * The texture of every bonus by its name, for the icons. A bonus without one is drawn as a colored square.
          */

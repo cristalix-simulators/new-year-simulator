@@ -115,16 +115,20 @@ public final class NewYearTooltips {
         private Supplier<TexturedTooltipData> content;
         private boolean chatScreenOnly;
         private boolean replacesCoreItem;
-        private boolean legacyCandidate;
+        /**
+         * Core builds the tooltip of this element while it renders, so it is read back from the core renderer.
+         */
+        private boolean coreTooltip;
         private boolean nativeTooltip;
         private TooltipData nativeContent;
         private Style style;
         private Style subtreeStyle;
         private boolean explicit;
         private boolean watchingChildren;
+        private final List<AbstractElement<?>> adaptedChildren = new ArrayList<>(0);
         private boolean automaticItem;
         private boolean rewardContext;
-        private Style legacyStyle;
+        private Style coreTooltipStyle;
     }
 
     private NewYearTooltips() {
@@ -144,7 +148,7 @@ public final class NewYearTooltips {
         Enginex.getMinecraft().execute(() -> apply(Overlay.get(), Style.CHRISTMAS_2));
         Enginex.registerEvent(RenderTickPre.class, event -> {
             AbstractElement<?> screen = Enginex.getCurrentScreen();
-            if (screen != null && !binding(screen).watchingChildren) {
+            if (screen != null && binding(screen).subtreeStyle == null) {
                 apply(screen, Style.CHRISTMAS_2);
             }
         });
@@ -291,17 +295,8 @@ public final class NewYearTooltips {
 
     public static <T extends AbstractElement<?>> T apply(T root, Style style) {
         Objects.requireNonNull(style, "style");
-        Binding binding = binding(root);
-        binding.subtreeStyle = style;
+        binding(root).subtreeStyle = style;
         adapt(root, style);
-        if (!binding.watchingChildren) {
-            binding.watchingChildren = true;
-            root.registerEvent(PreRenderEvent.class, event -> {
-                for (AbstractElement<?> child : event.getElement().getChildren()) {
-                    adapt(child, binding.subtreeStyle, binding.rewardContext);
-                }
-            });
-        }
         return root;
     }
 
@@ -317,7 +312,7 @@ public final class NewYearTooltips {
         if (element == Tooltip.INSTANCE.getElement() || renderer != null && element == renderer.getElement()) return;
         Binding binding = binding(element);
         binding.rewardContext = rewardContext || element instanceof QuestInfoModal;
-        binding.legacyStyle = binding.rewardContext || element instanceof RewardPreviewElement || element instanceof SlotElement
+        binding.coreTooltipStyle = binding.rewardContext || element instanceof RewardPreviewElement || element instanceof SlotElement
                 ? REWARD_STYLE : element instanceof ValueElement ? DEFAULT_STYLE : ITEM_STYLE;
         Style style = binding.subtreeStyle == null ? inheritedStyle : binding.subtreeStyle;
         binding.style = style;
@@ -331,13 +326,42 @@ public final class NewYearTooltips {
                 adaptItem(element, () -> rarityElement.getHasRarity() instanceof GameObject
                         ? (GameObject) rarityElement.getHasRarity() : null);
             } else {
-                binding.style = style;
                 binding.nativeTooltip = true;
             }
         }
+        adaptChildren(element, binding);
+        watchChildren(element, binding);
+    }
+
+    private static void adaptChildren(AbstractElement<?> element, Binding binding) {
+        binding.adaptedChildren.clear();
         for (AbstractElement<?> child : element.getChildren()) {
-            adapt(child, style, binding.rewardContext);
+            binding.adaptedChildren.add(child);
+            adapt(child, binding.style, binding.rewardContext);
         }
+    }
+
+    /**
+     * There is no event for an added child, so the element compares its children with the adapted ones when it is
+     * drawn. The subtree is walked only when they differ.
+     */
+    private static void watchChildren(AbstractElement<?> element, Binding binding) {
+        if (binding.watchingChildren) return;
+        binding.watchingChildren = true;
+        element.registerEvent(PreRenderEvent.class, event -> {
+            AbstractElement<?> source = event.getElement();
+            if (childrenChanged(source, binding)) {
+                adaptChildren(source, binding);
+            }
+        });
+    }
+
+    private static boolean childrenChanged(AbstractElement<?> element, Binding binding) {
+        if (element.getChildCount() != binding.adaptedChildren.size()) return true;
+        for (int i = 0; i < binding.adaptedChildren.size(); i++) {
+            if (element.getChild(i) != binding.adaptedChildren.get(i)) return true;
+        }
+        return false;
     }
 
     private static void adaptItem(AbstractElement<?> element, Supplier<? extends GameObject> supplier) {
@@ -373,7 +397,7 @@ public final class NewYearTooltips {
         if (binding != null) return binding;
 
         Binding created = new Binding();
-        created.legacyCandidate = element.hasEvents(PreRenderEvent.class);
+        created.coreTooltip = element.hasEvents(PreRenderEvent.class);
         BINDINGS.put(element, new WeakReference<>(created));
         element.registerEvent(PreRenderEvent.class, event -> {
             AbstractElement<?> source = event.getElement();
@@ -386,8 +410,8 @@ public final class NewYearTooltips {
             AbstractElement<?> source = event.getElement();
             try {
                 if (!source.isHover()) return;
-                TexturedTooltipData legacy = created.legacyCandidate
-                        ? coreData(created.legacyStyle == null ? ITEM_STYLE : created.legacyStyle)
+                TexturedTooltipData core = created.coreTooltip
+                        ? coreData(created.coreTooltipStyle == null ? ITEM_STYLE : created.coreTooltipStyle)
                         : null;
                 if (created.replacesCoreItem) {
                     Tooltip.INSTANCE.getElement().setEnabled(false);
@@ -400,7 +424,7 @@ public final class NewYearTooltips {
                 TexturedTooltipData data = created.nativeTooltip
                         ? nativeData(created.nativeContent, created.style)
                         : created.content.get();
-                if (created.nativeTooltip && data == null) data = legacy;
+                if (created.nativeTooltip && data == null) data = core;
                 if (data != null && !data.isEmpty()) render(data);
             } finally {
                 if (created.nativeTooltip) {

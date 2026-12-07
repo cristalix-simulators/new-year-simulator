@@ -227,6 +227,14 @@ public final class SantaBagMenu extends AbstractMenu {
         pendingRequest = null;
         payload = result;
 
+        if (result.getAcceptedCount() > 0 && !result.isCanContribute()
+                && result.getTarget() > 0 && result.getProgress() >= result.getTarget()) {
+            if (Enginex.getCurrentScreen() == this) {
+                close();
+            }
+            return;
+        }
+
         rebuild();
         updateSelection();
 
@@ -481,16 +489,10 @@ public final class SantaBagMenu extends AbstractMenu {
         pendingRequest = UUID.randomUUID();
         updateSelection();
 
-        try {
-            MessageService.get().sendJson(
-                    ContributeSantaBagRequest.CHANNEL,
-                    new ContributeSantaBagRequest(pendingRequest, payload.getWorldId(), new ArrayList<>(selection))
-            );
-        } catch (RuntimeException exception) {
-            pendingRequest = null;
-            updateSelection();
-            raiseError(NewYearI18n.SANTA_SANTA_BAG_MENU_REQUEST_FAILED);
-        }
+        MessageService.get().sendJson(
+                ContributeSantaBagRequest.CHANNEL,
+                new ContributeSantaBagRequest(pendingRequest, payload.getWorldId(), new ArrayList<>(selection))
+        );
     }
 
     private static Button action(String text) {

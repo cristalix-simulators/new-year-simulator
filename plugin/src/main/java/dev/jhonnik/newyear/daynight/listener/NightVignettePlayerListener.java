@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.daynight.listener;
 
+import dev.jhonnik.newyear.player.NewYearModState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.daynight.NightVignetteService;
@@ -7,7 +8,6 @@ import gg.cristalix.wada.common.event.PlayerWadaLoaded;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
 
 public final class NightVignettePlayerListener implements Listener {
 
@@ -23,14 +23,9 @@ public final class NightVignettePlayerListener implements Listener {
     public void onWadaLoaded(PlayerWadaLoaded event) {
         nightVignetteService.forget(event.getPlayer());
         NewYearPlayer player = event.getPlayer().getBungeePlayer();
-        if (player == null || !Boolean.TRUE.equals(player.getModStates().get("wada"))) {
+        if (player == null || !Boolean.TRUE.equals(player.getModStates().get(NewYearModState.WADA))) {
             return;
         }
         nightVignetteService.update(event.getPlayer(), dayNightService.getCurrentPhase());
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        nightVignetteService.forget(event.getPlayer());
     }
 }

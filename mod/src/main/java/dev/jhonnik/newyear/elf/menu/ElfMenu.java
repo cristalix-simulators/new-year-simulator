@@ -1,15 +1,12 @@
 package dev.jhonnik.newyear.elf.menu;
 
 import dev.matswuuu.simulator.element.Wrapper;
-
 import dev.jhonnik.newyear.elf.*;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.tooltip.NewYearTooltips;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.MessageService;
-import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.SimulatorTexture;
-import dev.matswuuu.simulator.donate.payload.RequestDonateProductPayload;
 import dev.matswuuu.simulator.element.CompoundDisplay;
 import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.donate.DonateModal;
@@ -41,8 +38,8 @@ import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeoutException;
+
+import static dev.jhonnik.newyear.elf.menu.ElfMenuText.*;
 
 public final class ElfMenu extends AbstractMenu {
 
@@ -59,10 +56,7 @@ public final class ElfMenu extends AbstractMenu {
     private static final V3 PLACES_SIZE = new V3(PLACES_WIDTH, PANEL_HEIGHT);
     private static final V3 DETAILS_SIZE = new V3(DETAILS_WIDTH, PANEL_HEIGHT);
     private static final double PLACES_INSET = 14;
-    private static final double PLACE_ROW_WIDTH = PLACES_WIDTH - PLACES_INSET * 2 - 14;
-    private static final double PLACE_ROW_HEIGHT = 48;
-    private static final V3 PLACE_ICON_SIZE = new V3(40, 40);
-    private static final V3 PLACE_HEAD_SIZE = new V3(32, 32);
+    static final double PLACE_ROW_WIDTH = PLACES_WIDTH - PLACES_INSET * 2 - 14;
     private static final double LOCATIONS_HEIGHT = 38;
 
     private static final double FOOTER_INSET = 12;
@@ -89,10 +83,7 @@ public final class ElfMenu extends AbstractMenu {
     private static final double ACTION_BUTTON_HEIGHT = 38;
     private static final double UPGRADE_CARD_WIDTH = (DETAILS_CONTENT_WIDTH - 10) / 2;
     private static final double UPGRADE_CARD_HEIGHT = 104;
-    private static final long DONATE_REQUEST_TIMEOUT_MILLIS = 10_000L;
-    private static final String DONATE_PRODUCT_REQUEST_CHANNEL = "sim:req-don-prod";
-    private static final String DONATE_PRODUCT_RESPONSE_CHANNEL = "sim:res-don-prod";
-    private final Map<CompletableFuture<RequestDonateProductPayload>, Long> donateRequestDeadlines = new HashMap<>();
+    private final ElfDonatePrices donatePrices = new ElfDonatePrices();
     private final DonateModal donateModal = new DonateModal();
     // Локации — Switcher на всю ширину, как категории в GlossaryMenu / AwakeningMenu core
     private final Switcher locationSwitcher = new Switcher("");
@@ -151,7 +142,27 @@ public final class ElfMenu extends AbstractMenu {
             .setCarveSize(4)
             .setColor(NewYearMenuTheme.PANEL)
             .setOutlineColor(NewYearMenuTheme.BORDER);
-    private final Map<String, PlaceRow> placeRows = new HashMap<>();
+    private final Map<String, ElfPlaceRow> placeRows = new HashMap<>();
+    private final ElfPlaceRow.Host placeRowHost = new ElfPlaceRow.Host() {
+        @Override
+        public boolean isSelected(ElfSectionView section, ElfSlotView slot) {
+            return selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex();
+        }
+
+        @Override
+        public void select(ElfSectionView section, ElfSlotView slot) {
+            if (requestPending) {
+                return;
+            }
+
+            selectedSection = section.getSection();
+            selectedSlotIndex = slot.getIndex();
+            selectedUpgradeType = null;
+            detailsTab = DetailsTab.OVERVIEW;
+
+            render();
+        }
+    };
     private List<ElfLocationView> switcherLocations = Collections.emptyList();
     private boolean updatingLocations;
     private int pendingDonateRequests;
@@ -271,7 +282,7 @@ public final class ElfMenu extends AbstractMenu {
         header.getBackgroundCarved().addChild(balanceText);
 
         detailsPanel.registerEvent(PreTickEvent.class, event -> updateActionTimer());
-        registerEvent(PreTickEvent.class, event -> expireDonateRequests());
+        registerEvent(PreTickEvent.class, event -> donatePrices.expire());
 
         addModal(donateModal);
         donateModal.setOnEscapeClose(donateModal::close);
@@ -414,66 +425,6 @@ public final class ElfMenu extends AbstractMenu {
         energyBar.setProgressInstant(ratio);
     }
 
-    /**
-     * Fails the donate price requests that got no answer in time. Runs on the client tick, no extra thread.
-     */
-    private void expireDonateRequests() {
-        if (donateRequestDeadlines.isEmpty()) {
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-        for (Map.Entry<CompletableFuture<RequestDonateProductPayload>, Long> entry : new ArrayList<>(donateRequestDeadlines.entrySet())) {
-            if (now >= entry.getValue()) {
-                entry.getKey().completeExceptionally(new TimeoutException("Elf donate request timed out"));
-            }
-        }
-    }
-
-    private CompletableFuture<RequestDonateProductPayload> requestDonateProduct(String productId) {
-        MessageService service = MessageService.get();
-        CompletableFuture<RequestDonateProductPayload> future = new CompletableFuture<>();
-
-        PayloadListener<RequestDonateProductPayload> listener = new PayloadListener<RequestDonateProductPayload>() {
-            @Override
-            public Class<RequestDonateProductPayload> getPayloadType() {
-                return RequestDonateProductPayload.class;
-            }
-
-            @Override
-            public String getChannel() {
-                return DONATE_PRODUCT_RESPONSE_CHANNEL;
-            }
-
-            @Override
-            public void onReceived(RequestDonateProductPayload response) {
-                if (productId.equals(response.getProductId())
-                        && response.getCount() == 1) {
-                    future.complete(response);
-                }
-            }
-        };
-
-        service.registerListener(listener);
-        donateRequestDeadlines.put(future, System.currentTimeMillis() + DONATE_REQUEST_TIMEOUT_MILLIS);
-
-        future.whenComplete((response, error) -> Enginex.getMinecraft().execute(() -> {
-            donateRequestDeadlines.remove(future);
-            service.unregisterListener(listener);
-        }));
-
-        try {
-            service.sendJson(
-                    DONATE_PRODUCT_REQUEST_CHANNEL,
-                    new RequestDonateProductPayload(productId, 1)
-            );
-        } catch (RuntimeException exception) {
-            future.completeExceptionally(exception);
-        }
-
-        return future;
-    }
-
     private String donateProductId(ElfDonateProduct.Role role) {
         if (payload == null || payload.getDonateProducts() == null) {
             return null;
@@ -564,7 +515,7 @@ public final class ElfMenu extends AbstractMenu {
 
             donateButtons.addChild(button);
 
-            requestDonateProduct(productId)
+            donatePrices.request(productId)
                     .whenComplete((response, error) ->
                             Enginex.getMinecraft().execute(() -> {
                                 if (payload == null || version != donateRenderVersion) {
@@ -589,38 +540,6 @@ public final class ElfMenu extends AbstractMenu {
                                 }
                             })
                     );
-        }
-    }
-
-    /**
-     * Title of the button of a donate product, {@code null} for products the menu has no button for.
-     */
-    private String donateButtonName(ElfDonateProduct.Role role) {
-        if (role == null) {
-            return null;
-        }
-        switch (role) {
-            case OFFLINE_WORK:
-                return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK;
-            case EXTRA_ENERGY:
-                return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY;
-            case FAST_ENERGY_RECOVERY:
-                return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION;
-            default:
-                return null;
-        }
-    }
-
-    private String donateButtonDescription(ElfDonateProduct.Role role) {
-        switch (role) {
-            case OFFLINE_WORK:
-                return NewYearI18n.ELF_ELF_MENU_OFFLINE_WORK_DESCRIPTION;
-            case EXTRA_ENERGY:
-                return NewYearI18n.ELF_ELF_MENU_EXTRA_ENERGY_DESCRIPTION;
-            case FAST_ENERGY_RECOVERY:
-                return NewYearI18n.ELF_ELF_MENU_FAST_REGENERATION_DESCRIPTION;
-            default:
-                return "";
         }
     }
 
@@ -836,10 +755,10 @@ public final class ElfMenu extends AbstractMenu {
                     placesScroll.addChild(sectionHeader(section));
 
                     for (ElfSlotView slot : orderedSlots(section)) {
-                        PlaceRow row = new PlaceRow();
+                        ElfPlaceRow row = new ElfPlaceRow(placeRowHost);
                         placeRows.put(slotKey(section.getSection(), slot.getIndex()), row);
                         row.update(section, slot);
-                        placesScroll.addChild(row.button);
+                        placesScroll.addChild(row.getButton());
                     }
                 }
             }
@@ -850,7 +769,7 @@ public final class ElfMenu extends AbstractMenu {
 
         for (ElfSectionView section : sections(location)) {
             for (ElfSlotView slot : slots(section)) {
-                PlaceRow row = placeRows.get(slotKey(section.getSection(), slot.getIndex()));
+                ElfPlaceRow row = placeRows.get(slotKey(section.getSection(), slot.getIndex()));
 
                 if (row != null) {
                     row.update(section, slot);
@@ -1742,308 +1661,9 @@ public final class ElfMenu extends AbstractMenu {
         return null;
     }
 
-    private String shortUpgradeName(ElfUpgradeType type) {
-        if (type == null) {
-            return NewYearI18n.ELF_ELF_MENU_UPGRADE;
-        }
-
-        switch (type) {
-            case ENERGY_EFFICIENCY:
-                return NewYearI18n.ELF_ELF_MENU_ENERGY_EFFICIENCY;
-            case EFFICIENCY:
-                return NewYearI18n.ELF_ELF_MENU_EFFICIENCY;
-            case SPEED:
-                return NewYearI18n.ELF_ELF_MENU_WORK_SPEED;
-            case CAPACITY:
-                return NewYearI18n.ELF_ELF_MENU_CAPACITY;
-            case DELIVERY_SPEED:
-                return NewYearI18n.COMMON_DELIVERY;
-            default:
-                return type.name();
-        }
-    }
-
-    private String sectionResource(ElfSection section) {
-        switch (section) {
-            case WOOD:
-                return NewYearI18n.COMMON_WOOD;
-            case FLOWERS:
-                return NewYearI18n.COMMON_FLOWERS;
-            case GIFTS:
-                return NewYearI18n.COMMON_GIFTS;
-            default:
-                return section.name();
-        }
-    }
-
-    private String cargoText(ElfSectionView section, ElfSlotView slot) {
-        if (section != null && section.getSection() == ElfSection.GIFTS) {
-            return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PACKING_PENDING, formatted(slot.getStoredAmount()));
-        }
-        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_CARGO, formatted(slot.getStoredAmount()), formatNumber(slot.getCapacity()));
-    }
-
-    private String statusName(ElfStatus status) {
-        if (status == null) {
-            return NewYearI18n.ELF_ELF_MENU_UNKNOWN_LOWER;
-        }
-
-        switch (status) {
-            case IDLE:
-                return NewYearI18n.ELF_ELF_MENU_STATE_READY;
-            case WORKING:
-                return NewYearI18n.ELF_ELF_MENU_STATE_WORKING;
-            case DELIVERING:
-                return NewYearI18n.ELF_ELF_MENU_STATE_DELIVERING;
-            case WAITING_FOR_MATERIALS:
-                return NewYearI18n.ELF_ELF_MENU_STATE_NO_MATERIALS;
-            case INVENTORY_FULL:
-                return NewYearI18n.ELF_ELF_MENU_STATE_NO_SPACE;
-            case WAITING_FOR_ENERGY:
-                return NewYearI18n.ELF_ELF_MENU_STATE_WAITING_ENERGY;
-            case PAUSED:
-                return NewYearI18n.ELF_ELF_MENU_STATE_PAUSED;
-            case MOVING_TO_WORK:
-                return NewYearI18n.ELF_ELF_MENU_GOING_TO_RESOURCE;
-            case MOVING_TO_DELIVERY:
-                return NewYearI18n.ELF_ELF_MENU_GOING_TO_DELIVER;
-            case UNAVAILABLE:
-                return NewYearI18n.ELF_ELF_MENU_UNAVAILABLE;
-            default:
-                return NewYearI18n.ELF_ELF_MENU_UNKNOWN;
-        }
-    }
-
-    private String statusColor(ElfStatus status) {
-        if (status == null) {
-            return "§7";
-        }
-
-        switch (status) {
-            case WORKING:
-                return "§a";
-            case DELIVERING:
-                return "§b";
-            case WAITING_FOR_MATERIALS:
-            case INVENTORY_FULL:
-            case WAITING_FOR_ENERGY:
-                return "§e";
-            case PAUSED:
-                return "§6";
-            case UNAVAILABLE:
-                return "§8";
-            default:
-                return "§f";
-        }
-    }
-
-    private String formatUpgradeValue(ElfUpgradeType type, double value) {
-        if (type == ElfUpgradeType.SPEED || type == ElfUpgradeType.DELIVERY_SPEED) {
-            return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(value));
-        }
-
-        return formatNumber(value);
-    }
-
-    private String formatted(BigNumber value) {
-        return value == null ? "0" : value.getFormatted();
-    }
-
-    private String formatNumber(double value) {
-        long rounded = Math.round(value);
-
-        if (Math.abs(value - rounded) < 0.000001) {
-            return String.valueOf(rounded);
-        }
-
-        return String.format(Locale.US, "%.1f", value);
-    }
-
-    private String formatDuration(long milliseconds) {
-        return SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SECONDS, formatNumber(milliseconds / 1_000.0));
-    }
-
-    private String formatClock(long milliseconds) {
-        long totalSeconds = Math.max(0, (milliseconds + 999) / 1_000);
-
-        return String.format(
-                Locale.US,
-                "%02d:%02d",
-                totalSeconds / 60,
-                totalSeconds % 60
-        );
-    }
-
-    private void setTextIfChanged(Text text, String value) {
-        if (!Objects.equals(text.getOriginalText(), value)) {
-            text.setValue(value);
-        }
-    }
-
     private enum DetailsTab {
         OVERVIEW,
         UPGRADES,
         SETTINGS
-    }
-
-    /**
-     * Строка рабочего места: иконка (голова / замок / плюс), «Эльф N» или «Место N», статус цветом, выработка за цикл.
-     */
-    private final class PlaceRow {
-
-        private final Button button = new Button()
-                .setSize(new V3(PLACE_ROW_WIDTH, PLACE_ROW_HEIGHT))
-                .setCarveSize(2);
-
-        private final CarvedRectangle iconFrame = new CarvedRectangle()
-                .setSize(PLACE_ICON_SIZE)
-                .setPos(new V3(4, 4))
-                .setCarveSize(2)
-                .setColor(AbstractMenu.SURFACE_ICON_BACKDROP)
-                .setInteractive(false);
-
-        private final Image head = new Image()
-                .setSize(PLACE_HEAD_SIZE)
-                .setOriginAndAlign(Relative.CENTER)
-                .setInteractive(false)
-                .setEnabled(false);
-
-        private final Image lock = new Image(SimulatorTexture.LOCK)
-                .setSize(new V3(24, 24))
-                .setOriginAndAlign(Relative.CENTER)
-                .setInteractive(false)
-                .setEnabled(false);
-
-        private final Container plus = new Container()
-                .setSize(PLACE_ICON_SIZE)
-                .setInteractive(false)
-                .addChild(
-                        new Rectangle().setSize(new V3(16, 4)).setPos(new V3(12, 18)).setColor(Palette.WHITE),
-                        new Rectangle().setSize(new V3(4, 16)).setPos(new V3(18, 12)).setColor(Palette.WHITE)
-                );
-
-        private final CarvedRectangle selection = new CarvedRectangle()
-                .setSize(new V3(PLACE_ROW_WIDTH, PLACE_ROW_HEIGHT))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.TITLE.alpha(0.01))
-                .setOutlineColor(NewYearMenuTheme.TITLE)
-                .setInteractive(false)
-                .setEnabled(false);
-
-        private final Text title = new Text().setPos(new V3(54, 7));
-
-        private final Text subtitle = new Text()
-                .setScale(0.85)
-                .setPos(new V3(54, 27));
-
-        private final Text output = new Text()
-                .setScale(0.85)
-                .setColor(NewYearMenuTheme.MUTED)
-                .setOrigin(Relative.TOP_RIGHT)
-                .setPos(new V3(PLACE_ROW_WIDTH - 10, 7));
-
-        private ElfSectionView section;
-        private ElfSlotView slot;
-
-        private ButtonColor appliedColor;
-        private String appliedTexture;
-        private String tooltip = "";
-
-        private PlaceRow() {
-            iconFrame.addChild(head, lock, plus);
-            button.addChild(iconFrame, title, subtitle, output, selection);
-
-            NewYearTooltips.text(button, () -> tooltip);
-
-            button.registerEvent(ButtonLeftActionEvent.class, event -> {
-                if (requestPending || section == null || slot == null) {
-                    return;
-                }
-
-                if (selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex()) {
-                    return;
-                }
-
-                selectedSection = section.getSection();
-                selectedSlotIndex = slot.getIndex();
-                selectedUpgradeType = null;
-                detailsTab = DetailsTab.OVERVIEW;
-
-                render();
-            });
-        }
-
-        private void update(ElfSectionView section, ElfSlotView slot) {
-            this.section = section;
-            this.slot = slot;
-
-            boolean selected = selectedSection == section.getSection() && selectedSlotIndex == slot.getIndex();
-            boolean donate = slot.getType() == ElfSlotType.DONATE;
-            boolean occupied = slot.isOccupied();
-            boolean locked = !occupied && !slot.isAvailable() && !donate;
-
-            ButtonColor color = donate && !occupied
-                    ? AbstractMenu.FEATURE_BUTTON : selected
-                    ? NewYearMenuTheme.PRIMARY : NewYearMenuTheme.NEUTRAL;
-
-            if (!Objects.equals(appliedColor, color)) {
-                button.setButtonColorInstant(color);
-                appliedColor = color;
-            }
-
-            selection.setEnabled(selected);
-
-            String texturePath = occupied ? slot.getSlotTexturePath() : null;
-
-            if (!Objects.equals(appliedTexture, texturePath)) {
-                ResourceLocation texture = texturePath == null ? null : SimulatorTexture.resolve(texturePath);
-
-                if (texture != null) {
-                    head.setTexture(texture);
-                }
-
-                head.setEnabled(texture != null);
-                appliedTexture = texturePath;
-            }
-
-            lock.setEnabled(locked);
-            plus.setEnabled(!occupied && !locked);
-
-            setTextIfChanged(
-                    title,
-                    SimulatorI18n.of(occupied ? NewYearI18n.ELF_ELF_MENU_ELF_PREFIX : NewYearI18n.ELF_ELF_MENU_SLOT_PREFIX, slot.getIndex() + 1)
-            );
-
-            ElfStatus shownStatus = slot.isPaused() ? ElfStatus.PAUSED : slot.getStatus();
-
-            setTextIfChanged(
-                    subtitle,
-                    occupied
-                            ? statusColor(shownStatus) + TextUtil.getLocalizedText(statusName(shownStatus))
-                            : donate ? "§d" + TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_EXTRA_SLOT)
-                            : slot.isAvailable() ? "§f" + TextUtil.getLocalizedText(NewYearI18n.COMMON_FREE)
-                            : "§7" + TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_CLOSED)
-            );
-
-            setTextIfChanged(
-                    output,
-                    occupied ? SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_PER_CYCLE_SUFFIX, formatNumber(slot.getEfficiency())) : ""
-            );
-
-            tooltip = TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP,
-                    section.getDisplayName(), slot.getIndex() + 1));
-
-            if (donate) {
-                tooltip += TextUtil.getLocalizedText(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_EXTRA);
-            }
-
-            if (occupied) {
-                tooltip += TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_STATUS,
-                        slot.isPaused() ? NewYearI18n.ELF_ELF_MENU_STATE_PAUSED : statusName(slot.getStatus())));
-            } else {
-                tooltip += TextUtil.getLocalizedText(slot.isAvailable()
-                        ? NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_NOT_HIRED : NewYearI18n.ELF_ELF_MENU_SLOT_TOOLTIP_LOCKED);
-            }
-        }
     }
 }

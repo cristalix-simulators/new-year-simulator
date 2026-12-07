@@ -1,24 +1,16 @@
 package dev.jhonnik.newyear.patron;
 
 import dev.matswuuu.simulator.element.Wrapper;
-
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearSound;
-import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.message.LoggerUtils;
-import dev.matswuuu.simulator.SimulatorTexture;
-import dev.matswuuu.simulator.element.HasRarityElement;
-import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.donate.DonateModal;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.tutorial.TutorialSequence;
 import dev.matswuuu.simulator.util.NumberUtils;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
-import dev.xdark.clientapi.opengl.GlStateManager;
-import dev.xdark.clientapi.render.bedrock.BedrockRenderContext;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.color.Color;
@@ -32,7 +24,6 @@ import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.element.model.type.UIBedrockModel;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.event.element.ButtonLeftActionEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
@@ -50,12 +41,15 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+
 import static dev.jhonnik.newyear.ui.NewYearMath.clamp01;
+import static dev.jhonnik.newyear.patron.PatronMenuElements.*;
 
 public final class PatronMenu extends AbstractMenu {
     private static final String SLOT_PRODUCT = "patron-slot";
     private static final String SUMMON_PRODUCT = "patron-key";
     private static final String KEY = "";
+    private static final String SHARD = "";
     private static final String CRYSTAL = "";
     private static final double WIDTH = 1160;
     private static final double HEIGHT = 610;
@@ -69,7 +63,7 @@ public final class PatronMenu extends AbstractMenu {
     private static final long KEY_RESULT_TIME = 2_500_000_000L;
     private static final long BALANCE_INTERVAL = 15_000_000_000L;
 
-    private static final Color FROST = Palette.CYAN_LIGHT;
+    static final Color FROST = Palette.CYAN_LIGHT;
     private static final Color ACTIVE = Palette.GREEN_LIGHT;
     private static final Color GOLD = Palette.YELLOW_LIGHT;
 
@@ -119,14 +113,14 @@ public final class PatronMenu extends AbstractMenu {
     private final DonateModal slotModal = new DonateModal();
     private final DonateModal paidModal = new DonateModal();
 
-    private final Map<String, Model> previews = new LinkedHashMap<>();
-    private final Map<String, Model> icons = new LinkedHashMap<>();
+    private final Map<String, PatronModel> previews = new LinkedHashMap<>();
+    private final Map<String, PatronModel> icons = new LinkedHashMap<>();
     private final Map<String, Text> collectionNames = new LinkedHashMap<>();
     private final Map<String, Text> collectionRarities = new LinkedHashMap<>();
     private final Map<String, Text> collectionBadges = new LinkedHashMap<>();
     private final Map<String, Text> collectionChances = new LinkedHashMap<>();
     private final Map<String, Button> collectionButtons = new LinkedHashMap<>();
-    private final List<Model> models = new ArrayList<>();
+    private final List<PatronModel> models = new ArrayList<>();
 
     private final Container keyReward = new Container().setSize(new V3(220, 150)).setOrigin(Relative.CENTER).setInteractive(false);
     private final Image keyGlow = effectImage(160);
@@ -397,47 +391,9 @@ public final class PatronMenu extends AbstractMenu {
 
         keyReward.setPos(new V3(center + 330, modelY));
 
-        for (Model model : previews.values()) {
+        for (PatronModel model : previews.values()) {
             model.setPos(new V3(center, modelY));
         }
-    }
-
-    private static CarvedRectangle panel(double width, double height) {
-        return new CarvedRectangle().setSize(new V3(width, height)).setCarveSize(4).setColor(NewYearMenuTheme.PANEL).setOutlineColor(NewYearMenuTheme.BORDER);
-    }
-
-    private static Rectangle separator(double width) {
-        return new Rectangle().setSize(new V3(width, 2)).setColor(NewYearMenuTheme.BORDER).setInteractive(false);
-    }
-
-    private static Rectangle effectRectangle() {
-        return new Rectangle().setOrigin(Relative.CENTER).setColor(FROST).setInteractive(false);
-    }
-
-    private static Image effectImage(double size) {
-        return new Image(SimulatorTexture.SPIN).setOrigin(Relative.CENTER).setSize(new V3(size, size)).setColor(FROST).setInteractive(false);
-    }
-
-    private static Button button(String value, double width) {
-        return new Button(value).setSize(new V3(width, 38)).setButtonColor(NewYearMenuTheme.NEUTRAL);
-    }
-
-    private static Text centered(String value, double scale) {
-        return new Text(value).setOrigin(Relative.CENTER).setScale(scale);
-    }
-
-    private static TitleElement heading(String value, double width, double x, double y) {
-        TitleElement title = new TitleElement().setTitle(value).setMaxWidth(width);
-        title.setPos(new V3(x, y));
-        title.getText().setScale(1);
-        return title;
-    }
-
-    private static void configureScroll(VerticalScrollView<VerticalLayout> scroll, double width, double height) {
-        scroll.setSize(new V3(width - scroll.getBar().getPosX() - scroll.getBar().getSizeX(), height));
-        scroll.getLayout().setSpacing(10);
-        scroll.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
-        scroll.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
     }
 
     public void setPending(boolean pending) {
@@ -562,7 +518,7 @@ public final class PatronMenu extends AbstractMenu {
         renderedCatalog = new ArrayList<>(state.getPatrons());
 
         for (PatronPayload.Patron patron : state.getPatrons()) {
-            Model preview = createModel(patron, 288, 350);
+            PatronModel preview = createModel(patron, 288, 350);
             preview.setEnabled(false);
 
             previews.put(patron.getId(), preview);
@@ -570,7 +526,7 @@ public final class PatronMenu extends AbstractMenu {
 
             Button row = button("", 328).setSize(new V3(328, 100));
 
-            Model icon = createModel(patron, 70, 78);
+            PatronModel icon = createModel(patron, 70, 78);
             icon.setPos(new V3(44, 50));
 
             Text name = new Text().setFont(Font.MINECRAFT_FIVE).setPos(new V3(90, 12)).setScale(0.92).setColor(NewYearMenuTheme.TITLE);
@@ -615,7 +571,8 @@ public final class PatronMenu extends AbstractMenu {
             return;
         }
 
-        headerBalance.setValue(KEY + " " + state.getKeys() + "     " + CRYSTAL + " " + (crystalBalance == null ? "..." : crystalBalance));
+        headerBalance.setValue(KEY + " " + state.getKeys() + "     " + SHARD + " " + state.getFragments()
+                + "     " + CRYSTAL + " " + (crystalBalance == null ? "..." : crystalBalance));
     }
 
     private void refreshPaidInfo() {
@@ -656,9 +613,9 @@ public final class PatronMenu extends AbstractMenu {
         }));
     }
 
-    private Model createModel(PatronPayload.Patron patron, int width, int height) {
+    private PatronModel createModel(PatronPayload.Patron patron, int width, int height) {
         ModelDisplay display = patron.getDisplay();
-        Model model = new Model(display);
+        PatronModel model = new PatronModel(display);
 
         model.setSize(new V3(width, height));
         model.setOrigin(Relative.CENTER);
@@ -700,7 +657,7 @@ public final class PatronMenu extends AbstractMenu {
             collectionBadges.get(id).setValue(equippedSlot == null ? "" : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_SLOT, (equippedSlot+1)));
             collectionChances.get(id).setPos(new V3(314, rowHeight - 21));
 
-            icons.get(id).silhouette = !known;
+            icons.get(id).setSilhouette(!known);
             icons.get(id).setPos(new V3(44, rowHeight / 2));
 
             Button row = collectionButtons.get(id);
@@ -787,10 +744,10 @@ public final class PatronMenu extends AbstractMenu {
     private void showCharacter(String id, Set<String> knownPatrons, boolean pulse) {
         displayedId = id;
 
-        for (Map.Entry<String, Model> entry : previews.entrySet()) {
-            Model model = entry.getValue();
+        for (Map.Entry<String, PatronModel> entry : previews.entrySet()) {
+            PatronModel model = entry.getValue();
             model.setEnabled(Objects.equals(entry.getKey(), id));
-            model.silhouette = !knownPatrons.contains(entry.getKey());
+            model.setSilhouette(!knownPatrons.contains(entry.getKey()));
         }
 
         PatronPayload.Patron patron = find(id);
@@ -921,8 +878,8 @@ public final class PatronMenu extends AbstractMenu {
 
         if (state.isDuplicate()) {
             int awardedFragments = state.getAwardedFragments();
-            showStatus(awardedFragments > 1 ? "+" + awardedFragments + " " + KEY
-                    : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_SHARD, KEY));
+            showStatus(awardedFragments > 1 ? "+" + awardedFragments + " " + SHARD
+                    : SimulatorI18n.of(NewYearI18n.PATRON_PATRON_MENU_PLUS_SHARD, SHARD));
             play(SELECT_SOUND, 0.6f, 0.9f);
         } else {
             showStatus(NewYearI18n.PATRON_PATRON_MENU_NEW_PATRON);
@@ -1044,7 +1001,7 @@ public final class PatronMenu extends AbstractMenu {
 
         summonProgress.setProgressInstant(progress);
 
-        Model model = previews.get(displayedId);
+        PatronModel model = previews.get(displayedId);
 
         if (model != null) {
             double scale = expandedScene ? 1.3 : 1;
@@ -1282,93 +1239,6 @@ public final class PatronMenu extends AbstractMenu {
         return null;
     }
 
-    private static Color rarityColor(PatronPayload.Patron patron) {
-        if (patron == null) {
-            return FROST.clone();
-        }
-
-        for (Rarity rarity : Rarity.values()) {
-            if (rarity.getColoredDisplayName().equals(patron.getRarity())) {
-                Color color = HasRarityElement.fromRarity(rarity);
-                return color == null ? Palette.WHITE_86.clone() : color.clone();
-            }
-        }
-
-        return FROST.clone();
-    }
-
-    private static void renderStats(VerticalScrollView<VerticalLayout> scroll, List<String> values, String empty, double width) {
-        scroll.clearChildren();
-
-        if (values == null || values.isEmpty()) {
-            if (empty != null && !empty.isEmpty()) {
-                scroll.addChild(wrappedStat(empty, width, 0.95).setColor(NewYearMenuTheme.MUTED));
-            }
-            return;
-        }
-
-        for (String value : values) {
-            scroll.addChild(wrappedStat(value, width, 1));
-        }
-    }
-
-    private static Text wrappedStat(String value, double width, double scale) {
-        return new Text(value).setScale(scale)
-                .setAutoSkip(Math.max(1, width / scale));
-    }
-
-    private static int setWrappedName(Text text, String value, double width, double scale) {
-        String content = value == null ? "" : value;
-        text.setScale(scale);
-
-        Text measure = new Text().setFont(Font.MINECRAFT_FIVE).setScale(1);
-
-        double available = width / scale;
-        StringBuilder result = new StringBuilder();
-        StringBuilder line = new StringBuilder();
-        int lines = 1;
-
-        for (String word : content.split("\\s+")) {
-            String candidate = line.length() == 0 ? word : line + " " + word;
-            measure.setValue(candidate);
-
-            if (line.length() > 0 && measure.getSize().getX() > available) {
-                if (result.length() > 0) {
-                    result.append('\n');
-                }
-
-                result.append(line);
-                line.setLength(0);
-                lines++;
-            }
-
-            if (line.length() > 0) {
-                line.append(' ');
-            }
-
-            line.append(word);
-        }
-
-        if (line.length() > 0) {
-            if (result.length() > 0) {
-                result.append('\n');
-            }
-
-            result.append(line);
-        }
-
-        text.setValue(result.toString());
-        text.setClientAutoSkip(available);
-
-        return lines;
-    }
-
-    private static void play(String sound, float volume, float pitch) {
-        if (Enginex.getCurrentScreen() instanceof PatronMenu) {
-            SoundPlayer.play(sound, volume * 0.5f, pitch);
-        }
-    }
-
     public void resetState() {
         state = null;
         previewId = null;
@@ -1438,48 +1308,12 @@ public final class PatronMenu extends AbstractMenu {
     }
 
     private void releaseModels() {
-        for (Model model : models) {
+        for (PatronModel model : models) {
             if (model.getModel() != null) {
                 model.getModel().resetContext(model.getRenderId());
             }
         }
 
         models.clear();
-    }
-
-    private static final class Model extends UIBedrockModel {
-        private final ModelDisplay display;
-        private boolean silhouette;
-
-        private Model(ModelDisplay display) {
-            super(display.getPath());
-            this.display = display;
-
-            setAnimation(display.getAnimation());
-            setLight(false);
-            setInteractive(false);
-        }
-
-        @Override
-        public String getForceTexture() {
-            return display.getTexturePath();
-        }
-
-        @Override
-        public void pre(BedrockRenderContext context) {
-            super.pre(context);
-
-            if (silhouette) {
-                GlStateManager.color(0, 0, 0, 1);
-            } else {
-                GlStateManager.color(1, 1, 1, 1);
-            }
-        }
-
-        @Override
-        public void post(BedrockRenderContext context) {
-            super.post(context);
-            GlStateManager.resetColor();
-        }
     }
 }

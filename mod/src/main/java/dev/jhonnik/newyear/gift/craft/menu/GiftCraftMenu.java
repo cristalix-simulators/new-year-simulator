@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.gift.craft.menu;
 
 import dev.matswuuu.simulator.element.Wrapper;
-
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.NewYearChannel;
@@ -50,11 +49,12 @@ import gg.cristalix.enginex.event.tick.PreRenderEvent;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
-import gg.cristalix.enginex.util.TextUtil;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 
 import java.util.*;
+
+import static dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuElements.*;
 
 public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
@@ -304,13 +304,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         registerTutorial(ui);
     }
 
-    private static CarvedRectangle panel(Container column) {
-        return new CarvedRectangle()
-                .setSize(column.getSize())
-                .setColor(NewYearMenuTheme.PANEL)
-                .setOutlineColor(NewYearMenuTheme.BORDER);
-    }
-
     private AbstractElement<?> selectionSlot(double x, CompoundDisplay preview,
                                              Text title, Text value) {
         VerticalLayout textLayout = new VerticalLayout()
@@ -320,40 +313,6 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .setSpacing(10)
                 .setPos(new V3(x, 0))
                 .addChild(preview, textLayout);
-    }
-
-    private static TitleElement sectionTitle(String title, double x, double y,
-                                             double width) {
-        TitleElement heading = AbstractMenu.getTitleElement(title, width);
-        heading.setPos(new V3(x, y));
-        heading
-                .getText()
-                .setColor(NewYearMenuTheme.TITLE);
-        return heading;
-    }
-
-    private static String paperName(WrappingPaper paper) {
-        return TextUtil.getLocalizedText(paper.getDisplayName())
-                .replace(TextUtil.getLocalizedText(NewYearI18n.GIFT_GIFT_CRAFT_MENU_WRAPPING_PAPER_LOWER),
-                        TextUtil.getLocalizedText(NewYearI18n.COMMON_PAPER_LOWER));
-    }
-
-    private static void setWrapped(Text text, String value, double width,
-                                   int maxLines) {
-        int fontWidth = (int) (width / (2 * text
-                .getScale()
-                .getX()));
-        List<String> lines = TextUtil.wrapMessageIntoLines(TextUtil.getLocalizedText(value), fontWidth);
-        if (lines.size() > maxLines) {
-            lines = new ArrayList<>(lines.subList(0, maxLines));
-            int last = maxLines - 1;
-            lines.set(last, TextUtil.truncateMessage(lines.get(last) + "...", fontWidth, false));
-        }
-        text.setValue(String.join("\n", lines));
-    }
-
-    private static long now() {
-        return System.nanoTime() / 1_000_000;
     }
 
     private void registerTutorial(Container ui) {
@@ -420,7 +379,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         if (old != null && !fresh && value.getCompletedWrappingSteps() >
                 old.getCompletedWrappingSteps()) {
             cooldownUntil = now() + 500;
-            SoundPlayer.play(NewYearSound.PAPER, 0.5f, 1.0f);
+            GiftAssemblyStep done = GiftAssemblyRecipe.steps(value.getSelectedWrapping())[old.getCompletedWrappingSteps()];
+            boolean ribbon = done == GiftAssemblyStep.WRAP_RIBBON || done == GiftAssemblyStep.TIE_BOW;
+            SoundPlayer.play(ribbon ? NewYearSound.GIFT_RIBBON_TIE : NewYearSound.PAPER, 0.5f, 1.0f);
         }
         boolean pageChanged = fresh || old.getStage() != value.getStage() ||
                 old.getAssemblyPage() != value.getAssemblyPage();

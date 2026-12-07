@@ -1,9 +1,9 @@
 package dev.jhonnik.newyear.player;
 
 import dev.jhonnik.newyear.artifact.ArtifactService;
+import dev.jhonnik.newyear.daynight.DayNightStateSender;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.flower.FlowerService;
-import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
 import dev.jhonnik.newyear.patron.PatronService;
 import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.snow.SnowMiningService;
@@ -48,6 +48,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     public static final String BIND_CATEGORY = "New Year Simulator";
 
+    private final DayNightStateSender dayNightStateSender;
     private final ArtifactService artifactService;
     private final FlowerService flowerService;
     private final ToolService toolService;
@@ -92,7 +93,8 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
             ElfVisualService elfVisualService,
             PatronService patronService,
             NewYearPlayerSession session,
-            ArtifactService artifactService
+            ArtifactService artifactService,
+            DayNightStateSender dayNightStateSender
     ) {
         super(
                 BIND_CATEGORY,
@@ -131,6 +133,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.elfVisualService = elfVisualService;
         this.patronService = patronService;
         this.session = session;
+        this.dayNightStateSender = dayNightStateSender;
     }
 
     private void registerRebirthStats(NewYearPlayer player) {
@@ -156,7 +159,6 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
 
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
-        InfiniteFuelDonateProcessor.migratePurchase(simulatorPlayer);
         super.initializeData(simulatorPlayer);
         artifactService.initialize(simulatorPlayer);
 
@@ -192,6 +194,7 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
     @Override
     public void initializeMods(NewYearPlayer player) {
         super.initializeMods(player);
+        dayNightStateSender.send(player);
         sendOfflineReport(player, player.getPendingElfOfflineReport());
         player.setPendingElfOfflineReport(null);
 

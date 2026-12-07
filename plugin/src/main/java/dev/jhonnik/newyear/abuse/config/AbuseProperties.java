@@ -32,6 +32,10 @@ public class AbuseProperties {
      * Strip behind the title of this abuse while the roulette spins, 256x32. Empty means no picture.
      */
     private String rollBanner = "";
+    /**
+     * File of the sound played when the roulette stops on this abuse, empty for none.
+     */
+    private String rollSound = "";
 
     /**
      * Stat name to multiplier, e.g. {@code income-bonus: 3.0}.

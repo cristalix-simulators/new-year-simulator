@@ -4,6 +4,7 @@ import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.jhonnik.newyear.resource.ResourcePickupPayload;
 import dev.matswuuu.message.LoggerUtils;
@@ -20,7 +21,6 @@ import dev.xdark.clientapi.event.render.RenderTickPre;
 import dev.xdark.clientapi.gui.ingame.ChatScreen;
 import dev.xdark.clientapi.resource.ResourceLocation;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.element.Image;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
@@ -213,19 +213,7 @@ public final class CatManager implements Bean {
 
         if (menu != null) menu.updateAction();
 
-        try {
-            MessageService.get().sendJson(CatPayload.REQUEST_CHANNEL, pending);
-        } catch (RuntimeException exception) {
-            pending = null;
-            nextRefreshAt = System.nanoTime() + 2_000_000_000L;
-
-            if (menu != null) {
-                menu.updateAction();
-                menu.showError(NewYearI18n.COMMON_REQUEST_FAILED);
-            }
-
-            LoggerUtils.error("Failed to send cat request", exception);
-        }
+        MessageService.get().sendJson(CatPayload.REQUEST_CHANNEL, pending);
     }
 
     private void accept(CatPayload payload) {
@@ -538,34 +526,54 @@ public final class CatManager implements Bean {
 
     private void loadHudPreferences() {
         JsonObject data = Mod.get().getData();
-        try {
-            double scale = data.has("catHudScale") ? data.get("catHudScale").getAsDouble() : 1;
-            if (Double.isFinite(scale)) hudScale = clamp(scale, 1, 2);
-        } catch (RuntimeException exception) {
-            data.remove("catHudScale");
-        }
-        try {
-            if (data.has("catHudStat")) hudStat = HudStat.valueOf(data.get("catHudStat").getAsString());
-        } catch (RuntimeException exception) {
-            data.remove("catHudStat");
-        }
+        double scale = readNumber(data, "catHudScale");
+        if (Double.isFinite(scale)) hudScale = clamp(scale, 1, 2);
+        hudStat = readHudStat(data, hudStat);
         updateStatPlate();
     }
 
     private void loadPosition() {
         JsonObject data = Mod.get().getData();
-        try {
-            if (data.has("catHudX") && data.has("catHudY")) {
-                double x = data.get("catHudX").getAsDouble();
-                double y = data.get("catHudY").getAsDouble();
-                if (Double.isFinite(x) && Double.isFinite(y)) {
-                    hudX = clamp(x, 0, 1);
-                    hudY = clamp(y, 0, 1);
-                }
-            }
-        } catch (RuntimeException exception) {
+        double x = readNumber(data, "catHudX");
+        double y = readNumber(data, "catHudY");
+        if (Double.isFinite(x) && Double.isFinite(y)) {
+            hudX = clamp(x, 0, 1);
+            hudY = clamp(y, 0, 1);
+        } else if (data.has("catHudX") || data.has("catHudY")) {
             resetPosition();
         }
+    }
+
+    /**
+     * A stored number, or {@code NaN} when it is missing. A value of another type is dropped.
+     */
+    private static double readNumber(JsonObject data, String key) {
+        JsonElement element = data.get(key);
+        if (element == null) {
+            return Double.NaN;
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
+            return element.getAsDouble();
+        }
+        data.remove(key);
+        return Double.NaN;
+    }
+
+    private static HudStat readHudStat(JsonObject data, HudStat fallback) {
+        JsonElement element = data.get("catHudStat");
+        if (element == null) {
+            return fallback;
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            String name = element.getAsString();
+            for (HudStat stat : HudStat.values()) {
+                if (stat.name().equals(name)) {
+                    return stat;
+                }
+            }
+        }
+        data.remove("catHudStat");
+        return fallback;
     }
 
     public void resetPosition() {

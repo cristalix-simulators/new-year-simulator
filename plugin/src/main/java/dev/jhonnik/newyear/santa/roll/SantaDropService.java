@@ -59,12 +59,17 @@ public final class SantaDropService {
         this.playerService = playerService;
     }
 
+    public void destroy(UUID playerId) {
+        receipts.values().removeIf(receipt -> receipt.ownerId.equals(playerId));
+    }
+
     public void pickup(NewYearPlayer player, PickupSantaDropRequest request) {
         pickup(player, request, false);
     }
 
     public void collectAutomatically() {
         long now = System.currentTimeMillis();
+        List<Map.Entry<NewYearPlayer, SantaDrop>> collected = null;
         for (SantaDrop drop : santaService.getDrops()) {
             if (!drop.isLanded(now) || drop.isExpired(now)) continue;
             var bukkitPlayer = Bukkit.getPlayer(drop.getOwnerId());
@@ -73,10 +78,20 @@ public final class SantaDropService {
             if (player == null || !player.isModsLoaded()
                     || !player.hasPerk(EventGiftCollectorDonateProcessor.ID)
                     || !bukkitPlayer.getWorld().equals(drop.getLandingLocation().getWorld())) continue;
+            if (collected == null) {
+                collected = new ArrayList<>();
+            }
+            collected.add(Map.entry(player, drop));
+        }
+        if (collected == null) {
+            return;
+        }
+        // A pickup removes the drop, so it runs after the walk over the live view.
+        for (Map.Entry<NewYearPlayer, SantaDrop> entry : collected) {
             PickupSantaDropRequest request = new PickupSantaDropRequest();
             request.setRequestId(UUID.randomUUID());
-            request.setDropId(drop.getId());
-            pickup(player, request, true);
+            request.setDropId(entry.getValue().getId());
+            pickup(entry.getKey(), request, true);
         }
     }
 
@@ -199,7 +214,7 @@ public final class SantaDropService {
                 player.getId(),
                 drop.getExpiresAt() + 60_000L,
                 payload,
-                resolveRewards(winner.getRewards())
+                resolveRewards(player, winner.getRewards())
         );
 
         drop.startClaim();
@@ -258,7 +273,7 @@ public final class SantaDropService {
         }
     }
 
-    private List<Reward> resolveRewards(List<Reward> rewards) {
+    private List<Reward> resolveRewards(NewYearPlayer player, List<Reward> rewards) {
         List<Reward> resolved = new ArrayList<>();
         for (Reward reward : rewards) {
             if (!(reward instanceof GameObjectReward objectReward)) {
@@ -270,7 +285,8 @@ public final class SantaDropService {
                 continue;
             }
 
-            BigNumber quantity = objectReward.getQuantity().random();
+            BigNumber quantity = objectReward.isPercent()
+                    ? rewardService.getQuantity(player, objectReward) : objectReward.getQuantity().random();
             GameObjectReward fixed = new GameObjectReward();
             fixed.setId(objectReward.getId());
             fixed.setName(objectReward.getName());

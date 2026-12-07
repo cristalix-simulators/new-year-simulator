@@ -35,6 +35,7 @@ public final class AbuseDisplayService {
     private final Set<UUID> readyPlayers = new HashSet<>();
 
     private Booster card;
+    private long cardToken;
     private String shownAbuseId;
 
     @Setter
@@ -104,6 +105,8 @@ public final class AbuseDisplayService {
         List<String> titles = new ArrayList<>();
         List<String> banners = new ArrayList<>();
         int winnerIndex = -1;
+        String winnerDescription = null;
+        String winnerSound = null;
         for (String id : payload.getCandidateIds()) {
             AbuseProperties abuse = abuseConfig.find(id).orElse(null);
             if (abuse == null) {
@@ -111,6 +114,8 @@ public final class AbuseDisplayService {
             }
             if (id.equals(payload.getWinnerId())) {
                 winnerIndex = titles.size();
+                winnerDescription = abuse.getDescription();
+                winnerSound = abuse.getRollSound();
             }
             titles.add(abuse.getDisplayName());
             banners.add(abuse.getRollBanner() == null ? "" : abuse.getRollBanner());
@@ -120,10 +125,12 @@ public final class AbuseDisplayService {
         }
 
         int winner = winnerIndex;
+        String description = winnerDescription;
+        String sound = winnerSound;
         resolveName(payload.getInitiator()).thenAccept(name ->
                 MinecraftServer.SERVER.postToMainThread(() -> {
                     AbuseRollClientPayload clientPayload = new AbuseRollClientPayload(
-                            name, titles, winner, payload.getDurationMillis(), banners);
+                            name, titles, winner, payload.getDurationMillis(), banners, description, sound);
                     for (UUID playerId : readyPlayers) {
                         Player player = Bukkit.getPlayer(playerId);
                         if (player != null) {
@@ -230,11 +237,25 @@ public final class AbuseDisplayService {
         invite = null;
     }
 
+    /**
+     * Shows the card with the name of the player who started the abuse, the configured owner when nobody did or the
+     * name is not known. The name comes later, so a card that was taken down meanwhile is not shown.
+     */
     private void showCard(AbuseConfig abuseConfig, AbuseProperties abuse, AbuseSnapshot snapshot) {
+        long token = ++cardToken;
+        resolveName(snapshot.getInitiator()).thenAccept(name ->
+                MinecraftServer.SERVER.postToMainThread(() -> {
+                    if (token == cardToken) {
+                        enableCard(name.isEmpty() ? abuseConfig.getOwnerName() : name, abuse, snapshot);
+                    }
+                }));
+    }
+
+    private void enableCard(String owner, AbuseProperties abuse, AbuseSnapshot snapshot) {
         var color = Palette.getByName(abuse.getColor());
         this.card = Booster.builder()
                 .title(abuse.getDisplayName())
-                .ownerName(abuseConfig.getOwnerName())
+                .ownerName(owner)
                 .description(abuse.getDescription())
                 .emoji(abuse.getEmoji())
                 .texture(abuse.getTexture())
@@ -253,6 +274,7 @@ public final class AbuseDisplayService {
     }
 
     private void hideCard() {
+        cardToken++;
         if (card == null) {
             return;
         }

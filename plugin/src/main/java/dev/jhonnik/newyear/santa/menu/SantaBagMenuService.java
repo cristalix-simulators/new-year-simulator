@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.santa.menu;
 
+import dev.jhonnik.newyear.gift.GiftLockService;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -18,11 +19,14 @@ import java.util.UUID;
 @Slf4j
 public final class SantaBagMenuService {
 
+    private final GiftLockService giftLocks;
     private final SantaService santaService;
     private final SantaVisualService visualService;
     private final MessageService messageService;
 
-    public SantaBagMenuService(SantaService santaService, SantaVisualService visualService, MessageService messageService) {
+    public SantaBagMenuService(SantaService santaService, SantaVisualService visualService, MessageService messageService,
+                               GiftLockService giftLocks) {
+        this.giftLocks = giftLocks;
         this.santaService = santaService;
         this.visualService = visualService;
         this.messageService = messageService;
@@ -88,8 +92,9 @@ public final class SantaBagMenuService {
             santaService.requireUsableBag(player, worldId);
             canContribute = true;
         } catch (MenuException exception) {
-            // The menu shows why the bag cannot take gifts right now.
-            if (error == null) {
+            boolean filledByContribution = acceptedCount > 0
+                    && NewYearI18n.SANTA_SANTA_SERVICE_BAG_ALREADY_FULL.equals(exception.getMessage());
+            if (error == null && !filledByContribution) {
                 error = exception.getMessage();
             }
         } catch (RuntimeException exception) {
@@ -114,7 +119,7 @@ public final class SantaBagMenuService {
                         requestId,
                         worldId,
                         new ArrayList<>(player.getInventory().getItems(Gift.class)),
-                        player.getCraftDelivery().reservedGiftIds(),
+                        giftLocks.lockedGiftIds(player),
                         bag == null ? 0 : bag.getProgress(),
                         bag == null ? 0 : bag.getTarget(),
                         bag == null ? Map.of() : bag.getConfig().getBag().getGiftWeights(),

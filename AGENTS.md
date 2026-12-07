@@ -15,8 +15,14 @@ Minecraft Cristalix server simulator (new year theme). Multi-module Gradle proje
 | `commons` | 8 | plain library | — |
 | `plugin` | 25 | ShadowJar | `NewYearPlugin` |
 | `mod` | 8 | Cristalix Bundler | `NewYearSimulatorMod` |
+| `abuse-payload` | 25 | plain library | — |
+| `abuse-service` | 25 | service jar | `Main` |
+| `client-commons` | 8 | plain library | — |
+| `event-commons` | 8 | plain library | — |
+| `event-plugin` | 25 | ShadowJar | `NewYearEventPlugin` |
+| `event-mod` | 8 | Cristalix Bundler | `NewYearEventMod` |
 
-Message payload DTOs shared by the plugin (server) and the mod (client) live in `commons`.
+Message payload DTOs shared by the plugin (server) and the mod (client) live in `commons`, those of the arena events in `event-commons`. `abuse-payload` is server ↔ service only: it needs no `@SerializedName`.
 
 ## Wire DTOs: `@SerializedName`
 

@@ -4,6 +4,7 @@ import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.xdark.clientapi.gui.Screen;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
@@ -12,14 +13,15 @@ import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
+import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * The briefing before a game: what to do, how to play, the keys, who takes part and when it starts. The player cannot
- * close it, it goes away when the countdown is over.
+ * The briefing before a game: what to do, how to play, the keys, who takes part and when it starts. The player closes
+ * it with a key that is shown in it, it goes away by itself when the countdown is over.
  */
 final class BriefingMenu extends AbstractMenu {
 
@@ -64,6 +66,10 @@ final class BriefingMenu extends AbstractMenu {
             .setPos(new V3(INSET, INSET));
     private final VerticalScrollView<VerticalLayout> players = new VerticalScrollView<>(VerticalLayout.class);
     private final CountdownBar timer = new CountdownBar(WIDTH);
+    private final Text closeLabel = new Text()
+            .setColor(TEXT_HOVER);
+
+    private boolean closedByPlayer;
 
     private ArenaPayload.Guide guide;
     private List<String> names = new ArrayList<>();
@@ -89,8 +95,35 @@ final class BriefingMenu extends AbstractMenu {
                 .setSpacing(ArenaElements.GAP);
         window.setCarveSize(ArenaElements.WINDOW_CARVE);
         window.setColor(BACKGROUND_COLOR);
-        window.addChild(header, body, timer.getElement());
+        Container foot = new Container()
+                .setSize(new V3(WIDTH, ArenaElements.KEY_HEIGHT));
+        foot.addChild(ArenaElements.keyHint(Keyboard.KEY_TAB, closeLabel).setOriginAndAlign(Relative.CENTER));
+        window.addChild(header, body, timer.getElement(), foot);
         getRootElement().addChild(window);
+    }
+
+    /**
+     * The player closes the briefing with the key shown in it, which cannot be changed. Escape does not close it.
+     */
+    @Override
+    public void keyTyped(Screen screen, char typed, int code) {
+        if (code == Keyboard.KEY_TAB) {
+            closedByPlayer = true;
+            close();
+            return;
+        }
+        super.keyTyped(screen, typed, code);
+    }
+
+    boolean isClosedByPlayer() {
+        return closedByPlayer;
+    }
+
+    /**
+     * The briefing is open again or over: what the player closed is forgotten.
+     */
+    void forgetClosed() {
+        closedByPlayer = false;
     }
 
     void render(ArenaPayload.Briefing briefing) {
@@ -111,9 +144,17 @@ final class BriefingMenu extends AbstractMenu {
      * @param waiting whether players are still on their way
      */
     void renderTimer(boolean waiting, long millisLeft, long millisTotal) {
-        timer.render(ArenaElements.localize(SimulatorI18n.of(waiting
+        closeLabel.setValue(ArenaElements.localize(NewYearI18n.ARENA_BRIEFING_CLOSE));
+        timer.render(timerText(waiting, millisLeft), millisTotal <= 0 ? 0 : millisLeft / (double) millisTotal);
+    }
+
+    /**
+     * The words about the time, already translated.
+     */
+    static String timerText(boolean waiting, long millisLeft) {
+        return ArenaElements.localize(SimulatorI18n.of(waiting
                         ? NewYearI18n.ARENA_BRIEFING_WAITING : NewYearI18n.ARENA_BRIEFING_COUNTDOWN,
-                (millisLeft + 999) / 1000)), millisTotal <= 0 ? 0 : millisLeft / (double) millisTotal);
+                (millisLeft + 999) / 1000));
     }
 
     private void renderGuide() {

@@ -11,9 +11,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public final class FlowerBloomService {
@@ -54,14 +52,11 @@ public final class FlowerBloomService {
     public void tick() {
         long now = System.currentTimeMillis();
         FlowerBloomConfig settings = config.get().getBloom();
-        Set<UUID> online = new HashSet<>();
-
         for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
             if (player == null) {
                 continue;
             }
-            online.add(player.getId());
             State state = states.get(player.getId());
             if (!settings.isEnabled() || !player.isModsLoaded()
                     || player.getCurrentWorld() == null || bukkitPlayer.isDead()) {
@@ -122,7 +117,10 @@ public final class FlowerBloomService {
             messages.send(bukkitPlayer, FlowerBloomPayload.CHANNEL,
                     new FlowerBloomPayload(true, state.flower.getVisualObject().getId()));
         }
-        states.keySet().retainAll(online);
+    }
+
+    public void destroy(UUID playerId) {
+        states.remove(playerId);
     }
 
     private boolean matchesContext(NewYearPlayer player, Player bukkitPlayer, State state) {

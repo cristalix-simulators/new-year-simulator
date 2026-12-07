@@ -114,24 +114,4 @@ public class Gift implements IdentifiableGameObject, HasRarity {
 
         return description;
     }
-
-    public List<String> getReceiveDescription() {
-        List<String> description = new ArrayList<>();
-
-        description.addAll(HasRarity.super.getExtraDescription());
-        description.add(SimulatorI18n.of(NewYearI18n.COMMON_LEVEL, level));
-        describeContents(description);
-
-        if (toyCondition != null) {
-            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_CONDITION, toyCondition.getColor(), toyCondition.getDisplayName()));
-        }
-
-        if (toyWeight > 0) {
-            description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_TOY_WEIGHT, String.format(Locale.US, "%.2f", toyWeight)));
-        }
-
-        description.add(SimulatorI18n.of(NewYearI18n.GIFT_GIFT_GIFT_PRICE, formatPrice()));
-
-        return description;
-    }
 }

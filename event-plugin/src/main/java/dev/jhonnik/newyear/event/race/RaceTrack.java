@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.event.race;
 
 import dev.jhonnik.newyear.event.race.config.RaceConfig;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -11,21 +12,40 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Makes the rings of a race: a closed loop around the center of the flight area, so everybody flies the same way and
- * stays together.
+ * Makes the rings of a race: a closed loop in the flight area, near the start and as large as the distance of the
+ * rings asks, so everybody flies the same way and stays together.
  *
  * <p>The loop has one of the {@link RaceShape}s, chosen at random from the ones the config allows. The rings sit at
  * equal distances along it and look along it, so the turn between two rings is always small enough to be flown.
  *
  * <p>The start is not on the loop, and the loop does not lead away from it, so the rings begin with a smooth curve from
  * the start that comes onto the loop along it: the first ring is straight ahead, and every ring after it is a gentle
- * turn from the one before. A ring that has a block in it is lifted until it is free.
+ * turn from the one before. A ring that has a block in it is lifted a little, and
+ * when that does not help the whole track is made again somewhere else.
  */
+@Slf4j
 final class RaceTrack {
 
-    private static final int CIRCLE_SAMPLES = 8;
+    private static final int GENERATE_ATTEMPTS = 60;
+    private static final int CIRCLE_SAMPLES = 12;
+    /**
+     * Where the ring is checked for blocks: across its plane the middle of the ring and its edge, and in front of it
+     * and behind it, because the sleigh flies through it.
+     */
+    private static final double[] RING_PARTS = {0.5, 1};
+    private static final double[] DEPTHS = {-1.5, 0, 1.5};
     private static final double LIFT_STEP = 2;
-    private static final int LIFT_ATTEMPTS = 12;
+    private static final int LIFT_ATTEMPTS = 3;
+    /**
+     * The loop is made smaller this many times to fit the distance of the rings, and it is never smaller than this.
+     */
+    private static final int FIT_PASSES = 4;
+    private static final double MIN_LOOP_RADIUS = 10;
+    private static final int LENGTH_SAMPLES = 720;
+    /**
+     * Every new try of a track may put the loop this much further, in blocks, from the first place.
+     */
+    private static final double JITTER_STEP = 2;
     /**
      * The loop is measured at this many points, and the rings are put at equal distances along it, so they are evenly
      * spaced whatever the shape.
@@ -53,24 +73,59 @@ final class RaceTrack {
     }
 
     /**
+     * Makes the track again, with another shape, phase and place of the loop, while a ring cannot be put clear of the
+     * blocks. If no try is clean, the one with the fewest rings that are not is taken.
+     *
      * @param bounds the flight area, {@code minX, maxX, minY, maxY, minZ, maxZ}: the loop is fitted into it
      */
     static Track generate(RaceConfig config, double[] bounds, Location spawn, Random random) {
+        Track best = null;
+        int bestBlocked = Integer.MAX_VALUE;
+        for (int attempt = 0; attempt < GENERATE_ATTEMPTS && bestBlocked > 0; attempt++) {
+            int[] blocked = {0};
+            Track track = attempt(config, bounds, spawn, random, attempt, blocked);
+            if (blocked[0] < bestBlocked) {
+                best = track;
+                bestBlocked = blocked[0];
+            }
+        }
+        if (bestBlocked > 0) {
+            log.warn("Race rings could not all be put clear of the blocks. blocked={}", bestBlocked);
+        }
+        return best;
+    }
+
+    private static Track attempt(RaceConfig config, double[] bounds, Location spawn, Random random, int attempt,
+                                 int[] blocked) {
         int count = config.getRingCount();
         List<RaceShape> shapes = config.getShapes();
         RaceShape shape = shapes.isEmpty() ? RaceShape.ELLIPSE : shapes.get(random.nextInt(shapes.size()));
-        double halfHeight = (bounds[3] - bounds[2]) / 2;
-        double freeWave = Math.max(0, halfHeight - config.getRingRadius() - 2);
-        Loop loop = new Loop(shape,
-                (bounds[0] + bounds[1]) / 2, (bounds[4] + bounds[5]) / 2,
-                Math.max(10, (bounds[1] - bounds[0]) / 2 - config.getLoopMargin()),
-                Math.max(10, (bounds[5] - bounds[4]) / 2 - config.getLoopMargin()),
-                (bounds[2] + bounds[3]) / 2,
-                shape.isFullWave() ? freeWave : Math.max(0, Math.min(config.getHeightWave(), freeWave)));
+        double freeWave = Math.max(0, (bounds[3] - bounds[2]) / 2 - config.getRingRadius() - 2);
+        double wave = Math.max(0, Math.min(config.getHeightWave(), freeWave));
         double direction = random.nextBoolean() ? 1 : -1;
         double start = random.nextDouble() * Math.PI * 2;
         double[] phases = {random.nextDouble() * Math.PI * 2, random.nextDouble() * Math.PI * 2,
                 random.nextDouble() * Math.PI * 2};
+
+        // The loop is as large as the arena allows, then made smaller until the rings are the wanted distance apart.
+        double radiusX = Math.max(MIN_LOOP_RADIUS, (bounds[1] - bounds[0]) / 2 - config.getLoopMargin());
+        double radiusZ = Math.max(MIN_LOOP_RADIUS, (bounds[5] - bounds[4]) / 2 - config.getLoopMargin());
+        double wanted = count * config.getRingSpacing();
+        for (int pass = 0; pass < FIT_PASSES; pass++) {
+            double length = length(new Loop(shape, 0, 0, radiusX, radiusZ, 0, wave), phases);
+            if (length <= wanted) {
+                break;
+            }
+            radiusX = Math.max(MIN_LOOP_RADIUS, radiusX * wanted / length);
+            radiusZ = Math.max(MIN_LOOP_RADIUS, radiusZ * wanted / length);
+        }
+
+        double[] middle = {(bounds[0] + bounds[1]) / 2, (bounds[4] + bounds[5]) / 2};
+        double[] center = loopCenter(config, bounds, spawn, middle, radiusX, radiusZ, random, attempt);
+        double height = clamp(spawn.getY() + config.getLoopHeight(),
+                bounds[2] + config.getRingRadius() + 2 + wave, bounds[3] - config.getRingRadius() - 2 - wave,
+                (bounds[2] + bounds[3]) / 2);
+        Loop loop = new Loop(shape, center[0], center[1], radiusX, radiusZ, height, wave);
 
         List<double[]> positions = new ArrayList<>();
         List<double[]> tangents = new ArrayList<>();
@@ -101,10 +156,55 @@ final class RaceTrack {
             // The rings stand upright and face along the way: the sleigh may climb or dive through them, and the model
             // only needs to be turned around the vertical axis.
             double[] normal = normals.get(i);
-            clear(world, position, normal, radius);
+            if (!clear(world, position, normal, radius)) {
+                blocked[0]++;
+            }
             rings.add(new RaceRing(position, normal, radius));
         }
         return new Track(rings, loopStart);
+    }
+
+    /**
+     * The middle of the loop: from the start toward the middle of the arena, far enough that the loop does not reach
+     * back to the start, and inside the arena. Every new try moves it a little more at random, to get away from blocks.
+     */
+    private static double[] loopCenter(RaceConfig config, double[] bounds, Location spawn, double[] middle,
+                                       double radiusX, double radiusZ, Random random, int attempt) {
+        double dx = middle[0] - spawn.getX();
+        double dz = middle[1] - spawn.getZ();
+        double distance = Math.hypot(dx, dz);
+        double wanted = Math.min(distance, config.getSpawnClearance() + Math.max(radiusX, radiusZ));
+        double x = distance < 1e-6 ? middle[0] : spawn.getX() + dx / distance * wanted;
+        double z = distance < 1e-6 ? middle[1] : spawn.getZ() + dz / distance * wanted;
+        double jitter = JITTER_STEP * attempt;
+        x += (random.nextDouble() * 2 - 1) * jitter;
+        z += (random.nextDouble() * 2 - 1) * jitter;
+        return new double[]{
+                clamp(x, bounds[0] + config.getLoopMargin() + radiusX, bounds[1] - config.getLoopMargin() - radiusX,
+                        middle[0]),
+                clamp(z, bounds[4] + config.getLoopMargin() + radiusZ, bounds[5] - config.getLoopMargin() - radiusZ,
+                        middle[1])};
+    }
+
+    /**
+     * The value held between the limits; the fallback when there is no room between them.
+     */
+    private static double clamp(double value, double low, double high, double fallback) {
+        return low > high ? fallback : Math.max(low, Math.min(high, value));
+    }
+
+    /**
+     * The length of the loop along the way, measured as the sum of short steps.
+     */
+    private static double length(Loop loop, double[] phases) {
+        double length = 0;
+        double[] previous = point(loop, 0, phases);
+        for (int i = 1; i <= LENGTH_SAMPLES; i++) {
+            double[] next = point(loop, Math.PI * 2 * i / LENGTH_SAMPLES, phases);
+            length += Math.sqrt(distanceSquared(previous, next));
+            previous = next;
+        }
+        return length;
     }
 
     /**
@@ -248,18 +348,23 @@ final class RaceTrack {
     }
 
     /**
-     * Lifts the ring until neither its middle nor its edge is inside a block.
+     * Lifts the ring a little, up to {@link #LIFT_ATTEMPTS} steps, until no block is in it. The ring may stand only in
+     * free air: the middle, a ring of its edge, the half way and a hand either side of its plane are checked.
+     *
+     * @return whether the ring is clear in the end
      */
-    private static void clear(World world, double[] position, double[] normal, double radius) {
+    private static boolean clear(World world, double[] position, double[] normal, double radius) {
         double[][] plane = plane(normal);
-        double[] right = plane[0];
-        double[] up = plane[1];
-        for (int attempt = 0; attempt < LIFT_ATTEMPTS; attempt++) {
-            if (free(world, position, right, up, radius) || position[1] + LIFT_STEP > world.getMaxHeight() - 1) {
-                return;
+        for (int attempt = 0; attempt <= LIFT_ATTEMPTS; attempt++) {
+            if (free(world, position, normal, plane[0], plane[1], radius)) {
+                return true;
+            }
+            if (attempt == LIFT_ATTEMPTS || position[1] + LIFT_STEP > world.getMaxHeight() - 1) {
+                return false;
             }
             position[1] += LIFT_STEP;
         }
+        return false;
     }
 
     /**
@@ -270,17 +375,24 @@ final class RaceTrack {
         return new double[][]{right, cross(right, normal)};
     }
 
-    private static boolean free(World world, double[] position, double[] right, double[] up, double radius) {
-        if (solid(world, position[0], position[1], position[2])) {
-            return false;
-        }
-        for (int i = 0; i < CIRCLE_SAMPLES; i++) {
-            double angle = Math.PI * 2 * i / CIRCLE_SAMPLES;
-            double x = position[0] + (Math.cos(angle) * right[0] + Math.sin(angle) * up[0]) * radius;
-            double y = position[1] + (Math.cos(angle) * right[1] + Math.sin(angle) * up[1]) * radius;
-            double z = position[2] + (Math.cos(angle) * right[2] + Math.sin(angle) * up[2]) * radius;
-            if (solid(world, x, y, z)) {
+    private static boolean free(World world, double[] position, double[] normal, double[] right, double[] up,
+                                 double radius) {
+        for (double depth : DEPTHS) {
+            double[] at = {position[0] + normal[0] * depth, position[1] + normal[1] * depth,
+                    position[2] + normal[2] * depth};
+            if (solid(world, at[0], at[1], at[2])) {
                 return false;
+            }
+            for (double part : RING_PARTS) {
+                for (int i = 0; i < CIRCLE_SAMPLES; i++) {
+                    double angle = Math.PI * 2 * i / CIRCLE_SAMPLES;
+                    double x = at[0] + (Math.cos(angle) * right[0] + Math.sin(angle) * up[0]) * radius * part;
+                    double y = at[1] + (Math.cos(angle) * right[1] + Math.sin(angle) * up[1]) * radius * part;
+                    double z = at[2] + (Math.cos(angle) * right[2] + Math.sin(angle) * up[2]) * radius * part;
+                    if (solid(world, x, y, z)) {
+                        return false;
+                    }
+                }
             }
         }
         return true;
@@ -289,8 +401,6 @@ final class RaceTrack {
     private static boolean solid(World world, double x, double y, double z) {
         return world.getBlockAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)).getType() != Material.AIR;
     }
-
-    // ---------------------------------------------------------------- vectors
 
     private static double[] subtract(double[] a, double[] b) {
         return new double[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};

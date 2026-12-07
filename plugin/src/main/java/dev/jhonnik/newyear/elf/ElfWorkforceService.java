@@ -497,14 +497,6 @@ public class ElfWorkforceService {
         return ElfStatus.IDLE;
     }
 
-    public ElfSlotType getSlotType(ElfSectionConfig sectionConfig, int slotIndex) {
-        if (sectionConfig.isRegularSlot(slotIndex)) {
-            return ElfSlotType.REGULAR;
-        }
-
-        return ElfSlotType.DONATE;
-    }
-
     public boolean isSlotAvailable(NewYearPlayer player, ElfSlotState slot, ElfSectionConfig sectionConfig) {
         if (slot == null || slot.getIndex() < 0) {
             return false;

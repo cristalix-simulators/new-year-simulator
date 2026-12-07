@@ -32,7 +32,7 @@ public class GiftCraftButtonManager {
         this.worldService = worldService;
         this.giftCraftMenu = giftCraftMenu;
         init(craftConfig.get());
-        craftConfig.onReload(this::clear, this::init);
+        craftConfig.onReload(ignored -> shutdown(), this::init);
     }
 
     public void click(NewYearPlayer player, UUID buttonId) {
@@ -67,7 +67,7 @@ public class GiftCraftButtonManager {
         }
     }
 
-    private void clear(GiftCraftConfig ignored) {
+    public void shutdown() {
         visualObjectService.removeVisualObjects(buttons.values());
         buttons.clear();
     }

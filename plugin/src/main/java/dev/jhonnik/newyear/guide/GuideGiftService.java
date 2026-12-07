@@ -1,8 +1,11 @@
 package dev.jhonnik.newyear.guide;
 
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
+import dev.jhonnik.newyear.gift.delivery.config.GuideDeliveryTarget;
 import dev.jhonnik.newyear.guide.requirement.DeliverGuideGiftRequirement;
 import dev.jhonnik.newyear.player.NewYearPlayer;
+import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.guide.GuideService;
 
 import java.util.Comparator;
@@ -13,9 +16,23 @@ import java.util.stream.Stream;
 public final class GuideGiftService {
 
     private final GuideService guideService;
+    private final ConfigSupplier<GiftDeliveryConfig> deliveryConfig;
 
-    public GuideGiftService(GuideService guideService) {
+    public GuideGiftService(GuideService guideService, ConfigSupplier<GiftDeliveryConfig> deliveryConfig) {
         this.guideService = guideService;
+        this.deliveryConfig = deliveryConfig;
+    }
+
+    public GuideDeliveryTarget getTarget() {
+        return deliveryConfig.get().getGuideTarget();
+    }
+
+    /**
+     * Whether the guide gift reached the chimney the guide asks for now.
+     */
+    public boolean isDelivered(NewYearPlayer player) {
+        GuideGiftState state = player.getGuideGift();
+        return state.isDelivered() && getTarget().matches(state.getWorldId(), state.getChimneyId());
     }
 
     public Optional<DeliverGuideGiftRequirement> getCurrentRequirement(NewYearPlayer player) {
@@ -33,23 +50,25 @@ public final class GuideGiftService {
     }
 
     public void prepare(NewYearPlayer player) {
-        getCurrentRequirement(player).ifPresent(requirement -> {
-            GuideGiftState state = player.getGuideGift();
+        if (getCurrentRequirement(player).isEmpty()) {
+            return;
+        }
 
-            if (state.isDelivered()) {
-                return;
-            }
+        GuideGiftState state = player.getGuideGift();
+        if (state.isDelivered()) {
+            return;
+        }
 
-            state.setWorldId(requirement.getWorldId());
-            state.setChimneyId(requirement.getChimneyId());
+        GuideDeliveryTarget target = getTarget();
+        state.setWorldId(target.getWorldId());
+        state.setChimneyId(target.getChimneyId());
 
-            if (findGift(player, state.getGiftId()).isPresent()) {
-                return;
-            }
+        if (findGift(player, state.getGiftId()).isPresent()) {
+            return;
+        }
 
-            Gift gift = findAvailableGift(player).orElse(null);
-            state.setGiftId(gift == null ? null : gift.getId());
-        });
+        Gift gift = findAvailableGift(player).orElse(null);
+        state.setGiftId(gift == null ? null : gift.getId());
     }
 
     public void selectGift(NewYearPlayer player, UUID giftId) {
@@ -58,21 +77,17 @@ public final class GuideGiftService {
         }
     }
 
+    /**
+     * A pure read. The gift is picked by {@link #prepare}, which the guide calls every second.
+     */
     public boolean hasPendingDelivery(NewYearPlayer player) {
-        prepare(player);
         GuideGiftState state = player.getGuideGift();
 
         return state.isAssigned()
                 && !state.isDelivered()
-                && getCurrentRequirement(player)
-                .filter(requirement ->
-                        requirement.getWorldId().equals(state.getWorldId())
-                                && requirement.getChimneyId().equals(state.getChimneyId()))
-                .isPresent();
-    }
-
-    public boolean canDeliverAnytime(NewYearPlayer player, UUID giftId) {
-        return hasPendingDelivery(player) && player.getGuideGift().matchesGift(giftId);
+                && getTarget().matches(state.getWorldId(), state.getChimneyId())
+                && getCurrentRequirement(player).isPresent()
+                && findGift(player, state.getGiftId()).isPresent();
     }
 
     public boolean matchesDelivery(NewYearPlayer player, UUID giftId, String worldId, String chimneyId) {
@@ -89,10 +104,14 @@ public final class GuideGiftService {
                 .findFirst();
     }
 
+    /**
+     * A gift that no order waits for, if there is one.
+     */
     private Optional<Gift> findAvailableGift(NewYearPlayer player) {
         return getAvailableGifts(player)
                 .filter(gift -> gift.getId() != null)
-                .min(Comparator.comparing(Gift::getId));
+                .min(Comparator.<Gift, Boolean>comparing(gift -> player.getCraftDelivery().isReserved(gift.getId()))
+                        .thenComparing(Gift::getId));
     }
 
     private Stream<Gift> getAvailableGifts(NewYearPlayer player) {

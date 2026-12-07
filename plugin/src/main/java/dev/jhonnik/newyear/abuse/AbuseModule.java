@@ -42,6 +42,7 @@ public final class AbuseModule implements AppModule {
     @Override
     public void destroy() {
         HandlerList.unregisterAll(listener);
+        service.destroy();
     }
 
 }

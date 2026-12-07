@@ -24,7 +24,6 @@ public class TreeAttackService {
 
     private final Set<UUID> attacking = new HashSet<>();
     private final Map<UUID, Long> nextHitAt = new HashMap<>();
-    private final Map<UUID, Long> lastCooldownMillis = new HashMap<>();
     private final Map<UUID, FocusState> sentFocus = new HashMap<>();
 
     public TreeAttackService(
@@ -61,7 +60,9 @@ public class TreeAttackService {
             }
 
             UUID playerId = bukkitPlayer.getUniqueId();
-            TreeTarget target = targetService.findTarget(bukkitPlayer, player);
+            TreeTarget target = toolStatsService.isInTreeZone(player)
+                    ? targetService.findTarget(bukkitPlayer, player)
+                    : null;
 
             if (isAttacking(playerId)
                     && target != null
@@ -77,9 +78,8 @@ public class TreeAttackService {
                 if (result != null && result.wasApplied()) {
                     long cooldown = toolStatsService.getCooldownMillis(player);
                     nextHitAt.put(playerId, now + cooldown);
-                    lastCooldownMillis.put(playerId, cooldown);
 
-                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, "hit");
+                    messageService.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, TreeAttackPayload.HIT_FEEDBACK);
 
                     Location hitLocation = new Location(
                             bukkitPlayer.getWorld(),
@@ -148,7 +148,6 @@ public class TreeAttackService {
     public void destroy(UUID playerId) {
         attacking.remove(playerId);
         nextHitAt.remove(playerId);
-        lastCooldownMillis.remove(playerId);
         sentFocus.remove(playerId);
     }
 

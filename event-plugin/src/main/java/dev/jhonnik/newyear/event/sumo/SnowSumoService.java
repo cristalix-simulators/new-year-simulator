@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.event.sumo;
 
+import dev.jhonnik.newyear.event.arena.ArenaSounds;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.event.sumo.config.SnowSumoConfig;
 import dev.jhonnik.newyear.abuse.arena.ArenaOutcome;
 import dev.jhonnik.newyear.event.arena.ArenaGame;
@@ -91,6 +93,7 @@ public class SnowSumoService implements ArenaGame {
 
     private long gameEnd;
     private long shrinkStart;
+    private boolean shrinking;
     private long nextBonus;
     private double spin;
     private boolean warned;
@@ -125,6 +128,11 @@ public class SnowSumoService implements ArenaGame {
     }
 
     @Override
+    public Duration getLaunchDuration() {
+        return config.get().getLaunchDuration();
+    }
+
+    @Override
     public ArenaPayload.Guide getGuide() {
         SnowSumoConfig current = config.get();
         long cooldown = current.getDashCooldown().toSeconds();
@@ -140,8 +148,6 @@ public class SnowSumoService implements ArenaGame {
                 rules, controls);
     }
 
-    // ---------------------------------------------------------------- queries for the listener
-
     /**
      * Whether the player is in a running round and may throw snowballs.
      */
@@ -152,8 +158,6 @@ public class SnowSumoService implements ArenaGame {
     boolean isParticipant(Player player) {
         return round.isParticipant(player.getUniqueId());
     }
-
-    // ---------------------------------------------------------------- the round
 
     /**
      * Once a second.
@@ -171,7 +175,7 @@ public class SnowSumoService implements ArenaGame {
             round.join(player.getUniqueId());
             player.teleport(map.spawnAround(current.getSpawnSpread()));
         }
-        barrier.reset(current.getRadius(), arena.getPlayers());
+        barrier.reset(map.halfSize(), arena.getPlayers());
         state = State.PREPARED;
         log.info("Snow sumo prepared. players={}", players.size());
     }
@@ -188,6 +192,7 @@ public class SnowSumoService implements ArenaGame {
         shrinkStart = now + current.getShrinkDelay().toMillis();
         gameEnd = now + current.getGameDuration().toMillis();
         warned = false;
+        shrinking = false;
         for (Player player : arena.onlinePlayers(round.getParticipants())) {
             giveSnowballs(player, current);
             player.getInventory().setHeldItemSlot(0);
@@ -196,7 +201,7 @@ public class SnowSumoService implements ArenaGame {
         for (Player player : arena.onlinePlayers(round.getParticipants())) {
             sendHud(player, true, 0);
         }
-        log.info("Snow sumo started. players={}, radius={}", round.getStartPlayers(), current.getRadius());
+        log.info("Snow sumo started. players={}, radius={}", round.getStartPlayers(), map.halfSize());
     }
 
     private void run(long now) {
@@ -231,8 +236,12 @@ public class SnowSumoService implements ArenaGame {
         long step = current.getShrinkStep().toMillis();
         double progress = Math.min(1, (now + step - shrinkStart) / (double) current.getShrinkDuration().toMillis());
         double target = current.getMinRadius()
-                + (current.getRadius() - current.getMinRadius()) * Math.pow(1 - progress, current.getShrinkPower());
+                + (map.halfSize() - current.getMinRadius()) * Math.pow(1 - progress, current.getShrinkPower());
         barrier.shrinkTo(target, now, step, arena.getPlayers());
+        if (!shrinking) {
+            shrinking = true;
+            arena.getPlayers().forEach(player -> ArenaSounds.play(player, NewYearSound.ZONE_SHRINK, 0.7f, 1f));
+        }
     }
 
     /**
@@ -257,7 +266,7 @@ public class SnowSumoService implements ArenaGame {
             return;
         }
 
-        double limit = map.fallLimit(config.get().getFallDepth());
+        double limit = map.fallLimit();
         for (Player player : arena.onlinePlayers(round.getAlive())) {
             if (player.getLocation().getY() < limit) {
                 eliminate(player.getUniqueId(), player);
@@ -265,8 +274,6 @@ public class SnowSumoService implements ArenaGame {
         }
         takeBonuses();
     }
-
-    // ---------------------------------------------------------------- bonuses and the dash
 
     /**
      * Once a second: a new bonus when it is time, and the old ones that are too old or lie beyond the wall go.
@@ -290,7 +297,7 @@ public class SnowSumoService implements ArenaGame {
         }
 
         SnowSumoBonus type = current.getBonuses().get(ThreadLocalRandom.current().nextInt(current.getBonuses().size()));
-        map.randomGround(barrier.radius(now) * current.getBonusSpread())
+        map.randomGround(barrier.radius(now) * current.getBonusSpread(), current.getBonusHeightReach())
                 .ifPresent(at -> spawnBonus(type, at, now, current));
     }
 
@@ -481,6 +488,8 @@ public class SnowSumoService implements ArenaGame {
         push.normalize().multiply(current.getKnockbackHorizontal() * strength).setY(current.getKnockbackVertical());
         target.setVelocity(push);
         round.hit(target.getUniqueId(), shooter.getUniqueId(), now);
+        ArenaSounds.play(target, NewYearSound.SNOWBALL_HIT, 0.8f, 1f);
+        ArenaSounds.play(shooter, NewYearSound.SNOWBALL_HIT, 0.5f, 1.2f);
     }
 
     /**
@@ -514,6 +523,11 @@ public class SnowSumoService implements ArenaGame {
         broadcastBonuses(System.currentTimeMillis());
         if (player != null) {
             spectate(player, current);
+            ArenaSounds.play(player, NewYearSound.EVENT_PLAYER_ELIMINATED, 0.8f, 1f);
+        }
+        if (pusher != null) {
+            arena.onlinePlayers(List.of(pusher))
+                    .forEach(killer -> ArenaSounds.play(killer, NewYearSound.EVENT_PLAYER_KILLED, 0.8f, 1f));
         }
 
         List<Player> participants = arena.onlinePlayers(round.getParticipants());
@@ -550,7 +564,7 @@ public class SnowSumoService implements ArenaGame {
         for (int place = 1; place <= ranking.size(); place++) {
             // A player who left gets no reward.
             if (arena.getPlayersMap().containsKey(ranking.get(place - 1))) {
-                outcomes.put(ranking.get(place - 1), new ArenaOutcome(place, false));
+                outcomes.put(ranking.get(place - 1), new ArenaOutcome(place, true));
             }
         }
         arena.report(outcomes, winners);
@@ -598,8 +612,6 @@ public class SnowSumoService implements ArenaGame {
                 standings(ranking, id), stats, note);
     }
 
-    // ---------------------------------------------------------------- players
-
     /**
      * The controls on the screen of the player: shown while they play, with the time until the dash is ready.
      */
@@ -607,7 +619,7 @@ public class SnowSumoService implements ArenaGame {
         Map<String, String> textures = new HashMap<>();
         config.get().getBonusTextures().forEach((bonus, texture) -> textures.put(bonus.name(), texture));
         messageService.send(player, SnowSumoPayload.HUD, new Hud(active, Math.max(0, dashReadyIn),
-                config.get().getDashCooldown().toMillis(), textures));
+                config.get().getDashCooldown().toMillis(), config.get().getBonusDuration().toMillis(), textures));
     }
 
     private void spectate(Player player, SnowSumoConfig current) {
@@ -619,8 +631,12 @@ public class SnowSumoService implements ArenaGame {
     }
 
     private void giveSnowballs(Player player, SnowSumoConfig current) {
+        // Only what is missing is sent again: items that are set over and over flicker in the hand.
         for (int slot = 0; slot < HOTBAR_SLOTS; slot++) {
-            player.getInventory().setItem(slot, new ItemStack(Material.SNOW_BALL, current.getSnowballs()));
+            ItemStack held = player.getInventory().getItem(slot);
+            if (held == null || held.getType() != Material.SNOW_BALL || held.getAmount() != current.getSnowballs()) {
+                player.getInventory().setItem(slot, new ItemStack(Material.SNOW_BALL, current.getSnowballs()));
+            }
         }
     }
 

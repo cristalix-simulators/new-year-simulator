@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.matswuuu.simulator.number.BigNumber;
 import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -14,6 +15,7 @@ import java.util.List;
 
 @Getter
 @Setter
+@EqualsAndHashCode
 @NoArgsConstructor
 @AllArgsConstructor
 public class ElfMenuPayload {

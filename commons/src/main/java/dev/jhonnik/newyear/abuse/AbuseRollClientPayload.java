@@ -33,5 +33,15 @@ public class AbuseRollClientPayload {
      */
     @SerializedName("banners")
     private List<String> banners;
+    /**
+     * What the won event does, a key of its description, may be {@code null}.
+     */
+    @SerializedName("winnerDescription")
+    private String winnerDescription;
+    /**
+     * File of the sound of the won event, empty for none.
+     */
+    @SerializedName("winnerSound")
+    private String winnerSound;
 
 }

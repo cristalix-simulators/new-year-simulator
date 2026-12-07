@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import ru.cristalix.core.network.Capability;
 import ru.cristalix.core.network.ISocketClient;
+import ru.cristalix.core.realm.RealmId;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -33,6 +35,11 @@ public final class AbuseClientService {
     private final ISocketClient socketClient;
 
     private final List<Consumer<AbuseSnapshot>> stateListeners = new CopyOnWriteArrayList<>();
+
+    private final BiConsumer<RealmId, AbuseRollPayload> rollListener = (_, payload) ->
+            MinecraftServer.SERVER.postToMainThread(() -> roll(payload));
+    private final BiConsumer<RealmId, AbuseStatePayload> stateListener = (_, payload) ->
+            MinecraftServer.SERVER.postToMainThread(() -> apply(payload.getSnapshot()));
 
     private volatile AbuseSnapshot snapshot = new AbuseSnapshot();
 
@@ -69,15 +76,20 @@ public final class AbuseClientService {
                         .build()
         );
 
-        socketClient.addListener(AbuseRollPayload.class, (_, payload) ->
-                MinecraftServer.SERVER.postToMainThread(() -> displayService.roll(payload))
-        );
-
-        socketClient.addListener(AbuseStatePayload.class, (_, payload) ->
-                MinecraftServer.SERVER.postToMainThread(() -> apply(payload.getSnapshot()))
-        );
+        socketClient.addListener(AbuseRollPayload.class, rollListener);
+        socketClient.addListener(AbuseStatePayload.class, stateListener);
 
         requestSnapshot(1);
+    }
+
+    public void destroy() {
+        socketClient.removeListener(AbuseRollPayload.class, rollListener);
+        socketClient.removeListener(AbuseStatePayload.class, stateListener);
+        stateListeners.clear();
+    }
+
+    private void roll(AbuseRollPayload payload) {
+        displayService.roll(payload);
     }
 
     /**
@@ -165,13 +177,19 @@ public final class AbuseClientService {
                 .orElse(1.0);
     }
 
-    public CompletableFuture<String> request(AbuseRequestPayload.Action action,
+    public CompletableFuture<AbuseResponse> request(AbuseRequestPayload.Action action,
                                              String abuseId,
                                              boolean force,
                                              UUID playerId) {
-        return socketClient.<AbuseRequestPayload>writeAndAwaitResponse(
-                        SimulatorPlugin.NAMESPACE, new AbuseRequestPayload(action, abuseId, force, playerId))
-                .thenApply(AbuseRequestPayload::getResponse);
+        return requestWithDetails(action, abuseId, force, playerId).thenApply(AbuseRequestPayload::getResponse);
+    }
+
+    public CompletableFuture<AbuseRequestPayload> requestWithDetails(AbuseRequestPayload.Action action,
+                                                                     String abuseId,
+                                                                     boolean force,
+                                                                     UUID playerId) {
+        return socketClient.writeAndAwaitResponse(
+                SimulatorPlugin.NAMESPACE, new AbuseRequestPayload(action, abuseId, force, playerId));
     }
 
 }

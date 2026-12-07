@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.gift.upgrade;
 
+import dev.jhonnik.newyear.gift.GiftLockService;
+import dev.jhonnik.newyear.stat.NewYearStatistic;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.gift.Gift;
@@ -25,6 +27,7 @@ public final class GiftUpgradeService {
     private static final long OFFER_LIFETIME_NANOS = 30_000_000_000L;
     private static final int REMEMBERED_ATTEMPTS = 64;
 
+    private final GiftLockService giftLocks;
     private final NewYearPlayerService playerService;
     private final MessageService messageService;
     private final AwakeningService awakeningService;
@@ -33,7 +36,9 @@ public final class GiftUpgradeService {
     private final Map<UUID, Session> sessions = new HashMap<>();
 
     public GiftUpgradeService(NewYearPlayerService playerService, MessageService messageService,
-                              AwakeningService awakeningService, GameObjectService gameObjectService) {
+                              AwakeningService awakeningService, GameObjectService gameObjectService,
+                              GiftLockService giftLocks) {
+        this.giftLocks = giftLocks;
         this.playerService = playerService;
         this.messageService = messageService;
         this.awakeningService = awakeningService;
@@ -227,7 +232,7 @@ public final class GiftUpgradeService {
             playerService.takeItem(player, crystal, new BigNumber(1));
         }
 
-        player.incrementStatistic("nye:gift-upgrade-attempts", new BigNumber(1));
+        player.incrementStatistic(NewYearStatistic.GIFT_UPGRADE_ATTEMPTS, new BigNumber(1));
 
         session.offer = null;
 
@@ -333,7 +338,7 @@ public final class GiftUpgradeService {
 
         return player.getInventory().getItems(Gift.class).stream()
                 .filter(gift -> giftId.equals(gift.getId()))
-                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
+                .filter(gift -> !giftLocks.isLocked(player, gift.getId()))
                 .findFirst()
                 .orElse(null);
     }
@@ -346,7 +351,7 @@ public final class GiftUpgradeService {
 
     private List<Gift> snapshotInventory(NewYearPlayer player) {
         return player.getInventory().getItems(Gift.class).stream()
-                .filter(gift -> !player.getCraftDelivery().isReserved(gift.getId()))
+                .filter(gift -> !giftLocks.isLocked(player, gift.getId()))
                 .sorted((a, b) -> b.getFinalPrice().compareTo(a.getFinalPrice()))
                 .map(GiftUpgradeService::copy)
                 .collect(Collectors.toList());

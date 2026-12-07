@@ -201,34 +201,6 @@ public class FlowerService {
         return flower;
     }
 
-    public void showFlowers(NewYearPlayer simulatorPlayer) {
-        Collection<FlowerVisualObject> visualObjects = getFlowers(simulatorPlayer).stream()
-                .filter(SpawnedFlower::isSpawned)
-                .map(SpawnedFlower::getVisualObject)
-                .toList();
-
-        log.info(
-                "Showing flowers. player={}, count={}, modsLoaded={}",
-                simulatorPlayer.getPlayer().getName(),
-                visualObjects.size(),
-                simulatorPlayer.isModsLoaded()
-        );
-
-        visualObjectService.removeViewers(simulatorPlayer, visualObjects);
-        visualObjectService.addViewers(simulatorPlayer, visualObjects);
-
-        long viewingCount = visualObjects.stream()
-                .filter(object ->
-                        object.hasViewer(simulatorPlayer.getId()))
-                .count();
-
-        log.info(
-                "Flower viewers added. player={}, viewing={}",
-                simulatorPlayer.getPlayer().getName(),
-                viewingCount
-        );
-    }
-
     public Optional<SpawnedFlower> getFlower(NewYearPlayer simulatorPlayer, UUID visualId) {
         return getFlowers(simulatorPlayer).stream()
                 .filter(SpawnedFlower::isSpawned)

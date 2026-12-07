@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.snowflake;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -72,10 +73,7 @@ public class SnowflakeService {
             return BigNumber.ZERO;
         }
 
-        String resourceName =
-                snowflakesConfig.get().getResourceName();
-
-        player.addResource(resourceName, amount);
+        player.addResource(NewYearResource.SNOWFLAKES, amount);
 
         var bukkitPlayer = player.getPlayer();
         if (bukkitPlayer != null && bukkitPlayer.isOnline()) {

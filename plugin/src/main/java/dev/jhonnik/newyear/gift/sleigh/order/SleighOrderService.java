@@ -61,11 +61,7 @@ public final class SleighOrderService {
     }
 
     public void tick(NewYearPlayer player, long now) {
-        Long previous = lastTicks.get(player.getId());
-        if (previous != null && now - previous < 1000) {
-            return;
-        }
-        lastTicks.put(player.getId(), now);
+        Long previous = lastTicks.put(player.getId(), now);
         CraftDeliveryState state = player.getCraftDelivery();
         if (!state.isTimerInitialized()) {
             state.setRemainingOrderMillis(newDelay());

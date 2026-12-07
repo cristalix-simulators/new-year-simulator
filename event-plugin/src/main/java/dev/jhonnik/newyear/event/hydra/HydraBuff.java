@@ -16,6 +16,14 @@ public enum HydraBuff {
     /**
      * The player runs faster.
      */
-    SLED
+    SLED,
+    /**
+     * The frostbite goes away much faster.
+     */
+    WARMTH,
+    /**
+     * The snowballs can be thrown one after another almost without a pause.
+     */
+    FLURRY
 
 }

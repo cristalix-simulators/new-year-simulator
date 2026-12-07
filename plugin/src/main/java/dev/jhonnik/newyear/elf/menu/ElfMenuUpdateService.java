@@ -3,8 +3,8 @@ package dev.jhonnik.newyear.elf.menu;
 import dev.jhonnik.newyear.elf.ElfSection;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.MessageService;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -15,26 +15,18 @@ public final class ElfMenuUpdateService {
 
     private final ElfMenuViewService viewService;
     private final MessageService messageService;
-    private final ObjectMapper objectMapper;
 
-    private final Map<UUID, NewYearPlayer> viewers = new HashMap<>();
+    /**
+     * The last state sent to each open menu, without the one time flags. The payloads compare by value.
+     */
+    private final Map<UUID, ElfMenuPayload> viewers = new HashMap<>();
 
-    private final Map<UUID, String> lastStates = new HashMap<>();
-
-    public ElfMenuUpdateService(
-            ElfMenuViewService viewService,
-            MessageService messageService,
-            ObjectMapper objectMapper
-    ) {
+    public ElfMenuUpdateService(ElfMenuViewService viewService, MessageService messageService) {
         this.viewService = viewService;
         this.messageService = messageService;
-        this.objectMapper = objectMapper;
     }
 
     public void open(NewYearPlayer player) {
-        viewers.put(player.getId(), player);
-        lastStates.remove(player.getId());
-
         send(player, true, true, null);
     }
 
@@ -45,26 +37,20 @@ public final class ElfMenuUpdateService {
             return;
         }
 
-        viewers.put(player.getId(), player);
+        ElfMenuPayload state = createState(player);
+        viewers.put(player.getId(), state);
 
-        ElfMenuPayload payload = createNeutralPayload(player);
-        lastStates.put(player.getId(), serialize(payload));
-
+        ElfMenuPayload payload = copy(state);
         payload.setOpenMenu(true);
         payload.setSelectedWorldId(worldId);
         payload.setSelectedSection(section);
         payload.setSelectedSlotIndex(slotIndex);
 
-        messageService.send(
-                bukkitPlayer,
-                ElfMenuPayload.CHANNEL,
-                payload
-        );
+        messageService.send(bukkitPlayer, ElfMenuPayload.CHANNEL, payload);
     }
 
     public void close(NewYearPlayer player) {
         viewers.remove(player.getId());
-        lastStates.remove(player.getId());
     }
 
     public void sendActionResult(NewYearPlayer player, boolean successful, String message) {
@@ -76,38 +62,27 @@ public final class ElfMenuUpdateService {
     }
 
     public void tick() {
-        Iterator<Map.Entry<UUID, NewYearPlayer>> iterator = viewers.entrySet().iterator();
+        Iterator<Map.Entry<UUID, ElfMenuPayload>> iterator = viewers.entrySet().iterator();
 
         while (iterator.hasNext()) {
-            Map.Entry<UUID, NewYearPlayer> entry = iterator.next();
+            Map.Entry<UUID, ElfMenuPayload> entry = iterator.next();
 
-            UUID playerId = entry.getKey();
-            NewYearPlayer player = entry.getValue();
+            Player bukkitPlayer = Bukkit.getPlayer(entry.getKey());
+            NewYearPlayer player = bukkitPlayer == null ? null : bukkitPlayer.getBungeePlayer();
 
-            Player bukkitPlayer = player.getPlayer();
-
-            if (bukkitPlayer == null || !bukkitPlayer.isOnline()) {
+            if (player == null) {
                 iterator.remove();
-                lastStates.remove(playerId);
                 continue;
             }
 
-            ElfMenuPayload payload = createNeutralPayload(player);
+            ElfMenuPayload state = createState(player);
 
-            String state = serialize(payload);
-            String previous = lastStates.get(playerId);
-
-            if (state.equals(previous)) {
+            if (state.equals(entry.getValue())) {
                 continue;
             }
 
-            lastStates.put(playerId, state);
-
-            messageService.send(
-                    bukkitPlayer,
-                    ElfMenuPayload.CHANNEL,
-                    payload
-            );
+            entry.setValue(state);
+            messageService.send(bukkitPlayer, ElfMenuPayload.CHANNEL, state);
         }
     }
 
@@ -119,31 +94,43 @@ public final class ElfMenuUpdateService {
             return;
         }
 
-        ElfMenuPayload neutral = createNeutralPayload(player);
+        ElfMenuPayload state = createState(player);
+        viewers.put(player.getId(), state);
 
-        lastStates.put(player.getId(), serialize(neutral));
+        ElfMenuPayload payload = copy(state);
+        payload.setOpenMenu(openMenu);
+        payload.setActionSuccessful(successful);
+        payload.setMessage(message);
 
-        neutral.setOpenMenu(openMenu);
-        neutral.setActionSuccessful(successful);
-        neutral.setMessage(message);
-
-        messageService.send(
-                bukkitPlayer,
-                ElfMenuPayload.CHANNEL,
-                neutral
-        );
+        messageService.send(bukkitPlayer, ElfMenuPayload.CHANNEL, payload);
     }
 
-    private ElfMenuPayload createNeutralPayload(NewYearPlayer player) {
-        return viewService.create(
-                player,
-                false,
-                true,
-                null
-        );
+    private ElfMenuPayload createState(NewYearPlayer player) {
+        return viewService.create(player, false, true, null);
     }
 
-    private String serialize(ElfMenuPayload payload) {
-        return objectMapper.writeValueAsString(payload);
+    /**
+     * A shallow copy for the one time flags, so the stored state stays neutral. The lists are shared, nothing
+     * changes them after the view is built.
+     */
+    private static ElfMenuPayload copy(ElfMenuPayload state) {
+        ElfMenuPayload copy = new ElfMenuPayload();
+        copy.setOpenMenu(state.isOpenMenu());
+        copy.setActionSuccessful(state.isActionSuccessful());
+        copy.setMessage(state.getMessage());
+        copy.setBackgroundPath(state.getBackgroundPath());
+        copy.setCurrencyResourceName(state.getCurrencyResourceName());
+        copy.setCurrencyBalance(state.getCurrencyBalance());
+        copy.setEnergy(state.getEnergy());
+        copy.setMaximumEnergy(state.getMaximumEnergy());
+        copy.setRegenerationPerMinute(state.getRegenerationPerMinute());
+        copy.setEnergyLocked(state.isEnergyLocked());
+        copy.setRestartThreshold(state.getRestartThreshold());
+        copy.setLocations(state.getLocations());
+        copy.setDonateProducts(state.getDonateProducts());
+        copy.setSelectedWorldId(state.getSelectedWorldId());
+        copy.setSelectedSection(state.getSelectedSection());
+        copy.setSelectedSlotIndex(state.getSelectedSlotIndex());
+        return copy;
     }
 }

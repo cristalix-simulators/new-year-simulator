@@ -1,7 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.util.Vector;
@@ -13,9 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Follows the snowballs of the fight. The minions are only models for the game, and a hitbox as big as the one of the
- * hydra is not always found by the game, so the way of every snowball is checked against them here, each tick, along
- * the whole piece it flew.
+ * Follows the snowballs of the fight. The hydra and the minions are only models for the game, so the way of every
+ * snowball is checked against their boxes here, each tick, along the whole piece it flew.
  */
 final class HydraSnowballs {
 
@@ -44,9 +42,9 @@ final class HydraSnowballs {
     }
 
     /**
-     * A snowball ran into something: the hydra, or else its last piece is checked.
+     * A snowball ran into something: the last piece of its way is checked.
      */
-    void land(Snowball snowball, Entity hit) {
+    void land(Snowball snowball) {
         Flight flight = flights.remove(snowball);
         if (flight == null) {
             return;
@@ -55,11 +53,7 @@ final class HydraSnowballs {
         if (shooter == null) {
             return;
         }
-        if (hit != null && fight.isHydra(hit)) {
-            fight.damage(shooter);
-        } else {
-            strike(snowball, flight, shooter);
-        }
+        strike(snowball, flight, shooter);
     }
 
     /**

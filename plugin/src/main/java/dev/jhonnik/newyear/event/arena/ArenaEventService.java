@@ -1,32 +1,39 @@
-package dev.jhonnik.newyear.abuse.event;
+package dev.jhonnik.newyear.event.arena;
 
 import dev.jhonnik.newyear.abuse.AbuseClientService;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItemService;
 import dev.jhonnik.newyear.abuse.AbuseSnapshot;
+import dev.jhonnik.newyear.abuse.arena.ArenaLoading;
 import dev.jhonnik.newyear.abuse.arena.ArenaOutcome;
 import dev.jhonnik.newyear.abuse.arena.ArenaPlayersPayload;
-import dev.jhonnik.newyear.abuse.arena.ArenaResultPayload;
+import dev.jhonnik.newyear.abuse.arena.ArenaRewardsAckPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaRewardsPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaWinnersPayload;
 import dev.jhonnik.newyear.abuse.config.AbuseProperties;
-import dev.jhonnik.newyear.abuse.event.config.ArenaEventConfig;
+import dev.jhonnik.newyear.event.arena.config.ArenaEventConfig;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.SimulatorPlugin;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.reward.RewardService;
 import dev.matswuuu.simulator.reward.config.Reward;
+import gg.cristalix.wada.Wada;
+import gg.cristalix.wada.component.loadingscreen.ILoadingScreenManager;
 import lombok.extern.slf4j.Slf4j;
 import net.minecraft.server.v1_12_R1.MinecraftServer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 import ru.cristalix.core.network.Capability;
 import ru.cristalix.core.network.ISocketClient;
+import ru.cristalix.core.realm.RealmId;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * The game server side of the events that run on the arena realm. An arena abuse opens a registration, when it closes
@@ -53,39 +60,41 @@ public class ArenaEventService {
     private final RewardService rewardService;
     private final AbuseClientService abuseService;
     private final ISocketClient socketClient;
+    private final AbuseRouletteItemService rouletteItems;
     private final ArenaMessenger messenger = new ArenaMessenger();
     private final Map<String, Arena> arenas = new LinkedHashMap<>();
-    private final BukkitTask tickTask;
+    private final BiConsumer<RealmId, ArenaPlayersPayload> refusalListener = (_, payload) ->
+            MinecraftServer.SERVER.postToMainThread(() -> onRefused(payload));
+    private final BiConsumer<RealmId, ArenaWinnersPayload> winnersListener = (_, payload) ->
+            MinecraftServer.SERVER.postToMainThread(() -> announce(payload));
 
-    public ArenaEventService(Plugin plugin,
-                              List<ConfigSupplier<ArenaEventConfig>> configs,
+    public ArenaEventService(List<ConfigSupplier<ArenaEventConfig>> configs,
                               RewardService rewardService,
                               AbuseClientService abuseService,
-                              ISocketClient socketClient) {
+                              ISocketClient socketClient,
+                              AbuseRouletteItemService rouletteItems) {
         this.rewardService = rewardService;
         this.abuseService = abuseService;
         this.socketClient = socketClient;
+        this.rouletteItems = rouletteItems;
         for (ConfigSupplier<ArenaEventConfig> config : configs) {
             arenas.put(config.get().getEventId(),
                     new Arena(config, new ArenaRegistration(abuseService, messenger)));
         }
 
         listen();
-        tickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
         abuseService.addStateListener(this::onAbuseState);
     }
 
     private void listen() {
         socketClient.registerCapabilities(
                 capability(ArenaPlayersPayload.class),
-                capability(ArenaResultPayload.class),
                 capability(ArenaWinnersPayload.class),
-                capability(ArenaRewardsPayload.class)
+                capability(ArenaRewardsPayload.class),
+                capability(ArenaRewardsAckPayload.class)
         );
-        socketClient.addListener(ArenaPlayersPayload.class, (_, payload) ->
-                MinecraftServer.SERVER.postToMainThread(() -> onRefused(payload)));
-        socketClient.addListener(ArenaWinnersPayload.class, (_, payload) ->
-                MinecraftServer.SERVER.postToMainThread(() -> announce(payload)));
+        socketClient.addListener(ArenaPlayersPayload.class, refusalListener);
+        socketClient.addListener(ArenaWinnersPayload.class, winnersListener);
     }
 
     private static Capability capability(Class<?> payload) {
@@ -95,8 +104,6 @@ public class ArenaEventService {
                 .notification(true)
                 .build();
     }
-
-    // ---------------------------------------------------------------- registration
 
     private void onAbuseState(AbuseSnapshot snapshot) {
         if (!snapshot.active() || snapshot.getEndTime() <= System.currentTimeMillis()) {
@@ -128,7 +135,10 @@ public class ArenaEventService {
                 config.getUnavailableMessage(), config.getClosedMessage(), config.getFullMessage()));
     }
 
-    private void tick() {
+    /**
+     * Closes the registrations that are over, once a second.
+     */
+    public void tick() {
         long now = System.currentTimeMillis();
         arenas.forEach((eventId, arena) -> {
             if (!arena.registration.isOpen() || now < arena.registrationEnd) {
@@ -139,11 +149,22 @@ public class ArenaEventService {
                 List<UUID> players = registered.stream().map(Player::getUniqueId).toList();
                 List<UUID> hiding = registered.stream().filter(ArenaEventService::hidesPlayers)
                         .map(Player::getUniqueId).toList();
+                showLoading(registered);
                 socketClient.write(SimulatorPlugin.NAMESPACE,
                         new ArenaPlayersPayload(eventId, players, hiding, arena.config.get().getMaxPlayers()));
                 log.info("Arena registration closed. eventId={}, players={}", eventId, players.size());
             }
         });
+    }
+
+    /**
+     * The players do not leave at once: the loading screen covers the wait before the move.
+     */
+    private static void showLoading(List<Player> players) {
+        ILoadingScreenManager loading = Wada.get().getLoadingScreenManager();
+        loading.show(players, ArenaLoading.ICON);
+        loading.updateProgress(SimulatorI18n.of(NewYearI18n.ARENA_LOADING_CONNECTING), ArenaLoading.CONNECTING,
+                players);
     }
 
     private static boolean hidesPlayers(Player player) {
@@ -164,12 +185,11 @@ public class ArenaEventService {
         for (UUID playerId : payload.getPlayers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
+                Wada.get().getLoadingScreenManager().remove(player);
                 messenger.send(player, message);
             }
         }
     }
-
-    // ---------------------------------------------------------------- results
 
     private void announce(ArenaWinnersPayload payload) {
         Arena arena = arenas.get(payload.getEventId());
@@ -191,38 +211,48 @@ public class ArenaEventService {
     public void claimRewards(UUID playerId) {
         socketClient.<ArenaRewardsPayload>writeAndAwaitResponse(
                         SimulatorPlugin.NAMESPACE, new ArenaRewardsPayload(playerId))
-                .thenAccept(response -> MinecraftServer.SERVER.postToMainThread(
-                        () -> reward(playerId, response.getPlacements())))
+                .thenAccept(response -> MinecraftServer.SERVER.postToMainThread(() -> reward(response)))
                 .exceptionally(e -> {
                     log.warn("Failed to claim arena rewards. playerId={}, message={}", playerId, e.getMessage());
                     return null;
                 });
     }
 
-    private void reward(UUID playerId, List<ArenaRewardsPayload.Placement> placements) {
+    private void reward(ArenaRewardsPayload claim) {
+        List<ArenaRewardsPayload.Placement> placements = claim.getPlacements();
         if (placements == null || placements.isEmpty()) {
             return;
         }
 
+        UUID playerId = claim.getPlayerId();
         Player player = Bukkit.getPlayer(playerId);
-        SimulatorPlayer simulatorPlayer = player == null ? null : player.getBungeePlayer();
-        if (simulatorPlayer == null) {
-            // The service has removed them already, so they have to be saved again.
-            placements.forEach(placement -> socketClient.write(SimulatorPlugin.NAMESPACE, new ArenaResultPayload(
-                    placement.getEventId(), Map.of(playerId, placement.getOutcome()), List.of())));
+        NewYearPlayer newYearPlayer = player == null ? null : player.getBungeePlayer();
+        if (newYearPlayer == null) {
+            acknowledge(claim, false);
             return;
         }
 
         for (ArenaRewardsPayload.Placement placement : placements) {
+            if (placement.isRouletteRefund()) {
+                rouletteItems.give(newYearPlayer, 1);
+                log.info("Returned a roulette item. playerId={}", playerId);
+                continue;
+            }
             Arena arena = arenas.get(placement.getEventId());
             if (arena == null) {
                 log.warn("No arena event for the rewards. playerId={}, eventId={}", playerId, placement.getEventId());
                 continue;
             }
-            give(simulatorPlayer, arena.config.get(), placement.getOutcome());
+            give(newYearPlayer, arena.config.get(), placement.getOutcome());
             log.info("Gave arena rewards. playerId={}, eventId={}, outcome={}",
                     playerId, placement.getEventId(), placement.getOutcome());
         }
+        acknowledge(claim, true);
+    }
+
+    private void acknowledge(ArenaRewardsPayload claim, boolean delivered) {
+        socketClient.write(SimulatorPlugin.NAMESPACE,
+                new ArenaRewardsAckPayload(claim.getPlayerId(), claim.getClaimId(), delivered));
     }
 
     private void give(SimulatorPlayer player, ArenaEventConfig config, ArenaOutcome outcome) {
@@ -243,7 +273,8 @@ public class ArenaEventService {
     }
 
     public void shutdown() {
-        tickTask.cancel();
+        socketClient.removeListener(ArenaPlayersPayload.class, refusalListener);
+        socketClient.removeListener(ArenaWinnersPayload.class, winnersListener);
         arenas.values().forEach(arena -> arena.registration.clear());
     }
 

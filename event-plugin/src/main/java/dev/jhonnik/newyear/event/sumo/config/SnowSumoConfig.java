@@ -38,15 +38,14 @@ public class SnowSumoConfig {
     private Duration arrivalTimeout = Duration.ofSeconds(20);
 
     /**
-     * The arena map, with its holes and buildings; the game does not change it. Needs the point named by
-     * {@link #centerPoint}: the middle of the zone at the standing level. The point named by {@link #spawnPoint} is
-     * optional.
+     * The arena map, with its holes and buildings; the game does not change it. Needs the cube zone named by
+     * {@link #zone} and the point named by {@link #spawnPoint}.
      */
     @Valid
     private SnowSumoWorldDefinition world;
 
     /**
-     * Where everybody waits for the start. Optional: without such a point on the map the center is used.
+     * Where everybody waits for the start. Its height is the standing level.
      */
     @NotBlank
     private String spawnPoint = "spawn";
@@ -56,14 +55,24 @@ public class SnowSumoConfig {
      */
     private double spawnSpread = 1.5;
 
+    /**
+     * The play zone, a cube. The wall closes in from a square that covers it, and a player who goes below its bottom
+     * is out.
+     */
     @NotBlank
-    private String centerPoint = "sumo-center";
+    private String zone = "sumo-zone";
 
     /**
      * How long the players read the briefing after they arrived.
      */
     @NotNull
     private Duration prepareDuration = Duration.ofSeconds(15);
+    /**
+     * The countdown before the start, after the briefing is closed: a bar at the top of the screen. The last seconds
+     * are heard.
+     */
+    @NotNull
+    private Duration launchDuration = Duration.ofSeconds(5);
 
     /**
      * The round also ends earlier when one player is left.
@@ -78,11 +87,9 @@ public class SnowSumoConfig {
     private Duration endDuration = Duration.ofSeconds(10);
 
     /**
-     * The wall is a square around the center point: this is the distance in blocks from the center to its side at the
-     * start. It closes in to {@link #minRadius}.
+     * The wall is a square around the center of the zone. It starts at the side of the zone and closes in to
+     * {@link #minRadius}, the distance in blocks from the center to its side.
      */
-    @Positive
-    private double radius = 31;
     @Positive
     private double minRadius = 3;
     /**
@@ -100,12 +107,6 @@ public class SnowSumoConfig {
     private double shrinkPower = 2;
 
     /**
-     * A player this deep below the standing level is out.
-     */
-    @Positive
-    private double fallDepth = 6;
-
-    /**
      * Snowball knockback: strength along the flight of the snowball and the upward push.
      */
     @Positive
@@ -118,8 +119,6 @@ public class SnowSumoConfig {
     @Positive
     private int snowballs = 16;
     private int throwCooldownTicks = 6;
-
-    // ---------------------------------------------------------------- the dash
 
     /**
      * A left click with a snowball: a quick push where the player looks, then it needs this long to be ready again.
@@ -134,8 +133,6 @@ public class SnowSumoConfig {
     private double dashVerticalScale = 0.95;
     @PositiveOrZero
     private double dashGroundLift = 0.35;
-
-    // ---------------------------------------------------------------- the bonuses
 
     /**
      * A bonus appears at a random place of the ground this often (the first one after {@link #bonusFirstDelay}),
@@ -157,6 +154,12 @@ public class SnowSumoConfig {
     @DecimalMin("0")
     @DecimalMax("1")
     private double bonusSpread = 0.6;
+    /**
+     * Bonuses lie on blocks at most this many blocks above or below the standing level, so they never end up high
+     * up.
+     */
+    @PositiveOrZero
+    private int bonusHeightReach = 5;
     @NotNull
     private List<SnowSumoBonus> bonuses = new ArrayList<>(List.of(SnowSumoBonus.values()));
     /**

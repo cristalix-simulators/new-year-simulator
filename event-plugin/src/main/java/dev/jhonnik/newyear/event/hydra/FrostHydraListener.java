@@ -49,17 +49,16 @@ public class FrostHydraListener implements Listener {
     @EventHandler
     public void onHit(ProjectileHitEvent event) {
         if (event.getEntity() instanceof Snowball snowball) {
-            hydraService.onLand(snowball, event.getHitEntity());
+            hydraService.onLand(snowball);
         }
     }
 
     /**
-     * Nobody is hurt in the fight, and snowballs do not push players. The health of the hydra is counted by the fight.
+     * Nobody is hurt in the fight, and snowballs do not push players.
      */
     @EventHandler
     public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && hydraService.isParticipant(player)
-                || hydraService.isHydra(event.getEntity())) {
+        if (event.getEntity() instanceof Player player && hydraService.isParticipant(player)) {
             event.setCancelled(true);
         }
     }

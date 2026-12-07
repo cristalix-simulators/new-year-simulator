@@ -18,6 +18,8 @@ import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
 
+import java.util.Collections;
+
 /**
  * Small things the screens of the arena games are made of.
  */
@@ -182,6 +184,20 @@ public final class ArenaElements {
         for (String key : control.getKeys()) {
             layout.addChild(keyCap(keyName(key)));
         }
+        return layout;
+    }
+
+    /**
+     * A key of the keyboard on a cap with the words next to it. The key is fixed, the player cannot change it.
+     *
+     * @param label the words, the caller sets their value
+     */
+    public static HorizontalLayout keyHint(int code, Text label) {
+        HorizontalLayout layout = new HorizontalLayout()
+                .setSpacing(GAP)
+                .setChildOrigin(Relative.CENTER);
+        layout.addChild(keys(new ArenaPayload.Control(Collections.singletonList(ArenaPayload.KEY_CODE + code), "")),
+                label);
         return layout;
     }
 

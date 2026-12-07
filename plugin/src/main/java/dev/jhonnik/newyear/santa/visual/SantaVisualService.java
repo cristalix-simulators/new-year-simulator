@@ -158,6 +158,12 @@ public final class SantaVisualService {
         sync(key, location, data, null);
     }
 
+    public void shutdown() {
+        visualObjectService.removeVisualObjects(objects.values());
+        objects.clear();
+        nextParticlesAt.clear();
+    }
+
     public void removeDrop(UUID dropId) {
         String key = "drop:" + dropId;
         SantaVisualObject object = objects.get(key);

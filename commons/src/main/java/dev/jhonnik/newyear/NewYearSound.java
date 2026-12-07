@@ -23,4 +23,28 @@ public class NewYearSound {
     public final String GIFT_DELIVERY_SUCCESS = BASE_URL + "gift_delivery_success.ogg";
     public final String DAY_START = BASE_URL + "day_start.ogg";
     public final String NIGHT_START = BASE_URL + "night_start.ogg";
+    public final String GIFT_RIBBON_TIE = BASE_URL + "gift_ribbon_tie.ogg";
+    public final String BAG_FILL = BASE_URL + "bag_fill.ogg";
+    public final String EVENT_JOIN = BASE_URL + "event_join.ogg";
+    public final String EVENT_LEAVE = BASE_URL + "event_leave.ogg";
+    public final String EVENT_END = BASE_URL + "event_end.ogg";
+    public final String EVENT_PLAYER_ELIMINATED = BASE_URL + "event_player_eliminated.ogg";
+    public final String EVENT_PLAYER_KILLED = BASE_URL + "event_player_killed.ogg";
+    public final String SNOWBALL_HIT = BASE_URL + "snowball_hit.ogg";
+    public final String ZONE_SHRINK = BASE_URL + "zone_shrink.ogg";
+    public final String RACE_RING_PASS = BASE_URL + "race_ring_pass.ogg";
+    /**
+     * 100 ms long, played every tick of a boost.
+     */
+    public final String RACE_NITRO = BASE_URL + "race_nitro.ogg";
+    public final String GIFT_DROP_SUCCESS = BASE_URL + "gift_drop_success.ogg";
+    public final String GIFT_DROP_FAIL = BASE_URL + "gift_drop_fail.ogg";
+    public final String ARTIFACT_OBTAIN = BASE_URL + "artifact_obtain.ogg";
+
+    /**
+     * @param file the name of a file of the sounds, for the sounds named by the configs
+     */
+    public String url(String file) {
+        return BASE_URL + file;
+    }
 }

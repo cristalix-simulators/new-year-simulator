@@ -32,7 +32,7 @@ public class WrappingPaperCraftButtonManager {
         this.craftMenu = craftMenu;
 
         init(craftConfig.get());
-        craftConfig.onReload(this::clean, this::init);
+        craftConfig.onReload(ignored -> shutdown(), this::init);
     }
 
     private void init(WrappingPaperCraftConfig config) {
@@ -55,7 +55,7 @@ public class WrappingPaperCraftButtonManager {
         }
     }
 
-    private void clean(WrappingPaperCraftConfig ignored) {
+    public void shutdown() {
         visualObjectService.removeVisualObjects(buttons.values());
         buttons.clear();
     }

@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.rebirth;
 import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
+import dev.jhonnik.newyear.eventchest.config.EventChestConfig;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 
 public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
+    private final ConfigSupplier<EventChestConfig> eventChestConfig;
     private final NewYearPlayerService playerService;
     private final ToolService toolService;
     private final FlowerService flowerService;
@@ -33,6 +35,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     public NewYearRebornHandler(
             ConfigSupplier<RebirthConfig> rebirthConfig,
+            ConfigSupplier<EventChestConfig> eventChestConfig,
             NewYearPlayerService playerService,
             ToolService toolService,
             FlowerService flowerService,
@@ -43,6 +46,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     ) {
         super(rebirthConfig);
 
+        this.eventChestConfig = eventChestConfig;
         this.playerService = playerService;
         this.toolService = toolService;
         this.flowerService = flowerService;
@@ -64,8 +68,13 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     }
 
     private void clearProduction(NewYearPlayer player) {
+        EventChestConfig eventChest = eventChestConfig.get();
         for (GameResource resource : player.getInventory().getItems(GameResource.class)) {
-            player.subtractResource(resource.getName(), resource.getValue());
+            String name = resource.getName();
+            if (eventChest.getKeyResource().equals(name) || eventChest.getShardResource().equals(name)) {
+                continue;
+            }
+            player.subtractResource(name, resource.getValue());
         }
 
         for (GameObject item : new ArrayList<>(player.getInventory().getItems().values())) {

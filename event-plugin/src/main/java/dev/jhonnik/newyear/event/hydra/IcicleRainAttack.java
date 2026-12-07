@@ -6,9 +6,9 @@ package dev.jhonnik.newyear.event.hydra;
 final class IcicleRainAttack extends HydraAttack {
 
     private static final int FIRST_TICK = 20;
-    private static final int LAST_TICK = 80;
-    private static final int PERIOD = 4;
-    private static final int FALL_TICKS = 15;
+    private static final int LAST_TICK = 84;
+    private static final int PERIOD = 6;
+    private static final int FALL_TICKS = 30;
     private static final float TURN = 3;
 
     IcicleRainAttack(FrostHydraFight fight) {
@@ -22,7 +22,7 @@ final class IcicleRainAttack extends HydraAttack {
 
     @Override
     int duration() {
-        return 100;
+        return 124;
     }
 
     @Override

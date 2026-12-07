@@ -53,11 +53,6 @@ public class ItemSpinElement extends AbstractElement<ItemSpinElement> {
         return this;
     }
 
-    public ItemSpinElement setRotationSpeed(double degreesPerSecond) {
-        this.rotationSpeed = degreesPerSecond;
-        return this;
-    }
-
     @Override
     public void render(double partialTicks, double mouseX, double mouseY) {
 

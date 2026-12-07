@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.guide;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.flower.SpawnedFlower;
 import dev.jhonnik.newyear.guide.requirement.HaveGuideItemRequirement;
@@ -32,7 +33,9 @@ import dev.matswuuu.simulator.requirement.config.Requirement;
 import dev.matswuuu.simulator.tutorial.ShowTutorialHintPayload;
 import dev.matswuuu.simulator.tutorial.hint.WorldHintData;
 import dev.matswuuu.simulator.util.MessageUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Player;
 
 import java.util.HashMap;
 import java.util.List;
@@ -53,6 +56,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
     private final MessageService messages;
     private final SleighStationService sleighStations;
     private final SleighService sleighService;
+    private final GuideGiftService guideGifts;
     private final Map<UUID, ShownTarget> shown = new HashMap<>();
 
     public GuideTrainingStageHandler(
@@ -67,7 +71,8 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             ConfigSupplier<ToyMachineConfig> toyMachines,
             MessageService messages,
             SleighStationService sleighStations,
-            SleighService sleighService
+            SleighService sleighService,
+            GuideGiftService guideGifts
     ) {
         this.guide = guide;
         this.quests = quests;
@@ -81,6 +86,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         this.messages = messages;
         this.sleighStations = sleighStations;
         this.sleighService = sleighService;
+        this.guideGifts = guideGifts;
     }
 
     @Override
@@ -106,7 +112,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         } else if (requirement instanceof GuideActionRequirement action
                 && GuideActionRequirement.TOY_MACHINE_USES.equals(action.getStatistic())) {
             grantOnce(player, "toy-machine-money", () ->
-                    player.addResource("money", toyMachines.get().getToyPrices().get(1)));
+                    player.addResource(NewYearResource.MONEY, toyMachines.get().getToyPrices().get(1)));
         } else if (requirement instanceof RollPatronRequirement) {
             patrons.ensureGuideKey(player);
         } else if (requirement instanceof OpenLootBoxRequirement lootBox) {
@@ -143,8 +149,9 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
 
     private void showSleigh(NewYearPlayer player, DeliverGuideGiftRequirement requirement) {
         var config = requirement.getSleighHint();
+        String worldId = guideGifts.getTarget().getWorldId();
         if (config == null || sleighService.isFlying(player.getId()) || player.getCurrentWorld() == null
-                || !requirement.getWorldId().equals(player.getCurrentWorld().getId())) {
+                || !worldId.equals(player.getCurrentWorld().getId())) {
             hide(player);
             return;
         }
@@ -153,7 +160,7 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
             hide(player);
             return;
         }
-        String key = "sleigh:" + requirement.getWorldId() + ":" + location;
+        String key = "sleigh:" + worldId + ":" + location;
         if (isShown(player, key)) return;
         WorldHintData hint = new WorldHintData();
         hint.setHandlerId(config.getHandlerId());
@@ -219,6 +226,19 @@ public final class GuideTrainingStageHandler implements GuideStageHandler<Simula
         if (target == null) return;
         if (target.box() != null) messages.send(player.getPlayer(), ShowTutorialHintPayload.REMOVE,
                 new ShowTutorialHintPayload(List.of(target.box())));
+    }
+
+    /**
+     * Removes the hints that are still shown.
+     */
+    public void shutdown() {
+        for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
+            SimulatorPlayer player = bukkitPlayer.getBungeePlayer();
+            if (player != null) {
+                hide(player);
+            }
+        }
+        shown.clear();
     }
 
     @Override

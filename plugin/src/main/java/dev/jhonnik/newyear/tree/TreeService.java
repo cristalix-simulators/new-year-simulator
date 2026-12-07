@@ -173,12 +173,6 @@ public class TreeService {
         return List.copyOf(player.getTrees().values());
     }
 
-    public void refreshPlayer(NewYearPlayer player) {
-        for (Tree tree : player.getTrees().values()) {
-            applyTreeState(player, tree, true);
-        }
-    }
-
     public void destroy(NewYearPlayer player) {
         player.getTrees().values().forEach(snowflakeContributionService::clear);
         player.getTrees().clear();

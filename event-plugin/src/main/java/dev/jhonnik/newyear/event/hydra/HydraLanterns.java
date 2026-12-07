@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.event.hydra;
 
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.matswuuu.simulator.visual.display.model.EntityModelDisplay;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import gg.cristalix.wada.component.particle.data.SpawnZone;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
@@ -9,7 +10,9 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The warm lanterns of the arena. A lit one warms the players around it, a meteor puts it out for a while.
@@ -18,25 +21,36 @@ final class HydraLanterns {
 
     private static final int SECOND = 20;
     private static final double LABEL_HEIGHT = 2.8;
+    private static final String IDLE = "idle";
+    private static final String OUT = "out";
 
     private static final class Lantern {
 
         private final Location at;
+        private final FrostHydraEntity model;
         private long outUntil;
         private WorldText label;
 
-        private Lantern(Location at) {
+        private Lantern(Location at, FrostHydraEntity model) {
             this.at = at;
+            this.model = model;
         }
     }
 
     private final FrostHydraFight fight;
     private final List<Lantern> lanterns = new ArrayList<>();
+    /**
+     * The lanterns that burn: one that was out and burns again gets its flame back.
+     */
+    private final Set<Lantern> lit = new HashSet<>();
 
     HydraLanterns(FrostHydraFight fight) {
         this.fight = fight;
         for (Location at : fight.arena().getLanterns()) {
-            lanterns.add(new Lantern(at));
+            EntityModelDisplay model = fight.config().getLanternModel();
+            Lantern lantern = new Lantern(at, new FrostHydraEntity(model, at, IDLE, fight::isViewer));
+            lanterns.add(lantern);
+            lit.add(lantern);
         }
     }
 
@@ -76,6 +90,8 @@ final class HydraLanterns {
             if (isLit(lantern) && FrostHydraMap.flatDistance(lantern.at, center) <= radius) {
                 lantern.outUntil = fight.now()
                         + FrostHydraFight.ticks(fight.config().getFrost().getLanternOutDuration());
+                lantern.model.setAnimation(OUT);
+                fight.fx().burst(WadaParticle.SMOKE, lantern.at.clone().add(0, 1, 0), 24, 0.6);
                 fight.fx().sound(lantern.at, Sound.BLOCK_FIRE_EXTINGUISH, 2f, 0.8f);
                 fight.toast(fight.config().getMessages().getLanternOut());
                 show(lantern);
@@ -96,6 +112,15 @@ final class HydraLanterns {
     }
 
     /**
+     * Takes the models of the lanterns away.
+     */
+    void clear() {
+        lanterns.forEach(lantern -> lantern.model.remove());
+        lanterns.clear();
+        lit.clear();
+    }
+
+    /**
      * Every tick.
      */
     void tick() {
@@ -106,9 +131,15 @@ final class HydraLanterns {
         for (Lantern lantern : lanterns) {
             show(lantern);
             if (isLit(lantern)) {
+                if (lit.add(lantern)) {
+                    lantern.model.setAnimation(IDLE);
+                    fight.fx().burst(WadaParticle.FLAME, lantern.at.clone().add(0, 1, 0), 24, 0.6);
+                }
                 fight.fx().repeat(WadaParticle.FLAME, lantern.at.clone().add(0, 0.2, 0), SpawnZone.circle(radius),
                         SECOND / 2, SECOND);
+                fight.fx().burst(WadaParticle.FLAME, lantern.at.clone().add(0, 1.4, 0), 3, 0.25);
             } else {
+                lit.remove(lantern);
                 fight.fx().burst(WadaParticle.SMOKE, lantern.at.clone().add(0, 1.5, 0), 6, 0.4);
             }
         }

@@ -32,10 +32,6 @@ public final class PatronKeyDonateProcessor implements DonateProcessor<NewYearPl
             return PurchaseStatus.denied(NewYearI18n.PATRON_PATRON_KEY_DONATE_PROCESSOR_ONE_SUMMON_PER_PURCHASE);
         }
 
-        if (player.getPatrons().getKeys() == Long.MAX_VALUE) {
-            return PurchaseStatus.denied(NewYearI18n.PATRON_PATRON_KEY_DONATE_PROCESSOR_KEY_LIMIT_REACHED);
-        }
-
         return PurchaseStatus.allowed();
     }
 

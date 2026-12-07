@@ -1,54 +1,82 @@
 package dev.jhonnik.newyear.event.common;
 
 import dev.jhonnik.newyear.event.arena.ArenaPayload;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
+import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
 /**
- * The big words in the upper half of the screen: the last seconds before the start, and short messages of the game.
+ * The messages of the game: small cards one under another below the bar at the top of the screen. A new one comes in
+ * at the bottom of the stack and fades when its time is over.
  */
 final class BannerHud {
 
-    private static final double BANNER_Y = -120;
-    private static final double BANNER_SCALE = 2;
-    private static final double BANNER_HEIGHT = 52;
-    private static final double PADDING = 24;
+    private static final int SLOTS = 3;
+    /**
+     * Under the bar of the time at the top, which is {@link TopHud#HEIGHT} high.
+     */
+    private static final double TOP = ArenaElements.MARGIN + TopHud.HEIGHT + ArenaElements.GAP;
+    private static final double MIN_WIDTH = 220;
+    private static final double MAX_TEXT_WIDTH = 360;
+    private static final double PADDING = 14;
     private static final double EDGE_PADDING = 10;
-    private static final double MAX_TEXT_WIDTH = 640;
-    private static final double COUNT_Y = -80;
-    private static final double COUNT_SCALE = 6;
-    private static final double CAPTION_Y = -150;
 
-    private final HudAnchor bannerRoot = new HudAnchor(Relative.CENTER, 0, BANNER_Y);
-    private final CarvedRectangle plate =
-            ArenaElements.plate(0, BANNER_HEIGHT, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
-    private final Text banner = ArenaElements.centered()
-            .setFont(Font.MINECRAFT_FIVE)
-            .setScale(BANNER_SCALE);
-    private final HudAnchor countRoot = new HudAnchor(Relative.CENTER, 0, 0);
-    private final Text count = ArenaElements.centered()
-            .setFont(Font.MINECRAFT_FIVE)
-            .setScale(COUNT_SCALE)
-            .setPos(new V3(0, COUNT_Y));
-    private final Text caption = ArenaElements.centered()
-            .setPos(new V3(0, CAPTION_Y));
+    private final class Toast {
 
-    private long bannerUntil;
-    private long counted;
+        private final CarvedRectangle plate =
+                ArenaElements.plate(MIN_WIDTH, 0, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
+        private final Text text = ArenaElements.centered();
+        private long until;
+        private boolean closing;
+
+        private Toast() {
+            plate.addChild(text);
+            plate.setEnabled(false);
+        }
+
+        private void show(String value, Color color, long millis) {
+            ArenaElements.fit(text, value, MAX_TEXT_WIDTH);
+            text.setColor(color);
+            plate.setSize(new V3(Math.max(MIN_WIDTH, ArenaElements.even(text.getSizeX() + PADDING * 2)),
+                    ArenaElements.even(text.getSizeY() + EDGE_PADDING * 2)));
+            until = System.currentTimeMillis() + millis;
+            closing = false;
+            plate.setEnabled(true);
+            ArenaElements.fade(plate, 1, null);
+        }
+
+        private void tick(long now) {
+            if (!plate.isEnabled() || closing || now < until) {
+                return;
+            }
+            closing = true;
+            ArenaElements.fade(plate, 0, () -> {
+                if (closing) {
+                    plate.setEnabled(false);
+                }
+            });
+        }
+    }
+
+    private final HudAnchor root = new HudAnchor(Relative.TOP, 0, TOP);
+    private final Toast[] toasts = new Toast[SLOTS];
 
     void init() {
-        plate.setOriginAndAlign(Relative.CENTER);
-        count.setColor(AbstractMenu.ACCENT_HOVER);
-        bannerRoot.addChild(plate, banner);
-        countRoot.addChild(count, caption);
-        bannerRoot.attach();
-        countRoot.attach();
+        VerticalLayout column = new VerticalLayout()
+                .setSpacing(ArenaElements.ROW_GAP)
+                .setChildOrigin(Relative.TOP)
+                .setOriginAndAlign(Relative.TOP);
+        for (int index = 0; index < SLOTS; index++) {
+            toasts[index] = new Toast();
+            column.addChild(toasts[index].plate);
+        }
+        root.addChild(column);
+        root.attach();
+        root.setShown(true);
     }
 
     /**
@@ -56,11 +84,17 @@ final class BannerHud {
      * @param style one of the styles of {@link ArenaPayload}
      */
     void banner(String text, String style, long millis) {
-        ArenaElements.fit(banner, text, MAX_TEXT_WIDTH / BANNER_SCALE);
-        banner.setColor(color(style));
-        plate.setSize(new V3(ArenaElements.even(banner.getSizeX() * BANNER_SCALE + PADDING * 2),
-                Math.max(BANNER_HEIGHT, ArenaElements.even(banner.getSizeY() * BANNER_SCALE + EDGE_PADDING * 2))));
-        bannerUntil = System.currentTimeMillis() + millis;
+        Toast free = toasts[0];
+        for (Toast toast : toasts) {
+            if (!toast.plate.isEnabled() || toast.closing) {
+                free = toast;
+                break;
+            }
+            if (toast.until < free.until) {
+                free = toast;
+            }
+        }
+        free.show(text, color(style), millis);
     }
 
     private static Color color(String style) {
@@ -70,20 +104,11 @@ final class BannerHud {
         return ArenaPayload.STYLE_DANGER.equals(style) ? AbstractMenu.DANGER_HOVER : AbstractMenu.TEXT_PRIMARY;
     }
 
-    /**
-     * @param seconds the seconds before the start, 0 for no countdown
-     */
-    void tick(long seconds) {
-        countRoot.setShown(seconds > 0);
-        if (seconds > 0 && seconds != counted) {
-            // Every new number comes up anew.
-            count.setAlpha(0);
-            ArenaElements.fade(count, 1, null);
-            count.setValue(Long.toString(seconds));
-            caption.setValue(ArenaElements.localize(NewYearI18n.ARENA_LAUNCH));
+    void tick() {
+        long now = System.currentTimeMillis();
+        for (Toast toast : toasts) {
+            toast.tick(now);
         }
-        counted = seconds;
-        bannerRoot.setShown(seconds <= 0 && System.currentTimeMillis() < bannerUntil);
     }
 
 }

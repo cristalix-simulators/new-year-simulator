@@ -26,6 +26,10 @@ public class TreeToolStatsService {
         this.newYearStatService = newYearStatService;
     }
 
+    public boolean isInTreeZone(NewYearPlayer player) {
+        return zoneToolService.isInCategory(player, TOOL_CATEGORY);
+    }
+
     public boolean canHit(NewYearPlayer player) {
         return getActiveAxe(player) != null;
     }

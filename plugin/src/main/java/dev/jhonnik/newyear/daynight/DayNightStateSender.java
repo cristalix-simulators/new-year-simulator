@@ -1,6 +1,7 @@
 package dev.jhonnik.newyear.daynight;
 
 import dev.jhonnik.newyear.daynight.config.DayNightConfig;
+import dev.jhonnik.newyear.player.NewYearModState;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
@@ -13,6 +14,7 @@ public class DayNightStateSender {
     private final ConfigSupplier<DayNightConfig> config;
     private final MessageService messageService;
     private final NightVignetteService nightVignetteService;
+    private State sent;
 
     public DayNightStateSender(
             DayNightService dayNightService,
@@ -26,38 +28,50 @@ public class DayNightStateSender {
         this.nightVignetteService = nightVignetteService;
     }
 
-    public void sendToAll() {
-        nightVignetteService.removeOfflinePlayers();
+    /**
+     * The client counts down by itself, so the state goes out only when it changes: a new phase, a phase set by a
+     * command or a reloaded texture. The vignette follows the phase of every player.
+     */
+    public void tick() {
         DayNightPhase phase = dayNightService.getCurrentPhase();
-        DayNightConfig dayNightConfig = config.get();
-
-        String texturePath = phase == DayNightPhase.DAY
-                ? dayNightConfig.getDayTexturePath()
-                : dayNightConfig.getNightTexturePath();
-
-        DayNightStatePayload payload = new DayNightStatePayload(
-                phase,
-                dayNightService.getRemainingMillis(),
-                dayNightService.getPhaseDurationMillis(),
-                texturePath
-        );
+        State state = new State(phase, dayNightService.getPhaseEndsAtMillis(), texturePath(phase));
+        boolean changed = !state.equals(sent);
+        sent = state;
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             NewYearPlayer simulatorPlayer = player.getBungeePlayer();
             if (simulatorPlayer == null) {
                 continue;
             }
-            if (Boolean.TRUE.equals(simulatorPlayer.getModStates().get("wada"))) {
+            if (Boolean.TRUE.equals(simulatorPlayer.getModStates().get(NewYearModState.WADA))) {
                 nightVignetteService.update(player, phase);
             }
-            if (!simulatorPlayer.isModsLoaded()) {
-                continue;
+            if (changed) {
+                send(simulatorPlayer);
             }
-            messageService.send(
-                    player,
-                    DayNightStatePayload.CHANNEL,
-                    payload
-            );
         }
+    }
+
+    public void send(NewYearPlayer player) {
+        if (!player.isModsLoaded()) {
+            return;
+        }
+        DayNightPhase phase = dayNightService.getCurrentPhase();
+        messageService.send(player.getPlayer(), DayNightStatePayload.CHANNEL, new DayNightStatePayload(
+                phase,
+                dayNightService.getRemainingMillis(),
+                dayNightService.getPhaseDurationMillis(),
+                texturePath(phase)
+        ));
+    }
+
+    private String texturePath(DayNightPhase phase) {
+        DayNightConfig dayNightConfig = config.get();
+        return phase == DayNightPhase.DAY
+                ? dayNightConfig.getDayTexturePath()
+                : dayNightConfig.getNightTexturePath();
+    }
+
+    private record State(DayNightPhase phase, long endsAtMillis, String texturePath) {
     }
 }

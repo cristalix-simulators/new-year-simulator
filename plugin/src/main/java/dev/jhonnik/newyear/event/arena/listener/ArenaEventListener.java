@@ -1,6 +1,6 @@
-package dev.jhonnik.newyear.abuse.event.listener;
+package dev.jhonnik.newyear.event.arena.listener;
 
-import dev.jhonnik.newyear.abuse.event.ArenaEventService;
+import dev.jhonnik.newyear.event.arena.ArenaEventService;
 import dev.matswuuu.message.event.ModLoadedEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

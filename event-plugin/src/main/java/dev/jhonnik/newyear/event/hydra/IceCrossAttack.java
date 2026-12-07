@@ -78,7 +78,8 @@ final class IceCrossAttack extends HydraAttack {
         fight.fx().line(WadaParticle.SHATTER, from, to, 90);
         fight.fx().sound(fight.head(head), Sound.BLOCK_GLASS_BREAK, 2f, 0.7f);
         fight.strikeLine(line[0], line[1], width, settings.getCross().getFrost(), fight.arena().getHydra());
-        fight.hazards().iceLine(from, to, width, FrostHydraFight.ticks(settings.getIceLineDuration()));
+        // The zone lies on the floor, the particles fly half a block above it.
+        fight.hazards().iceLine(fight.arena().floor(line[0]), fight.arena().floor(line[1]), width, FrostHydraFight.ticks(settings.getIceLineDuration()));
     }
 
 }

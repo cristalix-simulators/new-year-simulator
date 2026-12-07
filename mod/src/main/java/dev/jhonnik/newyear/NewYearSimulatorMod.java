@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.artifact.Artifact;
 import dev.jhonnik.newyear.artifact.ArtifactPage;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
@@ -15,6 +16,8 @@ import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
 import dev.jhonnik.newyear.flower.visual.FlowerBloomVisual;
+import dev.jhonnik.newyear.abuse.AbuseBannerData;
+import dev.jhonnik.newyear.abuse.banner.AbuseBannerManager;
 import dev.jhonnik.newyear.flower.visual.FlowerVisualManager;
 import dev.jhonnik.newyear.fortune.FortuneWheelManager;
 import dev.jhonnik.newyear.gift.Gift;
@@ -92,12 +95,10 @@ public final class NewYearSimulatorMod extends SimulatorMod {
 
     private DayNightHud dayNightHud;
 
-    public static KeyBind EVENT_REGISTER;
-
     @Override
     protected void registerBinds() {
         super.registerBinds();
-        EVENT_REGISTER = KeyBind.of(
+        KeyBind.of(
                 NewYearI18n.KEYBIND_EVENT_REGISTER,
                 Keyboard.KEY_X,
                 () -> getBean(AbuseInviteHud.class).register()
@@ -155,6 +156,10 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
 
         RecyclerBarManager recyclerBarManager = registerBean(new RecyclerBarManager());
+        AbuseBannerManager abuseBannerManager = registerBean(new AbuseBannerManager());
+        visualObjectService.registerVisualType(AbuseBannerData.TYPE, AbuseBannerData.class);
+        visualObjectService.registerManager(abuseBannerManager);
+
         visualObjectService.registerVisualType(RecyclerBarData.TYPE, RecyclerBarData.class);
         visualObjectService.registerManager(recyclerBarManager);
 
@@ -237,7 +242,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         );
 
         HudService hudService = getBean(HudService.class);
-        StaticValueElement<?> moneyElement = new StaticValueElement<>("money", "\uE108", NewYearI18n.COMMON_MONEY);
+        StaticValueElement<?> moneyElement = new StaticValueElement<>(NewYearResource.MONEY, "\uE108", NewYearI18n.COMMON_MONEY);
 
         MainHud mainHud = hudService.getMainHud()
                 .addBindElement(OPEN_WORLD_TELEPORT, SimulatorTexture.WORLD_BIND)
@@ -248,7 +253,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                         true
                 ))
                 .addValueElement(0, NewYearTooltips.text(
-                        new StaticValueElement<>("snowflakes", "\uE3C5", NewYearI18n.COMMON_SNOWFLAKES),
+                        new StaticValueElement<>(NewYearResource.SNOWFLAKES, "\uE3C5", NewYearI18n.COMMON_SNOWFLAKES),
                         NewYearI18n.COMMON_SNOWFLAKES,
                         true
                 ))
@@ -282,24 +287,14 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                                 NewYearI18n.COMMON_PLAYTIME,
                                 true
                         ),
-                        NewYearTooltips.text(
-                                new StaticValueElement<>(
-                                        "top",
-                                        "\uE120",
-                                        NewYearI18n.COMMON_TOP_PLACE,
-                                        true
-                                ),
-                                NewYearI18n.COMMON_TOP_PLACE,
-                                true
-                        ),
                         dayNightHud.getElement()
                 );
 
         hudService.registerHudUpdater(
-                "money",
+                NewYearResource.MONEY,
                 BigNumber.class,
                 value -> mainHud.updateText(
-                        "money",
+                        NewYearResource.MONEY,
                         value,
                         ValueElement.NUMBER,
                         ValueElement.NUMBER_DIFF
@@ -325,15 +320,9 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         );
 
         hudService.registerHudUpdater(
-                "snowflakes",
+                NewYearResource.SNOWFLAKES,
                 BigNumber.class,
-                value -> mainHud.updateText("snowflakes", value.getFormatted())
-        );
-
-        hudService.registerHudUpdater(
-                "top",
-                String.class,
-                value -> topHud.updateText("top", value)
+                value -> mainHud.updateText(NewYearResource.SNOWFLAKES, value.getFormatted())
         );
 
         NewYearTooltips.apply(

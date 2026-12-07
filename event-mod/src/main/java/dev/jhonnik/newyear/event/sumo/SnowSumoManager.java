@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.event.sumo;
 
 import dev.jhonnik.newyear.event.common.Ability;
 import dev.jhonnik.newyear.event.common.ArenaElements;
+import dev.jhonnik.newyear.event.common.Effect;
 import dev.jhonnik.newyear.event.common.ArenaHudManager;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.message.MessageService;
@@ -28,8 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The client side of the snow sumo: the bar of the dash while the player is in a round, and the icons of the
- * bonuses: next to the hotbar for the player and above the heads of the others, with the time that is left. The game
+ * The client side of the snow sumo: the card of the dash and the cards of the own bonuses while the player is in a
+ * round, and the icons of the bonuses above the heads of the others, with the time that is left. The game
  * itself is on the server.
  */
 public final class SnowSumoManager implements Bean {
@@ -45,6 +46,11 @@ public final class SnowSumoManager implements Bean {
             Palette.RED_LIGHT, Palette.CYAN_LIGHT, Palette.BLUE_LIGHT, Palette.WHITE
     };
     private static final String[] KINDS = {"POWER", "SPEED", "SHIELD", "BARRAGE"};
+    private static final String[] DESCRIPTIONS = {NewYearI18n.SNOW_SUMO_HUD_POWER_INFO,
+            NewYearI18n.SNOW_SUMO_HUD_SPEED_INFO, NewYearI18n.SNOW_SUMO_HUD_SHIELD_INFO,
+            NewYearI18n.SNOW_SUMO_HUD_BARRAGE_INFO};
+    private static final String[] NAMES = {NewYearI18n.SNOW_SUMO_HUD_POWER, NewYearI18n.SNOW_SUMO_HUD_SPEED,
+            NewYearI18n.SNOW_SUMO_HUD_SHIELD, NewYearI18n.SNOW_SUMO_HUD_BARRAGE};
 
     /**
      * A bonus that a player has, until the time of this clock.
@@ -61,7 +67,6 @@ public final class SnowSumoManager implements Bean {
     }
 
     private final ArenaHudManager arenaHud;
-    private final SnowSumoHud hud = new SnowSumoHud();
     private final Map<UUID, List<Held>> held = new HashMap<>();
     private final Map<String, BonusIcon> worldIcons = new HashMap<>();
     private Map<String, String> textures = new HashMap<>();
@@ -69,6 +74,7 @@ public final class SnowSumoManager implements Bean {
     private boolean active;
     private long dashReadyAt;
     private long dashCooldown;
+    private long bonusDuration;
 
     public SnowSumoManager(ArenaHudManager arenaHud) {
         this.arenaHud = arenaHud;
@@ -76,7 +82,6 @@ public final class SnowSumoManager implements Bean {
 
     @Override
     public void init() {
-        hud.init();
         MessageService.registerListener(SnowSumoPayload.Hud.class, SnowSumoPayload.HUD,
                 payload -> Enginex.getMinecraft().execute(() -> onHud(payload)));
         MessageService.registerListener(SnowSumoPayload.Bonuses.class, SnowSumoPayload.BONUSES,
@@ -89,6 +94,7 @@ public final class SnowSumoManager implements Bean {
         active = payload.isActive();
         dashReadyAt = System.currentTimeMillis() + payload.getDashReadyIn();
         dashCooldown = payload.getDashCooldown();
+        bonusDuration = payload.getBonusDuration();
         if (payload.getBonusTextures() != null) {
             textures = payload.getBonusTextures();
         }
@@ -96,8 +102,8 @@ public final class SnowSumoManager implements Bean {
             held.clear();
             clearWorldIcons();
             arenaHud.setAbilities(Collections.emptyList());
+            arenaHud.setEffects(Collections.emptyList());
         }
-        hud.setVisible(active);
         render();
     }
 
@@ -134,30 +140,44 @@ public final class SnowSumoManager implements Bean {
         long now = System.currentTimeMillis();
         arenaHud.setAbilities(Collections.singletonList(dashAbility(dashReadyAt - now)));
 
-        // The own bonuses, next to the hotbar.
-        List<SnowSumoHud.Shown> own = new ArrayList<>();
+        // The own bonuses, in the cards at the left.
+        List<Effect> own = new ArrayList<>();
         UUID ownId = Enginex.getMinecraft().getPlayer().getUniqueID();
         List<Held> mine = held.get(ownId);
         if (mine != null) {
             for (Held bonus : mine) {
                 if (bonus.endsAt > now) {
-                    own.add(new SnowSumoHud.Shown(textures.get(bonus.bonus), color(bonus.bonus),
-                            tenths(bonus.endsAt - now)));
+                    own.add(effect(bonus, now));
                 }
             }
         }
-        hud.renderBonuses(own);
+        arenaHud.setEffects(own);
+    }
+
+    private Effect effect(Held bonus, long now) {
+        long left = bonus.endsAt - now;
+        String name = "";
+        String description = "";
+        for (int i = 0; i < KINDS.length; i++) {
+            if (KINDS[i].equals(bonus.bonus)) {
+                name = ArenaElements.localize(NAMES[i]);
+                description = ArenaElements.localize(DESCRIPTIONS[i]);
+            }
+        }
+        String texture = textures.get(bonus.bonus);
+        return new Effect(name, (double) left / Math.max(1, bonusDuration), color(bonus.bonus),
+                texture == null ? "" : texture, description);
     }
 
     private Ability dashAbility(long left) {
         String title = ArenaElements.localize(NewYearI18n.SNOW_SUMO_HUD_DASH);
         if (left <= 0 || dashCooldown <= 0) {
             return new Ability(title, ArenaElements.localize(NewYearI18n.ARENA_ABILITY_READY), 1,
-                    AbstractMenu.ACCENT_HOVER, false);
+                    AbstractMenu.ACCENT_HOVER);
         }
         return new Ability(title,
                 ArenaElements.localize(SimulatorI18n.of(NewYearI18n.ARENA_SECONDS, tenths(left))),
-                1 - (double) left / dashCooldown, AbstractMenu.TEXT_MUTED, false);
+                1 - (double) left / dashCooldown, AbstractMenu.TEXT_MUTED);
     }
 
     /**

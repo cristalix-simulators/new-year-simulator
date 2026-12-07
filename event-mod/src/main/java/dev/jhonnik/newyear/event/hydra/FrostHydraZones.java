@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.event.hydra;
 
 import dev.jhonnik.newyear.event.common.HudAnchor;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.entity.Entity;
 import dev.xdark.clientapi.entity.EntityPlayerSP;
 import dev.xdark.clientapi.event.render.EntitiesRenderPost;
@@ -10,9 +11,9 @@ import dev.xdark.clientapi.opengl.GlStateManager;
 import dev.xdark.clientapi.render.BufferBuilder;
 import dev.xdark.clientapi.render.DefaultVertexFormats;
 import dev.xdark.clientapi.render.Tessellator;
-import dev.xdark.clientapi.render.font.Font;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.math.Relative;
@@ -47,6 +48,11 @@ final class FrostHydraZones {
     private static final int MAP_EDGE = 0xE6000000;
 
     private static final long FLASH_MILLIS = 250;
+    /**
+     * Slowing ice fades in and out, so it does not pop in and out.
+     */
+    private static final long SLOW_GROW_MILLIS = 350;
+    private static final long SLOW_FADE_MILLIS = 600;
     private static final double BORDER = 0.22;
     private static final double LIFT = 0.06;
     private static final double SEGMENTS_PER_BLOCK = 7;
@@ -69,24 +75,25 @@ final class FrostHydraZones {
     private static final double COVER_START = 0.4;
     private static final double COVER_STEP = 0.25;
     private static final double CHEST_HEIGHT = 1.2;
-    private static final double HINT_OFFSET = 58;
+    private static final double HINT_GAP = 12;
+    private static final double HINT_SCALE = 1.5;
 
     /**
      * What the player has to do, the most urgent first.
      */
     private enum Hint {
-        LANTERN(NewYearI18n.FROST_HYDRA_HINT_LANTERN),
-        JUMP(NewYearI18n.FROST_HYDRA_HINT_JUMP),
-        DODGE(NewYearI18n.FROST_HYDRA_HINT_DODGE),
-        MOUTH(NewYearI18n.FROST_HYDRA_HINT_MOUTH),
-        PULL(NewYearI18n.FROST_HYDRA_HINT_PULL),
-        TARGET(NewYearI18n.FROST_HYDRA_HINT_TARGET),
-        COVERED(NewYearI18n.FROST_HYDRA_HINT_COVERED);
+        LANTERN(NewYearI18n.FROST_HYDRA_HINT_LANTERN, AbstractMenu.SUCCESS_HOVER),
+        JUMP(NewYearI18n.FROST_HYDRA_HINT_JUMP, AbstractMenu.DANGER_HOVER),
+        DODGE(NewYearI18n.FROST_HYDRA_HINT_DODGE, AbstractMenu.DANGER_HOVER),
+        MOUTH(NewYearI18n.FROST_HYDRA_HINT_MOUTH, AbstractMenu.DANGER_HOVER),
+        PULL(NewYearI18n.FROST_HYDRA_HINT_PULL, AbstractMenu.ACCENT_HOVER);
 
         private final String key;
+        private final Color color;
 
-        Hint(String key) {
+        Hint(String key, Color color) {
             this.key = key;
+            this.color = color;
         }
     }
 
@@ -117,12 +124,11 @@ final class FrostHydraZones {
     private final List<AxisAlignedBB> boxes = new ArrayList<>();
     private final Place place = new Place();
     private final DoubleSupplier hydraYaw;
-    private final HudAnchor hintRoot = new HudAnchor(Relative.CENTER, 0, 0);
+    private final DoubleSupplier hintTop;
+    private final HudAnchor hintRoot = new HudAnchor(Relative.TOP, 0, 0);
     private final Text hintText = new Text()
-            .setFont(Font.MINECRAFT_FIVE)
-            .setScale(1.5)
-            .setOriginAndAlign(Relative.CENTER)
-            .setPos(new V3(0, HINT_OFFSET));
+            .setScale(HINT_SCALE)
+            .setOriginAndAlign(Relative.TOP);
 
     private World world;
     private BufferBuilder buffer;
@@ -132,9 +138,11 @@ final class FrostHydraZones {
 
     /**
      * @param hydraYaw where the model of the hydra looks right now
+     * @param hintTop  where the HUD of the hydra ends, the hint stands right under it
      */
-    FrostHydraZones(DoubleSupplier hydraYaw) {
+    FrostHydraZones(DoubleSupplier hydraYaw, DoubleSupplier hintTop) {
         this.hydraYaw = hydraYaw;
+        this.hintTop = hintTop;
     }
 
     void init() {
@@ -157,8 +165,6 @@ final class FrostHydraZones {
         hintRoot.setShown(false);
     }
 
-    // ---------------------------------------------------------------- what to do
-
     /**
      * Every tick: the most urgent thing about the zones the player is in.
      *
@@ -172,6 +178,8 @@ final class FrostHydraZones {
         hintRoot.setShown(hint != null);
         if (hint != null) {
             hintText.setValue(TextUtil.getLocalizedText(hint.key));
+            hintText.setColor(hint.color);
+            hintRoot.setPosY(hintTop.getAsDouble() + HINT_GAP);
         }
     }
 
@@ -192,23 +200,17 @@ final class FrostHydraZones {
                     double ahead = Math.hypot(player.getX() - place.x, player.getZ() - place.z)
                             - waveRadius(shown, now);
                     if (ahead > -zone.getSize() / 2 && ahead < zone.getSpeed() * JUMP_WARNING_SECONDS) {
-                        found = covered(zone, player) ? Hint.COVERED : Hint.JUMP;
+                        found = covered(zone, player) ? null : Hint.JUMP;
                     }
                     break;
                 case FrostHydraPayload.ZONE_STRIKE:
                     if (contains(zone, player.getX(), player.getZ())) {
-                        found = covered(zone, player) ? Hint.COVERED : zone.isAnchored() ? Hint.MOUTH : Hint.DODGE;
+                        found = covered(zone, player) ? null : zone.isAnchored() ? Hint.MOUTH : Hint.DODGE;
                     }
                     break;
                 case FrostHydraPayload.ZONE_PULL:
                     if (contains(zone, player.getX(), player.getZ())) {
-                        found = covered(zone, player) ? Hint.COVERED : Hint.PULL;
-                    }
-                    break;
-                case FrostHydraPayload.ZONE_AIM:
-                    if (zone.isFollows() ? zone.getEntityId() == player.getEntityId()
-                            : contains(zone, player.getX(), player.getZ())) {
-                        found = Hint.TARGET;
+                        found = covered(zone, player) ? null : Hint.PULL;
                     }
                     break;
                 default:
@@ -257,8 +259,6 @@ final class FrostHydraZones {
         }
         return false;
     }
-
-    // ---------------------------------------------------------------- places
 
     private boolean updateWorld() {
         World current = Enginex.getMinecraft().getWorld();
@@ -335,8 +335,6 @@ final class FrostHydraZones {
         return shown.zone.getRadius() + shown.zone.getSpeed() * (now - shown.receivedAt) / 1000.0;
     }
 
-    // ---------------------------------------------------------------- on the map
-
     /**
      * The zones as they are right now, with the colors of the floor.
      */
@@ -381,8 +379,6 @@ final class FrostHydraZones {
             painter.zoneCircle(place.x, place.z, zone.getSize(), edge);
         }
     }
-
-    // ---------------------------------------------------------------- drawing
 
     private void render() {
         Entity view = Enginex.getMinecraft().getRenderViewEntity();
@@ -455,8 +451,11 @@ final class FrostHydraZones {
                 outline(zone, SAFE_COLOR, 0.95, 4);
                 break;
             case FrostHydraPayload.ZONE_SLOW:
-                area(zone, 1, SLOW_COLOR, 0.22);
-                outline(zone, SLOW_COLOR, 0.6, 0);
+                double grown = Math.min(1, (double) passed / SLOW_GROW_MILLIS);
+                double faded = Math.max(0, Math.min(1, (double) (zone.getLastsFor() - passed) / SLOW_FADE_MILLIS));
+                double shownPart = Math.min(grown, faded);
+                area(zone, 1, SLOW_COLOR, 0.22 * shownPart);
+                outline(zone, SLOW_COLOR, 0.6 * shownPart, 0);
                 break;
             case FrostHydraPayload.ZONE_PULL:
                 area(zone, 1, PULL_COLOR, 0.1);

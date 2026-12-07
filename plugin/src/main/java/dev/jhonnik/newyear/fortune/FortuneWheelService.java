@@ -1,12 +1,12 @@
 package dev.jhonnik.newyear.fortune;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.jhonnik.newyear.stat.NewYearStatistic;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.fortune.config.FortuneWheelConfig;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
-import dev.matswuuu.message.PayloadListener;
 import dev.matswuuu.simulator.game.GameObjectService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
 import dev.matswuuu.simulator.reward.RewardService;
@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
-public final class FortuneWheelService implements PayloadListener<FortuneWheelPayload.Request> {
+public final class FortuneWheelService {
 
     private final ConfigSupplier<FortuneWheelConfig> configSupplier;
     private final RewardService rewardService;
@@ -45,13 +45,11 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
         this.messageService = messageService;
     }
 
-    @Override
-    public @NonNull String getChannel() {
-        return FortuneWheelPayload.REQUEST_CHANNEL;
+    public void destroy(UUID playerId) {
+        receipts.values().removeIf(receipt -> receipt.playerId().equals(playerId));
     }
 
-    @Override
-    public void onMessage(@NonNull Player bukkitPlayer, FortuneWheelPayload.@NonNull Request request) {
+    public void handle(@NonNull Player bukkitPlayer, FortuneWheelPayload.@NonNull Request request) {
         if (!Bukkit.isPrimaryThread()) {
             throw new IllegalStateException(
                     "Fortune wheel requests must run on the Bukkit main thread"
@@ -142,7 +140,7 @@ public final class FortuneWheelService implements PayloadListener<FortuneWheelPa
                 response.setWinnerId(winner.getId());
 
                 rewardService.reward(winner.getRewards(), player);
-                player.incrementStatistic("nye:fortune-wheel-spins", new BigNumber(1));
+                player.incrementStatistic(NewYearStatistic.FORTUNE_WHEEL_SPINS, new BigNumber(1));
 
                 log.info(
                         "Fortune wheel spun. playerId={}, wheelId={}, sectionId={}, nextAvailableAt={}",

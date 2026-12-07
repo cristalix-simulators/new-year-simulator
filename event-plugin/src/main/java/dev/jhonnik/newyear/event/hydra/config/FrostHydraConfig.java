@@ -12,7 +12,9 @@ import lombok.Data;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The fight against the frost hydra. The players fight the hydra with snowballs. Nobody dies: the attacks add
@@ -52,6 +54,13 @@ public class FrostHydraConfig {
     @NotNull
     private List<String> lanternPoints = new ArrayList<>(List.of("hydra-lantern-1", "hydra-lantern-2", "hydra-lantern-3"));
 
+    /**
+     * The model that stands on every lantern point, with the animations idle (burning) and out.
+     */
+    @Valid
+    @NotNull
+    private EntityModelDisplay lanternModel = defaultLantern();
+
     private double spawnSpread = 1.5;
 
     /**
@@ -59,6 +68,12 @@ public class FrostHydraConfig {
      */
     @NotNull
     private Duration prepareDuration = Duration.ofSeconds(15);
+    /**
+     * The countdown before the start, after the briefing is closed: a bar at the top of the screen. The last seconds
+     * are heard.
+     */
+    @NotNull
+    private Duration launchDuration = Duration.ofSeconds(5);
     /**
      * Pause with the results before the players go back.
      */
@@ -117,7 +132,7 @@ public class FrostHydraConfig {
         /**
          * The degrees added to the yaw of the hydra for its model to look that way.
          */
-        private double modelYaw = 180;
+        private double modelYaw = 0;
 
         @Positive
         private double minHealth = 1400;
@@ -125,13 +140,20 @@ public class FrostHydraConfig {
         private double healthPerPlayer = 350;
 
         /**
-         * The hitbox of the body: a box twice the radius wide, its middle this far in front of the hydra point.
+         * The hitbox of the hydra: a box twice the radius wide around the hydra point, big enough for the heads.
          */
         @Positive
-        private double hitboxRadius = 5;
+        private double hitboxRadius = 7;
         @Positive
-        private double hitboxHeight = 11;
-        private double hitboxForward = 2;
+        private double hitboxHeight = 12;
+        /**
+         * Every head also has a small hitbox of its own, a cube twice this wide around its mouth. A snowball that
+         * hits it does {@link #headDamageMultiplier} times the damage.
+         */
+        @Positive
+        private double headHitboxRadius = 1.6;
+        @Positive
+        private double headDamageMultiplier = 2;
 
         /**
          * The mouths of the heads in blocks from the hydra point: to the left of the hydra, up and forward. They
@@ -143,18 +165,6 @@ public class FrostHydraConfig {
         private List<Double> midHead = new ArrayList<>(List.of(0.0, 12.0, 7.0));
         @Size(min = 3, max = 3)
         private List<Double> rightHead = new ArrayList<>(List.of(-1.2, 4.0, 11.4));
-
-        /**
-         * Where the heads are while the hydra rests. Each has a hitbox of its own, twice headHitRadius wide and high.
-         */
-        @Size(min = 3, max = 3)
-        private List<Double> leftHeadRest = new ArrayList<>(List.of(3.1, 9.7, 6.6));
-        @Size(min = 3, max = 3)
-        private List<Double> midHeadRest = new ArrayList<>(List.of(0.0, 9.7, 7.5));
-        @Size(min = 3, max = 3)
-        private List<Double> rightHeadRest = new ArrayList<>(List.of(-3.0, 9.6, 6.4));
-        @Positive
-        private double headHitRadius = 2.2;
 
         /**
          * The second phase starts at this part of the health, the third at the next one.
@@ -252,10 +262,34 @@ public class FrostHydraConfig {
          */
         @PositiveOrZero
         private int sledAmplifier = 1;
+        /**
+         * How many times faster the frostbite goes away with the warmth buff.
+         */
+        @Positive
+        private double warmthDecayMultiplier = 4;
+        /**
+         * The pause between two snowballs with the flurry buff.
+         */
+        @PositiveOrZero
+        private int flurryCooldownTicks = 1;
+        /**
+         * The picture of every buff by its name, a texture of the resource pack. Without it the card of the buff shows
+         * the first letter of its name.
+         */
+        @NotNull
+        private Map<String, String> buffTextures = new HashMap<>();
     }
 
     @Data
     public static class Attacks {
+
+        /**
+         * For every attack, by its name (see HydraAttackType), the time between the hydra picking it and the start of
+         * it: it roars and gathers snow, so the players can see what is coming. An attack that is not listed starts
+         * at once.
+         */
+        @NotNull
+        private Map<String, Duration> leadIn = new HashMap<>();
 
         @Valid
         private Strike snowball = new Strike(4.5, 55);
@@ -450,6 +484,13 @@ public class FrostHydraConfig {
         private String shockwave = "i18n.simulator.new_year.frost_hydra.shockwave";
         private String victory = "i18n.simulator.new_year.frost_hydra.victory";
         private String defeat = "i18n.simulator.new_year.frost_hydra.defeat";
+    }
+
+    private static EntityModelDisplay defaultLantern() {
+        EntityModelDisplay model = new EntityModelDisplay();
+        model.setPath("bedrock/decorations/hydra_lantern.model");
+        model.setAnimation("idle");
+        return model;
     }
 
 }

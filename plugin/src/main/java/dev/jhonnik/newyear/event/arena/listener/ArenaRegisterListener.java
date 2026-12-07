@@ -1,7 +1,7 @@
-package dev.jhonnik.newyear.abuse.event.listener;
+package dev.jhonnik.newyear.event.arena.listener;
 
 import dev.jhonnik.newyear.abuse.AbuseRegisterPayload;
-import dev.jhonnik.newyear.abuse.event.ArenaEventService;
+import dev.jhonnik.newyear.event.arena.ArenaEventService;
 import dev.matswuuu.message.PayloadListener;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;

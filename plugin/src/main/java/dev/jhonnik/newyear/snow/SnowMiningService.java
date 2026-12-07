@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.snow;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.artifact.ArtifactService;
 import dev.jhonnik.newyear.guide.requirement.GuideActionRequirement;
@@ -12,6 +13,7 @@ import dev.jhonnik.newyear.tool.Tool;
 import dev.jhonnik.newyear.tool.zone.ZoneToolService;
 import dev.jhonnik.newyear.tree.TreeAttackPayload;
 import dev.jhonnik.newyear.tree.TreeAttackService;
+import dev.jhonnik.newyear.util.VoxelRay;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.event.block.FakeBlockBreakEvent;
@@ -47,10 +49,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
-@SuppressWarnings("deprecation")
 public final class SnowMiningService implements Listener {
-
-    private static final double RAY_STEP = 0.05;
 
     private final SimulatorWorldService worldService;
     private final ConfigSupplier<SnowMiningConfig> config;
@@ -249,20 +248,18 @@ public final class SnowMiningService implements Listener {
         }
         field.nextSpawnAt = now + settings.getRespawnDelay().toMillis();
         Location location = player == null ? null : player.getLocation();
-        List<Block> available = new ArrayList<>();
-        for (Block block : area.points()) {
-            boolean occupied = location != null && block.getX() == location.getBlockX()
-                    && block.getZ() == location.getBlockZ()
-                    && Math.abs(block.getY() - location.getBlockY()) <= 1;
-            if (!occupied && isSpawnSurface(block) && worldData.getBlock(block.getBlockKey()).isEmpty()) {
-                available.add(block);
-            }
-        }
-        Collections.shuffle(available);
+        List<Block> points = area.points();
         List<CustomBlockData> changes = new ArrayList<>();
-        int count = Math.min(available.size(), settings.getMaxActivePiles() - field.piles.size());
-        for (int i = 0; i < count; i++) {
-            Block point = available.get(i);
+        int missing = settings.getMaxActivePiles() - field.piles.size();
+        // A few random tries instead of checking the whole zone, a point that is still taken is simply skipped.
+        for (int attempt = missing * 4 + 16; attempt > 0 && changes.size() < missing; attempt--) {
+            Block point = points.get(ThreadLocalRandom.current().nextInt(points.size()));
+            boolean occupied = location != null && point.getX() == location.getBlockX()
+                    && point.getZ() == location.getBlockZ()
+                    && Math.abs(point.getY() - location.getBlockY()) <= 1;
+            if (occupied || worldData.getBlock(point.getBlockKey()).isPresent()) {
+                continue;
+            }
             int layers = ThreadLocalRandom.current().nextInt(settings.getMinLayers(), settings.getMaxLayers() + 1);
             CustomBlockData block = new SnowBlockData(point, layers);
             block.setHardness(settings.getHardness());
@@ -276,37 +273,34 @@ public final class SnowMiningService implements Listener {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private SnowPile findTarget(Player player, CustomWorldData worldData, SnowField field) {
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
         World world = player.getWorld();
-        long previousKey = Long.MIN_VALUE;
-        SnowPile pile = null;
-        for (double distance = 0; distance <= settings.getReach(); distance += RAY_STEP) {
-            double rayY = eye.getY() + direction.getY() * distance;
-            int x = (int) Math.floor(eye.getX() + direction.getX() * distance);
-            int y = (int) Math.floor(rayY);
-            int z = (int) Math.floor(eye.getZ() + direction.getZ() * distance);
+        VoxelRay ray = new VoxelRay(eye.getX(), eye.getY(), eye.getZ(),
+                direction.getX(), direction.getY(), direction.getZ(), settings.getReach());
+        while (ray.next()) {
+            int y = ray.getY();
             if (y < 0 || y >= world.getMaxHeight()) {
                 return null;
             }
-            long key = WorldUtils.getBlockKey(x, y, z);
-            if (key != previousKey) {
-                previousKey = key;
-                CustomBlockData override = worldData.getBlock(key).orElse(null);
-                pile = field.piles.get(key);
-                if (pile == null || pile.block != override) {
-                    pile = null;
-                    Material material = override == null
-                            ? world.getBlockAt(x, y, z).getType()
-                            : Material.getMaterial(override.getTypeId());
-                    if (material == null || material.isSolid()) {
-                        return null;
-                    }
+            long key = WorldUtils.getBlockKey(ray.getX(), y, ray.getZ());
+            CustomBlockData override = worldData.getBlock(key).orElse(null);
+            SnowPile pile = field.piles.get(key);
+            if (pile != null && pile.block == override) {
+                // A pile is lower than its block: the ray hits it only where it goes below the snow.
+                double lowest = eye.getY() + direction.getY() * (direction.getY() < 0 ? ray.getExit() : ray.getEntry());
+                if (lowest - y <= (1 + pile.block.getData()) / 8.0) {
+                    return pile;
                 }
+                continue;
             }
-            if (pile != null && rayY - y <= (1 + pile.block.getData()) / 8.0) {
-                return pile;
+            Material material = override == null
+                    ? world.getBlockAt(ray.getX(), y, ray.getZ()).getType()
+                    : Material.getMaterial(override.getTypeId());
+            if (material == null || material.isSolid()) {
+                return null;
             }
         }
         return null;
@@ -318,7 +312,7 @@ public final class SnowMiningService implements Listener {
         CustomBlockData block = pile.block;
         Location location = new Location(bukkitPlayer.getWorld(), block.getX() + 0.5, block.getY(), block.getZ() + 0.5);
         pile.health--;
-        messages.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, "hit");
+        messages.send(bukkitPlayer, TreeAttackPayload.HIT_FEEDBACK_CHANNEL, TreeAttackPayload.HIT_FEEDBACK);
 
         if (pile.health == 0) {
             field.piles.remove(block.getKey());
@@ -346,14 +340,14 @@ public final class SnowMiningService implements Listener {
         BigNumber baseMoney = settings.getMoneyPerLayer().multiply(layers);
         BigNumber money = stats.applyBonus(player, baseMoney, NewYearStat.INCOME_BONUS);
         if (money.greaterThan(BigNumber.ZERO)) {
-            GameResource reward = gameObjects.create("money");
+            GameResource reward = gameObjects.create(NewYearResource.MONEY);
             reward.setValue(money);
-            player.addResource("money", money);
+            player.addResource(NewYearResource.MONEY, money);
             showPickup(bukkitPlayer, "snow:money", reward);
         }
         BigNumber flakes = snowflakes.giveForSnow(player, settings.getSnowflakesPerLayer().multiply(layers));
         if (flakes.greaterThan(BigNumber.ZERO)) {
-            GameResource reward = gameObjects.create("snowflakes");
+            GameResource reward = gameObjects.create(NewYearResource.SNOWFLAKES);
             reward.setValue(flakes);
             showPickup(bukkitPlayer, "snow:snowflakes", reward);
         }
@@ -382,6 +376,7 @@ public final class SnowMiningService implements Listener {
                 .isPresent();
     }
 
+    @SuppressWarnings("deprecation")
     private CustomBlockData removeSnow(CustomWorldData worldData, World world, CustomBlockData snow) {
         if (worldData.getBlock(snow.getKey()).orElse(null) != snow) {
             return null;

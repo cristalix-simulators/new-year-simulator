@@ -1,10 +1,10 @@
 package dev.jhonnik.newyear.abuse;
 
+import java.util.Map;
+import java.util.HashMap;
 import lombok.Data;
 import org.bson.codecs.pojo.annotations.BsonId;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -23,6 +23,10 @@ public class AbuseStateData {
     private String pendingAbuseId;
     private UUID pendingPlayer;
     private long rollEnd;
-    private List<UUID> queue = new ArrayList<>();
+    private boolean arenaSeen;
+    /**
+     * Event id to the number of its arenas that are running.
+     */
+    private Map<String, Integer> activeArenas = new HashMap<>();
 
 }

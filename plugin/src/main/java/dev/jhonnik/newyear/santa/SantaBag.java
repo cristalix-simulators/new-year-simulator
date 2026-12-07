@@ -5,6 +5,10 @@ import dev.jhonnik.newyear.santa.config.SantaLocationDefinition;
 import lombok.Getter;
 import org.bukkit.Location;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 @Getter
 public final class SantaBag {
 
@@ -14,6 +18,7 @@ public final class SantaBag {
     private final Location location;
     private final Location firstCorner;
     private final Location secondCorner;
+    private final Map<UUID, Integer> contributionPoints = new HashMap<>();
 
     private SantaEventPhase phase = SantaEventPhase.COLLECTING;
     private int target;
@@ -63,20 +68,25 @@ public final class SantaBag {
         return secondCorner.clone();
     }
 
-    void addGift(int points, long now) {
+    void addGift(UUID contributor, int points, long now) {
         if (phase != SantaEventPhase.COLLECTING) {
             throw new IllegalStateException("Santa bag is not accepting gifts");
         }
 
-        progress += Math.min(points, target - progress);
+        int credited = Math.min(points, target - progress);
+        progress += credited;
+        if (credited > 0) {
+            contributionPoints.merge(contributor, credited, Integer::sum);
+        }
 
         if (progress >= getTarget()) {
             startLaunching(now);
         }
     }
 
-    void restoreProgress(int previousProgress, long now) {
-        progress = previousProgress;
+    void restoreProgress(SantaBag previous, long now) {
+        progress = previous.progress;
+        contributionPoints.putAll(previous.contributionPoints);
         updateTarget(target, now);
     }
 

@@ -7,8 +7,9 @@ import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 
 public final class SleighPlayerListener implements Listener {
 
@@ -42,7 +43,12 @@ public final class SleighPlayerListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        service.disconnect(event.getPlayer());
+    public void onJoin(PlayerJoinEvent event) {
+        service.hideFlyingPlayersFrom(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        service.hideFlyingPlayersFrom(event.getPlayer());
     }
 }

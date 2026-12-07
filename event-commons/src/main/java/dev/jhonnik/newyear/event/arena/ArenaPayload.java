@@ -15,11 +15,11 @@ import java.util.List;
 public final class ArenaPayload {
 
     /**
-     * Server to client: the briefing, sent once a second until the game starts, and once to a late client.
+     * Server to client: the briefing, sent when the phase or the list of players changes, and to a late client.
      */
     public static final String BRIEFING = "sim:arena-briefing";
     /**
-     * Server to client: the state of the running game, a few times a second.
+     * Server to client: the state of the running game, sent when it changes.
      */
     public static final String HUD = "sim:arena-hud";
     /**

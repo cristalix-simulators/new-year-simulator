@@ -13,7 +13,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class GiftReservationsPayload {
 
-    public static final String CHANNEL = "nye:gift-reservations";
+    public static final String CHANNEL = "nye:gift-reserved";
 
     @SerializedName("playerId")
     private UUID playerId;

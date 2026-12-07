@@ -32,7 +32,10 @@ public final class ElfVisualService {
     private final ConfigSupplier<ElfConfig> config;
     private final ElfTargetService targets;
     private final ElfWorkforceService workforce;
-    private final Map<UUID, VisualState> states = new HashMap<>();
+    /**
+     * Owner id to the elves shown to that player, by elf id.
+     */
+    private final Map<UUID, Map<UUID, VisualState>> states = new HashMap<>();
     private final Set<UUID> enabledPlayers = new HashSet<>();
 
     public ElfVisualService(
@@ -53,16 +56,21 @@ public final class ElfVisualService {
     public void disable(NewYearPlayer player) {
         enabledPlayers.remove(player.getId());
 
-        states.entrySet().removeIf(entry -> {
-            VisualState state = entry.getValue();
-            if (!state.ownerId.equals(player.getId())) {
-                return false;
-            }
+        Map<UUID, VisualState> owned = states.remove(player.getId());
+        if (owned != null) {
+            owned.values().forEach(VisualState::remove);
+        }
+    }
 
-            state.entity.remove();
-            state.statusEntity.remove();
-            return true;
-        });
+    public void shutdown() {
+        states.values().forEach(owned -> owned.values().forEach(VisualState::remove));
+        states.clear();
+        enabledPlayers.clear();
+    }
+
+    private VisualState findState(NewYearPlayer player, UUID elfId) {
+        Map<UUID, VisualState> owned = states.get(player.getId());
+        return owned == null ? null : owned.get(elfId);
     }
 
     public void tick() {
@@ -79,7 +87,7 @@ public final class ElfVisualService {
     }
 
     public Optional<ElfWorkTarget> chooseTarget(NewYearPlayer player, ElfWorker worker) {
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         return targets.pickRandomTarget(
                 player,
@@ -100,7 +108,7 @@ public final class ElfVisualService {
             return false;
         }
 
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         if (state == null) {
             return false;
@@ -129,7 +137,7 @@ public final class ElfVisualService {
             return true;
         }
 
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         return state != null
                 && state.target != null
@@ -147,7 +155,7 @@ public final class ElfVisualService {
             return true;
         }
 
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         return state != null
                 && state.target != null
@@ -160,7 +168,7 @@ public final class ElfVisualService {
             return true;
         }
 
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         return state != null
                 && state.depositApproach != null
@@ -174,6 +182,7 @@ public final class ElfVisualService {
         }
 
         Set<UUID> expected = new HashSet<>();
+        Map<UUID, VisualState> owned = states.computeIfAbsent(player.getId(), ignored -> new HashMap<>());
 
         for (ElfLocationConfig location : config.get().getLocations()) {
             String worldId = location.getWorldId();
@@ -199,29 +208,28 @@ public final class ElfVisualService {
                     UUID elfId = slot.getElf().getId();
 
                     Location configuredSpawn = targets.requireSpawn(worldId, section, slot.getIndex());
-                    Location spawn = section == ElfSection.GIFTS
-                            ? findGiftSpawn(player, configuredSpawn)
-                            : configuredSpawn;
 
-                    if (spawn == null) {
+                    if (!bukkitPlayer.getWorld().equals(configuredSpawn.getWorld())) {
                         continue;
                     }
 
-                    if (!bukkitPlayer.getWorld().equals(spawn.getWorld())) {
-                        continue;
+                    VisualState state = owned.get(elfId);
+
+                    if (state == null) {
+                        // The ground scan of a gift elf is done once, when it appears.
+                        Location spawn = section == ElfSection.GIFTS
+                                ? findGiftSpawn(player, configuredSpawn)
+                                : configuredSpawn;
+
+                        if (spawn == null) {
+                            continue;
+                        }
+
+                        state = createState(player, slot, sectionConfig, spawn);
+                        owned.put(elfId, state);
                     }
 
                     expected.add(elfId);
-
-                    VisualState state = states.computeIfAbsent(
-                            elfId,
-                            ignored -> createState(
-                                    player,
-                                    slot,
-                                    sectionConfig,
-                                    spawn
-                            )
-                    );
 
                     updateState(
                             player,
@@ -238,15 +246,12 @@ public final class ElfVisualService {
             }
         }
 
-        states.entrySet().removeIf(entry -> {
-            VisualState state = entry.getValue();
-
-            if (!state.ownerId.equals(player.getId()) || expected.contains(entry.getKey())) {
+        owned.entrySet().removeIf(entry -> {
+            if (expected.contains(entry.getKey())) {
                 return false;
             }
 
-            state.entity.remove();
-            state.statusEntity.remove();
+            entry.getValue().remove();
             return true;
         });
     }
@@ -276,9 +281,9 @@ public final class ElfVisualService {
                         continue;
                     }
 
-                    VisualState state = states.get(slot.getElf().getId());
+                    VisualState state = findState(player, slot.getElf().getId());
 
-                    if (state == null || state.entity.getEntityId() != entityId || !player.getId().equals(state.ownerId)) {
+                    if (state == null || state.entity.getEntityId() != entityId) {
                         continue;
                     }
 
@@ -332,7 +337,7 @@ public final class ElfVisualService {
         statusEntity.setCustomNameVisible(true);
         statusEntity.spawn();
 
-        return new VisualState(player.getId(), entity, statusEntity);
+        return new VisualState(entity, statusEntity);
     }
 
     private void updateState(
@@ -631,14 +636,14 @@ public final class ElfVisualService {
         state.failedUntilMillis = System.currentTimeMillis() + 5_000L;
     }
 
-    public boolean hasNoWorkTarget(ElfWorker worker) {
-        VisualState state = states.get(worker.elf().getId());
+    public boolean hasNoWorkTarget(NewYearPlayer player, ElfWorker worker) {
+        VisualState state = findState(player, worker.elf().getId());
 
         return state != null && state.target == null;
     }
 
     public boolean hasLostWorkTarget(NewYearPlayer player, ElfWorker worker) {
-        VisualState state = states.get(worker.elf().getId());
+        VisualState state = findState(player, worker.elf().getId());
 
         return state != null && (state.target == null || !targets.isAvailable(player, state.target));
     }
@@ -695,7 +700,6 @@ public final class ElfVisualService {
     }
 
     private static final class VisualState {
-        private final UUID ownerId;
         private final ElfEntity entity;
         private Location depositApproach;
 
@@ -708,14 +712,14 @@ public final class ElfVisualService {
 
         private final SimpleFakeLivingEntity statusEntity;
 
-        private VisualState(
-                UUID ownerId,
-                ElfEntity entity,
-                SimpleFakeLivingEntity statusEntity
-        ) {
-            this.ownerId = ownerId;
+        private VisualState(ElfEntity entity, SimpleFakeLivingEntity statusEntity) {
             this.entity = entity;
             this.statusEntity = statusEntity;
+        }
+
+        private void remove() {
+            entity.remove();
+            statusEntity.remove();
         }
     }
 }

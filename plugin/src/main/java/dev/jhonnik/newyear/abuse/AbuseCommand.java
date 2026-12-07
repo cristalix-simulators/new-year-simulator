@@ -2,14 +2,20 @@ package dev.jhonnik.newyear.abuse;
 
 import dev.jhonnik.newyear.abuse.config.AbuseConfig;
 import dev.jhonnik.newyear.abuse.config.AbuseProperties;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.config.ConfigSupplier;
+import dev.matswuuu.simulator.notification.NotificationService;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
+import dev.matswuuu.simulator.util.TimeUtils;
 import lombok.extern.slf4j.Slf4j;
+import net.minecraft.server.v1_12_R1.MinecraftServer;
 import org.bukkit.entity.Player;
 import ru.cristalix.core.commander.BukkitCommand;
 import ru.cristalix.core.commander.argument.StringArgument;
 import ru.cristalix.core.commander.execution.BukkitCommandExecution;
 import ru.cristalix.core.commander.type.CommandExecutorType;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * {@code /abuse start <id>}, {@code /abuse roll}, {@code /abuse stop} and the {@code forcestart} and
@@ -18,14 +24,39 @@ import ru.cristalix.core.commander.type.CommandExecutorType;
 @Slf4j
 public class AbuseCommand extends BukkitCommand {
 
+    private final Start start;
+    private final Start forceStart;
+    private final Roll roll;
+    private final Roll forceRoll;
+    private final Stop stop;
+    private final ConfigSupplier<AbuseConfig> config;
+
     public AbuseCommand(AbuseClientService abuseService, ConfigSupplier<AbuseConfig> config) {
         super("abuse");
-        AbuseConfig abuseConfig = config.get();
-        addSubCommand(new Start("start", false, abuseService, config, abuseConfig.getStartPermission()));
-        addSubCommand(new Start("forcestart", true, abuseService, config, abuseConfig.getStartPermission()));
-        addSubCommand(new Roll("roll", false, abuseService, abuseConfig.getStartPermission()));
-        addSubCommand(new Roll("forceroll", true, abuseService, abuseConfig.getStartPermission()));
-        addSubCommand(new Stop(abuseService, abuseConfig.getStopPermission()));
+        this.config = config;
+        this.start = new Start("start", false, abuseService, config);
+        this.forceStart = new Start("forcestart", true, abuseService, config);
+        this.roll = new Roll("roll", false, abuseService);
+        this.forceRoll = new Roll("forceroll", true, abuseService);
+        this.stop = new Stop(abuseService);
+        addSubCommand(start);
+        addSubCommand(forceStart);
+        addSubCommand(roll);
+        addSubCommand(forceRoll);
+        addSubCommand(stop);
+        applyPermissions();
+    }
+
+    /**
+     * Called again after a reload of the abuse config.
+     */
+    public void applyPermissions() {
+        AbuseConfig current = config.get();
+        start.setPermission(current.getStartPermission());
+        forceStart.setPermission(current.getStartPermission());
+        roll.setPermission(current.getStartPermission());
+        forceRoll.setPermission(current.getStartPermission());
+        stop.setPermission(current.getStopPermission());
     }
 
     private static final class Start extends BukkitCommand {
@@ -34,8 +65,7 @@ public class AbuseCommand extends BukkitCommand {
         private final boolean force;
         private final AbuseClientService abuseService;
 
-        Start(String name, boolean force, AbuseClientService abuseService,
-              ConfigSupplier<AbuseConfig> config, String permission) {
+        Start(String name, boolean force, AbuseClientService abuseService, ConfigSupplier<AbuseConfig> config) {
             super(name);
             this.force = force;
             this.abuseService = abuseService;
@@ -46,23 +76,14 @@ public class AbuseCommand extends BukkitCommand {
                             .filter(id -> id.startsWith(input.toLowerCase()))
                             .toList())
                     .build();
-            setPermission(permission);
             setAllowedExecutors(CommandExecutorType.PLAYER);
             setArguments(idArgument);
         }
 
         @Override
         protected void onHandle(BukkitCommandExecution execution) {
-            Player player = execution.getSender().getPlayer();
-            SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
-
-            abuseService.request(AbuseRequestPayload.Action.START, execution.getArgumentValue(idArgument), force, simulatorPlayer.getId())
-                    .thenAccept(response -> player.sendMessage(describe(abuseService, response)))
-                    .exceptionally(e -> {
-                        log.error("Abuse start request failed. abuseId={}, force={}", execution.getArgumentValue(idArgument), force, e);
-                        player.sendMessage("Abuse service is unavailable: " + e);
-                        return null;
-                    });
+            send(abuseService, execution.getSender().getPlayer(), AbuseRequestPayload.Action.START,
+                    execution.getArgumentValue(idArgument), force);
         }
 
     }
@@ -72,26 +93,17 @@ public class AbuseCommand extends BukkitCommand {
         private final boolean force;
         private final AbuseClientService abuseService;
 
-        Roll(String name, boolean force, AbuseClientService abuseService, String permission) {
+        Roll(String name, boolean force, AbuseClientService abuseService) {
             super(name);
             this.force = force;
             this.abuseService = abuseService;
-            setPermission(permission);
             setAllowedExecutors(CommandExecutorType.PLAYER);
         }
 
         @Override
         protected void onHandle(BukkitCommandExecution execution) {
-            Player player = execution.getSender().getPlayer();
-            SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
-
-            abuseService.request(AbuseRequestPayload.Action.ROLL, null, force, simulatorPlayer.getId())
-                    .thenAccept(response -> player.sendMessage(describe(abuseService, response)))
-                    .exceptionally(e -> {
-                        log.error("Abuse roll request failed. force={}", force, e);
-                        player.sendMessage("Abuse service is unavailable: " + e);
-                        return null;
-                    });
+            send(abuseService, execution.getSender().getPlayer(), AbuseRequestPayload.Action.ROLL,
+                    null, force);
         }
 
     }
@@ -100,49 +112,53 @@ public class AbuseCommand extends BukkitCommand {
 
         private final AbuseClientService abuseService;
 
-        Stop(AbuseClientService abuseService, String permission) {
+        Stop(AbuseClientService abuseService) {
             super("stop");
             this.abuseService = abuseService;
-            setPermission(permission);
             setAllowedExecutors(CommandExecutorType.PLAYER);
         }
 
         @Override
         protected void onHandle(BukkitCommandExecution execution) {
-            Player player = execution.getSender().getPlayer();
-            SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
-
-            abuseService.request(AbuseRequestPayload.Action.STOP, null, false, simulatorPlayer.getId())
-                    .thenAccept(response -> player.sendMessage(describe(abuseService, response)))
-                    .exceptionally(e -> {
-                        log.error("Abuse stop request failed.", e);
-                        player.sendMessage("Abuse service is unavailable: " + e);
-                        return null;
-                    });
+            send(abuseService, execution.getSender().getPlayer(), AbuseRequestPayload.Action.STOP,
+                    null, false);
         }
 
     }
 
-    /**
-     * Turns the service status into an admin readable answer.
-     */
-    private static String describe(AbuseClientService abuseService, String response) {
-        return switch (response) {
-            case "started" -> "Started.";
-            case "stopped" -> "Stopped. The cooldown has started.";
-            case "busy" -> "An abuse is running or rolling. Use the force variant to replace it.";
-            case "cooldown" -> "Cooldown is active, " + cooldownLeft(abuseService)
-                    + " left. Use the force variant to ignore it.";
-            case "unknown" -> "No such abuse, or none is configured.";
-            case "not-running" -> "No abuse is running.";
-            case "disabled" -> "Abuses are disabled in the config.";
-            default -> "Abuse service answered: " + response;
-        };
+    private static void send(AbuseClientService abuseService,
+                             Player player,
+                             AbuseRequestPayload.Action action,
+                             String abuseId,
+                             boolean force) {
+        SimulatorPlayer simulatorPlayer = player.getBungeePlayer();
+        if (simulatorPlayer == null) {
+            return;
+        }
+
+        abuseService.request(action, abuseId, force, simulatorPlayer.getId())
+                .whenComplete((response, error) -> MinecraftServer.SERVER.postToMainThread(() -> {
+                    if (error != null) {
+                        log.error("Abuse request failed. action={}, abuseId={}, force={}", action, abuseId, force, error);
+                        NotificationService.send(simulatorPlayer, NewYearI18n.ABUSE_COMMAND_UNAVAILABLE);
+                        return;
+                    }
+                    answer(abuseService, simulatorPlayer, response);
+                }));
     }
 
-    private static String cooldownLeft(AbuseClientService abuseService) {
-        long seconds = Math.max(0, (abuseService.getSnapshot().getCooldownUntil() - System.currentTimeMillis()) / 1000);
-        return seconds / 60 + "m " + seconds % 60 + "s";
+    private static void answer(AbuseClientService abuseService, SimulatorPlayer player, AbuseResponse response) {
+        switch (response) {
+            case STARTED -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_STARTED);
+            case STOPPED -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_STOPPED);
+            case BUSY -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_BUSY);
+            case COOLDOWN -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_COOLDOWN,
+                    TimeUtils.formatClock(TimeUnit.MILLISECONDS, Math.max(0,
+                            abuseService.getSnapshot().getCooldownUntil() - System.currentTimeMillis())));
+            case UNKNOWN -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_UNKNOWN);
+            case NOT_RUNNING -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_NOT_RUNNING);
+            case DISABLED -> NotificationService.send(player, NewYearI18n.ABUSE_COMMAND_DISABLED);
+        }
     }
 
 }

@@ -6,11 +6,8 @@ import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.PayloadListener;
 import lombok.NonNull;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerQuitEvent;
 
-public final class CatPayloadListener implements PayloadListener<CatPayload.Request>, Listener {
+public final class CatPayloadListener implements PayloadListener<CatPayload.Request> {
 
     private final CatService service;
 
@@ -44,10 +41,5 @@ public final class CatPayloadListener implements PayloadListener<CatPayload.Requ
         }
 
         service.handle(player, request);
-    }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
-        service.forget(event.getPlayer().getUniqueId());
     }
 }

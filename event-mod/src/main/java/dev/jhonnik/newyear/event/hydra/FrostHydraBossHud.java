@@ -135,6 +135,21 @@ final class FrostHydraBossHud {
     }
 
     /**
+     * Where the lowest part of what is shown ends, from the top of the screen: the card, the status line and the bar
+     * of the attack that is broken off, as far as they are there. Whatever is hung under the HUD of the hydra starts
+     * here.
+     */
+    double bottom() {
+        if (!shown) {
+            return 0;
+        }
+        if (charge.isEnabled()) {
+            return TOP + CHARGE_Y + ArenaElements.BAR_HEIGHT;
+        }
+        return TOP + (statusPlate.isEnabled() ? STATUS_Y + STATUS_HEIGHT : HEIGHT);
+    }
+
+    /**
      * Every frame: the bar slides to the health.
      */
     void frame(double seconds) {

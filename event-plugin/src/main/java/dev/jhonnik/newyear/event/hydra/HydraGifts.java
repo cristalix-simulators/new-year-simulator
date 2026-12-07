@@ -113,6 +113,8 @@ final class HydraGifts {
             case SWEATER -> NewYearI18n.FROST_HYDRA_GIFT_SWEATER;
             case VOLLEY -> NewYearI18n.FROST_HYDRA_GIFT_VOLLEY;
             case SLED -> NewYearI18n.FROST_HYDRA_GIFT_SLED;
+            case WARMTH -> NewYearI18n.FROST_HYDRA_GIFT_WARMTH;
+            case FLURRY -> NewYearI18n.FROST_HYDRA_GIFT_FLURRY;
         });
         fight.hudChanged(fighter);
     }

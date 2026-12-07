@@ -66,9 +66,4 @@ public class ArenaMessenger {
         Player player = Bukkit.getPlayer(id);
         return player == null ? "?" : player.getName();
     }
-
-    public void clearNames() {
-        names.clear();
-    }
-
 }

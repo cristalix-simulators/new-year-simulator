@@ -116,7 +116,7 @@ public final class FriendBoostService {
 
         try {
             online = loadOnline(realmIdsSupplier.get(), current.getRequestTimeoutSeconds());
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             online = CompletableFuture.failedFuture(e);
         }
 
@@ -212,7 +212,7 @@ public final class FriendBoostService {
                         collected
                 );
             });
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return CompletableFuture.failedFuture(e);
         }
     }
@@ -242,7 +242,7 @@ public final class FriendBoostService {
 
                 return Set.copyOf(players);
             });
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return CompletableFuture.failedFuture(e);
         }
     }

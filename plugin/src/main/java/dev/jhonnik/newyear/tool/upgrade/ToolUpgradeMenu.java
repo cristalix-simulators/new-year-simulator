@@ -101,7 +101,7 @@ public class ToolUpgradeMenu {
             if (upgraded) {
                 upgradeListener.accept(player);
             }
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error(
                     "Failed to upgrade tool. playerId={}, toolName={}, upgradeId={}",
                     player.getId(),

@@ -2,6 +2,7 @@ package dev.jhonnik.newyear.gift.inventory;
 
 import com.mongodb.lang.NonNull;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.GiftLockService;
 import dev.jhonnik.newyear.gift.GiftReservationsPayload;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.message.MessageService;
@@ -17,7 +18,12 @@ public class RequestLoadGiftsListener implements PayloadListener<RequestLoadItem
 
     private final MessageService messageService;
 
-    public RequestLoadGiftsListener(InventoryMenu inventoryMenu, MessageService messageService) {
+    private final GiftLockService giftLocks;
+
+    public RequestLoadGiftsListener(InventoryMenu inventoryMenu,
+                                    MessageService messageService,
+                                    GiftLockService giftLocks) {
+        this.giftLocks = giftLocks;
         this.inventoryMenu = inventoryMenu;
         this.messageService = messageService;
     }
@@ -35,7 +41,7 @@ public class RequestLoadGiftsListener implements PayloadListener<RequestLoadItem
 
         NewYearPlayer simulatorPlayer = player.getBungeePlayer();
         messageService.send(player, GiftReservationsPayload.CHANNEL,
-                new GiftReservationsPayload(simulatorPlayer.getId(), simulatorPlayer.getCraftDelivery().reservedGiftIds()));
+                new GiftReservationsPayload(simulatorPlayer.getId(), giftLocks.lockedGiftIds(simulatorPlayer)));
 
         inventoryMenu.loadItems(
                 simulatorPlayer,

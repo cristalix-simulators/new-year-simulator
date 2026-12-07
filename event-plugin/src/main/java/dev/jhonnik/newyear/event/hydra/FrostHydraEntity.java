@@ -14,7 +14,7 @@ import ru.cristalix.core.model.BedrockModelParameters;
 import java.util.function.Predicate;
 
 /**
- * A model of the fight: a snowman or an elf. It is a fake entity, the server moves it itself and
+ * A model of the fight: the hydra, a snowman or an elf. It is a fake entity, the server moves it itself and
  * checks the hits of the snowballs against it.
  */
 final class FrostHydraEntity {
@@ -30,6 +30,10 @@ final class FrostHydraEntity {
         ModelDisplayUtils.applyModel(entity, model);
         setAnimation(animation);
         entity.spawn();
+    }
+
+    int getEntityId() {
+        return entity.getEntityId();
     }
 
     void setAnimation(String animation) {

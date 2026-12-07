@@ -1,5 +1,7 @@
 package dev.jhonnik.newyear.event.race;
 
+import dev.jhonnik.newyear.event.arena.ArenaSounds;
+import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.abuse.arena.ArenaOutcome;
 import dev.jhonnik.newyear.event.arena.ArenaGame;
 import dev.jhonnik.newyear.event.arena.ArenaKeys;
@@ -36,7 +38,7 @@ import java.util.Random;
 import java.util.UUID;
 
 /**
- * Sleigh race. The players wait on the start platform, the platform disappears at the start and everybody
+ * Sleigh race. The players wait on the start platform and everybody
  * flies through the same rings. The first one to get enough points wins.
  *
  * <p>The sleigh of a player is flown by their client with the keys, with the camera of the gift delivery, so it is
@@ -59,10 +61,11 @@ public class SleighRaceService implements ArenaGame {
     private static final double START_PADDING = 3;
     private static final long BOOST_SLACK_MILLIS = 400;
     /**
-     * The real player is carried to the sleigh only when it is this far from them, nobody sees them anyway, the server
-     * only needs them near the sleigh so the chunks are there.
+     * The real player is carried to the sleigh only when it is this far from them. Nobody sees them, the server only
+     * needs them near the sleigh so the chunks are there. But the camera of the client is drawn relative to them, and so
+     * is the sky: with a long step the sky jumps by every carry, so the step is short.
      */
-    private static final double CARRY_DISTANCE_SQUARED = 8 * 8;
+    private static final double CARRY_DISTANCE_SQUARED = 2 * 2;
     private static final double PASS_TOLERANCE = 1.15;
     private static final int BURST_POINTS = 24;
     private static final double SPECTATOR_HEIGHT = 12;
@@ -144,6 +147,11 @@ public class SleighRaceService implements ArenaGame {
     }
 
     @Override
+    public Duration getLaunchDuration() {
+        return config.get().getLaunchDuration();
+    }
+
+    @Override
     public ArenaPayload.Guide getGuide() {
         RaceConfig current = config.get();
         List<String> rules = new ArrayList<>();
@@ -167,13 +175,9 @@ public class SleighRaceService implements ArenaGame {
         return new ArenaPayload.Control(Arrays.stream(keys).mapToObj(key -> ArenaPayload.KEY_CODE + key).toList(), text);
     }
 
-    // ---------------------------------------------------------------- queries for the listener
-
     boolean isParticipant(Player player) {
         return round.isParticipant(player.getUniqueId());
     }
-
-    // ---------------------------------------------------------------- the race
 
     /**
      * Often enough that the race ends on time.
@@ -302,7 +306,6 @@ public class SleighRaceService implements ArenaGame {
             player.setFlying(true);
             round.get(player.getUniqueId()).setReportedAt(now);
         }
-        map.removePlatform();
         if (current.isEffects()) {
             for (Player player : arena.onlinePlayers(round.getParticipants())) {
                 player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_LARGE_BLAST, 1f, 1f);
@@ -311,8 +314,6 @@ public class SleighRaceService implements ArenaGame {
         broadcastState();
         log.info("Sleigh race started. players={}", round.getStartPlayers());
     }
-
-    // ---------------------------------------------------------------- reports of the clients
 
     /**
      * Nobody moves by themselves: before the start they stand, during the race the sleigh is flown by the client and the
@@ -397,9 +398,6 @@ public class SleighRaceService implements ArenaGame {
         }
 
         racer.setBoostReadyAt(now + (long) (current.getBoostCooldownSeconds() * 1000));
-        if (current.isEffects()) {
-            player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_LAUNCH, 1f, 1f);
-        }
         return true;
     }
 
@@ -473,8 +471,6 @@ public class SleighRaceService implements ArenaGame {
             arena.sendHud(player);
         }
     }
-
-    // ---------------------------------------------------------------- state for the clients
 
     /**
      * A few times a second: the phase and the next ring go to every player of the race.
@@ -564,8 +560,6 @@ public class SleighRaceService implements ArenaGame {
         return Math.round(value * 10) / 10f;
     }
 
-    // ---------------------------------------------------------------- effects
-
     /**
      * Sparks behind a sleigh that is boosting, seen by everybody in the race.
      */
@@ -586,11 +580,9 @@ public class SleighRaceService implements ArenaGame {
                 BURST_POINTS, SpawnZone.sphere(ring.getRadius() * 0.8),
                 arena.onlinePlayers(round.getParticipants()).toArray(new Player[0]));
 
-        Sound sound = gold ? Sound.ENTITY_PLAYER_LEVELUP : Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
-        passer.playSound(passer.getLocation(), sound, 1f, (float) (0.8 + 0.8 * quality));
+        float pitch = (float) ((gold ? 1.15 : 0.9) + 0.2 * quality);
+        ArenaSounds.play(passer, NewYearSound.RACE_RING_PASS, 0.8f, pitch);
     }
-
-    // ---------------------------------------------------------------- the end
 
     private void finish() {
         if (state != State.RUNNING) {
@@ -606,7 +598,9 @@ public class SleighRaceService implements ArenaGame {
 
         Map<UUID, ArenaOutcome> outcomes = new HashMap<>();
         for (int place = 1; place <= ranking.size(); place++) {
-            outcomes.put(ranking.get(place - 1), new ArenaOutcome(place, false));
+            UUID racer = ranking.get(place - 1);
+            // A player who left keeps the place, but gets nothing for taking part.
+            outcomes.put(racer, new ArenaOutcome(place, arena.getPlayersMap().containsKey(racer)));
         }
         arena.report(outcomes, ranking.isEmpty() ? List.of() : List.of(messenger.displayName(ranking.getFirst())));
         arena.end(current.getEndDuration());
@@ -624,8 +618,6 @@ public class SleighRaceService implements ArenaGame {
                     current.getEndDuration().toMillis()));
         }
     }
-
-    // ---------------------------------------------------------------- players
 
     /**
      * A leaving racer is out.
@@ -661,8 +653,6 @@ public class SleighRaceService implements ArenaGame {
             }
         }
     }
-
-    // ---------------------------------------------------------------- math
 
     private static boolean finite(double[] values) {
         for (double value : values) {

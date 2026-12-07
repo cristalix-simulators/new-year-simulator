@@ -33,6 +33,11 @@ public interface ArenaGame {
     Duration getBriefingDuration();
 
     /**
+     * How long the countdown before the start lasts, after the briefing is closed.
+     */
+    Duration getLaunchDuration();
+
+    /**
      * How the game is played, for the briefing and the controls on the screen.
      */
     ArenaPayload.Guide getGuide();

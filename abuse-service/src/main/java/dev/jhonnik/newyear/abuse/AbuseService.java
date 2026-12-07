@@ -6,6 +6,7 @@ import com.mongodb.reactivestreams.client.MongoCollection;
 import com.mongodb.reactivestreams.client.MongoDatabase;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.base.BaseServiceApp;
+import java.util.HashMap;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 import ru.cristalix.core.network.Capability;
@@ -16,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
@@ -37,7 +37,6 @@ public class AbuseService {
     private final ConfigSupplier<AbuseConfig> config;
     private final MongoCollection<AbuseStateData> collection;
 
-    private List<UUID> legacyPaidSpins = List.of();
     private String runningAbuseId;
     private long startTime;
     private long endTime;
@@ -47,7 +46,7 @@ public class AbuseService {
     private UUID pendingPlayer;
     private long rollEnd;
     private boolean arenaSeen;
-    private final Map<String, Integer> activeArenas = new ConcurrentHashMap<>();
+    private final Map<String, Integer> activeArenas = new HashMap<>();
 
     private ScheduledFuture<?> tick;
     /**
@@ -87,12 +86,7 @@ public class AbuseService {
                         .build()
         );
 
-        socketClient.addListener(AbuseArenaPayload.class, (_, payload) -> {
-            int count = activeArenas.merge(payload.getEventId(), payload.isStarted() ? 1 : -1,
-                    (current, delta) -> Math.max(0, current + delta));
-            log.info("Event arena state changed. eventId={}, started={}, activeArenas={}",
-                    payload.getEventId(), payload.isStarted(), count);
-        });
+        socketClient.addListener(AbuseArenaPayload.class, (_, payload) -> onArena(payload));
 
         socketClient.addListener(AbuseRequestPayload.class, (realmId, payload) -> {
             payload.setResponse(handle(payload));
@@ -107,7 +101,7 @@ public class AbuseService {
         this.tick = scheduler.scheduleAtFixedRate(() -> {
             try {
                 run();
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.error("Failed to update abuse state.", e);
             }
         }, 1, 1, TimeUnit.SECONDS);
@@ -122,31 +116,37 @@ public class AbuseService {
         }
     }
 
-    private synchronized String handle(AbuseRequestPayload request) {
+    private synchronized void onArena(AbuseArenaPayload payload) {
+        int count = activeArenas.merge(payload.getEventId(), payload.isStarted() ? 1 : -1,
+                (current, delta) -> Math.max(0, current + delta));
+        save();
+        log.info("Event arena state changed. eventId={}, started={}, activeArenas={}",
+                payload.getEventId(), payload.isStarted(), count);
+    }
+
+    private synchronized AbuseResponse handle(AbuseRequestPayload request) {
         AbuseConfig current = config.get();
         if (!current.isEnabled() || request.getAction() == null) {
-            return "disabled";
+            return AbuseResponse.DISABLED;
         }
 
         long now = System.currentTimeMillis();
         return switch (request.getAction()) {
             case START -> handleStart(current, request, now);
             case STOP -> handleStop(now);
-            case ROULETTE -> "disabled";
-            case ACTIVATE -> handleRoll(current, request, now);
-            case ROLL -> handleRoll(current, request, now);
+            case ACTIVATE, ROLL -> handleRoll(current, request, now);
         };
     }
 
-    private String handleStart(AbuseConfig current, AbuseRequestPayload request, long now) {
+    private AbuseResponse handleStart(AbuseConfig current, AbuseRequestPayload request, long now) {
         AbuseProperties abuse = request.getAbuseId() == null ? null : current.find(request.getAbuseId()).orElse(null);
         if (abuse == null) {
-            return "unknown";
+            return AbuseResponse.UNKNOWN;
         }
 
         if (runningAbuseId != null || pendingAbuseId != null) {
             if (!request.isForce()) {
-                return "busy";
+                return AbuseResponse.BUSY;
             }
             pendingAbuseId = null;
             pendingPlayer = null;
@@ -154,34 +154,35 @@ public class AbuseService {
                 endRunning(now, false);
             }
         } else if (now < cooldownUntil && !request.isForce()) {
-            return "cooldown";
+            return AbuseResponse.COOLDOWN;
         }
 
         startAbuse(abuse, request.getPlayerId(), now);
-        return "started";
+        return AbuseResponse.STARTED;
     }
 
-    private String handleStop(long now) {
+    private AbuseResponse handleStop(long now) {
         if (runningAbuseId == null) {
-            return "not-running";
+            return AbuseResponse.NOT_RUNNING;
         }
         endRunning(now, true);
-        return "stopped";
+        return AbuseResponse.STOPPED;
     }
 
     /**
      * Starts a random abuse with the roulette animation. Refused while an abuse runs or
      * during the cooldown, {@code force} ignores both and replaces what is running.
      */
-    private String handleRoll(AbuseConfig current, AbuseRequestPayload request, long now) {
+    private AbuseResponse handleRoll(AbuseConfig current, AbuseRequestPayload request, long now) {
         List<AbuseProperties> pool = current.getAbuses();
         if (pool.isEmpty()) {
-            return "unknown";
+            return AbuseResponse.UNKNOWN;
         }
 
         if (runningAbuseId != null || pendingAbuseId != null) {
             if (!request.isForce()) {
-                return "busy";
+                request.setBlockedUntil(getBlockingPhaseEnd(current));
+                return AbuseResponse.BUSY;
             }
             pendingAbuseId = null;
             pendingPlayer = null;
@@ -189,11 +190,23 @@ public class AbuseService {
                 endRunning(now, false);
             }
         } else if (now < cooldownUntil && !request.isForce()) {
-            return "cooldown";
+            request.setBlockedUntil(cooldownUntil);
+            return AbuseResponse.COOLDOWN;
         }
 
         beginRoll(pool, request.getPlayerId(), now);
-        return "started";
+        return AbuseResponse.STARTED;
+    }
+
+    private long getBlockingPhaseEnd(AbuseConfig current) {
+        if (pendingAbuseId != null) {
+            return rollEnd;
+        }
+        AbuseProperties running = current.find(runningAbuseId).orElse(null);
+        if (running != null && running.getType() == AbuseType.ARENA) {
+            return endTime + current.getArenaMaxDuration().toMillis();
+        }
+        return endTime;
     }
 
     private synchronized void run() {
@@ -250,6 +263,10 @@ public class AbuseService {
 
         this.runningAbuseId = abuse.getId();
         this.arenaSeen = false;
+        if (abuse.getType() == AbuseType.ARENA) {
+            // An arena that never reported its end must not hold this run.
+            activeArenas.remove(abuse.getEventId());
+        }
         this.startTime = now;
         this.endTime = now + durationMillis;
         this.initiator = player;
@@ -270,7 +287,10 @@ public class AbuseService {
         }
 
         if (activeArenas.getOrDefault(running.getEventId(), 0) > 0) {
-            arenaSeen = true;
+            if (!arenaSeen) {
+                arenaSeen = true;
+                save();
+            }
             return now >= endTime + current.getArenaMaxDuration().toMillis();
         }
 
@@ -312,7 +332,7 @@ public class AbuseService {
     }
 
     private synchronized AbuseSnapshot snapshot() {
-        return new AbuseSnapshot(runningAbuseId, startTime, endTime, initiator, cooldownUntil, 0);
+        return new AbuseSnapshot(runningAbuseId, startTime, endTime, initiator, cooldownUntil);
     }
 
     private void broadcast() {
@@ -334,10 +354,11 @@ public class AbuseService {
         this.pendingAbuseId = data.getPendingAbuseId();
         this.pendingPlayer = data.getPendingPlayer();
         this.rollEnd = data.getRollEnd();
-        // Keep previously paid spins for reconciliation without scheduling them.
-        this.legacyPaidSpins = data.getQueue() == null ? List.of() : List.copyOf(data.getQueue());
-        log.info("Abuse state loaded. runningAbuseId={}, cooldownUntil={}, legacyPaidSpins={}",
-                runningAbuseId, cooldownUntil, legacyPaidSpins.size());
+        this.arenaSeen = data.isArenaSeen();
+        if (data.getActiveArenas() != null) {
+            activeArenas.putAll(data.getActiveArenas());
+        }
+        log.info("Abuse state loaded. runningAbuseId={}, cooldownUntil={}", runningAbuseId, cooldownUntil);
     }
 
     private void save() {
@@ -351,7 +372,8 @@ public class AbuseService {
         data.setPendingAbuseId(pendingAbuseId);
         data.setPendingPlayer(pendingPlayer);
         data.setRollEnd(rollEnd);
-        data.setQueue(legacyPaidSpins);
+        data.setArenaSeen(arenaSeen);
+        data.setActiveArenas(new HashMap<>(activeArenas));
 
         lastSave = lastSave
                 .handle((ignored, error) -> null)

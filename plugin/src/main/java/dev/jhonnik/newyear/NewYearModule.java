@@ -1,10 +1,15 @@
 package dev.jhonnik.newyear;
 
 import dev.jhonnik.newyear.abuse.AbuseClientService;
-import dev.jhonnik.newyear.abuse.event.ArenaEventService;
-import dev.jhonnik.newyear.abuse.event.listener.ArenaEventListener;
-import dev.jhonnik.newyear.abuse.event.listener.ArenaRegisterListener;
-import ru.cristalix.core.map.IMapService;
+import dev.jhonnik.newyear.abuse.AbuseRouletteItemService;
+import dev.jhonnik.newyear.abuse.banner.AbuseBannerService;
+import dev.jhonnik.newyear.event.arena.ArenaEventService;
+import dev.jhonnik.newyear.abuse.listener.ClickAbuseBannerListener;
+import dev.jhonnik.newyear.eventchest.EventChestService;
+import dev.jhonnik.newyear.event.arena.listener.ArenaEventListener;
+import dev.jhonnik.newyear.event.arena.listener.ArenaRegisterListener;
+import dev.jhonnik.newyear.fortune.listener.FortuneWheelListener;
+import dev.jhonnik.newyear.gift.GiftLockService;
 import dev.jhonnik.newyear.abuse.AbuseCommand;
 import dev.jhonnik.newyear.abuse.donate.AbuseDonateProcessor;
 import dev.jhonnik.newyear.abuse.AbuseRouletteItem;
@@ -78,6 +83,7 @@ import dev.jhonnik.newyear.gift.sleigh.command.SleighCommand;
 import dev.jhonnik.newyear.gift.sleigh.donate.FastOrderRefreshDonateProcessor;
 import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
 import dev.jhonnik.newyear.gift.sleigh.listener.SleighPlayerListener;
+import dev.jhonnik.newyear.gift.sleigh.listener.SleighVisibilitySettingsHandler;
 import dev.jhonnik.newyear.gift.sleigh.listener.SleighRequestListener;
 import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
@@ -85,7 +91,6 @@ import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.glossary.listener.ToyGlossaryItemsPayloadListener;
-import dev.jhonnik.newyear.guide.GuideGiftConfigValidator;
 import dev.jhonnik.newyear.guide.GuideGiftService;
 import dev.jhonnik.newyear.guide.GuideGiftStageHandler;
 import dev.jhonnik.newyear.guide.GuideTrainingStageHandler;
@@ -105,7 +110,6 @@ import dev.jhonnik.newyear.patron.command.PatronAdminCommand;
 import dev.jhonnik.newyear.patron.donate.PatronKeyDonateProcessor;
 import dev.jhonnik.newyear.patron.donate.PatronSlotDonateProcessor;
 import dev.jhonnik.newyear.patron.listener.PatronPayloadListener;
-import dev.jhonnik.newyear.patron.listener.PatronPlayerQuitListener;
 import dev.jhonnik.newyear.player.*;
 import dev.jhonnik.newyear.player.donate.InventoryExpansionDonateProcessor;
 import dev.jhonnik.newyear.rebirth.GiveRebirthPointsCommand;
@@ -142,6 +146,7 @@ import dev.jhonnik.newyear.toy.inventory.RequestLoadToysListener;
 import dev.jhonnik.newyear.toy.machine.ToyMachineService;
 import dev.jhonnik.newyear.toy.machine.ToyMachineUsePayloadListener;
 import dev.jhonnik.newyear.toy.machine.donate.ToyMachineDonateProcessor;
+import dev.jhonnik.newyear.toy.machine.listener.ToyMachineMenuListener;
 import dev.jhonnik.newyear.toy.persistent.ToyDocument;
 import dev.jhonnik.newyear.tree.*;
 import dev.jhonnik.newyear.tree.listener.TreeAttackPayloadListener;
@@ -154,6 +159,7 @@ import dev.jhonnik.newyear.ui.NpcInteractListener;
 import dev.jhonnik.newyear.ui.OpenFeatureMenuPayload;
 import dev.jhonnik.newyear.ui.MenuThemeSyncService;
 import dev.jhonnik.newyear.ui.listener.MenuThemeListener;
+import dev.jhonnik.newyear.util.ModuleScheduler;
 import dev.jhonnik.newyear.weather.FallingSnowService;
 import dev.jhonnik.newyear.weather.listener.FallingSnowPlayerListener;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -179,7 +185,6 @@ import gg.cristalix.wada.Wada;
 import gg.cristalix.wada.component.keybinding.data.KeyBinding;
 import gg.cristalix.wada.component.soundplayer.data.Sound;
 import gg.cristalix.wada.component.soundplayer.data.SoundCategory;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -189,35 +194,30 @@ import ru.cristalix.core.CoreApi;
 import ru.cristalix.core.cdncache.CdnCacheService;
 import ru.cristalix.core.cdncache.ICdnCacheService;
 import ru.cristalix.core.commander.IBukkitCommanderService;
-import ru.cristalix.core.database.nosql.mongo.MongoDatabase;
 import ru.cristalix.core.online.IOnlineService;
 import ru.cristalix.core.online.OnlineService;
 import ru.cristalix.core.realm.IRealmService;
 import ru.cristalix.core.transfer.ITransferService;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 @Slf4j
-@Getter
 public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
-    private final MongoDatabase database;
     private final FriendBoostService friendBoostService;
     private final AbuseClientService abuseService;
     private ArenaEventService arenaEventService;
     private NewYearOfflineSimulationService offlineSimulationService;
     private NewYearPlayerSession playerSession;
     private GuideGiftService guideGiftService;
+    private GiftLockService giftLockService;
     private NewYearPlayerService newYearPlayerService;
     /**
-     * Every repeating task started by this module, all of them are cancelled in {@link #destroy()}.
+     * Every task started by this module, all of them are cancelled in {@link #destroy()}.
      */
-    private final List<BukkitTask> tasks = new ArrayList<>();
+    private final ModuleScheduler scheduler;
 
     private MenuThemeSyncService menuThemeSyncService;
     private FallingSnowService fallingSnowService;
@@ -228,40 +228,34 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private ToolService toolService;
     private ZoneToolService zoneToolService;
     private SnowMiningService snowMiningService;
-    private ToolUpgradeViewFactory toolUpgradeViewFactory;
     private ToolUpgradeMenu toolUpgradeMenu;
-    private TreeStructureFactory treeStructureFactory;
-    private TreePlacementService treePlacementService;
-    private TreeToolStatsService treeToolStatsService;
     private TreeService treeService;
-    private TreeHitService treeHitService;
     private TreeAttackService treeAttackService;
     private RecyclerService recyclerService;
     private ToyMachineService toyMachineService;
     private WrappingPaperCraftService wrappingPaperCraftService;
-    private WrappingPaperCraftMenu wrappingPaperCraftMenu;
     private WrappingPaperCraftButtonManager wrappingPaperCraftButtonManager;
-    private GiftFactory giftFactory;
     private GiftCraftService giftCraftService;
     private GiftCraftButtonManager giftCraftButtonManager;
-    private GiftCraftMenu giftCraftMenu;
     private DayNightService dayNightService;
     private NightVignetteService nightVignetteService;
-    private GiftDeliveryService giftDeliveryService;
     private SnowflakeService snowflakeService;
-    private TreeSnowflakeContributionService treeSnowflakeContributionService;
     private ElfWorkforceService elfWorkforceService;
     private ElfStatsService elfStatsService;
     private ElfSimulationService elfSimulationService;
     private ElfManagementService elfManagementService;
-    private ElfMenuViewService elfMenuViewService;
     private ElfMenuUpdateService elfMenuUpdateService;
     private ElfVisualService elfVisualService;
     private NewYearStatService newYearStatService;
     private GiftUpgradeService giftUpgradeService;
     private SleighService sleighService;
+    private AbuseBannerService abuseBannerService;
+    private GuideTrainingStageHandler guideTrainingStageHandler;
+    private BukkitTask elfSimulationTask;
+    private ChimneyMarkerService chimneyMarkerService;
+    private DayNightStateSender dayNightStateSender;
+    private FlowerBloomService flowerBloomService;
     private SleighStationService sleighStationService;
-    private SantaService santaService;
     private SantaVisualService santaVisualService;
     private SantaBagMenuService santaBagMenuService;
     private SantaDropService santaDropService;
@@ -273,12 +267,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             Plugin plugin,
             ObjectMapper objectMapper,
             NewYearConfigModule configModule,
-            MongoDatabase database,
             FriendBoostService friendBoostService,
             AbuseClientService abuseService
     ) {
         super(plugin, objectMapper, configModule);
-        this.database = database;
+        this.scheduler = new ModuleScheduler(plugin);
         this.friendBoostService = friendBoostService;
         this.abuseService = abuseService;
     }
@@ -328,7 +321,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfVisualService,
                 patronService,
                 playerSession,
-                artifactService
+                artifactService,
+                dayNightStateSender
         );
     }
 
@@ -356,7 +350,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     private void registerInfrastructure() {
         this.fallingSnowService = new FallingSnowService();
         settingsService.registerUpdateHandler(fallingSnowService);
-        repeat(fallingSnowService::tick, 20L, 20L);
+        scheduler.repeat(fallingSnowService::tick, 20L, 20L);
 
         CoreApi coreApi = CoreApi.get();
 
@@ -366,28 +360,19 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         this.petService = new NewYearPetService(playerService, configModule.getPetConfig());
 
-        GuideGiftConfigValidator.validate(configModule.getGuideConfig().get(), configModule.getGiftDeliveryConfig().get());
-
-        configModule.getGuideConfig().onReload(guideConfig ->
-                GuideGiftConfigValidator.validate(guideConfig, configModule.getGiftDeliveryConfig().get())
-        );
-
-        configModule.getGiftDeliveryConfig().onReload(deliveryConfig ->
-                GuideGiftConfigValidator.validate(configModule.getGuideConfig().get(), deliveryConfig)
-        );
-
-        this.guideGiftService = new GuideGiftService(guideService);
+        this.guideGiftService = new GuideGiftService(guideService, configModule.getGiftDeliveryConfig());
+        this.giftLockService = new GiftLockService(guideGiftService);
 
         guideService.registerStageHandler(new GuideGiftStageHandler(guideGiftService));
 
         requirementService.registerHandler(new HaveGuideItemRequirementHandler());
-        requirementService.registerHandler(new DeliverGuideGiftRequirementHandler());
+        requirementService.registerHandler(new DeliverGuideGiftRequirementHandler(guideGiftService));
         requirementService.registerHandler(new RollPatronRequirementHandler());
         requirementService.registerHandler(new GuideActionRequirementHandler());
 
         this.menuThemeSyncService = new MenuThemeSyncService(configModule.getMenuThemeConfig(), messageService);
         configModule.getMenuThemeConfig().onReload(ignored ->
-                Bukkit.getScheduler().runTask(plugin, menuThemeSyncService::sendToAll)
+                scheduler.run(menuThemeSyncService::sendToAll)
         );
     }
 
@@ -398,17 +383,30 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.newYearPlayerService = (NewYearPlayerService) playerService;
         this.newYearStatService = new NewYearStatService(boosterService, friendBoostService, abuseService);
         abuseService.setMessageService(messageService);
+        AbuseRouletteItemService rouletteItems = new AbuseRouletteItemService(
+                configModule.getAbuseConfig(), newYearPlayerService);
         this.arenaEventService = new ArenaEventService(
-                plugin,
                 configModule.getArenaConfigs(),
                 rewardService,
                 abuseService,
-                CoreApi.get().getSocketClient()
+                CoreApi.get().getSocketClient(),
+                rouletteItems
         );
+        scheduler.repeat(arenaEventService::tick, 20L, 20L);
         GameObject.REGISTRY.registerSubtype(AbuseRouletteItem.TYPE, AbuseRouletteItem.class);
         GameObjectDocument.REGISTRY.registerSubtype(AbuseRouletteItem.TYPE, AbuseRouletteItemDocument.class);
-        donateService.registerProcessor(new AbuseDonateProcessor(configModule.getAbuseConfig(), newYearPlayerService));
-        messageService.registerListener(new UseAbuseRouletteItemListener(abuseService, newYearPlayerService, messageService));
+        donateService.registerProcessor(new AbuseDonateProcessor(configModule.getAbuseConfig(), rouletteItems));
+        messageService.registerListener(new UseAbuseRouletteItemListener(abuseService, newYearPlayerService, messageService,
+                rouletteItems, menuService, CoreApi.get().getSocketClient()));
+        this.abuseBannerService = new AbuseBannerService(
+                configModule.getAbuseBannerConfig(),
+                configModule.getAbuseConfig(),
+                abuseService,
+                visualObjectService,
+                worldService,
+                donateService
+        );
+        messageService.registerListener(new ClickAbuseBannerListener(abuseBannerService));
         boosterService.setBoosterThxHandler(new NewYearBoosterThxHandler());
         donateService.registerProcessor(new FlowerLuckDonateProcessor(perkService));
         donateService.registerProcessor(new NatureRespawnDonateProcessor(perkService));
@@ -427,12 +425,15 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         donateService.registerProcessor(new PatronKeyDonateProcessor(patronService));
         donateService.registerProcessor(new PatronSlotDonateProcessor(patronService));
+        newYearPlayerService.registerResourceReceiver(configModule.getPatronConfig().get().getFragmentResource(),
+                (player, fragments) -> patronService.grantFragments(player, fragments.getValue().toLong()));
+        new EventChestService(configModule.getEventChestConfig(), newYearPlayerService).register();
 
         configModule.getPatronConfig().onReload(ignored ->
-                Bukkit.getScheduler().runTask(plugin, patronService::reload)
+                scheduler.run(patronService::reload)
         );
 
-        repeat(patronService::tick, 20L, 10L);
+        scheduler.repeat(patronService::tick, 20L, 10L);
     }
 
     /**
@@ -444,7 +445,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         donateService.registerProcessor(new CatDonateProcessor(catService));
 
         configModule.getCatConfig().onReload(ignored ->
-                Bukkit.getScheduler().runTask(plugin, catService::reload)
+                scheduler.run(catService::reload)
         );
     }
 
@@ -453,7 +454,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
      */
     private void registerSnowflakesAndDayNight() {
         this.giftUpgradeService = new GiftUpgradeService(newYearPlayerService, messageService, awakeningService,
-                gameObjectService);
+                gameObjectService, giftLockService);
 
         this.elfStatsService = new ElfStatsService(configModule.getToolConfig());
 
@@ -479,13 +480,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
      * Gift delivery, the sleigh and its orders, the night effects and the world time.
      */
     private void registerSleigh() {
-        this.giftDeliveryService = new GiftDeliveryService(
+        GiftDeliveryService giftDeliveryService = new GiftDeliveryService(
                 worldService,
                 newYearPlayerService,
                 configModule.getGiftDeliveryConfig(),
                 newYearStatService,
                 guideGiftService,
-                playerId -> Bukkit.getScheduler().runTask(plugin, () -> catService.sendDeliveredGifts(playerId))
+                playerId -> scheduler.run(() -> catService.sendDeliveredGifts(playerId))
         );
 
         GiftOrderCatalog sleighOrderCatalog = new GiftOrderCatalog(
@@ -516,42 +517,32 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 menuService,
                 guideGiftService,
                 guideService,
-                newYearStatService
+                newYearStatService,
+                giftLockService
         );
-        repeat(sleighService::tick, 1L, 1L);
+        scheduler.repeat(sleighService::tick, 1L, 1L);
 
-        ChimneyMarkerService chimneyMarkerService = new ChimneyMarkerService(
+        this.chimneyMarkerService = new ChimneyMarkerService(
                 configModule.getGiftDeliveryConfig(), sleighService::getCurrentTarget
         );
-        repeat(chimneyMarkerService::tick, 20L, 20L);
+        scheduler.repeat(chimneyMarkerService::tick, 20L, 20L);
 
         this.nightVignetteService = new NightVignetteService();
-        DayNightStateSender dayNightStateSender = new DayNightStateSender(
+        this.dayNightStateSender = new DayNightStateSender(
                 dayNightService,
                 configModule.getDayNightConfig(),
                 messageService,
                 nightVignetteService
         );
-        repeat(() -> {
-                    long time = 6000L;
-
-                    for (var simulatorWorld : worldService.getWorlds()) {
-                        var world = simulatorWorld.getMap().getWorld();
-
-                        if (!"false".equals(world.getGameRuleValue("doDaylightCycle"))) {
-                            world.setGameRuleValue("doDaylightCycle", "false");
-                        }
-
-                        if (world.getTime() != time) {
-                            world.setTime(time);
-                        }
-                    }
-
-                    dayNightStateSender.sendToAll();
-                },
-                1L,
-                20L
-        );
+        // The time stands still, so it is set once, when the worlds are there.
+        scheduler.run(() -> {
+            for (var simulatorWorld : worldService.getWorlds()) {
+                var world = simulatorWorld.getMap().getWorld();
+                world.setGameRuleValue("doDaylightCycle", "false");
+                world.setTime(6000L);
+            }
+        });
+        scheduler.repeat(dayNightStateSender::tick, 1L, 20L);
 
         donateService.registerProcessor(new InventoryExpansionDonateProcessor(perkService));
         donateService.registerProcessor(new GiftInventoryDonateProcessor(perkService));
@@ -590,7 +581,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 newYearStatService
         );
 
-        this.wrappingPaperCraftMenu = new WrappingPaperCraftMenu(
+        WrappingPaperCraftMenu wrappingPaperCraftMenu = new WrappingPaperCraftMenu(
                 wrappingPaperCraftService,
                 gameObjectService,
                 messageService,
@@ -605,7 +596,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getWrappingPaperCraftConfig()
         );
 
-        repeat(() -> {
+        scheduler.repeat(() -> {
                     wrappingPaperCraftService.tick();
                     wrappingPaperCraftMenu.refreshOpenedMenus();
                 },
@@ -632,7 +623,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 messageService
         );
         toyMachineService.register();
-        repeat(toyMachineService::tick, 20L, 20L);
+        scheduler.repeat(toyMachineService::tick, 20L, 20L);
         donateService.registerProcessor(new ToyMachineDonateProcessor(
                 configModule.getToyMachineConfig(),
                 toyMachineService,
@@ -661,7 +652,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 requirementService
         );
 
-        this.toolUpgradeViewFactory = new ToolUpgradeViewFactory(
+        ToolUpgradeViewFactory toolUpgradeViewFactory = new ToolUpgradeViewFactory(
                 toolService,
                 requirementService
         );
@@ -671,7 +662,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         zoneToolService.register(configModule.getTreeToolConfig());
         zoneToolService.register(configModule.getSnowMiningConfig());
 
-        repeat(zoneToolService::tick, 0, 10);
+        scheduler.repeat(zoneToolService::tick, 0, 10);
 
         FlowerToolStatsService flowerToolStatsService = new FlowerToolStatsService(
                 zoneToolService,
@@ -696,9 +687,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             }
         });
 
-        configModule.getArtifactConfig().onReload(settings -> {
-            settings.getRarityStats().values().forEach(statService::enrich);
-            Bukkit.getScheduler().runTask(plugin, () -> {
+        configModule.getArtifactConfig().onReload(settings ->
+            scheduler.run(() -> {
+                settings.getRarityStats().values().forEach(statService::enrich);
                 for (Player bukkitPlayer : Bukkit.getOnlinePlayers()) {
                     NewYearPlayer player = bukkitPlayer.getBungeePlayer();
                     if (player == null) {
@@ -707,8 +698,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                     gameObjectService.normalize(player.getInventory().getItems(Artifact.class));
                     player.invalidateStatCache();
                 }
-            });
-        });
+            })
+        );
         this.artifactService = new ArtifactService(
                 configModule.getArtifactConfig(),
                 gameObjectService,
@@ -747,7 +738,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 zoneToolService
         ));
 
-        FlowerBloomService flowerBloomService = new FlowerBloomService(
+        this.flowerBloomService = new FlowerBloomService(
                 messageService,
                 flowerToolStatsService,
                 configModule.getFlowerConfig()
@@ -772,26 +763,26 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                     }
                 });
 
-        repeat(flowerBloomService::tick, 1L, 5L);
+        scheduler.repeat(flowerBloomService::tick, 1L, 5L);
 
-        repeat(flowerAttackService::tick, 0, 1);
+        scheduler.repeat(flowerAttackService::tick, 0, 1);
 
-        repeat(flowerService::tickRespawns, 0, 20);
+        scheduler.repeat(flowerService::tickRespawns, 0, 20);
 
-        this.treeToolStatsService = new TreeToolStatsService(
+        TreeToolStatsService treeToolStatsService = new TreeToolStatsService(
                 zoneToolService,
                 toolService,
                 newYearStatService
         );
 
-        this.treeSnowflakeContributionService = new TreeSnowflakeContributionService(
+        TreeSnowflakeContributionService treeSnowflakeContributionService = new TreeSnowflakeContributionService(
                 snowflakeService,
                 treeToolStatsService
         );
 
-        this.treeStructureFactory = new TreeStructureFactory();
+        TreeStructureFactory treeStructureFactory = new TreeStructureFactory();
 
-        this.treePlacementService = new TreePlacementService(
+        TreePlacementService treePlacementService = new TreePlacementService(
                 worldService,
                 treeStructureFactory,
                 configModule.getTreeConfig()
@@ -803,7 +794,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 treeSnowflakeContributionService
         );
 
-        this.treeHitService = new TreeHitService(
+        TreeHitService treeHitService = new TreeHitService(
                 treeService,
                 gameObjectService,
                 newYearPlayerService,
@@ -823,7 +814,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 messageService
         );
 
-        repeat(treeAttackService::tick, 0, 1);
+        scheduler.repeat(treeAttackService::tick, 0, 1);
 
         this.snowMiningService = new SnowMiningService(
                 worldService,
@@ -839,11 +830,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 guideService
         );
         configModule.getSnowMiningConfig().onReload(ignored ->
-                Bukkit.getScheduler().runTask(plugin, snowMiningService::reload)
+                scheduler.run(snowMiningService::reload)
         );
-        repeat(snowMiningService::tick, 0, 1);
+        scheduler.repeat(snowMiningService::tick, 0, 1);
 
-        repeat(treeService::tickRespawns, 0, 20);
+        scheduler.repeat(treeService::tickRespawns, 0, 20);
     }
 
     /**
@@ -861,7 +852,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         elfTargetService.validatePoints();
 
         this.recyclerService = new RecyclerService(
-                plugin,
+                scheduler,
                 configModule.getRecyclerConfig(),
                 gameObjectService,
                 newYearPlayerService,
@@ -890,7 +881,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         GameObject.REGISTRY.registerSubtype(Gift.TYPE, Gift.class);
         GameObjectDocument.REGISTRY.registerSubtype(Gift.TYPE, GiftDocument.class);
         gameObjectService.registerConfig(configModule.getGiftConfig());
-        this.giftFactory = new GiftFactory(configModule.getGiftConfig());
+        GiftFactory giftFactory = new GiftFactory(configModule.getGiftConfig());
         gameObjectService.registerFactory(giftFactory);
         donateService.registerProcessor(new GiftSackDonateProcessor(worldService, gameObjectService, giftFactory));
 
@@ -924,7 +915,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfSimulationService
         );
 
-        this.elfMenuViewService = new ElfMenuViewService(
+        ElfMenuViewService elfMenuViewService = new ElfMenuViewService(
                 configModule.getElfConfig(),
                 worldService,
                 elfWorkforceService,
@@ -932,11 +923,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfStatsService
         );
 
-        this.elfMenuUpdateService = new ElfMenuUpdateService(
-                elfMenuViewService,
-                messageService,
-                objectMapper
-        );
+        this.elfMenuUpdateService = new ElfMenuUpdateService(elfMenuViewService, messageService);
         donateService.registerProcessor(new ExtraElfSlotDonateProcessor(perkService, elfMenuUpdateService));
         donateService.registerProcessor(new ElfEnergyDonateProcessor(
                 configModule.getElfConfig(),
@@ -945,15 +932,16 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 elfMenuUpdateService
         ));
 
-        repeat(elfMenuUpdateService::tick, 20L, 20L);
+        scheduler.repeat(elfMenuUpdateService::tick, 20L, 20L);
 
-        repeat(recyclerService::tick, 20L, 20L);
+        scheduler.repeat(recyclerService::tick, 20L, 20L);
 
-        long elfTickPeriod = Math.max(1, configModule.getElfConfig().get().getTickInterval().toMillis() / 50);
+        scheduleElfSimulation();
+        configModule.getElfConfig().onReload(ignored ->
+                scheduler.run(this::scheduleElfSimulation)
+        );
 
-        repeat(elfSimulationService::tick, elfTickPeriod, elfTickPeriod);
-
-        repeat(elfVisualService::tick, 1L, 1L);
+        scheduler.repeat(elfVisualService::tick, 1L, 1L);
 
         new RecyclerStations(
                 worldService,
@@ -968,17 +956,19 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
      * The guide training, gift crafting, Santa and the fortune wheel.
      */
     private void registerCraftingAndSanta() {
-        guideService.registerStageHandler(new GuideTrainingStageHandler(
+        this.guideTrainingStageHandler = new GuideTrainingStageHandler(
                 guideService, questService, flowerService, patronService, newYearPlayerService, gameObjectService,
                 configModule.getLootBoxConfig(),
                 configModule.getAwakeningConfig(), configModule.getToyMachineConfig(), messageService,
-                sleighStationService, sleighService
-        ));
+                sleighStationService, sleighService, guideGiftService
+        );
+        guideService.registerStageHandler(guideTrainingStageHandler);
 
-        this.giftCraftMenu = new GiftCraftMenu(
+        GiftCraftMenu giftCraftMenu = new GiftCraftMenu(
                 giftCraftService,
                 messageService,
-                configModule.getGiftCraftConfig()
+                configModule.getGiftCraftConfig(),
+                menuService
         );
 
         this.giftCraftButtonManager = new GiftCraftButtonManager(
@@ -988,10 +978,15 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 configModule.getGiftCraftConfig()
         );
 
-        this.santaService = new SantaService(
+        SantaService santaService = new SantaService(
                 worldService,
                 newYearPlayerService,
-                configModule.getSantaEventConfig()
+                configModule.getSantaEventConfig(),
+                giftLockService
+        );
+
+        configModule.getSantaEventConfig().onReload(ignored ->
+                scheduler.run(santaService::reload)
         );
 
         this.santaVisualService = new SantaVisualService(
@@ -1011,16 +1006,17 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         this.santaBagMenuService = new SantaBagMenuService(
                 santaService,
                 santaVisualService,
-                messageService
+                messageService,
+                giftLockService
         );
 
         santaVisualService.tick();
         donateService.registerProcessor(new EventGiftCollectorDonateProcessor(perkService));
-        repeat(santaDropService::collectAutomatically, 20L, 20L);
+        scheduler.repeat(santaDropService::collectAutomatically, 20L, 20L);
 
-        repeat(santaService::tick, 1L, 1L);
+        scheduler.repeat(santaService::tick, 1L, 1L);
 
-        repeat(santaVisualService::tick, 5L, 5L);
+        scheduler.repeat(santaVisualService::tick, 5L, 5L);
 
         this.fortuneWheelService = new FortuneWheelService(
                 configModule.getFortuneWheelConfig(),
@@ -1035,19 +1031,18 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
      */
     private void registerHudAndRebirth() {
         hudService.<NewYearPlayer>registerDataProvider(
-                "money",
-                player -> player.requireResource("money").getValue()
+                NewYearResource.MONEY,
+                player -> player.requireResource(NewYearResource.MONEY).getValue()
         );
 
-        String snowflakeResource = configModule.getSnowflakesConfig().get().getResourceName();
         hudService.<NewYearPlayer>registerDataProvider(
-                snowflakeResource,
-                player -> player.requireResource(snowflakeResource).getValue()
+                NewYearResource.SNOWFLAKES,
+                player -> player.requireResource(NewYearResource.SNOWFLAKES).getValue()
         );
 
         hudService.<NewYearPlayer>registerDataProvider(
                 "rebirth",
-                player -> player.getRebirth()
+                NewYearPlayer::getRebirth
         );
 
         hudService.<NewYearPlayer>registerDataProvider(
@@ -1056,11 +1051,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         TimeUnit.MILLISECONDS,
                         player.getStatistic(StatisticsKey.PLAYTIME).toLong()
                 )
-        );
-
-        hudService.registerDataProvider(
-                "top",
-                player -> "???"
         );
 
         this.offlineSimulationService = new NewYearOfflineSimulationService(elfSimulationService, recyclerService);
@@ -1074,12 +1064,24 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 zoneToolService,
                 flowerAttackService,
                 flowerService,
-                giftUpgradeService
+                giftUpgradeService,
+                sleighService,
+                chimneyMarkerService,
+                recyclerService,
+                elfMenuUpdateService,
+                flowerBloomService,
+                fortuneWheelService,
+                santaDropService,
+                patronService,
+                catService,
+                nightVignetteService,
+                fallingSnowService
         );
 
         rebirthService.setRebornHandler(
                 new NewYearRebornHandler(
                         configModule.getRebirthConfig(),
+                        configModule.getEventChestConfig(),
                         newYearPlayerService,
                         toolService,
                         flowerService,
@@ -1133,8 +1135,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new FlowerAttackPayloadListener(flowerService, flowerAttackService));
 
-        messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu, messageService));
-        messageService.registerListener(new DeleteGiftsListener((NewYearPlayerService) playerService));
+        messageService.registerListener(new RequestLoadGiftsListener(inventoryMenu, messageService, giftLockService));
+        messageService.registerListener(new DeleteGiftsListener(newYearPlayerService, giftLockService));
 
         messageService.registerListener(new RequestLoadToysListener(inventoryMenu));
         messageService.registerListener(new RequestLoadArtifactsListener(inventoryMenu, artifactService));
@@ -1143,13 +1145,13 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 messageService
         ));
         messageService.registerListener(new ArtifactSelectableItemUpdateListener(artifactService, messageService));
-        messageService.registerListener(new DeleteArtifactsListener((NewYearPlayerService) playerService));
-        messageService.registerListener(new DeleteToysListener((NewYearPlayerService) playerService));
+        messageService.registerListener(new DeleteArtifactsListener(newYearPlayerService));
+        messageService.registerListener(new DeleteToysListener(newYearPlayerService));
 
         messageService.registerListener(new TreeAttackPayloadListener(treeAttackService));
 
         messageService.registerListener(new ToyMachineUsePayloadListener(toyMachineService));
-        messageService.registerListener(toyMachineService);
+        messageService.registerListener(new ToyMachineMenuListener(toyMachineService));
 
         messageService.registerListener(new ClickWrappingPaperCraftButtonPayloadListener(wrappingPaperCraftButtonManager));
 
@@ -1157,7 +1159,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         messageService.registerListener(new GiftUpgradePayloadListener(giftUpgradeService));
 
-        messageService.registerListener(fortuneWheelService);
+        messageService.registerListener(new FortuneWheelListener(fortuneWheelService));
 
         messageService.registerListener(new ElfMenuActionPayloadListener(elfManagementService, elfMenuUpdateService));
 
@@ -1192,6 +1194,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         plugin.getServer().getPluginManager().registerEvents(new ArenaEventListener(arenaEventService), plugin);
 
         plugin.getServer().getPluginManager().registerEvents(new SleighPlayerListener(sleighService), plugin);
+        settingsService.registerUpdateHandler(new SleighVisibilitySettingsHandler(sleighService, scheduler));
 
         plugin.getServer().getPluginManager().registerEvents(
                 new NightVignettePlayerListener(dayNightService, nightVignetteService), plugin
@@ -1205,14 +1208,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 new MenuThemeListener(menuThemeSyncService),
                 plugin
         );
-
-        plugin.getServer().getPluginManager().registerEvents(
-                new PatronPlayerQuitListener(patronService),
-                plugin
-        );
-
-        plugin.getServer().getPluginManager()
-                .registerEvents(new CatPayloadListener(catService), plugin);
 
         plugin.getServer().getPluginManager().registerEvents(
                 new NpcInteractListener()
@@ -1235,7 +1230,11 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         IBukkitCommanderService commanderService = CoreApi.get().getService(IBukkitCommanderService.class);
 
-        commanderService.registerCommand(new AbuseCommand(abuseService, configModule.getAbuseConfig()));
+        AbuseCommand abuseCommand = new AbuseCommand(abuseService, configModule.getAbuseConfig());
+        configModule.getAbuseConfig().onReload(ignored ->
+                scheduler.run(abuseCommand::applyPermissions)
+        );
+        commanderService.registerCommand(abuseCommand);
         commanderService.registerCommand(new OrdersCommand(sleighService));
         commanderService.registerCommand(new SleighCommand(sleighService));
 
@@ -1252,9 +1251,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 zoneToolService
         ));
 
-        commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, (NewYearPlayerService) playerService));
-        commanderService.registerCommand(new GiveResourceCommand(gameObjectService, (NewYearPlayerService) playerService));
-        commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, (NewYearPlayerService) playerService));
+        commanderService.registerCommand(new GiveRandomGiftCommand(gameObjectService, newYearPlayerService));
+        commanderService.registerCommand(new GiveResourceCommand(gameObjectService, newYearPlayerService));
+        commanderService.registerCommand(new GiveArtifactCommand(gameObjectService, newYearPlayerService));
 
         commanderService.registerCommand(new DayNightPhaseCommand(dayNightService));
         commanderService.registerCommand(new NyeEffectsCommand(dayNightService));
@@ -1291,7 +1290,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 ordersKeyBinding,
                 KeyBinding.builder()
                         .category(playerInitializer.getBindCategory())
-                        .defaultKey(0x31)
+                        .defaultKey(0x31) // N
                         .description(NewYearI18n.COMMON_ELF_MANAGEMENT)
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player =
@@ -1308,12 +1307,12 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
     }
 
     /**
-     * Starts a repeating task on the main thread and keeps it, so it is cancelled with the module.
+     * (Re)starts the elf simulation with the configured interval.
      */
-    private BukkitTask repeat(Runnable task, long delay, long period) {
-        BukkitTask started = Bukkit.getScheduler().runTaskTimer(plugin, task, delay, period);
-        tasks.add(started);
-        return started;
+    private void scheduleElfSimulation() {
+        scheduler.cancel(elfSimulationTask);
+        long period = Math.max(1, configModule.getElfConfig().get().getTickInterval().toMillis() / 50);
+        elfSimulationTask = scheduler.repeat(elfSimulationService::tick, period, period);
     }
 
     @Override
@@ -1321,8 +1320,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         if (arenaEventService != null) {
             arenaEventService.shutdown();
         }
-        tasks.forEach(BukkitTask::cancel);
-        tasks.clear();
+        scheduler.cancelAll();
         if (snowMiningService != null) {
             snowMiningService.clear();
         }
@@ -1339,7 +1337,31 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
             nightVignetteService.destroy();
         }
         if (fallingSnowService != null) {
-            fallingSnowService.destroy();
+            fallingSnowService.shutdown();
+        }
+        if (elfVisualService != null) {
+            elfVisualService.shutdown();
+        }
+        if (santaVisualService != null) {
+            santaVisualService.shutdown();
+        }
+        if (toyMachineService != null) {
+            toyMachineService.destroy();
+        }
+        if (chimneyMarkerService != null) {
+            chimneyMarkerService.clear();
+        }
+        if (guideTrainingStageHandler != null) {
+            guideTrainingStageHandler.shutdown();
+        }
+        if (giftCraftButtonManager != null) {
+            giftCraftButtonManager.shutdown();
+        }
+        if (wrappingPaperCraftButtonManager != null) {
+            wrappingPaperCraftButtonManager.shutdown();
+        }
+        if (abuseBannerService != null) {
+            abuseBannerService.shutdown();
         }
         super.destroy();
     }

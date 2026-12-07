@@ -9,6 +9,7 @@ import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.guide.GuideService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.stat.Stat;
 import dev.matswuuu.simulator.stat.StatService;
 import dev.matswuuu.simulator.util.WeightedRandomPicker;
@@ -34,7 +35,6 @@ public final class PatronService {
     private final GuideService guideService;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
-    private final Map<UUID, String> statSignatures = new HashMap<>();
     private final Map<UUID, PodiumSnapshot> podiumSnapshots = new HashMap<>();
     private final Set<String> unavailablePodiums = new HashSet<>();
 
@@ -51,12 +51,50 @@ public final class PatronService {
         if (player.getPatrons() == null) {
             player.setPatrons(new PatronState());
         }
+        moveCurrenciesToInventory(player);
         player.registerStatProvider(() -> getActiveStats(player));
+    }
+
+    /**
+     * Keys and fragments saved in the patron state go to the inventory, where they are kept.
+     */
+    private void moveCurrenciesToInventory(NewYearPlayer player) {
+        PatronState state = player.getPatrons();
+        if (state.getKeys() > 0) {
+            player.addResource(config.get().getKeyResource(), new BigNumber(state.getKeys()));
+            state.setKeys(0);
+        }
+        if (state.getFragments() > 0) {
+            player.addResource(config.get().getFragmentResource(), new BigNumber(state.getFragments()));
+            state.setFragments(0);
+        }
+    }
+
+    public long getKeys(NewYearPlayer player) {
+        return player.requireResource(config.get().getKeyResource()).getValue().toLong();
+    }
+
+    private long getFragments(NewYearPlayer player) {
+        return player.requireResource(config.get().getFragmentResource()).getValue().toLong();
+    }
+
+    /**
+     * Turns every {@code fragmentsPerKey} fragments of the player into a key.
+     *
+     * @return the keys made
+     */
+    private long assembleKeys(NewYearPlayer player) {
+        PatronConfig current = config.get();
+        long keys = getFragments(player) / current.getFragmentsPerKey();
+        if (keys > 0) {
+            player.subtractResource(current.getFragmentResource(), new BigNumber(keys * current.getFragmentsPerKey()));
+            player.addResource(current.getKeyResource(), new BigNumber(keys));
+        }
+        return keys;
     }
 
     public void reload() {
         validateAndEnrich();
-        statSignatures.clear();
         podiumSnapshots.clear();
         unavailablePodiums.clear();
 
@@ -224,7 +262,7 @@ public final class PatronService {
 
     public void ensureGuideKey(NewYearPlayer player) {
         PatronState state = player.getPatrons();
-        if (state.getKeys() == 0 && state.getRolls().isEmpty()
+        if (getKeys(player) == 0 && state.getRolls().isEmpty()
                 && guideService.getCurrentRequirement(player)
                 .filter(requirement -> requirement.getRequirement() instanceof RollPatronRequirement)
                 .isPresent()) {
@@ -234,8 +272,19 @@ public final class PatronService {
 
     public void grantKeys(NewYearPlayer player, long amount) {
         require(amount > 0, NewYearI18n.PATRON_PATRON_SERVICE_KEYS_MUST_BE_POSITIVE);
+        player.addResource(config.get().getKeyResource(), new BigNumber(amount));
         PatronState state = player.getPatrons();
-        state.setKeys(Math.addExact(state.getKeys(), amount));
+        state.setRevision(state.getRevision() + 1);
+    }
+
+    /**
+     * Fragments won outside the summon, every {@code fragmentsPerKey} of them become a key.
+     */
+    public void grantFragments(NewYearPlayer player, long amount) {
+        require(amount > 0, NewYearI18n.PATRON_PATRON_SERVICE_KEYS_MUST_BE_POSITIVE);
+        player.addResource(config.get().getFragmentResource(), new BigNumber(amount));
+        assembleKeys(player);
+        PatronState state = player.getPatrons();
         state.setRevision(state.getRevision() + 1);
     }
 
@@ -257,13 +306,6 @@ public final class PatronService {
                 continue;
             }
 
-            String signature = getUnlockedSlots(player) + ":" + player.getPatrons().getEquipped();
-            String previousSignature = statSignatures.put(player.getId(), signature);
-
-            if (!Objects.equals(previousSignature, signature)) {
-                player.invalidateStatCache();
-            }
-
             sendPodiums(player);
         }
     }
@@ -280,7 +322,6 @@ public final class PatronService {
 
     public void destroy(UUID playerId) {
         sessions.remove(playerId);
-        statSignatures.remove(playerId);
         podiumSnapshots.remove(playerId);
     }
 
@@ -384,23 +425,21 @@ public final class PatronService {
         PatronState state = player.getPatrons();
         PatronConfig current = config.get();
 
-        require(state.getKeys() > 0, NewYearI18n.PATRON_PATRON_SERVICE_NO_KEYS);
+        require(getKeys(player) > 0, NewYearI18n.PATRON_PATRON_SERVICE_NO_KEYS);
 
         String winnerId = new WeightedRandomPicker<>(current.getPatrons().keySet(), id -> current.getPatrons().get(id).getWeight()).pick();
         boolean duplicate = state.getOwned().contains(winnerId);
 
-        int fragments = state.getFragments();
+        player.subtractResource(current.getKeyResource(), new BigNumber(1));
         int awardedFragments = 0;
         long createdKeys = 0;
 
         if (duplicate) {
             awardedFragments = current.getPatrons().get(winnerId).getRarity().ordinal() + 1;
-            long totalFragments = (long) fragments + awardedFragments;
-            createdKeys = totalFragments / current.getFragmentsPerKey();
-            fragments = (int) (totalFragments % current.getFragmentsPerKey());
+            player.addResource(current.getFragmentResource(), new BigNumber(awardedFragments));
+            createdKeys = assembleKeys(player);
         }
 
-        long remainingKeys = Math.addExact(state.getKeys() - 1, createdKeys);
         long endsAt = Math.addExact(System.currentTimeMillis(), current.getRollMillis());
 
         PatronState.Roll result = new PatronState.Roll();
@@ -410,8 +449,6 @@ public final class PatronService {
         result.setCreatedKeys(createdKeys);
         result.setEndsAt(endsAt);
 
-        state.setKeys(remainingKeys);
-        state.setFragments(fragments);
         state.getOwned().add(winnerId);
         state.setRollingUntil(endsAt);
         state.setRevision(state.getRevision() + 1);
@@ -474,8 +511,8 @@ public final class PatronService {
         }
         response.setError(error);
         response.setRevision(state.getRevision());
-        response.setKeys(state.getKeys());
-        response.setFragments(state.getFragments());
+        response.setKeys(getKeys(player));
+        response.setFragments((int) getFragments(player));
         response.setFragmentsPerKey(current.getFragmentsPerKey());
         response.setOwned(new HashSet<>(state.getOwned()));
         response.setEquipped(new LinkedHashMap<>(state.getEquipped()));

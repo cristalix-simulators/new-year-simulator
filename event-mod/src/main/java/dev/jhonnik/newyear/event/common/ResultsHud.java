@@ -87,7 +87,7 @@ final class ResultsHud {
         }
         valueTitle.setValue(ArenaElements.localize(results.getValueTitle()));
         for (int index = 0; index < ROWS; index++) {
-            rows[index].render(index < results.getRows().size() ? results.getRows().get(index) : null);
+            rows[index].render(index < results.getRows().size() ? results.getRows().get(index) : null, false);
         }
         root.setShown(true);
     }

@@ -58,8 +58,7 @@ Every game is laid out like the arenas of the core and of alien: `<Name>Arena` r
 
 ## Sleigh race
 
-`event-plugin/.../event/race`: players stand on a start platform (a zone of the map) during the countdown, the platform
-disappears, and everybody flies through the same rings inside the box zone of the arena, the first to get `targetScore`
+`event-plugin/.../event/race`: players stand on a start platform during the countdown, and everybody flies through the same rings inside the box zone of the arena, the first to get `targetScore`
 points wins. The sleigh is flown by the client with the keys and the camera of the gift delivery (`RaceManager`,
 `RaceFlight`, `RaceHud` in `event-mod`); it reports its position, the server drops what cannot be real, carries the real
 player to the sleigh and decides which rings were passed. `RaceTrack` makes a new closed loop of rings every race,

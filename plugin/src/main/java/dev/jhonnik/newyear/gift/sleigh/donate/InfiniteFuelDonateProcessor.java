@@ -10,20 +10,12 @@ import dev.matswuuu.simulator.game.perk.PerkService;
 
 public final class InfiniteFuelDonateProcessor implements DonateProcessor<NewYearPlayer, Void> {
     public static final String ID = "infinite-sleigh-fuel";
-    private static final String LEGACY_ID = "angel-wings";
     private final PerkService perkService;
     private final SleighService sleighService;
 
     public InfiniteFuelDonateProcessor(PerkService perkService, SleighService sleighService) {
         this.perkService = perkService;
         this.sleighService = sleighService;
-    }
-
-    public static void migratePurchase(NewYearPlayer player) {
-        Integer purchased = player.getPurchasedDonate().remove(LEGACY_ID);
-        if (purchased != null && purchased > 0) {
-            player.getPurchasedDonate().merge(ID, purchased, Math::max);
-        }
     }
 
     @Override

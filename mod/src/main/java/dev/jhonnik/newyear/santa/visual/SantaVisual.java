@@ -8,17 +8,17 @@ import dev.xdark.clientapi.resource.ResourceLocation;
 import dev.xdark.clientapi.sound.SoundCategory;
 import dev.xdark.clientapi.sound.SoundRequest;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.sound.SoundPlayer;
 import dev.jhonnik.newyear.santa.SantaPath;
 import dev.matswuuu.simulator.element.WorldCompoundDisplay;
+import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.util.TimeUtils;
 import dev.matswuuu.simulator.util.VisualUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import gg.cristalix.enginex.element.AbstractElement;
-import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.math.V3;
@@ -30,16 +30,11 @@ import java.util.concurrent.TimeUnit;
 
 public final class SantaVisual extends AbstractElement<SantaVisual> implements VisualObject {
 
-    private static final double MIN_BAR_WIDTH = 56;
-    private static final double MAX_BAR_WIDTH = 112;
-    private static final double BAR_HEIGHT = 8;
-    private static final double LABEL_SCALE = 0.25;
-
     @Getter
     private SantaVisualData data;
 
     private WorldBedrockModel model;
-    private final ProgressBar progressBar;
+    private final SantaBagLabel label = new SantaBagLabel();
 
     private long receivedAt;
     private long lastFrameAt;
@@ -75,28 +70,17 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
     public SantaVisual(SantaVisualData data) {
         setOrigin(new V3(0.5, 0, 0.5));
 
-        progressBar = new ProgressBar()
-                .setWorldRenderDistance(32)
-                .setSize(new V3(MIN_BAR_WIDTH, BAR_HEIGHT))
-                .setOriginAndAlign(new V3(0.5, 0.5, 0.5))
-                .setCarveSize(0.5)
-                .setOutline(2);
+        label.setOrigin(new V3(0.5, 1, 0.5));
+        label.setAlign(new V3(0.5, 0.5, 0.5));
+        VisualUtils.registerRotation(label);
 
-        progressBar.setAutoTextOnTimer(false);
-        progressBar.getBar().setPosZ(-0.02);
-        progressBar.getTextElement()
-                .setScale(LABEL_SCALE)
-                .setPosZ(-0.04);
-
-        VisualUtils.registerRotation(progressBar);
-
-        addChild(progressBar);
+        addChild(label);
 
         registerEvent(
                 PreTransformEvent.class,
                 event -> {
                     updatePosition();
-                    updateProgressBar();
+                    updateLabel();
                 }
         );
 
@@ -147,20 +131,20 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
                 rotation[2] + component(offset, 2)
         ));
 
-        updateProgressBar();
+        updateLabel();
     }
 
-    private void updateProgressBar() {
+    private void updateLabel() {
         if (data == null || data.getKind() != SantaVisualKind.BAG) {
-            progressBar.setEnabled(false);
+            label.setEnabled(false);
             return;
         }
 
         boolean cooldown = data.getPhase() == SantaEventPhase.COOLDOWN;
 
-        progressBar.setEnabled(data.isModelVisible() || cooldown);
+        label.setEnabled(data.isModelVisible() || cooldown);
 
-        progressBar.setPos(new V3(0, -data.getProgressOffsetY() * 16, 0));
+        label.setPos(new V3(0, -data.getProgressOffsetY() * 16, 0));
 
         if (cooldown) {
             long elapsed = Math.max(0, System.currentTimeMillis() - receivedAt);
@@ -169,44 +153,29 @@ public final class SantaVisual extends AbstractElement<SantaVisual> implements V
 
             long duration = data.getPhaseDurationMillis();
 
-            progressBar.setProgressInstant(duration > 0 ? Math.min(1.0, (double) remaining / duration) : 0);
-
             long seconds = remaining / 1000 + (remaining % 1000 == 0 ? 0 : 1);
 
-            updateProgressLabel(
+            label.show(
+                    NewYearI18n.SANTA_SANTA_VISUAL_NEXT_BAG,
                     seconds > 0
                             ? SimulatorI18n.of(NewYearI18n.SANTA_SANTA_VISUAL_NEXT_BAG_IN, TimeUtils.formatDuration(TimeUnit.SECONDS,seconds))
-                            : NewYearI18n.SANTA_SANTA_VISUAL_BAG_APPEARING
+                            : NewYearI18n.SANTA_SANTA_VISUAL_BAG_APPEARING,
+                    duration > 0 ? remaining / (double) duration : 0,
+                    AbstractMenu.ACCENT_HOVER
             );
 
             return;
         }
 
-        progressBar.setProgressInstant(
-                data.getTarget() > 0 ? Math.min(1.0, (double) data.getProgress() / data.getTarget()) : 0
+        double filled = data.getTarget() > 0 ? data.getProgress() / (double) data.getTarget() : 0;
+        boolean departing = data.getPhase() == SantaEventPhase.LAUNCHING;
+
+        label.show(
+                NewYearI18n.SANTA_SANTA_VISUAL_BAG,
+                departing ? NewYearI18n.SANTA_SANTA_VISUAL_SANTA_DEPARTING : null,
+                filled,
+                departing || filled >= 1 ? Palette.YELLOW_LIGHT : AbstractMenu.ACCENT_HOVER
         );
-
-        if (data.getPhase() == SantaEventPhase.LAUNCHING) {
-            updateProgressLabel(NewYearI18n.SANTA_SANTA_VISUAL_SANTA_DEPARTING);
-        } else {
-            updateProgressLabel(data.getProgress() + " / " + data.getTarget());
-        }
-    }
-
-    private void updateProgressLabel(String value) {
-        Text label = progressBar.getTextElement();
-        if (!value.equals(label.getValue())) {
-            progressBar.setText(value);
-        }
-
-        double padding = 8;
-        double textWidth = Math.max(1, label.getSizeX());
-        double width = Math.max(MIN_BAR_WIDTH, Math.min(MAX_BAR_WIDTH, textWidth * LABEL_SCALE + padding));
-        double scale = Math.min(LABEL_SCALE, (width - padding) / textWidth);
-        scale = Math.min(scale, (BAR_HEIGHT - 3) / Math.max(1, label.getSizeY()));
-
-        progressBar.setSize(new V3(width, BAR_HEIGHT));
-        label.setScale(scale);
     }
 
     private void updatePosition() {

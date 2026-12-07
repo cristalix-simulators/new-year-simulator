@@ -44,7 +44,7 @@ public class SantaDropConfig {
     private int landingSelectionAttempts = 20;
 
     @Min(1)
-    private int maxPerPlayerPerCycle = 20;
+    private int giftsPerFlight = 4;
 
     @NotNull
     private SantaPickupMode pickupMode = SantaPickupMode.RIGHT_CLICK;

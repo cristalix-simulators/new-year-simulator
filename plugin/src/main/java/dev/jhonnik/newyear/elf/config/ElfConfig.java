@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.elf.config;
 
+import dev.jhonnik.newyear.NewYearResource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -17,7 +18,7 @@ import java.util.Optional;
 public class ElfConfig {
 
     @NotBlank
-    private String currencyResourceName = "snowflakes";
+    private String currencyResourceName = NewYearResource.SNOWFLAKES;
 
     @Valid
     @NotNull

@@ -37,7 +37,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
     private Map<String, Long> toyMachineCooldownEndsAt = new HashMap<>();
     private long nextFreeToySpinAt;
 
-    private WrappingPaperCraftState wrappingPaperCraft;
     private Map<Integer, WrappingPaperCraftState> wrappingPaperCrafts;
 
     private ElfWorkforceState elfWorkforce = new ElfWorkforceState();
@@ -83,7 +82,6 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         setToyMachineCooldownEndsAt(new HashMap<>(player.getToyMachineCooldownEndsAt()));
         setNextFreeToySpinAt(player.getNextFreeToySpinAt());
 
-        setWrappingPaperCraft(null);
         setWrappingPaperCrafts(new LinkedHashMap<>(player.getWrappingPaperCrafts()));
 
         setElfWorkforce(player.getElfWorkforce());
@@ -128,7 +126,7 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         player.setNextFreeToySpinAt(nextFreeToySpinAt);
 
         player.setWrappingPaperCrafts(wrappingPaperCrafts == null
-                ? migrateWrappingPaperCraft()
+                ? new LinkedHashMap<>()
                 : new LinkedHashMap<>(wrappingPaperCrafts));
 
         player.setElfWorkforce(elfWorkforce == null ? new ElfWorkforceState() : elfWorkforce);
@@ -138,28 +136,5 @@ public class NewYearPlayerDocument extends SimulatorPlayerDocument<NewYearPlayer
         player.setCats(cats == null ? new CatPlayerState() : cats.copy());
 
         return player;
-    }
-
-    private Map<Integer, WrappingPaperCraftState> migrateWrappingPaperCraft() {
-        Map<Integer, WrappingPaperCraftState> states = new LinkedHashMap<>();
-        if (wrappingPaperCraft == null) {
-            return states;
-        }
-
-        for (var order : wrappingPaperCraft.getOrders()) {
-            states.computeIfAbsent(order.getLevel(), ignored -> new WrappingPaperCraftState()).getOrders().add(order);
-        }
-        if (!wrappingPaperCraft.getOrders().isEmpty()) {
-            int activeLevel = wrappingPaperCraft.getOrders().getFirst().getLevel();
-            WrappingPaperCraftState active = states.get(activeLevel);
-            active.setActiveStartedAt(wrappingPaperCraft.getActiveStartedAt());
-            active.setActiveFinishesAt(wrappingPaperCraft.getActiveFinishesAt());
-        }
-        wrappingPaperCraft.getReadyOutputs().forEach((key, quantity) -> {
-            int level = WrappingPaperCraftState.outputLevel(key);
-            states.computeIfAbsent(level, ignored -> new WrappingPaperCraftState())
-                    .getReadyOutputs().put(key, quantity);
-        });
-        return states;
     }
 }

@@ -4,7 +4,10 @@ import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -14,8 +17,7 @@ public final class SantaFlight {
 
     private final SantaBag bag;
     private final SantaFlightArea area;
-    private final Set<UUID> participants;
-    private final Map<UUID, Integer> dropCounts = new HashMap<>();
+    private final Map<UUID, Integer> remainingDrops;
 
     private final double speed;
     private final long takeoffEndsAt;
@@ -33,10 +35,10 @@ public final class SantaFlight {
     private long nextTargetAt;
     private long nextDropAt;
 
-    public SantaFlight(SantaBag bag, Set<UUID> participants, long now) {
+    public SantaFlight(SantaBag bag, long now) {
         this.bag = bag;
         this.area = new SantaFlightArea(bag);
-        this.participants = Set.copyOf(participants);
+        this.remainingDrops = allocateGifts(bag.getContributionPoints(), bag.getConfig().getDrops().getGiftsPerFlight());
 
         var settings = bag.getConfig().getFlight();
 
@@ -423,7 +425,7 @@ public final class SantaFlight {
     }
 
     public boolean isDropDue(long now) {
-        return now >= takeoffEndsAt && now >= nextDropAt;
+        return now >= takeoffEndsAt && now >= nextDropAt && !remainingDrops.isEmpty();
     }
 
     public void scheduleNextDrop(long now) {
@@ -435,12 +437,47 @@ public final class SantaFlight {
         );
     }
 
-    public boolean canReceiveDrop(UUID playerId) {
-        return dropCounts.getOrDefault(playerId, 0) < bag.getConfig().getDrops().getMaxPerPlayerPerCycle();
+    private static Map<UUID, Integer> allocateGifts(Map<UUID, Integer> contributions, int giftCount) {
+        Map<UUID, Integer> allocated = new HashMap<>();
+        long totalPoints = contributions.values().stream().mapToLong(Integer::longValue).sum();
+        if (totalPoints == 0) {
+            return allocated;
+        }
+
+        List<UUID> byRemainder = new ArrayList<>(contributions.keySet());
+        byRemainder.sort(Comparator.<UUID>comparingLong(
+                        id -> (long) contributions.get(id) * giftCount % totalPoints)
+                .reversed()
+                .thenComparing(Comparator.<UUID>comparingInt(contributions::get).reversed())
+                .thenComparing(Comparator.naturalOrder()));
+
+        int unassigned = giftCount;
+        for (UUID id : byRemainder) {
+            int wholeShare = (int) ((long) contributions.get(id) * giftCount / totalPoints);
+            if (wholeShare > 0) {
+                allocated.put(id, wholeShare);
+                unassigned -= wholeShare;
+            }
+        }
+        for (int i = 0; i < unassigned; i++) {
+            allocated.merge(byRemainder.get(i), 1, Integer::sum);
+        }
+        return allocated;
     }
 
-    public void recordDrop(UUID playerId) {
-        dropCounts.merge(playerId, 1, Integer::sum);
+    public Set<UUID> getParticipants() {
+        return Set.copyOf(remainingDrops.keySet());
+    }
+
+    public int getDropBatchSize(UUID playerId, long now) {
+        int remaining = remainingDrops.getOrDefault(playerId, 0);
+        long interval = bag.getConfig().getDrops().getMaxInterval().toMillis();
+        long opportunities = 1 + Math.max(0, bag.getPhaseEndsAt() - now - 1) / interval;
+        return (int) Math.ceilDiv(remaining, opportunities);
+    }
+
+    public void recordDrops(UUID playerId, int count) {
+        remainingDrops.computeIfPresent(playerId, (_, remaining) -> remaining > count ? remaining - count : null);
     }
 
     private static double[] array(Vector vector) {

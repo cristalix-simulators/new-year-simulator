@@ -320,7 +320,7 @@ public final class ElfSimulationService {
                 continue;
             }
 
-            if (visible && visualService.hasNoWorkTarget(worker)) {
+            if (visible && visualService.hasNoWorkTarget(player, worker)) {
                 elf.clearAction();
                 continue;
             }

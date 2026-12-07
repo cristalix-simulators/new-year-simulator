@@ -96,7 +96,7 @@ final class StandingsHud {
     void render(List<ArenaPayload.Row> standings, List<String> own) {
         title.setValue(ArenaElements.localize(NewYearI18n.ARENA_HUD_STANDINGS));
         for (int index = 0; index < ROWS; index++) {
-            rows[index].render(index < standings.size() ? standings.get(index) : null);
+            rows[index].render(index < standings.size() ? standings.get(index) : null, true);
         }
         for (int index = 0; index < STATS; index++) {
             boolean present = index < own.size();

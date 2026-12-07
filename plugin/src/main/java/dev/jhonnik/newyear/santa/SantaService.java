@@ -1,7 +1,10 @@
 package dev.jhonnik.newyear.santa;
 
+import dev.jhonnik.newyear.gift.GiftLockService;
+import dev.jhonnik.newyear.sound.NewYearSounds;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.santa.config.SantaPickupMode;
+import dev.jhonnik.newyear.stat.NewYearStatistic;
 import dev.matswuuu.simulator.number.BigNumber;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.NewYearSound;
@@ -24,37 +27,41 @@ import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 public final class SantaService {
 
     private final SimulatorWorldService worldService;
     private final NewYearPlayerService playerService;
+    private final GiftLockService giftLocks;
 
     private final Map<String, SantaBag> bags = new LinkedHashMap<>();
     private final Map<String, SantaFlight> flights = new LinkedHashMap<>();
     private final Map<UUID, SantaDrop> drops = new LinkedHashMap<>();
-    private final AtomicReference<SantaEventConfig> pendingConfig = new AtomicReference<>();
 
+    private final ConfigSupplier<SantaEventConfig> configSupplier;
     private SantaEventConfig config;
     private long nextTargetUpdateAt;
 
     public SantaService(
             SimulatorWorldService worldService,
             NewYearPlayerService playerService,
-            ConfigSupplier<SantaEventConfig> configSupplier
+            ConfigSupplier<SantaEventConfig> configSupplier,
+            GiftLockService giftLocks
     ) {
+        this.giftLocks = giftLocks;
         this.worldService = worldService;
         this.playerService = playerService;
 
+        this.configSupplier = configSupplier;
         load(configSupplier.get());
-
-        configSupplier.onReload(pendingConfig::set);
     }
 
+    /**
+     * A read only view. Do not call methods that change the bags while iterating it.
+     */
     public Collection<SantaBag> getBags() {
-        return List.copyOf(bags.values());
+        return Collections.unmodifiableCollection(bags.values());
     }
 
     public SantaBag getBag(String worldId) {
@@ -62,8 +69,6 @@ public final class SantaService {
     }
 
     public SantaBag requireUsableBag(NewYearPlayer player, String worldId) {
-        applyPendingConfig();
-
         if (!config.isEnabled()) {
             throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_EVENT_UNAVAILABLE);
         }
@@ -108,8 +113,6 @@ public final class SantaService {
     }
 
     public SantaDrop requirePickupDrop(NewYearPlayer player, UUID dropId, boolean automatic) {
-        applyPendingConfig();
-
         if (!config.isEnabled()) {
             throw new MenuException(NewYearI18n.SANTA_SANTA_SERVICE_EVENT_UNAVAILABLE);
         }
@@ -202,7 +205,7 @@ public final class SantaService {
         }
 
         for (UUID id : ids) {
-            if (player.getCraftDelivery().isReserved(id)) {
+            if (giftLocks.isLocked(player, id)) {
                 throw new MenuException(NewYearI18n.SANTA_RESERVED_GIFT);
             }
             if (!available.containsKey(id)) {
@@ -221,7 +224,7 @@ public final class SantaService {
             Gift gift = available.get(id);
             playerService.takeItem(player, gift);
             int points = SantaBagContribution.points(bag.getConfig().getBag().getGiftWeights(), gift.getRarity());
-            bag.addGift(points, now);
+            bag.addGift(player.getId(), points, now);
             accepted.add(id);
         }
 
@@ -234,13 +237,14 @@ public final class SantaService {
                 bag.getTarget()
         );
 
-        player.incrementStatistic("nye:santa-bag-gifts", new BigNumber(accepted.size()));
+        if (!accepted.isEmpty()) {
+            NewYearSounds.play(player.getPlayer(), NewYearSound.BAG_FILL);
+        }
+        player.incrementStatistic(NewYearStatistic.SANTA_BAG_GIFTS, new BigNumber(accepted.size()));
         return accepted;
     }
 
     public void tick() {
-        applyPendingConfig();
-
         if (!config.isEnabled()) {
             return;
         }
@@ -250,14 +254,23 @@ public final class SantaService {
         refreshBagTargets(now);
         drops.values().removeIf(drop -> drop.isExpired(now));
 
-        for (SantaBag bag : List.copyOf(bags.values())) {
+        Iterator<Map.Entry<String, SantaBag>> iterator = bags.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, SantaBag> entry = iterator.next();
+            SantaBag bag = entry.getValue();
+
             if (bag.getPhase() == SantaEventPhase.COLLECTING) {
                 continue;
             }
 
             if (bag.getPhase() == SantaEventPhase.COOLDOWN) {
                 if (now >= bag.getPhaseEndsAt()) {
-                    resetBag(bag);
+                    SantaBag replacement = createReplacement(bag);
+                    if (replacement == null) {
+                        iterator.remove();
+                    } else {
+                        entry.setValue(replacement);
+                    }
                 }
 
                 continue;
@@ -267,7 +280,7 @@ public final class SantaService {
                 if (now >= bag.getPhaseEndsAt()) {
                     bag.startFlight(now);
 
-                    flights.put(bag.getWorldId(), new SantaFlight(bag, collectParticipants(bag), now));
+                    flights.put(bag.getWorldId(), new SantaFlight(bag, now));
 
                     Wada.get().getSoundPlayer().playWorld(Sound.builder()
                             .url(NewYearSound.GIFT_CONFETTI_BURST)
@@ -291,7 +304,9 @@ public final class SantaService {
             SantaFlight flight = flights.get(bag.getWorldId());
 
             if (flight == null) {
-                throw new IllegalStateException("Missing Santa flight for world: " + bag.getWorldId());
+                log.error("Missing Santa flight, the bag goes on cooldown. worldId={}", bag.getWorldId());
+                bag.startCooldown(now);
+                continue;
             }
 
             flight.getArea().resetWorkBudget();
@@ -333,29 +348,20 @@ public final class SantaService {
         return settings.getBag().calculateTarget(definition.getTarget(), players);
     }
 
-    private void resetBag(SantaBag previous) {
-        SantaLocationDefinition definition = config.getLocations().stream()
+    /**
+     * A fresh bag for the world of a bag whose cooldown ended, or {@code null} when the world is no longer configured.
+     */
+    private SantaBag createReplacement(SantaBag previous) {
+        return config.getLocations().stream()
                 .filter(location -> previous.getWorldId().equals(location.getWorldId()))
                 .findFirst()
+                .map(definition -> createBag(config, definition))
                 .orElse(null);
-
-        if (definition == null) {
-            bags.remove(previous.getWorldId());
-            return;
-        }
-
-        bags.put(previous.getWorldId(), createBag(config, definition));
     }
 
-    private void applyPendingConfig() {
-        SantaEventConfig updated = pendingConfig.getAndSet(null);
-
-        if (updated == null) {
-            return;
-        }
-
+    public void reload() {
         try {
-            load(updated);
+            load(configSupplier.get());
         } catch (RuntimeException error) {
             log.error("Failed to reload Santa configuration.", error);
         }
@@ -396,7 +402,7 @@ public final class SantaService {
             }
 
             if (previous.getPhase() == SantaEventPhase.COLLECTING) {
-                entry.getValue().restoreProgress(previous.getProgress(), now);
+                entry.getValue().restoreProgress(previous, now);
             } else {
                 entry.setValue(previous);
             }
@@ -462,21 +468,6 @@ public final class SantaService {
         return new SantaBag(config, definition, location, first, second, target);
     }
 
-    private Set<UUID> collectParticipants(SantaBag bag) {
-        Set<UUID> participants = new HashSet<>();
-        World world = bag.getLocation().getWorld();
-
-        for (Player bukkitPlayer : world.getPlayers()) {
-            NewYearPlayer player = bukkitPlayer.getBungeePlayer();
-
-            if (player != null && player.isModsLoaded()) {
-                participants.add(player.getId());
-            }
-        }
-
-        return participants;
-    }
-
     private void dropGifts(SantaFlight flight, long now) {
         SantaBag bag = flight.getBag();
         Location start = flight.getPosition();
@@ -513,8 +504,7 @@ public final class SantaService {
 
             if (bukkitPlayer == null
                     || !bukkitPlayer.isOnline()
-                    || !bukkitPlayer.getWorld().equals(start.getWorld())
-                    || !flight.canReceiveDrop(playerId)) {
+                    || !bukkitPlayer.getWorld().equals(start.getWorld())) {
                 continue;
             }
 
@@ -524,16 +514,12 @@ public final class SantaService {
                 continue;
             }
 
-            SantaDrop drop = new SantaDrop(
-                    playerId,
-                    bag,
-                    start,
-                    landing,
-                    now
-            );
-
-            drops.put(drop.getId(), drop);
-            flight.recordDrop(playerId);
+            int count = flight.getDropBatchSize(playerId, now);
+            for (int i = 0; i < count; i++) {
+                SantaDrop drop = new SantaDrop(playerId, bag, start, landing, now);
+                drops.put(drop.getId(), drop);
+            }
+            flight.recordDrops(playerId, count);
             Wada.get().getSoundPlayer().play(Sound.builder()
                     .url(NewYearSound.SANTA_GIFT_FALL)
                     .location(start)
@@ -545,12 +531,18 @@ public final class SantaService {
         }
     }
 
+    /**
+     * A read only view. Do not call methods that change the flights while iterating it.
+     */
     public Collection<SantaFlight> getFlights() {
-        return List.copyOf(flights.values());
+        return Collections.unmodifiableCollection(flights.values());
     }
 
+    /**
+     * A read only view. Do not pick up or drop gifts while iterating it.
+     */
     public Collection<SantaDrop> getDrops() {
-        return List.copyOf(drops.values());
+        return Collections.unmodifiableCollection(drops.values());
     }
 
     public SantaDrop getDrop(UUID dropId) {

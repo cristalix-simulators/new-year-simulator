@@ -17,8 +17,8 @@ import java.util.List;
  */
 final class SnowSplashAttack extends HydraAttack {
 
-    private static final int LOCK_TICK = 32;
-    private static final int LAUNCH_TICK = 47;
+    private static final int LOCK_TICK = 26;
+    private static final int LAUNCH_TICK = 60;
     private static final int FLIGHT_TICKS = 12;
     private static final double ARC = 6;
     private static final double MIN_SCATTER_DISTANCE = 7;
@@ -38,7 +38,7 @@ final class SnowSplashAttack extends HydraAttack {
 
     @Override
     int duration() {
-        return 64;
+        return 78;
     }
 
     @Override
