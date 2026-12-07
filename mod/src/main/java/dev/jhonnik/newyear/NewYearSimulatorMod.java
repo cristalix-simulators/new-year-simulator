@@ -128,6 +128,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         registerBean(new AbuseRollHud(
                 NewYearI18n.ABUSE_ROLL_HEADER,
                 NewYearI18n.ABUSE_ROLL_HEADER_ANONYMOUS,
+                NewYearI18n.ABUSE_ROLL_SPLASH,
                 getBean(HudService.class).getTopHud()
         ));
 
@@ -287,6 +288,16 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                                 NewYearI18n.COMMON_PLAYTIME,
                                 true
                         ),
+                        NewYearTooltips.text(
+                                new StaticValueElement<>(
+                                        "top",
+                                        "",
+                                        NewYearI18n.COMMON_TOP_PLACE,
+                                        true
+                                ),
+                                NewYearI18n.COMMON_TOP_PLACE,
+                                true
+                        ),
                         dayNightHud.getElement()
                 );
 
@@ -323,6 +334,12 @@ public final class NewYearSimulatorMod extends SimulatorMod {
                 NewYearResource.SNOWFLAKES,
                 BigNumber.class,
                 value -> mainHud.updateText(NewYearResource.SNOWFLAKES, value.getFormatted())
+        );
+
+        hudService.registerHudUpdater(
+                "top",
+                String.class,
+                value -> topHud.updateText("top", value)
         );
 
         NewYearTooltips.apply(

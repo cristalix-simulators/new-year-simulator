@@ -1053,6 +1053,17 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 )
         );
 
+        // The place in the money top. Only the first entries of a board are ranked, a player below them sees the limit.
+        hudService.registerDataProvider(
+                "top",
+                player -> leaderboardService.getLeaderboard("lb-money1")
+                        .map(leaderboard -> {
+                            long rank = leaderboard.getPlayerRank(player.getId());
+                            return rank < 0 ? leaderboard.getEntriesLimit() + "+" : "#" + (rank + 1);
+                        })
+                        .orElse("#?")
+        );
+
         this.offlineSimulationService = new NewYearOfflineSimulationService(elfSimulationService, recyclerService);
         this.playerSession = new NewYearPlayerSession(
                 elfVisualService,

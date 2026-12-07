@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.abuse;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.render.font.Font;
-import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Image;
@@ -21,13 +20,17 @@ import java.util.Map;
 
 /**
  * The card of the event roulette: who spins on top and under it a reel of events that scrolls smoothly through a frame
- * in its middle and fades toward its ends. Then the won event stays in the frame in gold, the others step back and what
- * the event does appears under the reel.
+ * in its middle and fades toward its ends. Then the won event stays in the frame in gold and the others step back.
  */
 final class AbuseRollElement extends VerticalLayout {
 
+    /**
+     * The header is wider than the reel, so it takes fewer lines and the card stays low.
+     */
+    private static final double WIDTH = 332;
     // A row is exactly as big as the strips behind the titles, so they cover it whole and are not stretched.
-    private static final double WIDTH = 256;
+    private static final double ROW_WIDTH = 256;
+    private static final double ROW_X = (WIDTH - ROW_WIDTH) / 2;
     private static final double ROW_HEIGHT = 32;
     private static final double ROW_STEP = 38;
     /**
@@ -43,26 +46,20 @@ final class AbuseRollElement extends VerticalLayout {
     private static final double FRAME_PADDING = 4;
     private static final double FADE_PER_ROW = 0.47;
     private static final double PASSED_ALPHA = 0.4;
-    private static final double RESULT_SECONDS = 0.35;
     /**
      * How many events pass before the reel stops.
      */
     private static final int STEPS = 30;
-    private static final double TITLE_ROOM = WIDTH - 8;
+    private static final double TITLE_ROOM = ROW_WIDTH - 8;
 
     private final List<String> titles;
     private final List<String> banners;
     private final int winner;
     private final Row[] rows = new Row[ROWS];
     private final CarvedRectangle frame = new CarvedRectangle()
-            .setSize(new V3(WIDTH + FRAME_PADDING * 2, ROW_HEIGHT + FRAME_PADDING * 2))
+            .setSize(new V3(ROW_WIDTH + FRAME_PADDING * 2, ROW_HEIGHT + FRAME_PADDING * 2))
             .setCarveSize(4)
-            .setPos(new V3(-FRAME_PADDING, CENTER_Y - FRAME_PADDING));
-    private final Text description = new Text()
-            .setAutoSkip(WIDTH)
-            .setColor(AbstractMenu.TEXT_HOVER)
-            .setOriginAndAlign(Relative.TOP)
-            .setEnabled(false);
+            .setPos(new V3(ROW_X - FRAME_PADDING, CENTER_Y - FRAME_PADDING));
 
     /**
      * @param header  already translated
@@ -98,7 +95,7 @@ final class AbuseRollElement extends VerticalLayout {
             reel.addChild(rows[index].element);
         }
 
-        addChild(headerRow, reel, description);
+        addChild(headerRow, reel);
         spin(0, 1);
     }
 
@@ -113,20 +110,11 @@ final class AbuseRollElement extends VerticalLayout {
 
     /**
      * Stops the reel on the won event.
-     *
-     * @param text what the event does, {@code null} for nothing
      */
-    void showWinner(String text) {
+    void showWinner() {
         spin(STEPS, PASSED_ALPHA);
         frame.setOutlineColor(Palette.YELLOW_LIGHT);
         rows[SIDE].title.setColor(Palette.YELLOW_LIGHT);
-        if (text != null && !text.isEmpty()) {
-            description.setValue(TextUtil.getLocalizedText(text));
-            description.setEnabled(true);
-            description.setAlpha(0);
-            Animation.play(description, "abuseResult", RESULT_SECONDS,
-                    (shown, progress) -> shown.setAlpha(progress));
-        }
     }
 
     /**
@@ -146,7 +134,7 @@ final class AbuseRollElement extends VerticalLayout {
                 continue;
             }
             row.show(Math.floorMod(winner - STEPS + passed + index - SIDE, titles.size()));
-            row.element.setPos(new V3(0, Math.rint(CENTER_Y + distance * ROW_STEP)));
+            row.element.setPos(new V3(ROW_X, Math.rint(CENTER_Y + distance * ROW_STEP)));
             row.element.setAlpha(Math.abs(distance) < 0.5 ? alpha : alpha * others);
         }
     }
@@ -157,14 +145,14 @@ final class AbuseRollElement extends VerticalLayout {
     private final class Row {
 
         private final Container element = new Container()
-                .setSize(new V3(WIDTH, ROW_HEIGHT));
+                .setSize(new V3(ROW_WIDTH, ROW_HEIGHT));
         private final Container bannerSlot = new Container()
-                .setSize(new V3(WIDTH, ROW_HEIGHT));
+                .setSize(new V3(ROW_WIDTH, ROW_HEIGHT));
         /**
          * Darkens the strip, so the title reads over it.
          */
         private final Rectangle shade = new Rectangle()
-                .setSize(new V3(WIDTH, ROW_HEIGHT))
+                .setSize(new V3(ROW_WIDTH, ROW_HEIGHT))
                 .setColor(Palette.BLACK_62);
         private final Text title = new Text()
                 .setColor(AbstractMenu.TEXT_PRIMARY)
@@ -174,7 +162,7 @@ final class AbuseRollElement extends VerticalLayout {
 
         private Row() {
             CarvedRectangle plate = new CarvedRectangle()
-                    .setSize(new V3(WIDTH, ROW_HEIGHT))
+                    .setSize(new V3(ROW_WIDTH, ROW_HEIGHT))
                     .setCarveSize(2);
             plate.setColor(AbstractMenu.SURFACE_DIVIDER);
             element.addChild(plate, bannerSlot, shade, title);
@@ -201,7 +189,7 @@ final class AbuseRollElement extends VerticalLayout {
             if (pictured) {
                 bannerSlot.addChild(images.computeIfAbsent(banner, path ->
                         SimulatorTexture.image(SimulatorTexture.register(path))
-                                .setSize(new V3(WIDTH, ROW_HEIGHT, 1))));
+                                .setSize(new V3(ROW_WIDTH, ROW_HEIGHT, 1))));
             }
         }
 

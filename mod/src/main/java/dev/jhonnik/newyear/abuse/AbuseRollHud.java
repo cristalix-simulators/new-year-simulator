@@ -1,7 +1,5 @@
 package dev.jhonnik.newyear.abuse;
 
-import gg.cristalix.enginex.sound.SoundPlayer;
-import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.ui.HudContainer;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
@@ -19,7 +17,8 @@ import gg.cristalix.enginex.util.TextUtil;
 
 /**
  * Roulette shown to every player right below the top HUD: the card slides in, the reel runs fast and then slower and
- * stops on the won event, the result stays for a while and the card slides out again.
+ * stops on the won event. A moment later the card slides out and the won event is shown in the middle of the screen
+ * with its sound.
  * Optional: a mod opts in by registering this bean.
  */
 public class AbuseRollHud implements Bean {
@@ -29,14 +28,20 @@ public class AbuseRollHud implements Bean {
     private static final double SLIDE_DISTANCE = 120;
     private static final double SHOW_SECONDS = 0.35;
     private static final double HIDE_SECONDS = 0.3;
-    private static final long RESULT_HOLD_MILLIS = 5000;
+    /**
+     * How long the stopped reel is seen before the card makes way for the splash of the won event.
+     */
+    private static final long RESULT_HOLD_MILLIS = 800;
 
     private final String headerKey;
     private final String anonymousHeaderKey;
     private final TopHud topHud;
     private final HudContainer container = new HudContainer();
+    private final AbuseStartSplash splash;
 
     private AbuseRollElement element;
+    private String winnerTitle;
+    private String winnerBanner;
     private String description;
     private String sound;
     private long startTime;
@@ -47,12 +52,14 @@ public class AbuseRollHud implements Bean {
     /**
      * @param headerKey          i18n key of the header, its argument is the player who spun
      * @param anonymousHeaderKey i18n key of the header when nobody is known
+     * @param splashLabelKey     i18n key of the label over the won event in the middle of the screen
      * @param topHud             the top HUD, the card sits below it
      */
-    public AbuseRollHud(String headerKey, String anonymousHeaderKey, TopHud topHud) {
+    public AbuseRollHud(String headerKey, String anonymousHeaderKey, String splashLabelKey, TopHud topHud) {
         this.headerKey = headerKey;
         this.anonymousHeaderKey = anonymousHeaderKey;
         this.topHud = topHud;
+        this.splash = new AbuseStartSplash(splashLabelKey);
     }
 
     @Override
@@ -61,6 +68,7 @@ public class AbuseRollHud implements Bean {
         container.setOriginAndAlign(Relative.TOP);
         container.setPos(new V3(0, MIN_TOP));
         container.registerEvent(PreTransformEvent.class, event -> frame());
+        splash.init();
 
         MessageService.registerListener(AbuseRollClientPayload.class, AbuseRollClientPayload.CHANNEL,
                 payload -> Enginex.getMinecraft().execute(() -> onRoll(payload)));
@@ -70,11 +78,16 @@ public class AbuseRollHud implements Bean {
 
     private void onRoll(AbuseRollClientPayload payload) {
         remove();
+        splash.clear();
         if (payload.getTitles() == null || payload.getTitles().isEmpty()
                 || payload.getWinnerIndex() < 0 || payload.getWinnerIndex() >= payload.getTitles().size()) {
             return;
         }
 
+        int winner = payload.getWinnerIndex();
+        winnerTitle = payload.getTitles().get(winner);
+        winnerBanner = payload.getBanners() != null && winner < payload.getBanners().size()
+                ? payload.getBanners().get(winner) : null;
         description = payload.getWinnerDescription();
         sound = payload.getWinnerSound();
         durationMillis = Math.max(1, payload.getDurationMillis());
@@ -119,13 +132,11 @@ public class AbuseRollHud implements Bean {
         long over = System.currentTimeMillis() - startTime - durationMillis;
         if (over >= 0 && !finished) {
             finished = true;
-            element.showWinner(description);
-            if (sound != null && !sound.isEmpty()) {
-                SoundPlayer.play(NewYearSound.url(sound), 0.6f, 1.0f);
-            }
+            element.showWinner();
         }
         if (over >= RESULT_HOLD_MILLIS && !hiding) {
             hideAnimated();
+            splash.show(winnerTitle, winnerBanner, description, sound);
         }
     }
 

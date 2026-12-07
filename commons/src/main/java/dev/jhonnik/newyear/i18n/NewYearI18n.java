@@ -68,6 +68,7 @@ public final class NewYearI18n {
     public static final String RACE_HUD_PASSED_OTHER = "i18n.simulator.new_year.race.hud.passed_other";
     public static final String ABUSE_ROLL_HEADER = "i18n.simulator.new_year.abuse.roll.header";
     public static final String ABUSE_ROLL_HEADER_ANONYMOUS = "i18n.simulator.new_year.abuse.roll.header_anonymous";
+    public static final String ABUSE_ROLL_SPLASH = "i18n.simulator.new_year.abuse.roll.splash";
 
     // Common
     public static final String COMMON_LEVEL = "i18n.simulator.new_year.common.level";
@@ -76,6 +77,7 @@ public final class NewYearI18n {
     public static final String COMMON_REBIRTHS = "i18n.simulator.new_year.common.rebirths";
     public static final String COMMON_FIRST_TOY_MONEY = "i18n.simulator.new_year.common.first_toy_money";
     public static final String COMMON_PLAYTIME = "i18n.simulator.new_year.common.playtime";
+    public static final String COMMON_TOP_PLACE = "i18n.simulator.new_year.common.top_place";
     public static final String COMMON_FLOWERS = "i18n.simulator.new_year.common.flowers";
     public static final String COMMON_WOOD = "i18n.simulator.new_year.common.wood";
     public static final String COMMON_DELIVERY = "i18n.simulator.new_year.common.delivery";
