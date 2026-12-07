@@ -89,6 +89,7 @@ import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
+import dev.jhonnik.newyear.glossary.RebirthGlossaryDetailsProvider;
 import dev.jhonnik.newyear.glossary.ToyGlossaryDetailsProvider;
 import dev.jhonnik.newyear.glossary.listener.ToyGlossaryItemsPayloadListener;
 import dev.jhonnik.newyear.guide.GuideGiftService;
@@ -1105,6 +1106,9 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
 
         glossaryService.registerDetailsProvider(
                 new ToyGlossaryDetailsProvider(gameObjectService, worldService)
+        );
+        glossaryService.registerDetailsProvider(
+                new RebirthGlossaryDetailsProvider(configModule.getRebirthConfig().get(), worldService)
         );
 
         glossaryService.addCategory(GlossaryCategory.PET);
