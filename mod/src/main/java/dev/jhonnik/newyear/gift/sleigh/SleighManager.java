@@ -3,6 +3,7 @@ package dev.jhonnik.newyear.gift.sleigh;
 import dev.jhonnik.newyear.player.hud.tophud.TopHudVisibility;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.Bean;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.jhonnik.newyear.ui.NewYearMenuTheme;
 import dev.matswuuu.simulator.visual.VisualManager;
 import dev.xdark.clientapi.event.input.KeyPress;
@@ -115,7 +116,19 @@ public final class SleighManager implements Bean {
         send(SleighPayload.Action.CANCEL_ORDER, id, false, 0);
     }
 
+    public void handIn(UUID id) {
+        send(SleighPayload.Action.HAND_IN, id, false, 0);
+    }
+
+    public void upgrade(SleighUpgradeType type) {
+        send(SleighPayload.Action.UPGRADE, null, false, 0, type);
+    }
+
     private void send(SleighPayload.Action action, UUID orderId, boolean orders, int wood) {
+        send(action, orderId, orders, wood, null);
+    }
+
+    private void send(SleighPayload.Action action, UUID orderId, boolean orders, int wood, SleighUpgradeType upgrade) {
         if (pending != null) {
             return;
         }
@@ -125,6 +138,7 @@ public final class SleighManager implements Bean {
         request.setOrderId(orderId);
         request.setOrdersMode(orders);
         request.setWoodCount(wood);
+        request.setUpgrade(upgrade);
         if (view != null) {
             request.setSessionId(view.getSessionId());
             request.setAttemptId(view.getAttemptId());
@@ -163,9 +177,6 @@ public final class SleighManager implements Bean {
         if (payload.isOpen()) {
             pending = null;
         }
-        if (payload.getError() != null && !payload.getError().isEmpty()) {
-            hud.showError(payload.getError());
-        }
         view = payload;
         viewWorld = world;
         receivedAt = System.currentTimeMillis();
@@ -177,9 +188,14 @@ public final class SleighManager implements Bean {
         }
         flightVisual.update(payload, receivedAt);
         if (payload.isOpen() && !flying && Enginex.getScreen() == null) {
+            menu.prepare(payload.isDelivery());
             menu.open();
         }
         menu.render(payload);
+        menu.updateCountdown(payload, 0);
+        if (payload.getError() != null && !payload.getError().isEmpty()) {
+            showError(payload.getError());
+        }
         hud.setFlightVisible(flying);
         station.tick();
     }
@@ -197,9 +213,7 @@ public final class SleighManager implements Bean {
         long now = System.currentTimeMillis();
         if (pending != null && now - pendingAt > REQUEST_TIMEOUT_MILLIS) {
             pending = null;
-            if (view != null) {
-                menu.render(view);
-            }
+            showError(SimulatorI18n.COMMON_UNEXPECTED_ERROR);
         }
 
         station.tick();
@@ -210,6 +224,7 @@ public final class SleighManager implements Bean {
             menu.render(view);
             menu.updateCountdown(view, now - receivedAt);
         }
+        // A flight that waits for the choice of the player is not stuck.
         if (flying && view != null && elapsed() > view.getDurationMillis() + 15000) {
             flightVisual.clear();
             hud.setFlightVisible(false);
@@ -219,6 +234,9 @@ public final class SleighManager implements Bean {
     }
 
     private void clearView() {
+        if (Enginex.getCurrentScreen() == menu) {
+            menu.close();
+        }
         station.hideHint();
         if (view != null) {
             flightVisual.clear();
@@ -230,6 +248,14 @@ public final class SleighManager implements Bean {
         pending = null;
         submittedAttempt = null;
         revision = -1;
+    }
+
+    private void showError(String error) {
+        if (Enginex.getCurrentScreen() == menu) {
+            menu.raiseError(error);
+        } else {
+            hud.showError(error);
+        }
     }
 
     private long elapsed() {

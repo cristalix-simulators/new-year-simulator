@@ -87,6 +87,7 @@ import dev.jhonnik.newyear.gift.sleigh.listener.SleighVisibilitySettingsHandler;
 import dev.jhonnik.newyear.gift.sleigh.listener.SleighRequestListener;
 import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
+import dev.jhonnik.newyear.gift.sleigh.upgrade.SleighUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.GiftUpgradeService;
 import dev.jhonnik.newyear.gift.upgrade.listener.GiftUpgradePayloadListener;
 import dev.jhonnik.newyear.glossary.RebirthGlossaryDetailsProvider;
@@ -519,7 +520,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 guideGiftService,
                 guideService,
                 newYearStatService,
-                giftLockService
+                giftLockService,
+                new SleighUpgradeService(configModule.getGiftDeliveryConfig(), sleighOrderService)
         );
         scheduler.repeat(sleighService::tick, 1L, 1L);
 
@@ -1060,7 +1062,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 player -> leaderboardService.getLeaderboard("lb-money1")
                         .map(leaderboard -> {
                             long rank = leaderboard.getPlayerRank(player.getId());
-                            return rank < 0 ? leaderboard.getEntriesLimit() + "+" : "#" + (rank + 1);
+                            return rank < 0 ? leaderboard.getEntriesLimit() + "+" : "#" + rank;
                         })
                         .orElse("#?")
         );
@@ -1100,6 +1102,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         elfSimulationService,
                         elfVisualService,
                         recyclerService,
+                        sleighService,
                         playerSession
                 )
         );
@@ -1296,7 +1299,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                         .onPlayerPressed((bukkitPlayer, _) -> {
                             NewYearPlayer player = bukkitPlayer.getBungeePlayer();
                             if (player != null) {
-                                sleighService.open(player);
+                                sleighService.openOrders(player);
                             }
                         })
                         .build();

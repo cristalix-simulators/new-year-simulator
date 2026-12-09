@@ -19,17 +19,21 @@ import java.util.Locale;
 
 final class SleighFlightHud extends Container {
 
-    private static final double WIDTH = 440;
+    /** Wide enough for the key hints of every phase in one row. */
+    private static final double WIDTH = 520;
     private static final double INSET = 14;
     private static final double CONTENT = WIDTH - INSET * 2;
     private static final double BOTTOM_OFFSET = -116;
 
-    private static final double HEADER_Y = 14;
-    private static final double RULE_Y = 38;
-    private static final double INSTRUCTION_Y = 48;
-    private static final double FIRST_ROW_Y = 74;
+    private static final double PHASE_SCALE = 1.3;
+    private static final double HEADER_GAP = 12;
+    private static final double LINE_GAP = 4;
+    private static final double RULE_GAP = 8;
+    private static final double BLOCK_GAP = 10;
     private static final double TIMING_HEIGHT = 22;
     private static final double KEYS_HEIGHT = 24;
+    private static final double KEY_LABEL_GAP = 6;
+    private static final double KEY_GROUP_GAP = 14;
     private static final double FUEL_WIDTH = 24;
     private static final double FUEL_BORDER = 2;
     static final String FUEL_ICON = "\ue3bb";
@@ -43,24 +47,26 @@ final class SleighFlightHud extends Container {
 
     private final Text phase = new Text()
             .setFont(Font.MINECRAFT_FIVE)
+            .setScale(PHASE_SCALE)
             .setColor(NewYearMenuTheme.TITLE)
-            .setPos(new V3(INSET, HEADER_Y))
             .setInteractive(false);
 
     private final Text gift = new Text()
             .setColor(NewYearMenuTheme.MUTED)
-            .setOrigin(Relative.TOP_RIGHT)
-            .setPos(new V3(WIDTH - INSET, HEADER_Y + 2))
             .setInteractive(false);
 
     private final Rectangle rule = new Rectangle()
             .setSize(new V3(CONTENT, 2))
-            .setPos(new V3(INSET, RULE_Y))
             .setColor(NewYearMenuTheme.BORDER)
             .setInteractive(false);
 
     private final Text instruction = new Text()
-            .setPos(new V3(INSET, INSTRUCTION_Y))
+            .setClientAutoSkip(CONTENT / 2)
+            .setInteractive(false);
+
+    private final Text flightBonus = new Text()
+            .setClientAutoSkip(CONTENT / 2)
+            .setColor(AbstractMenu.SUCCESS_HOVER)
             .setInteractive(false);
 
     private final Container timing = new Container()
@@ -94,15 +100,11 @@ final class SleighFlightHud extends Container {
             .setInteractive(false);
     private String fuelTooltip;
 
-    private final Text dropLabel = new Text(NewYearI18n.SLEIGH_DROP_CONTROL).setInteractive(false);
-    private final Text returnLabel = new Text(NewYearI18n.SLEIGH_RETURN_CONTROL).setInteractive(false);
-    private final HorizontalLayout keys = new HorizontalLayout()
-            .setSpacing(6)
-            .setOrigin(Relative.TOP)
-            .setChildOrigin(Relative.CENTER)
-            .setInteractive(false);
+    private final KeyHint drop = new KeyHint("SPACE", NewYearI18n.SLEIGH_DROP_CONTROL);
+    private final KeyHint back = new KeyHint("R", NewYearI18n.SLEIGH_RETURN_CONTROL);
 
-    private Boolean layoutWithTiming;
+    /** What the current layout was made for; a change of any of it lays the HUD out again. */
+    private String layoutKey;
     private String error = "";
     private long errorUntil;
 
@@ -120,57 +122,141 @@ final class SleighFlightHud extends Container {
                         .setShadow(true).setInteractive(false)
         );
 
-        keys.addChild(
-                keycap("SPACE"), dropLabel,
-                new Container().setSize(new V3(14, KEYS_HEIGHT)).setInteractive(false),
-                keycap("R"), returnLabel
-        );
-
-        addChild(background, phase, gift, rule, instruction, timing, keys);
-        layout(false);
+        addChild(background, phase, gift, rule, instruction, flightBonus, timing, drop.group, back.group);
     }
 
-    private static CarvedRectangle keycap(String key) {
-        Text text = new Text(key).setOriginAndAlign(Relative.CENTER).setInteractive(false);
-        double width = Math.max(24, Math.ceil(text.getSizeX() / 2) * 2 + 12);
-        return new CarvedRectangle()
-                .setSize(new V3(width, KEYS_HEIGHT))
-                .setCarveSize(2)
-                .setColor(NewYearMenuTheme.CARD)
-                .setOutlineColor(NewYearMenuTheme.BORDER)
-                .setInteractive(false)
-                .addChild(text);
+    /** A key cap with what the key does next to it. */
+    private static final class KeyHint {
+
+        private final HorizontalLayout group = new HorizontalLayout()
+                .setSpacing(KEY_LABEL_GAP)
+                .setOrigin(Relative.TOP_LEFT)
+                .setChildOrigin(Relative.CENTER)
+                .setInteractive(false);
+        private final double capWidth;
+        private final Text label;
+
+        private KeyHint(String key, String action) {
+            Text text = new Text(key).setOriginAndAlign(Relative.CENTER).setInteractive(false);
+            capWidth = Math.max(24, Math.ceil(text.getSizeX() / 2) * 2 + 12);
+            CarvedRectangle cap = new CarvedRectangle()
+                    .setSize(new V3(capWidth, KEYS_HEIGHT))
+                    .setCarveSize(2)
+                    .setColor(NewYearMenuTheme.CARD)
+                    .setOutlineColor(NewYearMenuTheme.BORDER)
+                    .setInteractive(false)
+                    .addChild(text);
+            label = new Text(action).setInteractive(false);
+            group.addChild(cap, label);
+        }
+
+        private double width() {
+            return capWidth + KEY_LABEL_GAP + label.getSizeX();
+        }
     }
 
-    /** Keeps the text on one line, shrinking it when it does not fit. */
-    private static void fit(Text text, String value, double width, double maxScale) {
-        String clean = value == null ? "" : value.replace('\n', ' ');
-        text.setValue(TextUtil.getLocalizedText(clean));
-        text.setScale(Math.min(maxScale, width / Math.max(1, text.getSizeX())));
-    }
-
-    private void layout(boolean withTiming) {
-        if (layoutWithTiming != null && layoutWithTiming == withTiming) {
+    /**
+     * Sets the text at its own scale and wraps it by its real width: the Five font and a scale above one are
+     * measured wrong by the automatic wrap.
+     */
+    private static void wrapScaled(Text text, String value, double width, double scale) {
+        String localized = TextUtil.getLocalizedText(value == null ? "" : value);
+        text.setValue(localized);
+        if (text.getSizeX() * scale <= width) {
             return;
         }
-        layoutWithTiming = withTiming;
-        timing.setEnabled(withTiming);
+        StringBuilder lines = new StringBuilder();
+        String line = "";
+        for (String word : localized.split(" ")) {
+            String candidate = line.isEmpty() ? word : line + " " + word;
+            text.setValue(candidate);
+            if (!line.isEmpty() && text.getSizeX() * scale > width) {
+                lines.append(line).append('\n');
+                line = word;
+            } else {
+                line = candidate;
+            }
+        }
+        text.setValue(lines + line);
+    }
 
-        double keyRowHeight = Math.max(KEYS_HEIGHT, keys.getSizeY());
-        double bottomPadding = INSET;
-        double y = FIRST_ROW_Y;
-        fuelGauge.setSize(new V3(FUEL_WIDTH, FIRST_ROW_Y + keyRowHeight + bottomPadding));
+    /**
+     * Lays the HUD out from the top: the phase with the gift beside it, or under it when both do not fit, the rule,
+     * the instruction and the flight bonus, which wrap, the timing bar while the window is open, and the key hints:
+     * the drop at the left edge, the return at the right one.
+     */
+    private void layout(String phaseText, String giftText, String instructionText, String bonusText,
+                        boolean withTiming) {
+        double y = INSET;
 
-        if (withTiming) {
-            timing.setPos(new V3(INSET, y));
-            y += TIMING_HEIGHT + ROW_GAP;
+        wrapScaled(phase, phaseText, CONTENT, PHASE_SCALE);
+        phase.setPos(new V3(INSET, y));
+        double phaseHeight = phase.getSizeY() * PHASE_SCALE;
+        double phaseWidth = phase.getSizeX() * PHASE_SCALE;
+
+        gift.setEnabled(!giftText.isEmpty());
+        gift.setClientAutoSkip(-1);
+        gift.setValue(giftText);
+        if (giftText.isEmpty()) {
+            y += phaseHeight;
+        } else if (phaseWidth + HEADER_GAP + gift.getSizeX() <= CONTENT) {
+            double rowHeight = Math.max(phaseHeight, gift.getSizeY());
+            gift.setOrigin(Relative.TOP_RIGHT);
+            gift.setPos(new V3(WIDTH - INSET, y + (rowHeight - gift.getSizeY()) / 2));
+            phase.setPos(new V3(INSET, y + (rowHeight - phaseHeight) / 2));
+            y += rowHeight;
+        } else {
+            y += phaseHeight + LINE_GAP;
+            gift.setClientAutoSkip(CONTENT / 2);
+            gift.setOrigin(Relative.TOP_LEFT);
+            gift.setPos(new V3(INSET, y));
+            y += gift.getSizeY();
         }
 
-        keys.setPos(new V3(WIDTH / 2, y));
-        y += keyRowHeight + bottomPadding;
+        y += RULE_GAP;
+        rule.setPos(new V3(INSET, y));
+        y += 2 + RULE_GAP;
 
+        instruction.setValue(instructionText);
+        instruction.setPos(new V3(INSET, y));
+        y += instruction.getSizeY();
+
+        flightBonus.setEnabled(!bonusText.isEmpty());
+        if (!bonusText.isEmpty()) {
+            flightBonus.setValue(bonusText);
+            y += LINE_GAP;
+            flightBonus.setPos(new V3(INSET, y));
+            y += flightBonus.getSizeY();
+        }
+        y += BLOCK_GAP;
+
+        // The fuel gauge stands beside the panel without the timing bar.
+        double timingHeight = withTiming ? TIMING_HEIGHT + ROW_GAP : 0;
+        timing.setEnabled(withTiming);
+        if (withTiming) {
+            timing.setPos(new V3(INSET, y));
+            y += timingHeight;
+        }
+
+        y += layoutKeys(y);
+        y += INSET;
+
+        y = Math.ceil(y / 2) * 2;
         setSize(new V3(WIDTH, y));
         background.setSize(new V3(WIDTH, y));
+        fuelGauge.setSize(new V3(FUEL_WIDTH, y - timingHeight));
+    }
+
+    /**
+     * Places the drop key at the left edge and the return key at the right one, and returns the height they take.
+     * When both do not fit in one row the return goes to a second one, still at the right edge.
+     */
+    private double layoutKeys(double top) {
+        drop.group.setPos(new V3(INSET, top));
+        boolean oneRow = drop.width() + KEY_GROUP_GAP + back.width() <= CONTENT;
+        double backY = oneRow ? top : top + KEYS_HEIGHT + ROW_GAP;
+        back.group.setPos(new V3(INSET + CONTENT - back.width(), backY));
+        return backY - top + KEYS_HEIGHT;
     }
 
     CarvedRectangle getFuelGauge() {
@@ -189,14 +275,11 @@ final class SleighFlightHud extends Container {
 
     void update(SleighPayload.View view, long elapsed, boolean submitted) {
         boolean window = view.isWindow() && !submitted;
-        layout(window);
 
-        // header: phase on the left, gift on the right, half of the width each
-        fit(phase, view.isReturning() ? NewYearI18n.SLEIGH_RETURNING : submitted ? NewYearI18n.SLEIGH_GIFT_DROPPED
-                : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT, CONTENT / 2 - 6, 1.3);
-        phase.setColor(window ? AbstractMenu.SUCCESS_HOVER : NewYearMenuTheme.TITLE);
-        fit(gift, view.isReturning() ? "" : " " + TextUtil.getLocalizedText(view.getGiftName()), CONTENT / 2 - 6, 1);
-        background.setOutlineColor(window ? AbstractMenu.SUCCESS : NewYearMenuTheme.BORDER);
+        String phaseText = view.isReturning() ? NewYearI18n.SLEIGH_RETURNING
+                : submitted ? NewYearI18n.SLEIGH_GIFT_DROPPED
+                : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT;
+        String giftText = view.isReturning() || view.getGiftName() == null ? "" : TextUtil.getLocalizedText(view.getGiftName());
 
         // instruction, server message or error
         boolean hasError = System.nanoTime() < errorUntil;
@@ -208,7 +291,20 @@ final class SleighFlightHud extends Container {
         if (hasError || (!window && message != null && !message.isEmpty())) {
             line = message;
         }
-        fit(instruction, line, CONTENT, 1);
+        String instructionText = TextUtil.getLocalizedText(line);
+        String bonusText = view.getFlightBonus() > 0 && !view.isReturning()
+                ? TextUtil.getLocalizedText(SimulatorI18n.of(NewYearI18n.SLEIGH_FLIGHT_BONUS, Math.round(view.getFlightBonus() * 100)))
+                : "";
+
+        String key = phaseText + '\u0000' + giftText + '\u0000' + instructionText + '\u0000' + bonusText
+                + '\u0000' + window;
+        if (!key.equals(layoutKey)) {
+            layoutKey = key;
+            layout(phaseText, giftText, instructionText, bonusText, window);
+        }
+
+        phase.setColor(window ? AbstractMenu.SUCCESS_HOVER : NewYearMenuTheme.TITLE);
+        background.setOutlineColor(window ? AbstractMenu.SUCCESS : NewYearMenuTheme.BORDER);
         instruction.setColor(hasError ? AbstractMenu.DANGER_HOVER : Palette.WHITE);
 
         // drop timing bar
@@ -224,8 +320,8 @@ final class SleighFlightHud extends Container {
         updateFuel(view, elapsed);
 
         // keys: available are white, unavailable are muted
-        dropLabel.setColor(window ? Palette.WHITE : NewYearMenuTheme.MUTED);
-        returnLabel.setColor(view.isReturning() ? NewYearMenuTheme.MUTED : Palette.WHITE);
+        drop.label.setColor(window ? Palette.WHITE : AbstractMenu.TEXT_HOVER);
+        back.label.setColor(view.isReturning() ? NewYearMenuTheme.MUTED : Palette.WHITE);
     }
 
     private void updateFuel(SleighPayload.View view, long elapsed) {

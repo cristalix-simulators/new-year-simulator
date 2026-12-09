@@ -9,6 +9,7 @@ import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerSession;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.gift.sleigh.SleighService;
 import dev.jhonnik.newyear.recycler.RecyclerService;
 import dev.jhonnik.newyear.resource.NewYearResourceObject;
 import dev.jhonnik.newyear.tool.ToolService;
@@ -31,6 +32,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     private final ElfSimulationService elfSimulationService;
     private final ElfVisualService elfVisualService;
     private final RecyclerService recyclerService;
+    private final SleighService sleighService;
     private final NewYearPlayerSession session;
 
     public NewYearRebornHandler(
@@ -42,6 +44,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
             ElfSimulationService elfSimulationService,
             ElfVisualService elfVisualService,
             RecyclerService recyclerService,
+            SleighService sleighService,
             NewYearPlayerSession session
     ) {
         super(rebirthConfig);
@@ -53,6 +56,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         this.elfSimulationService = elfSimulationService;
         this.elfVisualService = elfVisualService;
         this.recyclerService = recyclerService;
+        this.sleighService = sleighService;
         this.session = session;
     }
 
@@ -86,6 +90,7 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
         }
 
         recyclerService.resetForRebirth(player);
+        sleighService.resetForRebirth(player);
         player.getWrappingPaperCrafts().clear();
         player.getToyMachineCooldownEndsAt().clear();
 

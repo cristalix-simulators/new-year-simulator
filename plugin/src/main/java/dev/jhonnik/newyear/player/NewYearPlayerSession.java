@@ -131,7 +131,7 @@ public class NewYearPlayerSession {
         patronService.destroy(player.getId());
         catService.forget(player.getId());
         nightVignetteService.forget(player.getPlayer());
-        fallingSnowService.forget(player.getId());
+        fallingSnowService.restart(player.getId());
     }
 
 }

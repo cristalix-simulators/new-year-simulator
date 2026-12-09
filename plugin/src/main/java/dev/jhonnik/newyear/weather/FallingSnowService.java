@@ -21,7 +21,8 @@ import java.util.UUID;
 public final class FallingSnowService implements UpdateSettingsHandler<NewYearPlayer, SimulatorPlayerSettings> {
 
     private static final SheetEffect SNOW = ParticleEffect.sheets(SheetPattern.SNOW_FLAKES, SheetScroll.DRIFTING)
-            .radius(16)
+            .radius(20)
+            .density(0.9)
             .brightened();
 
     /**
@@ -72,13 +73,6 @@ public final class FallingSnowService implements UpdateSettingsHandler<NewYearPl
         if (handle != null) {
             handle.stop();
         }
-    }
-
-    /**
-     * The player left, there is nothing to send to them.
-     */
-    public void forget(UUID playerId) {
-        snow.remove(playerId);
     }
 
     public void shutdown() {

@@ -34,7 +34,10 @@ public final class SleighPlayerListener implements Listener {
         }
         Location from = event.getFrom();
         Location to = event.getTo();
-        if (from.getWorld().equals(to.getWorld()) && from.distanceSquared(to) > 0) {
+        // The client moves the player along with the sleigh; anything else keeps the player where they are.
+        NewYearPlayer player = event.getPlayer().getBungeePlayer();
+        if (from.getWorld().equals(to.getWorld()) && from.distanceSquared(to) > 0
+                && (player == null || !service.acceptFlightMove(player, to))) {
             Location location = from.clone();
             location.setYaw(to.getYaw());
             location.setPitch(to.getPitch());

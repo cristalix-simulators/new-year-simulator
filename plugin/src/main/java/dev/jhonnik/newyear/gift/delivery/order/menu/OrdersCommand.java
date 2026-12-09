@@ -24,7 +24,7 @@ public final class OrdersCommand extends BukkitCommand {
         NewYearPlayer player = bukkitPlayer.getBungeePlayer();
 
         if (player != null) {
-            service.open(player);
+            service.openOrders(player);
         }
     }
 }

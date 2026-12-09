@@ -1,6 +1,8 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
 import com.google.gson.annotations.SerializedName;
+import dev.jhonnik.newyear.toy.ToyCondition;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Getter;
@@ -21,7 +23,9 @@ public final class SleighPayload {
         @SerializedName("START") START,
         @SerializedName("HIT") HIT,
         @SerializedName("STOP") STOP,
-        @SerializedName("CANCEL_ORDER") CANCEL_ORDER
+        @SerializedName("CANCEL_ORDER") CANCEL_ORDER,
+        @SerializedName("HAND_IN") HAND_IN,
+        @SerializedName("UPGRADE") UPGRADE
     }
 
     @Getter
@@ -49,6 +53,10 @@ public final class SleighPayload {
         @SerializedName("woodCount")
         private int woodCount;
 
+        /** The upgrade to buy with {@link Action#UPGRADE}. */
+        @SerializedName("upgrade")
+        private SleighUpgradeType upgrade;
+
         @SerializedName("elapsedMillis")
         private long elapsedMillis;
     }
@@ -66,11 +74,56 @@ public final class SleighPayload {
         @SerializedName("rarity")
         private Rarity rarity;
 
+        @SerializedName("kind")
+        private SleighOrderKind kind;
+
+        /** Previews of the gift and, for a named order, of the toy inside it. */
+        @SerializedName("giftModel")
+        private ModelDisplay giftModel;
+
+        @SerializedName("toyModel")
+        private ModelDisplay toyModel;
+
+        /** The toy a named order asks for, null for a regular one. */
+        @SerializedName("toyName")
+        private String toyName;
+
+        @SerializedName("toyRarity")
+        private Rarity toyRarity;
+
+        /** Star conditions: null or zero when the order has no such star. */
+        @SerializedName("minToyRarity")
+        private Rarity minToyRarity;
+
+        @SerializedName("minCondition")
+        private ToyCondition minCondition;
+
+        @SerializedName("minWeight")
+        private double minWeight;
+
         @SerializedName("ready")
         private boolean ready;
 
+        /** Whether the reserved gift meets each star condition, meaningful only when the order is ready. */
+        @SerializedName("toyRarityMet")
+        private boolean toyRarityMet;
+
+        @SerializedName("conditionMet")
+        private boolean conditionMet;
+
+        @SerializedName("weightMet")
+        private boolean weightMet;
+
+        /** The extra pay of the order without stars and the extra pay of each met star. */
         @SerializedName("bonus")
         private double bonus;
+
+        @SerializedName("starBonus")
+        private double starBonus;
+
+        /** What handing the order in at the sleigh pays, null while it is not ready. */
+        @SerializedName("payout")
+        private BigNumber payout;
     }
 
     @Getter
@@ -92,6 +145,13 @@ public final class SleighPayload {
         @SerializedName("open")
         private boolean open;
 
+        /**
+         * Whether the opened menu shows the delivery tab. It does when opened at the sleigh, while the orders key
+         * shows only the orders.
+         */
+        @SerializedName("delivery")
+        private boolean delivery;
+
         @SerializedName("flying")
         private boolean flying;
 
@@ -100,6 +160,17 @@ public final class SleighPayload {
 
         @SerializedName("window")
         private boolean window;
+
+        /** The extra pay the next successful delivery of this flight earns on top of the order. */
+        @SerializedName("flightBonus")
+        private double flightBonus;
+
+        /** How the extra pay of a flight with orders grows: by this much for each delivery, up to the maximum. */
+        @SerializedName("flightBonusPerDelivery")
+        private double flightBonusPerDelivery;
+
+        @SerializedName("maximumFlightBonus")
+        private double maximumFlightBonus;
 
         @SerializedName("night")
         private boolean night;
@@ -142,6 +213,12 @@ public final class SleighPayload {
 
         @SerializedName("maxRefuelWood")
         private int maxRefuelWood = 100;
+
+        @SerializedName("availableWood")
+        private BigNumber availableWood;
+
+        @SerializedName("fuelPerWood")
+        private double fuelPerWood;
 
         @SerializedName("nextOrderMillis")
         private long nextOrderMillis;
@@ -190,5 +267,53 @@ public final class SleighPayload {
 
         @SerializedName("orders")
         private List<OrderView> orders = new ArrayList<>();
+
+        @SerializedName("slots")
+        private int slots;
+
+        /** The slots after the next upgrade, zero when the slots are at their maximum. */
+        @SerializedName("nextSlots")
+        private int nextSlots;
+
+        @SerializedName("slotUpgradeCost")
+        private BigNumber slotUpgradeCost;
+
+        @SerializedName("slotUpgradeAffordable")
+        private boolean slotUpgradeAffordable;
+
+        /** The upgrades of the sleigh itself: tank, fuel use, speed and drop zone. */
+        @SerializedName("upgrades")
+        private List<UpgradeView> upgrades = new ArrayList<>();
+    }
+
+    /**
+     * A sleigh upgrade: how many levels are bought, the bonus it gives now and after the next level, and its price.
+     * The bonus is extra fuel for the tank and a share for the others: fuel saved, speed added, drop zone widened.
+     * The price is null when the upgrade is at its maximum.
+     */
+    @Getter
+    @Setter
+    public static final class UpgradeView {
+
+        @SerializedName("type")
+        private SleighUpgradeType type;
+
+        @SerializedName("level")
+        private int level;
+
+        @SerializedName("maximumLevel")
+        private int maximumLevel;
+
+        @SerializedName("current")
+        private double current;
+
+        @SerializedName("next")
+        private double next;
+
+        @SerializedName("cost")
+        private BigNumber cost;
+
+        @SerializedName("affordable")
+        private boolean affordable;
     }
 }
