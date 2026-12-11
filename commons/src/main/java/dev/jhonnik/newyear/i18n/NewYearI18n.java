@@ -72,6 +72,7 @@ public final class NewYearI18n {
 
     // Common
     public static final String COMMON_LEVEL = "i18n.simulator.new_year.common.level";
+    public static final String COMMON_CRAFT_STATION_OPEN = "i18n.simulator.new_year.common.craft_station_open";
     public static final String COMMON_SNOWFLAKES = "i18n.simulator.new_year.common.snowflakes";
     public static final String COMMON_MONEY = "i18n.simulator.new_year.common.money";
     public static final String COMMON_REBIRTHS = "i18n.simulator.new_year.common.rebirths";
@@ -146,6 +147,15 @@ public final class NewYearI18n {
     public static final String GIFT_GIFT_CRAFT_MENU_START_ASSEMBLY = "i18n.simulator.new_year.gift.gift_craft_menu.start_assembly";
     public static final String GIFT_GIFT_CRAFT_MENU_TOY = "i18n.simulator.new_year.gift.gift_craft_menu.toy";
     public static final String GIFT_GIFT_CRAFT_MENU_COMPONENTS = "i18n.simulator.new_year.gift.gift_craft_menu.components";
+    public static final String GIFT_CRAFT_ORDERS = "i18n.simulator.new_year.gift.gift_craft_menu.orders";
+    public static final String GIFT_CRAFT_ORDERS_COUNT = "i18n.simulator.new_year.gift.gift_craft_menu.orders_count";
+    public static final String GIFT_CRAFT_ORDERS_EMPTY = "i18n.simulator.new_year.gift.gift_craft_menu.orders_empty";
+    public static final String GIFT_CRAFT_ORDER_PAPER = "i18n.simulator.new_year.gift.gift_craft_menu.order_paper";
+    public static final String GIFT_CRAFT_ORDER_EXPAND = "i18n.simulator.new_year.gift.gift_craft_menu.order_expand";
+    public static final String GIFT_CRAFT_ORDER_COLLAPSE = "i18n.simulator.new_year.gift.gift_craft_menu.order_collapse";
+    public static final String GIFT_CRAFT_ORDER_TOY_WISHES = "i18n.simulator.new_year.gift.gift_craft_menu.order_toy_wishes";
+    public static final String GIFT_CRAFT_ORDER_ANY_TOY = "i18n.simulator.new_year.gift.gift_craft_menu.order_any_toy";
+    public static final String GIFT_CRAFT_ORDER_MATCH = "i18n.simulator.new_year.gift.gift_craft_menu.order_match";
     public static final String GIFT_GIFT_CRAFT_MENU_HOLD_LMB_AND_MOVE = "i18n.simulator.new_year.gift.gift_craft_menu.hold_lmb_and_move";
     public static final String GIFT_GIFT_CRAFT_MENU_WRAPPING_PAPER_LOWER = "i18n.simulator.new_year.gift.gift_craft_menu.wrapping_paper_lower";
     public static final String GIFT_GIFT_CRAFT_MENU_TUTORIAL_SELECT_COMPONENTS = "i18n.simulator.new_year.gift.gift_craft_menu.tutorial_select_components";
@@ -309,6 +319,20 @@ public final class NewYearI18n {
     public static final String CAT_CAT_MENU_YOUR_COLLECTION = "i18n.simulator.new_year.cat.cat_menu.your_collection";
     public static final String CAT_CAT_MENU_PLATE_STAT = "i18n.simulator.new_year.cat.cat_menu.plate_stat";
     public static final String CAT_CAT_MENU_RESET_POSITION = "i18n.simulator.new_year.cat.cat_menu.reset_position";
+    public static final String CAT_CAT_MENU_RESET_POSITION_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.reset_position_tooltip";
+    public static final String CAT_CAT_MENU_BALANCE_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.balance_tooltip";
+    public static final String CAT_CAT_MENU_CURRENTLY_EQUIPPED = "i18n.simulator.new_year.cat.cat_menu.currently_equipped";
+    public static final String CAT_PRICE = "i18n.simulator.new_year.cat.price";
+    public static final String CAT_CAT_MENU_DONATE_PRICE = "i18n.simulator.new_year.cat.cat_menu.donate_price";
+    public static final String CAT_CAT_MENU_EQUIP_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.equip_tooltip";
+    public static final String CAT_CAT_MENU_UNEQUIP_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.unequip_tooltip";
+    public static final String CAT_CAT_MENU_BUY_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.buy_tooltip";
+    public static final String CAT_CAT_MENU_DONATE_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.donate_tooltip";
+    public static final String CAT_CAT_MENU_REWARD_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.reward_tooltip";
+    public static final String CAT_CAT_MENU_STAT_FLOWERS_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.stat_flowers_tooltip";
+    public static final String CAT_CAT_MENU_STAT_WOOD_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.stat_wood_tooltip";
+    public static final String CAT_CAT_MENU_STAT_GIFTS_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.stat_gifts_tooltip";
+    public static final String CAT_CAT_MENU_STAT_HIDE_TOOLTIP = "i18n.simulator.new_year.cat.cat_menu.stat_hide_tooltip";
     public static final String CAT_CAT_MENU_YOUR_SNOWFLAKES = "i18n.simulator.new_year.cat.cat_menu.your_snowflakes";
     public static final String CAT_CAT_MENU_OWNED = "i18n.simulator.new_year.cat.cat_menu.owned";
     public static final String CAT_CAT_MENU_DONATE = "i18n.simulator.new_year.cat.cat_menu.donate";
@@ -899,6 +923,10 @@ public final class NewYearI18n {
     public static final String SLEIGH_NEW_SLOT = "i18n.simulator.new_year.sleigh.new_slot";
     public static final String SLEIGH_SLOTS_AFTER = "i18n.simulator.new_year.sleigh.slots_after";
     public static final String SLEIGH_FLIGHT_BONUS_INFO = "i18n.simulator.new_year.sleigh.flight_bonus_info";
+    public static final String SLEIGH_TAB_AT_SLEIGH = "i18n.simulator.new_year.sleigh.tab_at_sleigh";
+    public static final String SLEIGH_GIFT_FLIGHT_BUTTON = "i18n.simulator.new_year.sleigh.gift_flight_button";
+    public static final String SLEIGH_GIFT_PRICE_NOW = "i18n.simulator.new_year.sleigh.gift_price_now";
+    public static final String SLEIGH_GIFT_PRICE_FLIGHT = "i18n.simulator.new_year.sleigh.gift_price_flight";
     public static final String SLEIGH_FLIGHT_BUTTON = "i18n.simulator.new_year.sleigh.flight_button";
     public static final String SLEIGH_WAY_HAND_IN = "i18n.simulator.new_year.sleigh.way_hand_in";
     public static final String SLEIGH_WAY_FLIGHT = "i18n.simulator.new_year.sleigh.way_flight";
@@ -915,6 +943,17 @@ public final class NewYearI18n {
     public static final String SLEIGH_SPEED_UPGRADED = "i18n.simulator.new_year.sleigh.speed_upgraded";
     public static final String SLEIGH_PRECISION_UPGRADED = "i18n.simulator.new_year.sleigh.precision_upgraded";
     public static final String SLEIGH_TAB_DELIVERY = "i18n.simulator.new_year.sleigh.tab_delivery";
+    public static final String SLEIGH_GIFT_HAND_IN_TAB = "i18n.simulator.new_year.sleigh.gift_hand_in_tab";
+    public static final String SLEIGH_GIFT_HAND_IN_SUBMIT = "i18n.simulator.new_year.sleigh.gift_hand_in_submit";
+    public static final String SLEIGH_GIFT_HAND_IN_INFO = "i18n.simulator.new_year.sleigh.gift_hand_in_info";
+    public static final String SLEIGH_GIFT_HAND_IN_EMPTY = "i18n.simulator.new_year.sleigh.gift_hand_in_empty";
+    public static final String SLEIGH_GIFT_HAND_IN_SELECT = "i18n.simulator.new_year.sleigh.gift_hand_in_select";
+    public static final String SLEIGH_GIFT_HAND_IN_ALL = "i18n.simulator.new_year.sleigh.gift_hand_in_all";
+    public static final String SLEIGH_GIFT_HAND_IN_CLEAR = "i18n.simulator.new_year.sleigh.gift_hand_in_clear";
+    public static final String SLEIGH_GIFT_HAND_IN_TOTAL = "i18n.simulator.new_year.sleigh.gift_hand_in_total";
+    public static final String SLEIGH_GIFT_HAND_IN_CONFIRM = "i18n.simulator.new_year.sleigh.gift_hand_in_confirm";
+    public static final String SLEIGH_GIFT_HAND_IN_SUCCESS = "i18n.simulator.new_year.sleigh.gift_hand_in_success";
+    public static final String SLEIGH_REGULAR_FLIGHT_BONUS = "i18n.simulator.new_year.sleigh.regular_flight_bonus";
     public static final String SLEIGH_TAB_ORDERS = "i18n.simulator.new_year.sleigh.tab_orders";
     public static final String SLEIGH_UPGRADES = "i18n.simulator.new_year.sleigh.upgrades";
     public static final String SLEIGH_UPGRADE_CAPACITY = "i18n.simulator.new_year.sleigh.upgrade_capacity";
@@ -945,6 +984,7 @@ public final class NewYearI18n {
     public static final String SLEIGH_SLOTS_TOOLTIP = "i18n.simulator.new_year.sleigh.slots_tooltip";
     public static final String SLEIGH_SLOTS_CONFIRM = "i18n.simulator.new_year.sleigh.slots_confirm";
     public static final String SLEIGH_HAND_IN_TOOLTIP = "i18n.simulator.new_year.sleigh.hand_in_tooltip";
+    public static final String SLEIGH_HAND_IN_NIGHT_ONLY = "i18n.simulator.new_year.sleigh.hand_in_night_only";
     public static final String SLEIGH_WISH_TOY_RARITY = "i18n.simulator.new_year.sleigh.wish_toy_rarity";
     public static final String SLEIGH_WISH_CONDITION = "i18n.simulator.new_year.sleigh.wish_condition";
     public static final String SLEIGH_WISH_WEIGHT = "i18n.simulator.new_year.sleigh.wish_weight";

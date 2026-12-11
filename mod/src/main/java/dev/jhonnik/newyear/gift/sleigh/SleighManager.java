@@ -15,6 +15,8 @@ import gg.cristalix.enginex.event.tick.PreTransformEvent;
 import gg.cristalix.enginex.render.context.type.Overlay;
 import org.lwjgl.input.Keyboard;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public final class SleighManager implements Bean {
@@ -120,6 +122,10 @@ public final class SleighManager implements Bean {
         send(SleighPayload.Action.HAND_IN, id, false, 0);
     }
 
+    public void handInGifts(List<UUID> gifts) {
+        send(SleighPayload.Action.HAND_IN_GIFTS, null, false, 0, null, new ArrayList<>(gifts));
+    }
+
     public void upgrade(SleighUpgradeType type) {
         send(SleighPayload.Action.UPGRADE, null, false, 0, type);
     }
@@ -129,6 +135,11 @@ public final class SleighManager implements Bean {
     }
 
     private void send(SleighPayload.Action action, UUID orderId, boolean orders, int wood, SleighUpgradeType upgrade) {
+        send(action, orderId, orders, wood, upgrade, null);
+    }
+
+    private void send(SleighPayload.Action action, UUID orderId, boolean orders, int wood,
+                      SleighUpgradeType upgrade, List<UUID> gifts) {
         if (pending != null) {
             return;
         }
@@ -136,6 +147,7 @@ public final class SleighManager implements Bean {
         request.setRequestId(UUID.randomUUID());
         request.setAction(action);
         request.setOrderId(orderId);
+        request.setGiftIds(gifts);
         request.setOrdersMode(orders);
         request.setWoodCount(wood);
         request.setUpgrade(upgrade);

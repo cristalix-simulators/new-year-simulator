@@ -103,7 +103,6 @@ final class SleighFlightHud extends Container {
     private final KeyHint drop = new KeyHint("SPACE", NewYearI18n.SLEIGH_DROP_CONTROL);
     private final KeyHint back = new KeyHint("R", NewYearI18n.SLEIGH_RETURN_CONTROL);
 
-    /** What the current layout was made for; a change of any of it lays the HUD out again. */
     private String layoutKey;
     private String error = "";
     private long errorUntil;
@@ -125,7 +124,6 @@ final class SleighFlightHud extends Container {
         addChild(background, phase, gift, rule, instruction, flightBonus, timing, drop.group, back.group);
     }
 
-    /** A key cap with what the key does next to it. */
     private static final class KeyHint {
 
         private final HorizontalLayout group = new HorizontalLayout()
@@ -180,11 +178,6 @@ final class SleighFlightHud extends Container {
         text.setValue(lines + line);
     }
 
-    /**
-     * Lays the HUD out from the top: the phase with the gift beside it, or under it when both do not fit, the rule,
-     * the instruction and the flight bonus, which wrap, the timing bar while the window is open, and the key hints:
-     * the drop at the left edge, the return at the right one.
-     */
     private void layout(String phaseText, String giftText, String instructionText, String bonusText,
                         boolean withTiming) {
         double y = INSET;
@@ -247,10 +240,7 @@ final class SleighFlightHud extends Container {
         fuelGauge.setSize(new V3(FUEL_WIDTH, y - timingHeight));
     }
 
-    /**
-     * Places the drop key at the left edge and the return key at the right one, and returns the height they take.
-     * When both do not fit in one row the return goes to a second one, still at the right edge.
-     */
+    /** Returns the height taken; the return key wraps to a second row when both do not fit. */
     private double layoutKeys(double top) {
         drop.group.setPos(new V3(INSET, top));
         boolean oneRow = drop.width() + KEY_GROUP_GAP + back.width() <= CONTENT;
@@ -281,7 +271,6 @@ final class SleighFlightHud extends Container {
                 : window ? NewYearI18n.SLEIGH_GIFT_DELIVERY : NewYearI18n.SLEIGH_IN_FLIGHT;
         String giftText = view.isReturning() || view.getGiftName() == null ? "" : TextUtil.getLocalizedText(view.getGiftName());
 
-        // instruction, server message or error
         boolean hasError = System.nanoTime() < errorUntil;
         String message = hasError ? error : view.getMessage();
         String line = view.isReturning() ? NewYearI18n.SLEIGH_AWAIT_LANDING
@@ -307,7 +296,6 @@ final class SleighFlightHud extends Container {
         background.setOutlineColor(window ? AbstractMenu.SUCCESS : NewYearMenuTheme.BORDER);
         instruction.setColor(hasError ? AbstractMenu.DANGER_HOVER : Palette.WHITE);
 
-        // drop timing bar
         if (window) {
             double progress = Math.max(0, Math.min(1, elapsed / (double) Math.max(1, view.getDurationMillis())));
             zone.setPos(new V3(CONTENT * (view.getTargetCenter() - view.getTargetWidth() / 2), 6));
@@ -319,7 +307,6 @@ final class SleighFlightHud extends Container {
 
         updateFuel(view, elapsed);
 
-        // keys: available are white, unavailable are muted
         drop.label.setColor(window ? Palette.WHITE : AbstractMenu.TEXT_HOVER);
         back.label.setColor(view.isReturning() ? NewYearMenuTheme.MUTED : Palette.WHITE);
     }

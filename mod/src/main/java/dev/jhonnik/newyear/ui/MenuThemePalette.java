@@ -1,11 +1,13 @@
 package dev.jhonnik.newyear.ui;
 
+import dev.matswuuu.message.LoggerUtils;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.color.palette.Palette;
 
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -25,6 +27,7 @@ final class MenuThemePalette {
 
     private final Map<String, Color> colors;
     private final Map<ButtonRole, ButtonColor> buttons;
+    private final Map<ButtonColor, ButtonColor> accents;
 
     private MenuThemePalette(Map<String, Color> colors) {
         this.colors = Collections.unmodifiableMap(new LinkedHashMap<>(colors));
@@ -54,6 +57,16 @@ final class MenuThemePalette {
         buttons.put(ButtonRole.ITEM, item);
 
         this.buttons = Collections.unmodifiableMap(buttons);
+
+        // Red and green buttons keep their colors, but go dark like every other button when they cannot be pressed.
+        Map<ButtonColor, ButtonColor> accents = new IdentityHashMap<>();
+        Color disabled = color("buttonDisabled");
+        for (ButtonColor accent : new ButtonColor[]{
+                ButtonColor.RED, ButtonColor.RED_86, ButtonColor.RED_62, ButtonColor.RED_28,
+                ButtonColor.GREEN, ButtonColor.GREEN_86, ButtonColor.GREEN_62, ButtonColor.GREEN_28}) {
+            accents.put(accent, accent.withNonActiveColor(disabled));
+        }
+        this.accents = Collections.unmodifiableMap(accents);
     }
 
     static MenuThemePalette from(MenuThemePayload payload) {
@@ -63,16 +76,20 @@ final class MenuThemePalette {
 
         Map<String, Color> colors = new LinkedHashMap<>(DEFAULT.colors);
 
+        // A color the client does not know, or a broken one, is skipped and logged: one key out of step with the
+        // client must not throw the whole theme away.
         for (Map.Entry<String, String> entry : payload.getColors().entrySet()) {
             String name = entry.getKey();
             String value = entry.getValue();
 
             if (!colors.containsKey(name)) {
-                throw new IllegalArgumentException("Unknown menu theme color: " + name);
+                LoggerUtils.error("Unknown menu theme color: " + name);
+                continue;
             }
 
             if (value == null || !HEX_COLOR.matcher(value).matches()) {
-                throw new IllegalArgumentException("Invalid menu theme color: " + name);
+                LoggerUtils.error("Invalid menu theme color: " + name);
+                continue;
             }
 
             colors.put(name, new Color(value));
@@ -95,12 +112,17 @@ final class MenuThemePalette {
         return buttons.get(role);
     }
 
+    /** The themed version of a red or green button, or null for any other color. */
+    ButtonColor accent(ButtonColor source) {
+        return accents.get(source);
+    }
+
     private ButtonColor createButton(String prefix) {
         return new ButtonColor(
                 color(prefix + "Default"),
                 color(prefix + "Hover"),
                 color(prefix + "Active"),
-                color(prefix + "Disabled")
+                color("buttonDisabled")
         );
     }
 
@@ -119,12 +141,14 @@ final class MenuThemePalette {
         colors.put("primaryDefault", new Color("#2B607C"));
         colors.put("primaryHover", new Color("#367892"));
         colors.put("primaryActive", new Color("#234F69"));
-        colors.put("primaryDisabled", new Color("#234457"));
 
         colors.put("neutralDefault", new Color("#263443"));
         colors.put("neutralHover", new Color("#344A5D"));
         colors.put("neutralActive", new Color("#20303E"));
-        colors.put("neutralDisabled", new Color("#202C39"));
+
+        // One look for every button that cannot be pressed: muted, without the color of an action, yet lighter than the
+        // panel and the card so it does not sink into them.
+        colors.put("buttonDisabled", new Color("#2E3B48"));
 
         colors.put("selectionOutline", new Color("#A9DDF2"));
 

@@ -1,9 +1,9 @@
 package dev.jhonnik.newyear.rebirth;
 
+import dev.jhonnik.newyear.NewYearResource;
 import dev.jhonnik.newyear.elf.ElfSimulationService;
 import dev.jhonnik.newyear.elf.ElfVisualService;
 import dev.jhonnik.newyear.elf.ElfWorkforceState;
-import dev.jhonnik.newyear.eventchest.config.EventChestConfig;
 import dev.jhonnik.newyear.flower.FlowerService;
 import dev.jhonnik.newyear.gift.Gift;
 import dev.jhonnik.newyear.player.NewYearPlayer;
@@ -16,16 +16,17 @@ import dev.jhonnik.newyear.tool.ToolService;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.game.GameObject;
-import dev.matswuuu.simulator.game.resource.GameResource;
 import dev.matswuuu.simulator.rebirth.RebornHandler;
 import dev.matswuuu.simulator.rebirth.config.RebirthConfig;
 import dev.matswuuu.simulator.rebirth.config.RebirthLevelProperties;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
-    private final ConfigSupplier<EventChestConfig> eventChestConfig;
+    private static final List<String> RESET_RESOURCES = List.of(NewYearResource.MONEY, NewYearResource.SNOWFLAKES);
+
     private final NewYearPlayerService playerService;
     private final ToolService toolService;
     private final FlowerService flowerService;
@@ -37,7 +38,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
 
     public NewYearRebornHandler(
             ConfigSupplier<RebirthConfig> rebirthConfig,
-            ConfigSupplier<EventChestConfig> eventChestConfig,
             NewYearPlayerService playerService,
             ToolService toolService,
             FlowerService flowerService,
@@ -49,7 +49,6 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     ) {
         super(rebirthConfig);
 
-        this.eventChestConfig = eventChestConfig;
         this.playerService = playerService;
         this.toolService = toolService;
         this.flowerService = flowerService;
@@ -72,13 +71,9 @@ public class NewYearRebornHandler extends RebornHandler<NewYearPlayer> {
     }
 
     private void clearProduction(NewYearPlayer player) {
-        EventChestConfig eventChest = eventChestConfig.get();
-        for (GameResource resource : player.getInventory().getItems(GameResource.class)) {
-            String name = resource.getName();
-            if (eventChest.getKeyResource().equals(name) || eventChest.getShardResource().equals(name)) {
-                continue;
-            }
-            player.subtractResource(name, resource.getValue());
+        // Only the currencies of the production loop start over; keys, crystals and fragments are kept.
+        for (String name : RESET_RESOURCES) {
+            player.subtractResource(name, player.requireResource(name).getValue());
         }
 
         for (GameObject item : new ArrayList<>(player.getInventory().getItems().values())) {

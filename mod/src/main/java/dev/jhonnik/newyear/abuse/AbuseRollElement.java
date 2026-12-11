@@ -18,10 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The card of the event roulette: who spins on top and under it a reel of events that scrolls smoothly through a frame
- * in its middle and fades toward its ends. Then the won event stays in the frame in gold and the others step back.
- */
+/** The card of the event roulette: the header and a reel of events that stops on the winner. */
 final class AbuseRollElement extends VerticalLayout {
 
     /**
@@ -33,22 +30,14 @@ final class AbuseRollElement extends VerticalLayout {
     private static final double ROW_X = (WIDTH - ROW_WIDTH) / 2;
     private static final double ROW_HEIGHT = 32;
     private static final double ROW_STEP = 38;
-    /**
-     * Rows seen over and under the frame.
-     */
     private static final int SIDE = 2;
-    /**
-     * One row more than is seen, it comes in while another leaves.
-     */
+    /** One extra row comes in while another leaves. */
     private static final int ROWS = SIDE * 2 + 2;
     private static final double CENTER_Y = SIDE * ROW_STEP;
     private static final double REEL_HEIGHT = CENTER_Y * 2 + ROW_HEIGHT;
     private static final double FRAME_PADDING = 4;
     private static final double FADE_PER_ROW = 0.47;
     private static final double PASSED_ALPHA = 0.4;
-    /**
-     * How many events pass before the reel stops.
-     */
     private static final int STEPS = 30;
     private static final double TITLE_ROOM = ROW_WIDTH - 8;
 
@@ -108,9 +97,6 @@ final class AbuseRollElement extends VerticalLayout {
         spin(STEPS * (1 - left * left * left * left), 1);
     }
 
-    /**
-     * Stops the reel on the won event.
-     */
     void showWinner() {
         spin(STEPS, PASSED_ALPHA);
         frame.setOutlineColor(Palette.YELLOW_LIGHT);
@@ -139,18 +125,13 @@ final class AbuseRollElement extends VerticalLayout {
         }
     }
 
-    /**
-     * A row of the reel. Rows are reused while the reel turns, and so are the strips once made.
-     */
+    /** Rows and their strips are reused while the reel turns. */
     private final class Row {
 
         private final Container element = new Container()
                 .setSize(new V3(ROW_WIDTH, ROW_HEIGHT));
         private final Container bannerSlot = new Container()
                 .setSize(new V3(ROW_WIDTH, ROW_HEIGHT));
-        /**
-         * Darkens the strip, so the title reads over it.
-         */
         private final Rectangle shade = new Rectangle()
                 .setSize(new V3(ROW_WIDTH, ROW_HEIGHT))
                 .setColor(Palette.BLACK_62);

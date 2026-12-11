@@ -62,13 +62,10 @@ final class SleighFlightVisual implements Bean {
         }
     }
 
-    /**
-     * Moves the player along with the sleigh each tick. The player is hidden, but the snow and the chunks around it
-     * follow its position: left still until the server moves it, it jumps after the sleigh and the snow flickers.
-     */
+    /** The hidden player still drives chunk loading and snow, left still it would jump after the sleigh. */
+    @SuppressWarnings("removal") // the client API has no other setter for the position of the player
     void tick() {
         if (active && positioned && hiddenPlayer == Enginex.getMinecraft().getPlayer()) {
-            hiddenPlayer.setMotion(0, 0, 0);
             hiddenPlayer.teleport(x, y, z);
         }
         drops.removeIf(drop -> {
@@ -111,7 +108,7 @@ final class SleighFlightVisual implements Bean {
             double targetHeading = Math.toDegrees(Math.atan2(-(to[0] - from[0]), to[2] - from[2]));
             double turn = Math.IEEEremainder(targetHeading - heading, 360);
             double turnBlend = positioned ? 1 - Math.exp(-Math.max(0, now - lastFrame) / TURN_SMOOTHING_NANOS) : 1;
-            heading += turn * turnBlend;
+            heading += (float) (turn * turnBlend);
         }
         lastFrame = now;
         positioned = true;

@@ -22,15 +22,10 @@ public class CraftDeliveryState {
     private Map<String, Double> fuelByWorld = new HashMap<>();
     private long remainingOrderMillis;
     private boolean timerInitialized;
-    /** How many order slot upgrades the player bought. */
     private int slotUpgrades;
-    /** How many levels of the tank upgrade the player bought. */
     private int capacityUpgrades;
-    /** How many levels of the fuel use upgrade the player bought. */
     private int efficiencyUpgrades;
-    /** How many levels of the speed upgrade the player bought. */
     private int speedUpgrades;
-    /** How many levels of the drop zone upgrade the player bought. */
     private int precisionUpgrades;
 
     public boolean isReserved(UUID giftId) {
@@ -41,10 +36,7 @@ public class CraftDeliveryState {
         return orders.stream().map(Order::getGiftId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
-    /**
-     * Reserves a freshly made gift for an open order it fits. A named order is stricter, so it takes the gift first,
-     * then the order on which the gift earns the most stars, then the oldest one.
-     */
+    /** Named orders first as they are stricter, then the most stars, then the oldest. */
     public void onCrafted(Gift gift) {
         if (isReserved(gift.getId())) {
             return;
@@ -66,7 +58,6 @@ public class CraftDeliveryState {
         private String giftName;
         private String displayName;
         private Rarity rarity;
-        /** The toy a named order asks for. */
         private String toyName;
         private String toyDisplayName;
         private Rarity toyRarity;
@@ -79,7 +70,6 @@ public class CraftDeliveryState {
         private double bonus;
         private double starBonus;
 
-        /** Whether the gift fulfils the order: its type and rarity and, for a named order, its toy. */
         public boolean matches(Gift gift) {
             return giftName.equals(gift.getName()) && rarity == gift.getRarity()
                     && (kind != SleighOrderKind.NAMED || Objects.equals(toyName, gift.getToyName()));
@@ -103,7 +93,6 @@ public class CraftDeliveryState {
             return (toyRarityMet(gift) ? 1 : 0) + (conditionMet(gift) ? 1 : 0) + (weightMet(gift) ? 1 : 0);
         }
 
-        /** The extra pay of this order for the gift: the order bonus and the bonus of each met star. */
         public double bonusFor(Gift gift) {
             return bonus + starBonus * starsMet(gift);
         }

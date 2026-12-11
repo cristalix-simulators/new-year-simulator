@@ -7,18 +7,9 @@ import dev.xdark.clientapi.renderer.entity.RenderManager;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.math.V3;
 
-/**
- * The camera that follows a sleigh from behind and above. Where it stands and where it looks are given by the caller,
- * so every flight can have its own: {@code height} above the sleigh, {@code distance} behind it and the height above
- * the sleigh of the point it looks at. The higher the point is, the flatter the view and the lower the sleigh sits on
- * the screen, so more of the way ahead is seen.
- */
+/** A chase camera behind and above the sleigh; a higher focus flattens the view and shows more of the way ahead. */
 public final class SleighFlightCamera {
 
-    /**
-     * The camera is this much above the position of the sleigh before the height is added, and the gift delivery
-     * looks at this height: it looks straight at the sleigh.
-     */
     public static final double BASE_HEIGHT = 1.2;
 
     private V3 position;
@@ -54,9 +45,8 @@ public final class SleighFlightCamera {
         double originX = origin.getLastX() + (origin.getX() - origin.getLastX()) * partial;
         double originY = origin.getLastY() + (origin.getY() - origin.getLastY()) * partial;
         double originZ = origin.getLastZ() + (origin.getZ() - origin.getLastZ()) * partial;
-        // The game rebuilds the list of visible chunks, and draws the entities of those chunks only, when the view
-        // entity moves or turns. The view entity stands still during a flight, so it turns with the camera: otherwise
-        // a turn of the sleigh shows chunks without blocks and hides the rider and the pets for a moment.
+        // Visible chunks and their entities are recomputed only when the view entity moves or turns. It stands
+        // still in flight, so it has to turn with the camera or a turn shows empty chunks for a moment.
         origin.setAngle(yaw, pitch);
         origin.setPrevRotationPitch(pitch);
         event.setCancelled(true);

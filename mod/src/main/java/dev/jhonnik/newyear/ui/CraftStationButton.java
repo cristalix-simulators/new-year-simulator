@@ -1,11 +1,13 @@
 package dev.jhonnik.newyear.ui;
 
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.util.MessageUtils;
 import dev.matswuuu.simulator.visual.VisualObject;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.color.palette.ButtonColor;
 import gg.cristalix.enginex.element.Image;
+import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.button.Button;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
@@ -32,8 +34,16 @@ public abstract class CraftStationButton extends Button implements VisualObject 
         getTextElement()
                 .setFont(Font.MINECRAFT_TEN_V2)
                 .setLineHeight(14)
+                .setOriginAndAlign(Relative.CENTER)
                 .setScale(textScale)
-                .setPos(textPos);
+                .setPos(new V3(textPos.getX(), -2, textPos.getZ()));
+
+        Text openHint = new Text(NewYearI18n.COMMON_CRAFT_STATION_OPEN)
+                .setOriginAndAlign(Relative.CENTER)
+                .setScale(0.24)
+                .setPos(new V3(textPos.getX(), 4, textPos.getZ()))
+                .setInteractive(false);
+        addChild(openHint);
     }
 
     @Override

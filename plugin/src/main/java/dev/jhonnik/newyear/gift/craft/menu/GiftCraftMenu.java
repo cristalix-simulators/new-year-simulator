@@ -12,6 +12,7 @@ import dev.jhonnik.newyear.gift.craft.GiftCraftService;
 import dev.jhonnik.newyear.gift.craft.GiftCraftSession;
 import dev.jhonnik.newyear.gift.craft.GiftCraftStage;
 import dev.jhonnik.newyear.gift.craft.config.GiftCraftConfig;
+import dev.jhonnik.newyear.gift.sleigh.SleighService;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
@@ -27,23 +28,27 @@ import java.util.UUID;
 
 public class GiftCraftMenu {
 
-    private static final int PAGE_SIZE = 20;
+    /** Five rows of the six columns of the catalog: more than it shows at once, so it can scroll to load more. */
+    private static final int PAGE_SIZE = 30;
 
     private final GiftCraftService craftService;
     private final MessageService messageService;
     private final ConfigSupplier<GiftCraftConfig> craftConfig;
     private final MenuService menuService;
+    private final SleighService sleighService;
 
     public GiftCraftMenu(
             GiftCraftService craftService,
             MessageService messageService,
             ConfigSupplier<GiftCraftConfig> craftConfig,
-            MenuService menuService
+            MenuService menuService,
+            SleighService sleighService
     ) {
         this.craftService = craftService;
         this.messageService = messageService;
         this.craftConfig = craftConfig;
         this.menuService = menuService;
+        this.sleighService = sleighService;
 
         messageService.registerListener(
                 NewYearChannel.GIFT_CRAFT_ACTION,
@@ -202,6 +207,9 @@ public class GiftCraftMenu {
         payload.setAssembly(session.getSettings());
         payload.setStampElapsedMillis(Math.max(0, System.currentTimeMillis() - session.getPageStartedAtMillis()));
         payload.setFeedback(session.getFeedback());
+        if (session.getStage() == GiftCraftStage.COMPONENTS) {
+            payload.setOrders(sleighService.pendingOrders(player));
+        }
         return payload;
     }
 }

@@ -18,6 +18,7 @@ import dev.jhonnik.newyear.recycler.config.RecyclerConfig;
 import dev.jhonnik.newyear.santa.config.SantaEventConfig;
 import dev.jhonnik.newyear.snow.config.SnowMiningConfig;
 import dev.jhonnik.newyear.snowflake.config.SnowflakesConfig;
+import dev.jhonnik.newyear.weather.config.SnowfallConfig;
 import dev.jhonnik.newyear.tool.config.ToolConfig;
 import dev.jhonnik.newyear.toy.config.ToyConfig;
 import dev.jhonnik.newyear.toy.machine.config.ToyMachineConfig;
@@ -76,6 +77,7 @@ public final class NewYearConfigModule extends ConfigModule {
     private ConfigSupplier<GiftDeliveryConfig> giftDeliveryConfig;
     private ConfigSupplier<SnowMiningConfig> snowMiningConfig;
     private ConfigSupplier<SnowflakesConfig> snowflakesConfig;
+    private ConfigSupplier<SnowfallConfig> snowfallConfig;
     private ConfigSupplier<ElfConfig> elfConfig;
     private ConfigSupplier<SantaEventConfig> santaEventConfig;
     private ConfigSupplier<FriendBoostConfig> friendBoostConfig;
@@ -123,6 +125,7 @@ public final class NewYearConfigModule extends ConfigModule {
         giftDeliveryConfig = service.registerConfig(GiftDeliveryConfig.class, "newYear.giftDelivery");
         snowMiningConfig = service.registerConfig(SnowMiningConfig.class, "newYear.snowMining");
         snowflakesConfig = service.registerConfig(SnowflakesConfig.class, "newYear.snowflakes");
+        snowfallConfig = service.registerConfig(SnowfallConfig.class, "newYear.snowfall");
         elfConfig = service.registerConfig(ElfConfig.class, "newYear.elf");
         santaEventConfig = service.registerConfig(SantaEventConfig.class, "newYear.santaEvent");
         friendBoostConfig = service.registerConfig(FriendBoostConfig.class, "newYear.friendBoost");

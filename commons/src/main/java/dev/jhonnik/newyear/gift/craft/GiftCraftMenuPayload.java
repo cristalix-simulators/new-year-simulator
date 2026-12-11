@@ -2,12 +2,14 @@ package dev.jhonnik.newyear.gift.craft;
 
 import com.google.gson.annotations.SerializedName;
 import dev.jhonnik.newyear.gift.GiftWrapping;
+import dev.jhonnik.newyear.gift.sleigh.SleighPayload;
 import dev.jhonnik.newyear.toy.Toy;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -48,4 +50,8 @@ public class GiftCraftMenuPayload {
     private long stampElapsedMillis;
     @SerializedName("feedback")
     private String feedback;
+
+    /** The orders that wait for a gift, sent while the components are chosen, null otherwise. */
+    @SerializedName("orders")
+    private List<SleighPayload.OrderView> orders;
 }

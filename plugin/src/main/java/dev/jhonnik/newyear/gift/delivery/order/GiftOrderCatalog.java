@@ -46,10 +46,7 @@ public final class GiftOrderCatalog {
         this.paperCrafting = paperCrafting;
     }
 
-    /**
-     * A new order the player can fulfil in the current world: a gift type and rarity that are made here, for a named
-     * order a toy of this world as well, and the star conditions. Null when nothing can be made here.
-     */
+    /** An order that can be fulfilled in the current world, null when nothing can be made here. */
     public CraftDeliveryState.Order choose(NewYearPlayer player, SleighConfig settings) {
         String worldId = player.getCurrentWorld().getId();
         World world = player.getCurrentWorld().getMap().getWorld();
@@ -118,23 +115,19 @@ public final class GiftOrderCatalog {
         return order;
     }
 
-    /** The model of a gift type, null when the gift is no longer configured. */
     public ModelDisplay giftModel(String giftName) {
         return gifts.get().getGifts().stream()
                 .filter(gift -> gift.getName().equals(giftName))
                 .findFirst().map(GiftDefinition::getModelDisplay).orElse(null);
     }
 
-    /** The model of a toy, null when the toy is no longer configured. */
     public ModelDisplay toyModel(String toyName) {
         return toys.get().getToys().stream()
                 .filter(toy -> toy.getName().equals(toyName))
                 .findFirst().map(ToyDefinition::getModelDisplay).orElse(null);
     }
 
-    /**
-     * A toy of the world, as likely as a regular toy machine drops it, so that rare toys are rarely asked for.
-     */
+    /** Weighted like a regular toy machine drop, so rare toys are rarely asked for. */
     private ToyDefinition randomToy(List<ToyDefinition> pool) {
         Map<Rarity, Double> chances = machines.get().getRegularRarityChances();
         Map<Rarity, Double> rarityWeights = new EnumMap<>(Rarity.class);
@@ -157,10 +150,7 @@ public final class GiftOrderCatalog {
         return pool.getLast();
     }
 
-    /**
-     * Rolls each star condition the order can have by its chance. Every order gets at least one, so there is always
-     * something to make a better gift for.
-     */
+    /** Every order gets at least one star, so there is always a reason to make a better gift. */
     private void addStars(CraftDeliveryState.Order order, List<ToyDefinition> availableToys, SleighConfig settings) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         // The lowest rarity is met by any toy, so a star asks for one of the higher ones.

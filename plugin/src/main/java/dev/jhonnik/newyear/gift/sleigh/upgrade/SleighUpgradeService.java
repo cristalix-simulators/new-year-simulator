@@ -15,10 +15,6 @@ import dev.matswuuu.simulator.number.BigNumber;
 
 import java.util.List;
 
-/**
- * The upgrades bought for money at the sleigh: more order slots, a bigger fuel tank, a lower fuel use, a faster
- * flight and a wider drop zone. Each one is bought level by level, in the order of its config list.
- */
 public final class SleighUpgradeService {
 
     private final ConfigSupplier<GiftDeliveryConfig> config;
@@ -29,19 +25,12 @@ public final class SleighUpgradeService {
         this.orders = orders;
     }
 
-    /**
-     * What the upgrade sets now: the fuel capacity for the tank, the share of the base fuel use for the fuel use,
-     * the multiplier of the speed or of the drop zone for the others. Without a level it is the base.
-     */
+    /** Fuel capacity for the tank, a share of the base fuel use for the efficiency, a multiplier for the others. */
     public double value(NewYearPlayer player, SleighUpgradeType type) {
         int level = level(player, type);
         return level == 0 ? base(type) : levels(type).get(level - 1).getValue();
     }
 
-    /**
-     * The bonus a value gives over the base, as the menu shows it: extra fuel for the tank, the fuel saved for the
-     * fuel use, the speed or the width added for the others.
-     */
     public double bonus(SleighUpgradeType type, double value) {
         return type == SleighUpgradeType.EFFICIENCY ? 1 - value : value - base(type);
     }
@@ -52,13 +41,11 @@ public final class SleighUpgradeService {
 
     public int maximumLevel(SleighUpgradeType type) {
         if (type == SleighUpgradeType.SLOTS) {
-            List<SleighConfig.SlotUpgrade> upgrades = settings().getSlotUpgrades();
-            return upgrades == null ? 0 : upgrades.size();
+            return settings().getSlotUpgrades().size();
         }
         return levels(type).size();
     }
 
-    /** The next level of an upgrade other than the slots, null at the maximum. */
     public SleighConfig.UpgradeLevel next(NewYearPlayer player, SleighUpgradeType type) {
         List<SleighConfig.UpgradeLevel> levels = levels(type);
         int level = level(player, type);
@@ -125,14 +112,13 @@ public final class SleighUpgradeService {
 
     private List<SleighConfig.UpgradeLevel> levels(SleighUpgradeType type) {
         SleighConfig settings = settings();
-        List<SleighConfig.UpgradeLevel> levels = switch (type) {
+        return switch (type) {
             case CAPACITY -> settings.getCapacityUpgrades();
             case EFFICIENCY -> settings.getEfficiencyUpgrades();
             case SPEED -> settings.getSpeedUpgrades();
             case PRECISION -> settings.getPrecisionUpgrades();
             case SLOTS -> throw new IllegalArgumentException("Slot upgrades have their own levels");
         };
-        return levels == null ? List.of() : levels;
     }
 
     private SleighConfig settings() {

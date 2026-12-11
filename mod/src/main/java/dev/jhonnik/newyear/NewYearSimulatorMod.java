@@ -12,6 +12,7 @@ import dev.matswuuu.simulator.settings.KeyBind;
 import org.lwjgl.input.Keyboard;
 import dev.jhonnik.newyear.cat.CatManager;
 import dev.jhonnik.newyear.daynight.DayNightHud;
+import dev.jhonnik.newyear.weather.SnowfallRenderer;
 import dev.jhonnik.newyear.elf.menu.ElfMenuManager;
 import dev.jhonnik.newyear.flower.Flower;
 import dev.jhonnik.newyear.flower.FlowerVisualData;
@@ -139,6 +140,7 @@ public final class NewYearSimulatorMod extends SimulatorMod {
         TopHudVisibility visibility = new TopHudVisibility(getBean(HudService.class).getTopHud());
 
         dayNightHud = registerBean(new DayNightHud());
+        registerBean(new SnowfallRenderer());
 
         GameObject.REGISTRY.registerSubtype(Pet.TYPE, Pet.class);
         GameObject.REGISTRY.registerSubtype(Aura.TYPE, Aura.class);

@@ -7,6 +7,7 @@ import dev.matswuuu.simulator.rare.Rarity;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.EqualsAndHashCode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,7 @@ public final class SleighPayload {
         @SerializedName("STOP") STOP,
         @SerializedName("CANCEL_ORDER") CANCEL_ORDER,
         @SerializedName("HAND_IN") HAND_IN,
+        @SerializedName("HAND_IN_GIFTS") HAND_IN_GIFTS,
         @SerializedName("UPGRADE") UPGRADE
     }
 
@@ -44,6 +46,9 @@ public final class SleighPayload {
         @SerializedName("orderId")
         private UUID orderId;
 
+        @SerializedName("giftIds")
+        private List<UUID> giftIds;
+
         @SerializedName("action")
         private Action action;
 
@@ -53,12 +58,30 @@ public final class SleighPayload {
         @SerializedName("woodCount")
         private int woodCount;
 
-        /** The upgrade to buy with {@link Action#UPGRADE}. */
         @SerializedName("upgrade")
         private SleighUpgradeType upgrade;
 
         @SerializedName("elapsedMillis")
         private long elapsedMillis;
+    }
+
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    public static final class GiftView {
+
+        @SerializedName("id")
+        private UUID id;
+        @SerializedName("name")
+        private String name;
+        @SerializedName("rarity")
+        private Rarity rarity;
+        @SerializedName("model")
+        private ModelDisplay model;
+        @SerializedName("payout")
+        private BigNumber payout;
+        @SerializedName("flightPayout")
+        private BigNumber flightPayout;
     }
 
     @Getter
@@ -77,21 +100,23 @@ public final class SleighPayload {
         @SerializedName("kind")
         private SleighOrderKind kind;
 
-        /** Previews of the gift and, for a named order, of the toy inside it. */
         @SerializedName("giftModel")
         private ModelDisplay giftModel;
 
         @SerializedName("toyModel")
         private ModelDisplay toyModel;
 
-        /** The toy a named order asks for, null for a regular one. */
+        /** Null for a regular order. */
         @SerializedName("toyName")
         private String toyName;
+
+        @SerializedName("toyKey")
+        private String toyKey;
 
         @SerializedName("toyRarity")
         private Rarity toyRarity;
 
-        /** Star conditions: null or zero when the order has no such star. */
+        /** Star conditions: null or zero when absent. */
         @SerializedName("minToyRarity")
         private Rarity minToyRarity;
 
@@ -104,7 +129,7 @@ public final class SleighPayload {
         @SerializedName("ready")
         private boolean ready;
 
-        /** Whether the reserved gift meets each star condition, meaningful only when the order is ready. */
+        /** Meaningful only when the order is ready. */
         @SerializedName("toyRarityMet")
         private boolean toyRarityMet;
 
@@ -114,14 +139,13 @@ public final class SleighPayload {
         @SerializedName("weightMet")
         private boolean weightMet;
 
-        /** The extra pay of the order without stars and the extra pay of each met star. */
         @SerializedName("bonus")
         private double bonus;
 
         @SerializedName("starBonus")
         private double starBonus;
 
-        /** What handing the order in at the sleigh pays, null while it is not ready. */
+        /** Null while the order is not ready. */
         @SerializedName("payout")
         private BigNumber payout;
     }
@@ -145,10 +169,7 @@ public final class SleighPayload {
         @SerializedName("open")
         private boolean open;
 
-        /**
-         * Whether the opened menu shows the delivery tab. It does when opened at the sleigh, while the orders key
-         * shows only the orders.
-         */
+        /** False when opened by the orders key away from the sleigh. */
         @SerializedName("delivery")
         private boolean delivery;
 
@@ -161,11 +182,9 @@ public final class SleighPayload {
         @SerializedName("window")
         private boolean window;
 
-        /** The extra pay the next successful delivery of this flight earns on top of the order. */
         @SerializedName("flightBonus")
         private double flightBonus;
 
-        /** How the extra pay of a flight with orders grows: by this much for each delivery, up to the maximum. */
         @SerializedName("flightBonusPerDelivery")
         private double flightBonusPerDelivery;
 
@@ -247,9 +266,6 @@ public final class SleighPayload {
         @SerializedName("nearStation")
         private boolean nearStation;
 
-        @SerializedName("requireNearStation")
-        private boolean requireNearStation = true;
-
         @SerializedName("modelYaw")
         private double modelYaw;
 
@@ -268,10 +284,19 @@ public final class SleighPayload {
         @SerializedName("orders")
         private List<OrderView> orders = new ArrayList<>();
 
+        @SerializedName("gifts")
+        private List<GiftView> gifts = new ArrayList<>();
+
+        @SerializedName("regularFlightBonus")
+        private double regularFlightBonus;
+
+        @SerializedName("handInShare")
+        private double handInShare;
+
         @SerializedName("slots")
         private int slots;
 
-        /** The slots after the next upgrade, zero when the slots are at their maximum. */
+        /** Zero when the slots are at their maximum. */
         @SerializedName("nextSlots")
         private int nextSlots;
 
@@ -281,16 +306,11 @@ public final class SleighPayload {
         @SerializedName("slotUpgradeAffordable")
         private boolean slotUpgradeAffordable;
 
-        /** The upgrades of the sleigh itself: tank, fuel use, speed and drop zone. */
         @SerializedName("upgrades")
         private List<UpgradeView> upgrades = new ArrayList<>();
     }
 
-    /**
-     * A sleigh upgrade: how many levels are bought, the bonus it gives now and after the next level, and its price.
-     * The bonus is extra fuel for the tank and a share for the others: fuel saved, speed added, drop zone widened.
-     * The price is null when the upgrade is at its maximum.
-     */
+    /** The bonus is extra fuel for the tank and a share for the others; the cost is null at the maximum. */
     @Getter
     @Setter
     public static final class UpgradeView {

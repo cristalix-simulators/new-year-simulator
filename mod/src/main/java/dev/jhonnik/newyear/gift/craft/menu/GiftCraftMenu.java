@@ -58,9 +58,15 @@ import static dev.jhonnik.newyear.gift.craft.menu.GiftCraftMenuElements.*;
 
 public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
 
+    /** Where the orders begin in the right column, under the hint and its feedback. */
+    private static final double ORDERS_Y = 224;
+    private static final double COMPONENTS_FEEDBACK_Y = 167;
+    private static final double ASSEMBLY_FEEDBACK_Y = 270;
+
     private final LazyVerticalScroll catalog = new LazyVerticalScroll()
             .setElementSize(new V3(68, 68))
-            .setGrid(5, 4)
+            // Six columns: both side panels take this width, and the orders need the room.
+            .setGrid(6, 4)
             .setSpacing(8);
     private final double contentWidth = catalog.getSizeX();
     private final double slotWidth = (contentWidth - 14) / 2;
@@ -149,6 +155,8 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
             .setSize(new V3(contentWidth + 24, 38))
             .setOriginAndAlign(Relative.BOTTOM_RIGHT);
     private final ItemSpinModal craftedModal = new ItemSpinModal();
+    /** While the components are chosen, the orders under the hint tell what gift to make. */
+    private final GiftCraftOrders orders = new GiftCraftOrders(contentWidth, 470 - 14 - ORDERS_Y);
 
     private final List<GameObject> catalogItems = new ArrayList<>();
     private GiftCraftItemsPayload.Category category = GiftCraftItemsPayload.Category.PAPER;
@@ -250,10 +258,12 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 progress,
                 pressButton,
                 feedback);
+        orders.getRoot().setPos(new V3(14, ORDERS_Y));
         rightColumn.addChild(panel(rightColumn),
                 stagesHeading,
                 stages,
-                actionSection);
+                actionSection,
+                orders.getRoot());
         Container ui = getRootElement().setSize(new V3(1920, 1080));
         ui.addChild(leftColumn, sceneArea, rightColumn, next);
 
@@ -412,6 +422,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         loadBackground(value.getAssetBaseUrl());
         setHasImageBackground(true);
 
+        if (value.getOrders() != null) {
+            orders.setOrders(value.getOrders());
+        }
         if (changed || value.getStage() == GiftCraftStage.COMPONENTS) {
             render();
         }
@@ -454,6 +467,9 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
         stagesHeading.setEnabled(!components);
         stages.setEnabled(!components);
         actionSection.setPos(new V3(0, components ? 0 : 156));
+        // While the components are chosen the feedback moves up to make room for the orders.
+        feedback.setPos(new V3(14, components ? COMPONENTS_FEEDBACK_Y : ASSEMBLY_FEEDBACK_Y));
+        orders.getRoot().setEnabled(components);
         next.setText(components ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_START_ASSEMBLY : NewYearI18n.GIFT_GIFT_CRAFT_MENU_CREATE_GIFT);
         pressButton.setText(step() ==
                 GiftAssemblyStep.STAMP ? NewYearI18n.GIFT_GIFT_CRAFT_MENU_STAMP : NewYearI18n.GIFT_GIFT_CRAFT_MENU_HOLD_PRESS);
@@ -530,6 +546,7 @@ public final class GiftCraftMenu extends AbstractCanvasMenu<Container> {
                 .replace('\n', ' ');
         setWrapped(instruction, description, contentWidth, 4);
         scene.previewToy(components ? toy : null);
+        orders.updateMatches(paper, toy);
         paperPreview.setEnabled(components && paper != null);
         if (components && paper != null) {
             paperPreview.reset();

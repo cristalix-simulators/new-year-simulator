@@ -15,12 +15,7 @@ import gg.cristalix.enginex.math.util.MathUtil;
 import gg.cristalix.enginex.render.context.type.PostOverlay;
 import gg.cristalix.enginex.util.TextUtil;
 
-/**
- * Roulette shown to every player right below the top HUD: the card slides in, the reel runs fast and then slower and
- * stops on the won event. A moment later the card slides out and the won event is shown in the middle of the screen
- * with its sound.
- * Optional: a mod opts in by registering this bean.
- */
+/** The event roulette under the top HUD. Optional: a mod opts in by registering this bean. */
 public class AbuseRollHud implements Bean {
 
     private static final double GAP_BELOW_TOP_HUD = 8;
@@ -28,9 +23,6 @@ public class AbuseRollHud implements Bean {
     private static final double SLIDE_DISTANCE = 120;
     private static final double SHOW_SECONDS = 0.35;
     private static final double HIDE_SECONDS = 0.3;
-    /**
-     * How long the stopped reel is seen before the card makes way for the splash of the won event.
-     */
     private static final long RESULT_HOLD_MILLIS = 800;
 
     private final String headerKey;
@@ -112,9 +104,6 @@ public class AbuseRollHud implements Bean {
         });
     }
 
-    /**
-     * Every drawn frame: the reel moves smoothly.
-     */
     private void frame() {
         if (element != null && !finished) {
             element.update((System.currentTimeMillis() - startTime) / (double) durationMillis);

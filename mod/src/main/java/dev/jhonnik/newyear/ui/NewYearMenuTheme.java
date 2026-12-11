@@ -12,6 +12,8 @@ import dev.matswuuu.simulator.element.header.Footer;
 import dev.matswuuu.simulator.element.header.Header;
 import dev.matswuuu.simulator.element.menu.AbstractCanvasMenu;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
+import dev.matswuuu.simulator.quest.QuestMenu;
+import dev.matswuuu.simulator.quest.QuestTooltip;
 import dev.xdark.clientapi.event.render.RenderTickPre;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
@@ -29,6 +31,7 @@ import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.scrollview.type.HorizontalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.LazyVerticalScrollView;
 import gg.cristalix.enginex.element.scrollview.type.VerticalScrollView;
+import gg.cristalix.enginex.element.selector.DropDownList;
 import gg.cristalix.enginex.element.selector.Switcher;
 import gg.cristalix.enginex.element.selector.tabs.Tabs;
 import gg.cristalix.enginex.element.selector.tabs.TabsElement;
@@ -183,6 +186,11 @@ public final class NewYearMenuTheme implements Bean {
         configureTooltips(menu);
         watchRoot(menu.getRootElement());
 
+        // The quest tooltip of the core lives over the menu, outside its tree, so it takes the theme on its own.
+        if (menu instanceof QuestMenu) {
+            watchRoot(QuestTooltip.INSTANCE.getElement());
+        }
+
         AbstractElement<?> modal = Enginex.getContextManager().getCurrentModal();
 
         if (modal != null) {
@@ -268,6 +276,13 @@ public final class NewYearMenuTheme implements Bean {
             }
 
             applyColors(progress.getBar());
+
+        } else if (element instanceof DropDownList) {
+            // The list is blue out of the box; it takes the look of the neutral buttons, with the border of a panel.
+            DropDownList list = (DropDownList) element;
+            list.setColor(palette.color("neutralDefault"));
+            list.setOutlineColor(palette.color("border"));
+            childSurfaceDepth++;
 
         } else if (element instanceof Switcher) {
             Switcher switcher = (Switcher) element;
@@ -612,26 +627,33 @@ public final class NewYearMenuTheme implements Bean {
     private void applyButton(AbstractButton<?> button) {
         ButtonColor current = button.getButtonColor();
         ButtonBinding previous = buttonBindings.get(button);
+        boolean themed = previous != null && current == previous.applied;
 
-        ButtonRole role = previous != null && current == previous.applied ? previous.role : findButtonRole(current);
+        ButtonRole role = themed ? previous.role : findButtonRole(current);
+        ButtonColor accent = themed ? previous.accent : role == null ? accentSource(current) : null;
 
-        if (role == null) {
+        if (role == null && accent == null) {
             buttonBindings.remove(button);
             return;
         }
 
-        ButtonColor configured = palette.button(role);
+        ButtonColor configured = role != null ? palette.button(role) : palette.accent(accent);
 
         if (current != configured) {
             button.setButtonColor(configured);
         }
 
-        if (previous == null || previous.role != role) {
-            previous = new ButtonBinding(role);
+        if (previous == null || previous.role != role || previous.accent != accent) {
+            previous = new ButtonBinding(role, accent);
             buttonBindings.put(button, previous);
         }
 
         previous.applied = configured;
+    }
+
+    /** The red or green color a button was made with, which the theme gives its dark disabled state. */
+    private ButtonColor accentSource(ButtonColor color) {
+        return palette.accent(color) == null ? null : color;
     }
 
     private static ButtonRole findButtonRole(ButtonColor color) {
@@ -717,10 +739,12 @@ public final class NewYearMenuTheme implements Bean {
 
     private static final class ButtonBinding {
         private final ButtonRole role;
+        private final ButtonColor accent;
         private ButtonColor applied;
 
-        private ButtonBinding(ButtonRole role) {
+        private ButtonBinding(ButtonRole role, ButtonColor accent) {
             this.role = role;
+            this.accent = accent;
         }
     }
 }

@@ -30,6 +30,7 @@ public class NewYearChannel {
     public final String GIFT_CRAFT_ITEMS = register("gift-craft-list");
 
     public final String CHANNEL_DAY_NIGHT_STATE = register("day-night-state");
+    public final String CHANNEL_SNOWFALL = register("snowfall");
     public final String CHANNEL_FLOWER_BLOOM = register("flower-bloom");
     public final String CHANNEL_REF_SETTINGS = register("ref-settings");
     public final String CHANNEL_RESOURCE_PICKUP = register("resource-pickup");

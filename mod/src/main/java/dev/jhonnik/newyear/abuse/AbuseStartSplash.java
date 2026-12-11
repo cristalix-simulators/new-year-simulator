@@ -25,17 +25,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * The won event above the middle of the screen. A label slides in, the strip of the event pops in twice as big with
- * two golden flashes and a burst of sparks, slow rays turn behind it, a shine runs over it and small stars twinkle
- * around it, and what the event does stands on a dark plate under it. It comes with the sound of the event and fades
- * after a while.
- */
+/** The won event shown above the middle of the screen. */
 final class AbuseStartSplash {
 
-    /**
-     * The strip of the roulette is 256x32, here it is twice as big and keeps its pixels sharp.
-     */
+    /** Twice the 256x32 roulette strip, an integer scale keeps its pixels sharp. */
     private static final double STRIP_WIDTH = 512;
     private static final double STRIP_HEIGHT = 64;
     private static final double FRAME_PADDING = 4;
@@ -46,9 +39,7 @@ final class AbuseStartSplash {
     private static final double LABEL_HEIGHT = 32;
     private static final double GAP = 10;
     private static final double INSET = 14;
-    /**
-     * The bottom of the splash is this much above the middle of the screen, the crosshair stays free.
-     */
+    /** Keeps the crosshair free. */
     private static final double ABOVE_CROSSHAIR = 48;
 
     private static final double SHOW_SECONDS = 0.25;
@@ -198,9 +189,6 @@ final class AbuseStartSplash {
                 });
     }
 
-    /**
-     * Thin rays behind the strip that come in with it and turn slowly while the splash is seen.
-     */
     private static Container rays(double center) {
         Container rays = new Container()
                 .setOrigin(Relative.CENTER)
@@ -222,9 +210,6 @@ final class AbuseStartSplash {
         return rays;
     }
 
-    /**
-     * The strip in a golden frame with two flashes behind it and a shine that runs over it.
-     */
     private static Container plate(String title, String banner, double center) {
         CarvedRectangle frame = new CarvedRectangle()
                 .setSize(new V3(PLATE_WIDTH, PLATE_HEIGHT))
@@ -260,9 +245,6 @@ final class AbuseStartSplash {
         return flash;
     }
 
-    /**
-     * The strip of the event with its name over it, drawn like a row of the roulette.
-     */
     private static Container strip(String title, String banner) {
         Container strip = new Container()
                 .setSize(new V3(STRIP_WIDTH, STRIP_HEIGHT))
@@ -311,9 +293,6 @@ final class AbuseStartSplash {
         return strip;
     }
 
-    /**
-     * Sparks fly out of the strip in every direction as it pops in, slow down and go out.
-     */
     private void burst(Container sparks) {
         for (int index = 0; index < SPARKS; index++) {
             double angle = Math.PI * 2 * (index + random.nextDouble() * 0.6) / SPARKS;
@@ -339,9 +318,6 @@ final class AbuseStartSplash {
         }
     }
 
-    /**
-     * Small stars along the frame that light up and go out one after another while the splash is seen.
-     */
     private void twinkle(Container stars) {
         List<Rectangle> shown = new ArrayList<>();
         List<Double> phases = new ArrayList<>();

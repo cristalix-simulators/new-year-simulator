@@ -1,33 +1,33 @@
 package dev.jhonnik.newyear.gift.sleigh;
 
-import dev.jhonnik.newyear.gift.GiftLockService;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
+import dev.jhonnik.newyear.NewYearStat;
 import dev.jhonnik.newyear.daynight.DayNightService;
 import dev.jhonnik.newyear.gift.Gift;
+import dev.jhonnik.newyear.gift.GiftLockService;
 import dev.jhonnik.newyear.gift.delivery.Chimney;
 import dev.jhonnik.newyear.gift.delivery.ChimneyMarkerService;
 import dev.jhonnik.newyear.gift.delivery.GiftDeliveryService;
 import dev.jhonnik.newyear.gift.delivery.config.GiftDeliveryConfig;
 import dev.jhonnik.newyear.gift.sleigh.config.SleighConfig;
 import dev.jhonnik.newyear.gift.sleigh.donate.InfiniteFuelDonateProcessor;
-import dev.jhonnik.newyear.NewYearStat;
-import dev.jhonnik.newyear.guide.GuideGiftService;
-import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.gift.sleigh.order.SleighOrderService;
 import dev.jhonnik.newyear.gift.sleigh.route.SleighRoutePlanner;
 import dev.jhonnik.newyear.gift.sleigh.station.SleighStationService;
 import dev.jhonnik.newyear.gift.sleigh.upgrade.SleighUpgradeService;
+import dev.jhonnik.newyear.guide.GuideGiftService;
+import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.jhonnik.newyear.player.NewYearPlayerService;
+import dev.jhonnik.newyear.stat.NewYearStatService;
 import dev.jhonnik.newyear.tree.Wood;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.simulator.guide.GuideService;
+import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.menu.MenuService;
 import dev.matswuuu.simulator.menu.exception.MenuException;
-import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.notification.NotificationService;
+import dev.matswuuu.simulator.number.BigNumber;
 import dev.matswuuu.simulator.visual.display.model.ModelDisplay;
 import dev.matswuuu.simulator.world.SimulatorWorld;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
@@ -45,9 +45,11 @@ import java.util.stream.Collectors;
 
 public final class SleighService {
 
-    /** The upgrades of the sleigh itself, in the order the menu shows them. The slots are shown with the orders. */
-    /** How far from the sleigh a flying player may be before the server moves them to it, without the latency. */
+    /** Drift allowed between a flying player and the sleigh, on top of the latency allowance. */
     private static final double FLIGHT_TOLERANCE = 4;
+    /** Farther from its last accepted position, the player was moved by something else and the flight ends. */
+    private static final double ANCHOR_DISTANCE = 4;
+    private static final int MAX_REFUEL_WOOD = 100;
     private static final List<SleighUpgradeType> SLEIGH_UPGRADES = List.of(SleighUpgradeType.CAPACITY,
             SleighUpgradeType.EFFICIENCY, SleighUpgradeType.SPEED, SleighUpgradeType.PRECISION);
 
@@ -68,6 +70,8 @@ public final class SleighService {
     private final SleighUpgradeService upgrades;
     private final SleighRoutePlanner routePlanner = new SleighRoutePlanner();
     private final Map<UUID, Flight> flights = new HashMap<>();
+    /** Opened at the sleigh; the orders key opens the menu anywhere, limited to the orders. */
+    private final Set<UUID> atSleigh = new HashSet<>();
     private long revision;
     private long nextIdleCheck;
     private final Map<UUID, IdleState> idleStates = new HashMap<>();
@@ -110,44 +114,32 @@ public final class SleighService {
         return config.get().getSleigh();
     }
 
-    /**
-     * The size of the tank of this player: the bought tank level, grown by the sleigh fuel capacity stat.
-     */
     private double fuelCapacity(NewYearPlayer player) {
         return upgrades.value(player, SleighUpgradeType.CAPACITY)
                 * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_FUEL_CAPACITY);
     }
 
-    /**
-     * Fuel spent per block of the path: lowered by the bought fuel use level and by the sleigh fuel efficiency stat.
-     */
     private double fuelPerBlock(NewYearPlayer player) {
         return settings().getFuelPerBlock() * upgrades.value(player, SleighUpgradeType.EFFICIENCY)
                 / stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_FUEL_EFFICIENCY);
     }
 
-    /**
-     * Flight speed of this player, grown by the bought speed level and by the sleigh speed stat.
-     */
     private double blocksPerSecond(NewYearPlayer player) {
         return settings().getBlocksPerSecond() * upgrades.value(player, SleighUpgradeType.SPEED)
                 * stats.getPositiveMultiplier(player, NewYearStat.SLEIGH_SPEED);
     }
 
-    /**
-     * The share of the drop window that counts as a hit, widened by the bought drop zone level.
-     */
     private double targetWidth(NewYearPlayer player) {
         return Math.min(1, settings().getTargetWidth() * upgrades.value(player, SleighUpgradeType.PRECISION));
     }
 
-    /** Opens the whole menu, with the delivery, as the sleigh does. */
     public void open(NewYearPlayer player) {
+        atSleigh.add(player.getId());
         send(player, null, true, true, "", "");
     }
 
-    /** Opens only the orders, as the orders key does anywhere. */
     public void openOrders(NewYearPlayer player) {
+        atSleigh.remove(player.getId());
         send(player, null, true, false, "", "");
     }
 
@@ -185,6 +177,7 @@ public final class SleighService {
             }
         }
         flights.clear();
+        atSleigh.clear();
         orders.clear();
         idleStates.clear();
     }
@@ -203,14 +196,30 @@ public final class SleighService {
                     open(player);
                     return;
                 }
-                case REFUEL -> refuel(player, request.getWoodCount());
-                case START -> start(player, request.isOrdersMode());
+                case REFUEL -> {
+                    requireAtSleigh(player);
+                    refuel(player, request.getWoodCount());
+                }
+                case START -> {
+                    requireAtSleigh(player);
+                    start(player, request.isOrdersMode());
+                }
                 case CANCEL_ORDER -> {
                     require(flight == null, NewYearI18n.SLEIGH_CANCEL_DURING_FLIGHT);
                     player.getCraftDelivery().getOrders().removeIf(order -> order.getId().equals(request.getOrderId()));
                 }
-                case HAND_IN -> handIn(player, flight, request.getOrderId());
-                case UPGRADE -> upgrades.buy(player, request.getUpgrade());
+                case HAND_IN -> {
+                    requireAtSleigh(player);
+                    handIn(player, flight, request.getOrderId());
+                }
+                case HAND_IN_GIFTS -> {
+                    requireAtSleigh(player);
+                    handInGifts(player, flight, request.getGiftIds());
+                }
+                case UPGRADE -> {
+                    requireAtSleigh(player);
+                    upgrades.buy(player, request.getUpgrade());
+                }
                 case STOP -> {
                     require(flight != null && flight.id.equals(request.getSessionId()), NewYearI18n.SLEIGH_FLIGHT_ALREADY_COMPLETE);
                     if (!flight.returning) {
@@ -218,7 +227,7 @@ public final class SleighService {
                     }
                 }
                 case HIT -> {
-                    // A press for a window that is already closed changes nothing, its result was sent when it closed.
+                    // A late press: the result was already sent when the window closed.
                     if (flight == null || !flight.id.equals(request.getSessionId())
                             || !flight.window || !Objects.equals(flight.attempt, request.getAttemptId())) {
                         break;
@@ -237,15 +246,19 @@ public final class SleighService {
                         CraftDeliveryState.Order order = flight.orderId == null ? null : player.getCraftDelivery().getOrders()
                                 .stream().filter(value -> value.getId().equals(flight.orderId)
                                 && gift.getId().equals(value.getGiftId())).findFirst().orElse(null);
-                        require(flight.orderId == null || order != null, NewYearI18n.SLEIGH_ORDER_MISSING);
+                        if (flight.orderId != null && order == null) {
+                            error = NewYearI18n.SLEIGH_ORDER_MISSING;
+                            nextLeg(player, flight);
+                            break;
+                        }
                         boolean tutorialDelivery = flight.target != null && guideGifts.matchesDelivery(
                                 player, gift.getId(), flight.worldId, flight.target.id());
                         if (flight.guideFlight && !dayNight.isNight() && !tutorialDelivery) {
                             returnHome(player, flight, NewYearI18n.SLEIGH_MORNING);
                             break;
                         }
-                        double bonus = order == null ? 0 : order.bonusFor(gift) + flightBonus(flight);
-                        BigNumber paid = delivery.completeSleighDelivery(player, gift, bonus, flight.target);
+                        double bonus = (order == null ? 0 : order.bonusFor(gift)) + flightBonus(flight);
+                        BigNumber paid = delivery.completeSleighDelivery(player, gift, bonus, 1, flight.target);
                         if (order != null) {
                             player.getCraftDelivery().getOrders().remove(order);
                             flight.deliveredOrders++;
@@ -257,7 +270,6 @@ public final class SleighService {
                             break;
                         }
                     } else {
-                        // The gift stays on the sleigh and goes to another house later in the flight.
                         flight.message = NewYearI18n.SLEIGH_MISSED_GIFT;
                     }
                     flight.lastOrderId = flight.orderId;
@@ -277,7 +289,7 @@ public final class SleighService {
     private void refuel(NewYearPlayer player, int count) {
         require(!hasUnlimitedFuel(player), NewYearI18n.SLEIGH_UNLIMITED_REFUEL);
         require(!flights.containsKey(player.getId()), NewYearI18n.SLEIGH_REFUEL_BEFORE_FLIGHT);
-        require(count > 0 && count <= 100, NewYearI18n.SLEIGH_INVALID_WOOD_AMOUNT);
+        require(count > 0 && count <= MAX_REFUEL_WOOD, NewYearI18n.SLEIGH_INVALID_WOOD_AMOUNT);
         var world = player.getCurrentWorld();
         require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         String worldId = world.getId();
@@ -303,30 +315,78 @@ public final class SleighService {
         setFuel(player, worldId, Math.min(fuelCapacity(player), fuel + amount * settings().getFuelPerWood()));
     }
 
-    /**
-     * Hands a ready order in at the sleigh without a flight. It pays the order with its stars, but not the extra pay
-     * of a flight.
-     */
-    private void handIn(NewYearPlayer player, Flight flight, UUID orderId) {
+    private void requireHandInAllowed(NewYearPlayer player, Flight flight) {
         require(flight == null, NewYearI18n.SLEIGH_HAND_IN_DURING_FLIGHT);
-        require(!settings().isRequireNearStation() || stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
+        require(stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
+        require(dayNight.isNight(), NewYearI18n.SLEIGH_HAND_IN_NIGHT_ONLY);
+    }
+
+    private void requireAtSleigh(NewYearPlayer player) {
+        require(atSleigh.contains(player.getId()), NewYearI18n.SLEIGH_TAB_AT_SLEIGH);
+    }
+
+    private void handIn(NewYearPlayer player, Flight flight, UUID orderId) {
+        requireHandInAllowed(player, flight);
         require(!guideGifts.hasPendingDelivery(player), NewYearI18n.SLEIGH_TUTORIAL_GIFT_FIRST);
         CraftDeliveryState.Order order = player.getCraftDelivery().getOrders().stream()
                 .filter(value -> value.getId().equals(orderId)).findFirst().orElse(null);
         require(order != null, NewYearI18n.SLEIGH_ORDER_MISSING);
         Gift gift = findGift(player, order.getGiftId());
         require(gift != null && order.matches(gift), NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT);
-        BigNumber paid = delivery.completeSleighDelivery(player, gift, order.bonusFor(gift), null);
+        BigNumber paid = delivery.completeSleighDelivery(player, gift, order.bonusFor(gift), 1, null);
         player.getCraftDelivery().getOrders().remove(order);
         NotificationService.success(player, NewYearI18n.SLEIGH_ORDER_HANDED_IN, paid.getFormatted());
     }
 
-    /**
-     * The extra pay of the next order delivered in this flight: it grows with each order delivered before.
-     */
+    private List<Gift> availableGifts(NewYearPlayer player) {
+        Set<UUID> locked = giftLocks.lockedGiftIds(player);
+        return player.getInventory().getItems(Gift.class).stream()
+                .filter(gift -> gift.getId() != null && gift.getPrice() != null && !locked.contains(gift.getId()))
+                .toList();
+    }
+
+    private void handInGifts(NewYearPlayer player, Flight flight, List<UUID> ids) {
+        requireHandInAllowed(player, flight);
+        var world = player.getCurrentWorld();
+        require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
+        require(ids != null && !ids.isEmpty(), NewYearI18n.SLEIGH_GIFT_HAND_IN_SELECT);
+        Map<UUID, Gift> available = new HashMap<>();
+        for (Gift gift : availableGifts(player)) {
+            available.put(gift.getId(), gift);
+        }
+        require(ids.size() <= available.size(), NewYearI18n.GIFT_GIFT_UNAVAILABLE);
+        List<Gift> selected = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            Gift gift = available.remove(id);
+            require(gift != null, NewYearI18n.GIFT_GIFT_UNAVAILABLE);
+            selected.add(gift);
+        }
+        BigNumber paid = BigNumber.ZERO;
+        for (Gift gift : selected) {
+            paid = paid.add(delivery.completeSleighDelivery(player, gift, 0, settings().getHandInShare(), null));
+        }
+        NotificationService.success(player, NewYearI18n.SLEIGH_GIFT_HAND_IN_SUCCESS, selected.size(), paid.getFormatted());
+    }
+
+    private List<SleighPayload.GiftView> giftViews(NewYearPlayer player) {
+        if (!stations.isNear(player)) {
+            return List.of();
+        }
+        return availableGifts(player).stream().map(gift -> {
+            SleighPayload.GiftView view = new SleighPayload.GiftView();
+            view.setId(gift.getId());
+            view.setName(gift.getDisplayName());
+            view.setModel(gift.getDisplay());
+            view.setRarity(gift.getRarity());
+            view.setPayout(delivery.reward(player, gift, 0, settings().getHandInShare()));
+            view.setFlightPayout(delivery.reward(player, gift, settings().getRegularFlightBonus(), 1));
+            return view;
+        }).toList();
+    }
+
     private double flightBonus(Flight flight) {
         if (!flight.ordersMode) {
-            return 0;
+            return flight.guideFlight ? 0 : settings().getRegularFlightBonus();
         }
         return Math.min(settings().getMaximumFlightBonus(), settings().getFlightBonusPerDelivery() * (flight.deliveredOrders + 1));
     }
@@ -346,12 +406,12 @@ public final class SleighService {
         boolean guideFlight = !ordersMode && isGuideDepartureAllowed(player, world);
         require(dayNight.isNight() || guideFlight, NewYearI18n.SLEIGH_NIGHT_ONLY);
         require(!ordersMode || !guideGifts.hasPendingDelivery(player), NewYearI18n.SLEIGH_TUTORIAL_GIFT_FIRST);
-        require(!settings().isRequireNearStation() || stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
+        require(stations.isNear(player), NewYearI18n.SLEIGH_NEAR_STATION);
         require(world != null && worlds.isAvailable(player, world), NewYearI18n.SLEIGH_LOCATION_UNAVAILABLE);
         List<Chimney> targets = delivery.getChimneys().stream().filter(target -> world.getId().equals(target.worldId())).toList();
         require(!targets.isEmpty(), NewYearI18n.SLEIGH_NO_DELIVERY_ADDRESSES);
         Flight flight = new Flight(player.getPlayer(), world.getId(), ordersMode, guideFlight, targets,
-                settings().isRequireNearStation() ? stations.find(player) : player.getPlayer().getLocation());
+                stations.find(player));
         flight.height = flight.home.getY() + settings().getAltitude();
         require(chooseGift(player, flight) != null, ordersMode ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT : NewYearI18n.SLEIGH_NO_REGULAR_GIFTS);
         Location takeoff = flight.home.clone();
@@ -386,8 +446,7 @@ public final class SleighService {
                 if (!updateIdle) {
                     continue;
                 }
-                // Polled: the state depends on perks, the inventory and the guide, which have no change events.
-                // Only a changed state is sent.
+                // Polled: perks, the inventory and the guide have no change events.
                 IdleState state = idleState(player);
                 if (!state.equals(idleStates.put(player.getId(), state))) {
                     send(player, null, false, "");
@@ -395,13 +454,13 @@ public final class SleighService {
                 continue;
             }
             if (!settings().isEnabled() || !bukkit.getWorld().equals(flight.home.getWorld())
-
-                    || bukkit.getLocation().distanceSquared(flight.anchor) > 16 || bukkit.isDead()) {
+                    || bukkit.getLocation().distanceSquared(flight.anchor) > ANCHOR_DISTANCE * ANCHOR_DISTANCE
+                    || bukkit.isDead()) {
                 finish(player, NewYearI18n.SLEIGH_FLIGHT_COMPLETE);
                 continue;
             }
             if (updateIdle) {
-                // Wada markers have no events, markers added during the flight are hidden here.
+                // Wada markers have no events, so markers added mid-flight are hidden here.
                 hideFlightMarkers(bukkit, flight);
             }
             Location nextPosition = position(flight, now);
@@ -410,8 +469,7 @@ public final class SleighService {
                 continue;
             }
             flight.lastSafe = nextPosition;
-            // The client moves the player with the sleigh, so the chunks and the snow around the player follow it
-            // smoothly. A player left behind, by lag or by a client that does not move it, is brought to the sleigh.
+            // The client moves the player itself; one left behind by lag is pulled to the sleigh.
             if (now >= flight.nextAnchorAt) {
                 flight.nextAnchorAt = now + 1000;
                 Location expected = position(flight, now);
@@ -432,7 +490,7 @@ public final class SleighService {
                 send(player, null, false, "");
                 continue;
             }
-            // A window stays open longer than the player sees it, so that a press sent in time still arrives.
+            // Kept open past its visible end so that a press sent in time still arrives.
             long latency = flight.window ? settings().getMaxLatencyMillis() : 0;
             if (now < flight.phaseAt + flight.duration + latency) {
                 continue;
@@ -447,7 +505,6 @@ public final class SleighService {
             if (flight.window) {
                 flight.window = false;
                 flight.attempt = null;
-                // Not dropped in time: the gift stays on the sleigh and the sleigh flies on.
                 flight.message = NewYearI18n.SLEIGH_GIFT_RETAINED;
                 flight.lastOrderId = flight.orderId;
                 nextLeg(player, flight);
@@ -470,8 +527,8 @@ public final class SleighService {
     }
 
     /**
-     * The moment of the window at which the player pressed. The client counts from the arrival of the window, so its
-     * time is behind the server time by the latency of the player, which is trusted up to the configured limit.
+     * The client counts from the arrival of the window, so its time lags the server by the latency, which is
+     * trusted up to the configured limit.
      */
     private long pressedAt(Flight flight, long clientElapsed) {
         long serverElapsed = System.currentTimeMillis() - flight.phaseAt;
@@ -485,20 +542,23 @@ public final class SleighService {
     }
 
     private IdleState idleState(NewYearPlayer player) {
-        return new IdleState(player.getCurrentWorld(), player.getPlayer().getWorld().getUID(),
-                settings(), stations.find(player), dayNight.isNight(), isGuideDepartureAllowed(player, player.getCurrentWorld()),
-                hasUnlimitedFuel(player), player.hasPerk(settings().getFastOrdersPerkId()), fuel(player, player.getCurrentWorld() == null ? "" : player.getCurrentWorld().getId()),
-                player.getCraftDelivery().getOrders().stream()
-                .map(order -> new OrderState(order.getId(), order.getGiftId(), payout(player, order))).toList(),
-                orders.slots(player), affordableUpgrades(player));
+        List<OrderState> orderStates = player.getCraftDelivery().getOrders().stream()
+                .map(order -> new OrderState(order.getId(), order.getGiftId(), payout(player, order))).toList();
+        return idleState(player, orderStates, giftViews(player), affordableUpgrades(player));
     }
 
-    /**
-     * What handing the order in pays now, null while its gift is not made.
-     */
+    private IdleState idleState(NewYearPlayer player, List<OrderState> orderStates,
+                                List<SleighPayload.GiftView> gifts, List<Boolean> affordableUpgrades) {
+        SimulatorWorld world = player.getCurrentWorld();
+        return new IdleState(world, player.getPlayer().getWorld().getUID(), settings(), stations.find(player),
+                dayNight.isNight(), isGuideDepartureAllowed(player, world), hasUnlimitedFuel(player),
+                player.hasPerk(settings().getFastOrdersPerkId()), fuel(player, world == null ? "" : world.getId()),
+                orderStates, gifts, orders.slots(player), affordableUpgrades);
+    }
+
     private BigNumber payout(NewYearPlayer player, CraftDeliveryState.Order order) {
         Gift gift = findGift(player, order.getGiftId());
-        return gift == null ? null : delivery.reward(player, gift, order.bonusFor(gift));
+        return gift == null ? null : delivery.reward(player, gift, order.bonusFor(gift), 1);
     }
 
     private record OrderState(UUID id, UUID giftId, BigNumber payout) {
@@ -507,7 +567,8 @@ public final class SleighService {
 
     private record IdleState(SimulatorWorld world, UUID map, SleighConfig settings, Location station, boolean night,
             boolean guideDepartureAllowed, boolean unlimitedFuel, boolean fastOrders,
-            double fuel, List<OrderState> orders, int slots, List<Boolean> affordableUpgrades) {
+            double fuel, List<OrderState> orders, List<SleighPayload.GiftView> gifts, int slots,
+            List<Boolean> affordableUpgrades) {
     }
 
     private Gift chooseGift(NewYearPlayer player, Flight flight) {
@@ -532,8 +593,7 @@ public final class SleighService {
             return null;
         }
         flight.orderId = null;
-        return player.getInventory().getItems(Gift.class).stream()
-                .filter(gift -> !giftLocks.isLocked(player, gift.getId()))
+        return availableGifts(player).stream()
                 .min(Comparator.comparing(Gift::getFinalPrice)).orElse(null);
     }
 
@@ -568,7 +628,7 @@ public final class SleighService {
                 return;
 
             } catch (MenuException ignored) {
-                // Try another house without modifying the active leg or charging fuel.
+                // Try another house.
             }
         }
         returnHome(player, flight, NewYearI18n.SLEIGH_NO_SAFE_FUEL_ROUTE);
@@ -682,7 +742,7 @@ public final class SleighService {
 
     private void restorePlayer(Player player, Flight flight, boolean returnToHome) {
         if (returnToHome && !player.isDead() && player.getWorld().equals(flight.home.getWorld())
-                && player.getLocation().distanceSquared(flight.anchor) <= 16) {
+                && player.getLocation().distanceSquared(flight.anchor) <= ANCHOR_DISTANCE * ANCHOR_DISTANCE) {
             player.teleport(flight.home);
         }
         player.setAllowFlight(flight.allowedFlight);
@@ -798,7 +858,6 @@ public final class SleighService {
         view.setCameraSide(settings().getCameraSide());
         view.setModelYaw(settings().getModelYaw());
         view.setRiderOffset(settings().getRiderOffset());
-        view.setRequireNearStation(settings().isRequireNearStation());
         view.setUnlimitedFuel(hasUnlimitedFuel(player));
         view.setNearStation(stations.isNear(player));
         if (player.getCurrentWorld() != null) {
@@ -813,10 +872,12 @@ public final class SleighService {
             view.setAvailableWood(wood);
             view.setFuelPerWood(fuelPerWood);
             double needed = Math.ceil((view.getCapacity() - view.getFuel()) / fuelPerWood);
-            view.setMaxRefuelWood((int) Math.max(0, Math.min(100, Math.min(wood.toDouble(), needed))));
+            view.setMaxRefuelWood((int) Math.max(0, Math.min(MAX_REFUEL_WOOD, Math.min(wood.toDouble(), needed))));
         }
         view.setNextOrderMillis(player.getCraftDelivery().getRemainingOrderMillis());
         view.setFlightBonusPerDelivery(settings().getFlightBonusPerDelivery());
+        view.setRegularFlightBonus(settings().getRegularFlightBonus());
+        view.setHandInShare(settings().getHandInShare());
         view.setMaximumFlightBonus(settings().getMaximumFlightBonus());
         int slots = orders.slots(player);
         view.setOrderTimerRate(player.getCraftDelivery().getOrders().size() >= slots ? 0 : orders.timerRate(player));
@@ -827,14 +888,25 @@ public final class SleighService {
             view.setSlotUpgradeCost(upgrade.getCost());
             view.setSlotUpgradeAffordable(upgrades.canAfford(player, upgrade.getCost()));
         }
+        List<Boolean> affordableUpgrades = new ArrayList<>();
+        affordableUpgrades.add(view.isSlotUpgradeAffordable());
         for (SleighUpgradeType type : SLEIGH_UPGRADES) {
-            view.getUpgrades().add(upgradeView(player, type));
+            SleighPayload.UpgradeView upgradeView = upgradeView(player, type);
+            view.getUpgrades().add(upgradeView);
+            affordableUpgrades.add(upgradeView.isAffordable());
         }
+        List<OrderState> orderStates = new ArrayList<>();
         for (CraftDeliveryState.Order order : player.getCraftDelivery().getOrders()) {
-            view.getOrders().add(orderView(player, order));
+            SleighPayload.OrderView orderView = orderView(player, order);
+            view.getOrders().add(orderView);
+            orderStates.add(new OrderState(order.getId(), order.getGiftId(), orderView.getPayout()));
         }
         Flight flight = flights.get(player.getId());
-        if (flight != null) {
+        if (flight == null) {
+            List<SleighPayload.GiftView> gifts = giftViews(player);
+            view.setGifts(gifts);
+            idleStates.put(player.getId(), idleState(player, orderStates, gifts, affordableUpgrades));
+        } else {
             long remainingMillis = Math.max(0, flight.duration - viewElapsed(flight));
             double rate = flight.window || hasUnlimitedFuel(player) ? 0 : flight.reservedFuel / Math.max(1, flight.duration);
             // The leg is reserved up front; display only the fuel consumed along the traveled distance.
@@ -862,13 +934,9 @@ public final class SleighService {
                 view.setMessage(flight.message);
             }
         }
-        if (flight == null) {
-            idleStates.put(player.getId(), idleState(player));
-        }
         messages.send(player.getPlayer(), SleighPayload.UPDATE, view);
     }
 
-    /** An upgrade of the sleigh with the bonus it gives now and after the next level. */
     private SleighPayload.UpgradeView upgradeView(NewYearPlayer player, SleighUpgradeType type) {
         SleighPayload.UpgradeView data = new SleighPayload.UpgradeView();
         data.setType(type);
@@ -895,6 +963,13 @@ public final class SleighService {
         return affordable;
     }
 
+    public List<SleighPayload.OrderView> pendingOrders(NewYearPlayer player) {
+        return player.getCraftDelivery().getOrders().stream()
+                .filter(order -> findGift(player, order.getGiftId()) == null)
+                .map(order -> orderView(player, order))
+                .toList();
+    }
+
     private SleighPayload.OrderView orderView(NewYearPlayer player, CraftDeliveryState.Order order) {
         SleighPayload.OrderView data = new SleighPayload.OrderView();
         data.setId(order.getId());
@@ -904,6 +979,7 @@ public final class SleighService {
         data.setGiftModel(orders.giftModel(order));
         data.setToyModel(orders.toyModel(order));
         data.setToyName(order.getToyDisplayName());
+        data.setToyKey(order.getToyName());
         data.setToyRarity(order.getToyRarity());
         data.setMinToyRarity(order.getMinToyRarity());
         data.setMinCondition(order.getMinCondition());
@@ -916,7 +992,7 @@ public final class SleighService {
             data.setToyRarityMet(order.toyRarityMet(gift));
             data.setConditionMet(order.conditionMet(gift));
             data.setWeightMet(order.weightMet(gift));
-            data.setPayout(delivery.reward(player, gift, order.bonusFor(gift)));
+            data.setPayout(delivery.reward(player, gift, order.bonusFor(gift), 1));
         }
         return data;
     }
@@ -925,10 +1001,7 @@ public final class SleighService {
         return flights.containsKey(playerId);
     }
 
-    /**
-     * Whether a flying player may move to this place. The client moves its player along with the sleigh, and the
-     * place is accepted while it stays near where the sleigh is now; the server remembers it as the anchor.
-     */
+    /** Accepts a client move that stays near the sleigh and keeps it as the anchor. */
     public boolean acceptFlightMove(NewYearPlayer player, Location to) {
         Flight flight = flights.get(player.getId());
         if (flight == null) {
@@ -943,14 +1016,10 @@ public final class SleighService {
         return true;
     }
 
-    /** How far the player may be from the sleigh: a few blocks, and the way the sleigh goes while a packet travels. */
     private double flightTolerance(NewYearPlayer player) {
         return FLIGHT_TOLERANCE + blocksPerSecond(player) * settings().getMaxLatencyMillis() / 1000.0;
     }
 
-    /**
-     * A joining player, or one who changed the world, must not see the flying ones either.
-     */
     public void hideFlyingPlayersFrom(Player viewer) {
         flights.forEach((id, flight) -> {
             Player target = Bukkit.getPlayer(id);
@@ -961,11 +1030,7 @@ public final class SleighService {
         });
     }
 
-    /**
-     * A rebirth starts the sleigh over, as for a new player: a flight in progress lands at once without its fuel,
-     * and the orders, the fuel of every world, the order timer and the bought upgrades are gone. They were paid with
-     * money and wood, and the gifts of the orders, which the rebirth takes as well.
-     */
+    /** Resets the sleigh as for a new player; the fuel of a flight in progress is not refunded. */
     public void resetForRebirth(NewYearPlayer player) {
         Flight flight = flights.remove(player.getId());
         if (flight != null) {
@@ -984,6 +1049,7 @@ public final class SleighService {
         }
         orders.disconnect(player.getId());
         idleStates.remove(player.getId());
+        atSleigh.remove(player.getId());
     }
 
     private static final class Flight {

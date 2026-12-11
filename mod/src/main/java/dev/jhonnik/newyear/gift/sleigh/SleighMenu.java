@@ -40,34 +40,40 @@ import gg.cristalix.enginex.util.TextUtil;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public final class SleighMenu extends AbstractMenu {
 
     static final String MONEY_ICON = "";
 
-    /** Secondary text: captions and explanations. Light enough to read on the dark plates. */
     private static final Color SECONDARY = TEXT_HOVER;
 
     private static final String FREE_KEY = "free";
     private static final String LOCKED_KEY = "locked";
     private static final int DELIVERY_TAB = 0;
+    private static final int ORDERS_TAB = 1;
+    private static final int GIFT_HAND_IN_TAB = 2;
     private static final SleighUpgradeType[] SLEIGH_UPGRADES = {
             SleighUpgradeType.CAPACITY, SleighUpgradeType.EFFICIENCY, SleighUpgradeType.SPEED, SleighUpgradeType.PRECISION
     };
 
-    private static final double INSET = 14;
-    private static final double GAP = 10;
+    private static final double INSET = 16;
+    private static final double GAP = 16;
     private static final double BUTTON_GAP = 8;
+    private static final double PAIR_GAP = 8;
     private static final double LINE_GAP = 4;
     private static final double LINE = 16;
     private static final double BUTTON_HEIGHT = 38;
 
     private static final double CONTENT_WIDTH = 1024;
+    private static final double TAB_WIDTH = Math.floor(CONTENT_WIDTH / 6) * 2;
     private static final double PANEL_HEIGHT = 550;
     private static final double INNER_HEIGHT = PANEL_HEIGHT - INSET * 2;
     private static final double LEFT_WIDTH = 380;
@@ -80,33 +86,35 @@ public final class SleighMenu extends AbstractMenu {
     private static final double LIST_HEIGHT = PANEL_HEIGHT - LIST_Y - INSET;
     /** The scroll bar is drawn 10 to the right of the list and is 4 wide: the list gives up 14 for it. */
     private static final double SCROLL_RESERVE = 14;
-    private static final double ROW_HEIGHT = 64;
     private static final double ROW_MARKER_WIDTH = 4;
     private static final double ROW_MARKER_GUTTER = ROW_MARKER_WIDTH + LINE_GAP;
-    private static final double ROW_ICON = 48;
-    private static final double ROW_TEXT_X = 68;
+    private static final double ROW_INSET = 16;
+    private static final double ROW_ICON = 52;
+    private static final double ROW_HEIGHT = ROW_ICON + 2 * ROW_INSET;
+    private static final double ROW_TEXT_X = ROW_INSET + ROW_ICON + GAP;
     private static final double ROW_VALUE_WIDTH = 72;
 
     private static final double ITEM_FRAME = 60;
     private static final double ITEM_MODEL = 56;
-    private static final double ITEM_INSET = 8;
+    private static final double ITEM_INSET = 16;
     private static final double ITEM_TEXT_X = ITEM_INSET + ITEM_FRAME + INSET;
     private static final double CANCEL_WIDTH = 140;
-    /** The two ways to hand an order in, side by side at the bottom of the order. */
     private static final double WAY_WIDTH = (RIGHT_INNER - CANCEL_WIDTH - GAP - BUTTON_GAP) / 2;
     private static final double ORDER_BODY_Y = LINE + GAP;
     private static final double ORDER_SUMMARY_Y = BUTTONS_Y - GAP - BUTTON_HEIGHT;
     private static final double ORDER_BODY_HEIGHT = ORDER_SUMMARY_Y - GAP - ORDER_BODY_Y;
     private static final double ORDER_BODY_WIDTH = RIGHT_INNER - SCROLL_RESERVE;
-    private static final double ROW_INSET = 10;
 
-    private static final double DELIVERY_TOP_HEIGHT = 226;
+    private static final double WOOD_PADDING = 8;
+    private static final double WOOD_HEIGHT = LINE + 2 * WOOD_PADDING;
+    private static final double FUEL_BAR_HEIGHT = 16;
+    private static final double DELIVERY_TOP_HEIGHT = INSET + LINE + GAP + LINE + PAIR_GAP + FUEL_BAR_HEIGHT + GAP
+            + WOOD_HEIGHT + GAP + BUTTON_HEIGHT + BUTTON_GAP + BUTTON_HEIGHT + INSET;
     private static final double FUEL_WIDTH = 414;
     private static final double DEPARTURE_WIDTH = CONTENT_WIDTH - FUEL_WIDTH - GAP;
     private static final double FUEL_INNER = FUEL_WIDTH - INSET * 2;
     private static final double DEPARTURE_INNER = DEPARTURE_WIDTH - INSET * 2;
     private static final double DEPARTURE_BUTTON_WIDTH = (DEPARTURE_INNER - BUTTON_GAP) / 2;
-    private static final double FUEL_BAR_HEIGHT = 16;
     private static final double FUEL_BAR_INSET = 2;
     private static final double UPGRADE_PANEL_HEIGHT = PANEL_HEIGHT - DELIVERY_TOP_HEIGHT - GAP;
     private static final double UPGRADE_WIDTH = CONTENT_WIDTH - INSET * 2 - SCROLL_RESERVE;
@@ -124,8 +132,8 @@ public final class SleighMenu extends AbstractMenu {
     private final Switcher tabs = new Switcher("");
     private final Container deliveryTab = new Container().setSize(new V3(CONTENT_WIDTH, PANEL_HEIGHT));
     private final Container ordersTab = new Container().setSize(new V3(CONTENT_WIDTH, PANEL_HEIGHT));
+    private final GiftHandIn giftHandIn = new GiftHandIn();
 
-    // The delivery tab
     private final Text fuelLabel = new Text().setColor(Palette.WHITE);
     private final Text fuelValue = new Text().setOrigin(Relative.TOP_RIGHT).setPos(new V3(FUEL_INNER, 0));
     private final CarvedRectangle fuelFill = new CarvedRectangle().setCarveSize(2).setInteractive(false);
@@ -135,13 +143,13 @@ public final class SleighMenu extends AbstractMenu {
             .setCarveSize(4)
             .setColor(SURFACE_ICON_BACKDROP)
             .addChild(fuelFill, fuelPreviewFill);
-    private final Text woodLabel = paragraph(FUEL_INNER - 126).setPos(new V3(INSET, LINE_GAP));
+    private final Text woodLabel = paragraph(FUEL_INNER - 126).setPos(new V3(INSET, WOOD_PADDING));
     private final Text woodAmount = new Text()
             .setOrigin(Relative.TOP_RIGHT)
             .setAlign(Relative.TOP_LEFT)
-            .setPos(new V3(FUEL_INNER - INSET, LINE_GAP))
+            .setPos(new V3(FUEL_INNER - INSET, WOOD_PADDING))
             .setInteractive(false);
-    private final CarvedRectangle wood = new CarvedRectangle().setSize(new V3(FUEL_INNER, LINE + 2 * LINE_GAP))
+    private final CarvedRectangle wood = new CarvedRectangle().setSize(new V3(FUEL_INNER, WOOD_HEIGHT))
             .setCarveSize(4).setColor(NewYearMenuTheme.CARD)
             .addChild(woodLabel, woodAmount);
     private final AmountInput refuelAmount = new AmountInput();
@@ -153,7 +161,6 @@ public final class SleighMenu extends AbstractMenu {
     private final List<UpgradeRow> upgradeRows = new ArrayList<>();
     private boolean canRefuel;
 
-    // The orders tab
     private final TitleElement ordersTitle = getTitleElement(NewYearI18n.SLEIGH_ORDERS, LEFT_INNER);
     private final VerticalScrollView<VerticalLayout> list = new VerticalScrollView<>(VerticalLayout.class);
     private final List<Row> rows = new ArrayList<>();
@@ -168,9 +175,11 @@ public final class SleighMenu extends AbstractMenu {
 
     private SleighPayload.View view;
     private boolean canAct;
-    /** Whether a flight with the ready orders can start now, and if not, why. */
     private boolean canFlyOrders;
     private String flightBlocker;
+    private boolean canFlyGifts;
+    private String giftFlightBlocker;
+    private boolean atSleigh;
 
     public SleighMenu(SleighManager manager) {
         this.manager = manager;
@@ -179,14 +188,14 @@ public final class SleighMenu extends AbstractMenu {
                 .setSize(new V3(FUEL_INNER, LINE))
                 .addChild(fuelLabel, fuelValue);
         VerticalLayout gauge = new VerticalLayout()
-                .setSpacing(LINE_GAP)
+                .setSpacing(PAIR_GAP)
                 .addChild(fuelHeader, fuel);
 
         refuelAmount.setSize(new V3(FUEL_INNER, BUTTON_HEIGHT));
         refuel = button(NewYearI18n.SLEIGH_REFUEL, FUEL_INNER, NewYearMenuTheme.PRIMARY,
                 () -> manager.refuel(refuelAmount.getAmount().toInt()));
         refuelAmount.setChangeListener(amount -> updateRefuelPreview());
-        VerticalLayout refuelControls = new VerticalLayout().setSpacing(GAP)
+        VerticalLayout refuelControls = new VerticalLayout().setSpacing(BUTTON_GAP)
                 .addChild(refuelAmount, refuel);
         refuelHint = tabHint("fuel", refuelControls, deliveryTab)
                 .setText(NewYearI18n.SLEIGH_TUTORIAL_FUEL)
@@ -197,7 +206,7 @@ public final class SleighMenu extends AbstractMenu {
                 .setPos(new V3(INSET, INSET))
                 .addChild(getTitleElement(NewYearI18n.SLEIGH_FUEL, FUEL_INNER), gauge, wood);
         Container fuelActions = new Container()
-                .setSize(new V3(FUEL_INNER, BUTTON_HEIGHT * 2 + GAP))
+                .setSize(new V3(FUEL_INNER, BUTTON_HEIGHT * 2 + BUTTON_GAP))
                 .setOriginAndAlign(Relative.BOTTOM_LEFT)
                 .setPos(new V3(INSET, -INSET))
                 .addChild(refuelHint);
@@ -205,6 +214,8 @@ public final class SleighMenu extends AbstractMenu {
 
         normal = button(NewYearI18n.SLEIGH_GIFT_DELIVERY_BUTTON, DEPARTURE_BUTTON_WIDTH, NewYearMenuTheme.PRIMARY,
                 () -> manager.start(false));
+        NewYearTooltips.text(normal, () -> view == null || view.getRegularFlightBonus() <= 0 ? ""
+                : SimulatorI18n.of(NewYearI18n.SLEIGH_REGULAR_FLIGHT_BONUS, percent(view.getRegularFlightBonus())));
         contracted = button(NewYearI18n.SLEIGH_ORDERS_DELIVERY_BUTTON, DEPARTURE_BUTTON_WIDTH, NewYearMenuTheme.PRIMARY,
                 () -> manager.start(true));
         NewYearTooltips.text(contracted, this::flightBonusText);
@@ -239,7 +250,7 @@ public final class SleighMenu extends AbstractMenu {
         upgrades.setDisableBarOnInactive(true);
         upgrades.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         upgrades.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
-        upgrades.getLayout().setSpacing(BUTTON_GAP);
+        upgrades.getLayout().setSpacing(GAP);
         for (int i = 0; i < SLEIGH_UPGRADES.length; i += 2) {
             HorizontalLayout pair = new HorizontalLayout().setSpacing(GAP);
             for (int column = i; column < Math.min(i + 2, SLEIGH_UPGRADES.length); column++) {
@@ -255,10 +266,9 @@ public final class SleighMenu extends AbstractMenu {
                                 .setPos(new V3(INSET, INSET)), upgrades);
         deliveryTab.addChild(fuelPanel, departurePanel, upgradesPanel);
 
-        // The orders tab: the list on the left, the selected entry on the right.
         list.setSize(new V3(LEFT_INNER, LIST_HEIGHT));
         list.setDisableBarOnInactive(true);
-        list.getLayout().setSpacing(BUTTON_GAP);
+        list.getLayout().setSpacing(GAP);
         list.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         list.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
         CarvedRectangle listPanel = panel(LEFT_WIDTH).addChild(
@@ -279,10 +289,22 @@ public final class SleighMenu extends AbstractMenu {
 
         ordersTab.addChild(ordersHint, detailsPanel);
 
-        tabs.registerEvent(SwitcherUpdateEvent.class, event -> showTab(event.getIndex() == DELIVERY_TAB));
+        tabs.setNames(TextUtil.getLocalizedText(NewYearI18n.SLEIGH_TAB_DELIVERY),
+                TextUtil.getLocalizedText(NewYearI18n.SLEIGH_TAB_ORDERS),
+                TextUtil.getLocalizedText(NewYearI18n.SLEIGH_GIFT_HAND_IN_TAB));
+        int index = 0;
+        for (Switcher.SwitcherElement tab : tabs.getSwitcherElements()) {
+            boolean stationOnly = index != ORDERS_TAB;
+            tab.setSize(new V3(index++ == GIFT_HAND_IN_TAB ? CONTENT_WIDTH - 2 * TAB_WIDTH : TAB_WIDTH, BUTTON_HEIGHT));
+            if (stationOnly) {
+                NewYearTooltips.text(tab, () -> atSleigh ? "" : NewYearI18n.SLEIGH_TAB_AT_SLEIGH);
+            }
+        }
+        tabs.setSize(new V3(CONTENT_WIDTH, BUTTON_HEIGHT));
+        tabs.registerEvent(SwitcherUpdateEvent.class, event -> showTab(event.getIndex()));
         Container body = new Container()
                 .setSize(new V3(CONTENT_WIDTH, PANEL_HEIGHT))
-                .addChild(deliveryTab, ordersTab);
+                .addChild(deliveryTab, ordersTab, giftHandIn.root);
         getRootElement().addChild(tabs, body);
         setHeader(NewYearI18n.SLEIGH_MENU_TITLE);
 
@@ -291,7 +313,6 @@ public final class SleighMenu extends AbstractMenu {
         setInfoSequence(tutorial);
     }
 
-    /** A tutorial hint that only shows while its tab is open. */
     private static UIHintElement tabHint(String key, AbstractElement<?> target, Container tab) {
         return new UIHintElement(key, target) {
             @Override
@@ -301,27 +322,24 @@ public final class SleighMenu extends AbstractMenu {
         };
     }
 
-    /**
-     * Sets the tabs before the menu opens: both at the sleigh, the delivery one first, each half of the width; only
-     * the orders otherwise.
-     */
+    /** Away from the sleigh only the orders tab can be chosen, the others are dimmed. */
     void prepare(boolean delivery) {
-        tabs.setEnabled(delivery);
-        if (delivery) {
-            tabs.setNames(TextUtil.getLocalizedText(NewYearI18n.SLEIGH_TAB_DELIVERY),
-                    TextUtil.getLocalizedText(NewYearI18n.SLEIGH_TAB_ORDERS));
-            for (Switcher.SwitcherElement tab : tabs.getSwitcherElements()) {
-                tab.setSize(new V3(CONTENT_WIDTH / 2, BUTTON_HEIGHT));
-            }
-            tabs.setSize(new V3(CONTENT_WIDTH, BUTTON_HEIGHT));
-            tabs.setSelectedInstant(DELIVERY_TAB, false);
-        }
-        showTab(delivery);
+        atSleigh = delivery;
+        giftHandIn.selected.clear();
+        tabs.setActive(DELIVERY_TAB, delivery);
+        tabs.setActive(GIFT_HAND_IN_TAB, delivery);
+        int tab = delivery ? DELIVERY_TAB : ORDERS_TAB;
+        tabs.setSelectedInstant(tab, false);
+        showTab(tab);
     }
 
-    private void showTab(boolean delivery) {
-        deliveryTab.setEnabled(delivery);
-        ordersTab.setEnabled(!delivery);
+    private void showTab(int tab) {
+        deliveryTab.setEnabled(tab == DELIVERY_TAB);
+        ordersTab.setEnabled(tab == ORDERS_TAB);
+        giftHandIn.root.setEnabled(tab == GIFT_HAND_IN_TAB);
+        if (tab == GIFT_HAND_IN_TAB && view != null) {
+            giftHandIn.update(view);
+        }
     }
 
     private static CarvedRectangle panel(double width) {
@@ -341,7 +359,6 @@ public final class SleighMenu extends AbstractMenu {
                 .setColor(NewYearMenuTheme.TITLE).setInteractive(false);
     }
 
-    /** A text of the default font that wraps at the width. */
     private static Text paragraph(double width) {
         return new Text()
                 .setAutoSkip(width)
@@ -363,17 +380,19 @@ public final class SleighMenu extends AbstractMenu {
 
     public void render(SleighPayload.View view) {
         this.view = view;
-        boolean stationAllowed = !view.isRequireNearStation() || view.isNearStation();
-        canAct = !view.isFlying() && stationAllowed;
+        canAct = !view.isFlying() && view.isNearStation() && atSleigh;
 
-        renderDelivery(view, stationAllowed);
+        renderDelivery(view);
 
         ordersTitle.setTitle(SimulatorI18n.of(NewYearI18n.SLEIGH_ORDERS, view.getOrders().size(), view.getSlots()));
         renderList(view);
         renderDetails(view);
+        if (giftHandIn.root.isEnabled()) {
+            giftHandIn.update(view);
+        }
     }
 
-    private void renderDelivery(SleighPayload.View view, boolean stationAllowed) {
+    private void renderDelivery(SleighPayload.View view) {
         renderFuel(view, canAct);
 
         boolean hasFuel = view.isUnlimitedFuel() || view.getFuel() > 0;
@@ -382,13 +401,20 @@ public final class SleighMenu extends AbstractMenu {
         boolean canDeliver = canAct && departureAllowed && hasFuel;
         boolean canDeliverOrders = canAct && view.isNight() && hasFuel && ready > 0;
         canFlyOrders = canDeliverOrders;
+        canFlyGifts = canDeliver;
+        giftFlightBlocker = !atSleigh ? NewYearI18n.SLEIGH_TAB_AT_SLEIGH
+                : !view.isNearStation() ? NewYearI18n.SLEIGH_APPROACH_STATION
+                : !departureAllowed ? NewYearI18n.SLEIGH_NIGHT_DEPARTURE
+                : !hasFuel ? NewYearI18n.SLEIGH_INSUFFICIENT_DEPARTURE_FUEL
+                : null;
         setActionActive(normal, canDeliver);
         setActionActive(contracted, canDeliverOrders);
         setTextIfChanged(contracted, ready > 0
                 ? SimulatorI18n.of(NewYearI18n.SLEIGH_ORDERS_DELIVERY_READY_BUTTON, ready)
                 : NewYearI18n.SLEIGH_ORDERS_DELIVERY_BUTTON);
-        // The last message of the server comes first; without one, what keeps the sleigh on the ground, as a warning.
-        String blocker = !stationAllowed ? NewYearI18n.SLEIGH_APPROACH_STATION
+        // A server message wins over the blocker.
+        String blocker = !atSleigh ? NewYearI18n.SLEIGH_TAB_AT_SLEIGH
+                : !view.isNearStation() ? NewYearI18n.SLEIGH_APPROACH_STATION
                 : !departureAllowed || !view.isNight() && ready > 0 ? NewYearI18n.SLEIGH_NIGHT_DEPARTURE
                 : !hasFuel ? NewYearI18n.SLEIGH_INSUFFICIENT_DEPARTURE_FUEL
                 : ready == 0 ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT
@@ -422,7 +448,7 @@ public final class SleighMenu extends AbstractMenu {
         setTextIfChanged(woodLabel, SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_LEVEL, view.getWoodLevel()));
         setTextIfChanged(woodAmount, availableWood == null ? "\u2014"
                 : SimulatorI18n.of(NewYearI18n.SLEIGH_WOOD_COUNT, availableWood.getFormatted()));
-        double woodHeight = Math.max(LINE, woodLabel.getSizeY()) + 2 * LINE_GAP;
+        double woodHeight = Math.max(LINE, woodLabel.getSizeY()) + 2 * WOOD_PADDING;
         if (wood.getSizeY() != woodHeight) {
             wood.setSize(new V3(FUEL_INNER, woodHeight));
         }
@@ -437,11 +463,7 @@ public final class SleighMenu extends AbstractMenu {
         return null;
     }
 
-    /**
-     * The list holds the orders, then the free slot while one waits for an order, then the slot to buy. It is
-     * rebuilt only when these entries change, so a hovered row keeps its state. The rows take the whole width and
-     * give room to the scroll bar only when they do not fit.
-     */
+    /** Rebuilt only when the entries change, so a hovered row keeps its state. */
     private void renderList(SleighPayload.View view) {
         List<String> keys = new ArrayList<>();
         for (SleighPayload.OrderView order : view.getOrders()) {
@@ -514,9 +536,8 @@ public final class SleighMenu extends AbstractMenu {
         return null;
     }
 
-    /** The free slot counts down to the next order: shortly in its row, in full on its page. */
     void updateCountdown(SleighPayload.View view, long sinceUpdate) {
-        // The order timer runs faster with the perk and the stat; the real time left is its time over its rate.
+        // The timer runs faster with the perk and the stat: real time left is its time over the rate.
         double rate = view.getOrderTimerRate();
         boolean waiting = rate > 0;
         long seconds = waiting ? (long) Math.ceil(Math.max(0, view.getNextOrderMillis() / rate - sinceUpdate) / 1000) : 0;
@@ -525,6 +546,7 @@ public final class SleighMenu extends AbstractMenu {
                 setTextIfChanged(row.subtitle, waiting
                         ? SimulatorI18n.of(NewYearI18n.SLEIGH_NEXT_ORDER_SHORT, seconds)
                         : NewYearI18n.SLEIGH_NO_ORDERS);
+                row.layout();
             }
         }
         setTextIfChanged(freeDetails.countdown, waiting
@@ -532,7 +554,6 @@ public final class SleighMenu extends AbstractMenu {
                 : NewYearI18n.SLEIGH_NO_ORDERS);
     }
 
-    /** How a flight with orders pays more, shown on the button that starts one. */
     private String flightBonusText() {
         SleighPayload.View shown = view;
         if (shown == null || shown.getMaximumFlightBonus() <= 0) {
@@ -558,7 +579,15 @@ public final class SleighMenu extends AbstractMenu {
         }
     }
 
-    /** Buttons localize their text, so the value last given to each is kept to compare with. */
+    /** Why a hand in is not possible now, null when it is: only at the sleigh and only at night. */
+    private String handInBlocker() {
+        if (!atSleigh || view == null || !view.isNearStation()) {
+            return NewYearI18n.SLEIGH_TAB_AT_SLEIGH;
+        }
+        return view.isNight() ? null : NewYearI18n.SLEIGH_HAND_IN_NIGHT_ONLY;
+    }
+
+    /** Buttons localize their text on set, so the last raw value is kept to compare with. */
     private void setTextIfChanged(Button button, String value) {
         if (!Objects.equals(buttonTexts.put(button, value), value)) {
             button.setText(value);
@@ -680,14 +709,14 @@ public final class SleighMenu extends AbstractMenu {
 
         private UpgradeRow(SleighUpgradeType type) {
             this.type = type;
-            copy = new VerticalLayout().setSpacing(LINE_GAP).setPos(new V3(INSET, INSET))
+            copy = new VerticalLayout().setSpacing(PAIR_GAP).setPos(new V3(INSET, INSET))
                     .addChild(heading, progress);
             buy = button("", UPGRADE_BUTTON_WIDTH, NewYearMenuTheme.PRIMARY, this::confirmBuy);
             buy.setOriginAndAlign(Relative.BOTTOM_RIGHT).setPos(new V3(-INSET, -INSET));
-            effect.setOriginAndAlign(Relative.BOTTOM_LEFT).setPos(new V3(INSET, -INSET - 10));
+            effect.setOriginAndAlign(Relative.BOTTOM_LEFT);
             Rectangle divider = new Rectangle().setSize(new V3(UPGRADE_TILE_WIDTH - 2 * INSET, 2))
                     .setColor(SURFACE_DIVIDER).setInteractive(false)
-                    .setOriginAndAlign(Relative.BOTTOM_LEFT).setPos(new V3(INSET, -INSET - BUTTON_HEIGHT - LINE_GAP));
+                    .setOriginAndAlign(Relative.BOTTOM_LEFT).setPos(new V3(INSET, -INSET - BUTTON_HEIGHT - GAP));
             plate.addChild(copy, divider, effect, buy);
             NewYearTooltips.text(plate, this::tooltip);
             NewYearTooltips.text(buy, this::tooltip);
@@ -736,7 +765,6 @@ public final class SleighMenu extends AbstractMenu {
                     + "\n\n" + currentValue + "\n" + nextValue;
         }
 
-        /** Extra fuel for the tank, a share in percent for the others; nothing before the first level. */
         private String bonus(double value) {
             if (value <= 0) {
                 return type == SleighUpgradeType.CAPACITY ? "0" : "0%";
@@ -763,9 +791,10 @@ public final class SleighMenu extends AbstractMenu {
             transition.setEnabled(!maximum);
             next.setColor(upgrade.getNext() > upgrade.getCurrent() ? Palette.GREEN_LIGHT : Palette.WHITE);
             showLine(next, maximum ? null : bonus(upgrade.getNext()));
-            double header = heading.getSizeY() + LINE_GAP + UPGRADE_SEGMENT_HEIGHT;
-            double footer = Math.max(BUTTON_HEIGHT, effect.getSizeY() + 10);
-            double height = Math.ceil((2 * INSET + header + GAP + 2 + footer) / 2) * 2;
+            double header = heading.getSizeY() + PAIR_GAP + UPGRADE_SEGMENT_HEIGHT;
+            double footer = Math.max(BUTTON_HEIGHT, effect.getSizeY());
+            effect.setPos(new V3(INSET, -INSET - (footer - effect.getSizeY()) / 2));
+            double height = Math.ceil((2 * INSET + header + GAP + 2 + GAP + footer) / 2) * 2;
             if (plate.getSizeX() != UPGRADE_TILE_WIDTH || plate.getSizeY() != height) {
                 plate.setSize(new V3(UPGRADE_TILE_WIDTH, height));
             }
@@ -811,10 +840,6 @@ public final class SleighMenu extends AbstractMenu {
         }
     }
 
-    /**
-     * A row of the order list: the icon in its frame, the title and the secondary subtitle. A ready order shows a
-     * short green badge, the selected row an outline.
-     */
     private final class Row {
 
         private final String key;
@@ -823,12 +848,11 @@ public final class SleighMenu extends AbstractMenu {
         private final CarvedRectangle selection;
         private final Rectangle readyMarker = new Rectangle().setColor(Palette.GREEN_LIGHT)
                 .setOriginAndAlign(Relative.LEFT).setInteractive(false).setEnabled(false);
-        private final Text title = paragraph(rowWidth - ROW_TEXT_X - ROW_INSET - ROW_VALUE_WIDTH)
-                .setPos(new V3(ROW_TEXT_X, ROW_INSET));
+        private final Text title = paragraph(rowWidth - ROW_TEXT_X - ROW_INSET - ROW_VALUE_WIDTH);
         private final Text subtitle = paragraph(rowWidth - ROW_TEXT_X - ROW_INSET - ROW_VALUE_WIDTH)
                 .setColor(SECONDARY);
         private final Text bonus = new Text().setColor(Palette.GREEN_LIGHT)
-                .setOrigin(Relative.TOP_RIGHT).setPos(new V3(rowWidth - ROW_INSET, ROW_INSET))
+                .setOrigin(Relative.TOP_RIGHT)
                 .setInteractive(false);
         private final Text badge = sectionLabel(NewYearI18n.SLEIGH_READY_BADGE)
                 .setColor(Palette.GREEN_LIGHT)
@@ -853,14 +877,14 @@ public final class SleighMenu extends AbstractMenu {
             CarvedRectangle icon = iconFrame(ROW_ICON).setOriginAndAlign(Relative.LEFT).setPos(new V3(ROW_INSET, 0));
             if (order != null) {
                 setRarityOutline(icon, order.getRarity());
-                icon.addChild(model(order.getGiftModel(), 44));
+                icon.addChild(model(order.getGiftModel(), ROW_ICON - 4));
             } else if (FREE_KEY.equals(key)) {
                 icon.addChild(
-                        new Rectangle().setSize(new V3(16, 4)).setOriginAndAlign(Relative.CENTER).setColor(Palette.WHITE),
-                        new Rectangle().setSize(new V3(4, 16)).setOriginAndAlign(Relative.CENTER).setColor(Palette.WHITE));
+                        new Rectangle().setSize(new V3(20, 4)).setOriginAndAlign(Relative.CENTER).setColor(Palette.WHITE),
+                        new Rectangle().setSize(new V3(4, 20)).setOriginAndAlign(Relative.CENTER).setColor(Palette.WHITE));
             } else {
                 icon.addChild(new Image(SimulatorTexture.LOCK)
-                        .setSize(new V3(24, 24))
+                        .setSize(new V3(32, 32))
                         .setOriginAndAlign(Relative.CENTER)
                         .setInteractive(false));
             }
@@ -886,10 +910,20 @@ public final class SleighMenu extends AbstractMenu {
                 setTextIfChanged(title, NewYearI18n.SLEIGH_NEW_SLOT);
                 setTextIfChanged(subtitle, money(view.getSlotUpgradeCost()));
             }
-            double subtitleY = ROW_INSET + Math.max(LINE, title.getSizeY()) + LINE_GAP;
+            layout();
+        }
+
+        private void layout() {
+            double titleHeight = Math.max(LINE, title.getSizeY());
+            boolean hasSubtitle = subtitle.getText() != null && !subtitle.getText().isEmpty();
+            double textHeight = titleHeight + (hasSubtitle ? LINE_GAP + Math.max(LINE, subtitle.getSizeY()) : 0);
+            double height = Math.ceil(Math.max(ROW_HEIGHT, textHeight + 2 * ROW_INSET) / 2) * 2;
+            double top = (height - textHeight) / 2;
+            double subtitleY = top + titleHeight + LINE_GAP;
+            title.setPos(new V3(ROW_TEXT_X, top));
             subtitle.setPos(new V3(ROW_TEXT_X, subtitleY));
+            bonus.setPos(new V3(rowWidth - ROW_INSET, top));
             badge.setPos(new V3(rowWidth - ROW_INSET, subtitleY));
-            double height = Math.max(ROW_HEIGHT, subtitleY + Math.max(LINE, subtitle.getSizeY()) + ROW_INSET);
             if (readyMarker.getSizeY() != height - 2 * LINE_GAP) {
                 readyMarker.setSize(new V3(ROW_MARKER_WIDTH, height - 2 * LINE_GAP));
             }
@@ -901,7 +935,6 @@ public final class SleighMenu extends AbstractMenu {
         }
     }
 
-    /** One thing an order asks for: its model in a frame, its name and a secondary caption under it. */
     private static final class Item {
 
         private final CarvedRectangle root = new CarvedRectangle().setCarveSize(4)
@@ -934,11 +967,6 @@ public final class SleighMenu extends AbstractMenu {
         }
     }
 
-    /**
-     * The selected order, read from top to bottom: its kind as the title with the cancel beside it, the gift and the
-     * toy it asks for, the wishes with their extra pay, the extra pay of the order, and at the bottom the two ways to
-     * hand it in. The scroll view keeps the requirements clear of the payout and actions.
-     */
     private final class OrderDetails {
 
         private final Container root = new Container().setSize(new V3(RIGHT_INNER, INNER_HEIGHT));
@@ -989,7 +1017,7 @@ public final class SleighMenu extends AbstractMenu {
                 }
             });
             handIn.setOriginAndAlign(Relative.BOTTOM_RIGHT).setPos(new V3(-WAY_WIDTH - BUTTON_GAP, 0));
-            NewYearTooltips.text(handIn, NewYearI18n.SLEIGH_HAND_IN_TOOLTIP);
+            NewYearTooltips.text(handIn, () -> handInBlocker() == null ? NewYearI18n.SLEIGH_HAND_IN_TOOLTIP : handInBlocker());
             flight = button(NewYearI18n.SLEIGH_FLIGHT_BUTTON, WAY_WIDTH, NewYearMenuTheme.PRIMARY, () -> manager.start(true));
             flight.setOriginAndAlign(Relative.BOTTOM_RIGHT);
             NewYearTooltips.text(flight, () -> !orderReady ? NewYearI18n.SLEIGH_CRAFT_ORDER_GIFT
@@ -1026,7 +1054,6 @@ public final class SleighMenu extends AbstractMenu {
                 }
             }
 
-            // Before the gift is made a wish only says what to aim for; then it shows whether the gift meets it.
             List<Wish> list = wishes(order);
             wishesTitle.setEnabled(!list.isEmpty());
             for (int i = 0; i < wishLines.size(); i++) {
@@ -1042,14 +1069,13 @@ public final class SleighMenu extends AbstractMenu {
             setTextIfChanged(bonusValue, orderBonus(order));
             bonusValue.setColor(Palette.WHITE);
 
-            // Both ways open once the gift is made; until then the hand in says what is missing.
             orderReady = order.isReady() && order.getPayout() != null;
             setTextIfChanged(handIn, orderReady
                     ? SimulatorI18n.of(NewYearI18n.SLEIGH_HAND_IN_FOR, money(order.getPayout()))
                     : NewYearI18n.SLEIGH_CRAFT);
-            setActionActive(handIn, canAct && orderReady);
+            setActionActive(handIn, canAct && orderReady && handInBlocker() == null);
             setActionActive(flight, orderReady && canFlyOrders);
-            setActionActive(cancel, canAct);
+            setActionActive(cancel, !view.isFlying());
         }
     }
 
@@ -1132,7 +1158,143 @@ public final class SleighMenu extends AbstractMenu {
         return wishes;
     }
 
-    /** The free slot: when the next order comes and what orders ask for. */
+    private final class GiftHandIn {
+
+        private static final double WIDTH = CONTENT_WIDTH - 2 * INSET;
+        private static final double ROW_WIDTH = WIDTH - SCROLL_RESERVE;
+        private static final double ACTION_WIDTH = 242;
+        private static final double PRICE_WIDTH = 220;
+        private static final double SELECT_WIDTH = 168;
+        private static final double LIST_TOP = LINE * 3 + LINE_GAP + 2 * GAP;
+        private static final double SUMMARY_Y = BUTTONS_Y - GAP - LINE;
+
+        private final CarvedRectangle root = panel(CONTENT_WIDTH);
+        private final VerticalScrollView<VerticalLayout> gifts = new VerticalScrollView<>(VerticalLayout.class);
+        private final Set<UUID> selected = new LinkedHashSet<>();
+        private final Map<UUID, CarvedRectangle> highlights = new LinkedHashMap<>();
+        private List<SleighPayload.GiftView> shown = Collections.emptyList();
+        private final Text info = paragraph(WIDTH).setColor(SECONDARY).setPos(new V3(0, LINE + GAP));
+        private final Text empty = paragraph(WIDTH).setColor(SECONDARY).setOriginAndAlign(Relative.CENTER);
+        private final Text summary = paragraph(WIDTH - 2 * (SELECT_WIDTH + BUTTON_GAP))
+                .setPos(new V3(0, SUMMARY_Y)).setColor(SECONDARY);
+        private final Button selectAll;
+        private final Button clear;
+        private final Button flight;
+        private final Button submit;
+
+        private GiftHandIn() {
+            gifts.setSize(new V3(ROW_WIDTH, SUMMARY_Y - GAP - LIST_TOP));
+            gifts.setPos(new V3(0, LIST_TOP));
+            gifts.setDisableBarOnInactive(true);
+            gifts.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
+            gifts.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
+            gifts.getLayout().setSpacing(BUTTON_GAP);
+
+            selectAll = button(NewYearI18n.SLEIGH_GIFT_HAND_IN_ALL, SELECT_WIDTH, NewYearMenuTheme.NEUTRAL, () -> {
+                selected.addAll(highlights.keySet());
+                updateSelection();
+            });
+            clear = button(NewYearI18n.SLEIGH_GIFT_HAND_IN_CLEAR, SELECT_WIDTH, NewYearMenuTheme.NEUTRAL, () -> {
+                selected.clear();
+                updateSelection();
+            });
+            HorizontalLayout selection = new HorizontalLayout().setSpacing(BUTTON_GAP)
+                    .setPos(new V3(0, BUTTONS_Y)).addChild(selectAll, clear);
+
+            flight = button(NewYearI18n.SLEIGH_GIFT_FLIGHT_BUTTON, ACTION_WIDTH, SUCCESS_BUTTON, () -> manager.start(false));
+            NewYearTooltips.text(flight, () -> canFlyGifts || giftFlightBlocker == null ? "" : giftFlightBlocker);
+            submit = button(NewYearI18n.SLEIGH_GIFT_HAND_IN_SUBMIT, ACTION_WIDTH, NewYearMenuTheme.PRIMARY,
+                    this::confirmHandIn);
+            NewYearTooltips.text(submit, () -> handInBlocker() == null ? "" : handInBlocker());
+            HorizontalLayout ways = new HorizontalLayout().setSpacing(BUTTON_GAP)
+                    .setOriginAndAlign(Relative.BOTTOM_RIGHT).addChild(submit, flight);
+
+            Container content = new Container().setSize(new V3(WIDTH, INNER_HEIGHT)).setPos(new V3(INSET, INSET))
+                    .addChild(getTitleElement(NewYearI18n.SLEIGH_GIFT_HAND_IN_TAB, WIDTH),
+                            info, gifts, empty, summary, selection, ways);
+            root.addChild(content);
+        }
+
+        private void update(SleighPayload.View view) {
+            setTextIfChanged(info, SimulatorI18n.of(NewYearI18n.SLEIGH_GIFT_HAND_IN_INFO,
+                    percent(view.getHandInShare()), percent(view.getRegularFlightBonus())));
+            List<SleighPayload.GiftView> incoming = view.getGifts();
+            if (!shown.equals(incoming)) {
+                double scroll = gifts.getScrollProgress();
+                shown = incoming;
+                gifts.clearChildren();
+                highlights.clear();
+                for (SleighPayload.GiftView gift : shown) {
+                    addGift(gift);
+                }
+                selected.retainAll(highlights.keySet());
+                gifts.setScrollProgress(scroll);
+            }
+            showLine(empty, !view.isNearStation() ? NewYearI18n.SLEIGH_APPROACH_STATION
+                    : shown.isEmpty() ? NewYearI18n.SLEIGH_GIFT_HAND_IN_EMPTY : null);
+            updateSelection();
+        }
+
+        private void addGift(SleighPayload.GiftView gift) {
+            Text name = paragraph(ROW_WIDTH - ROW_TEXT_X - PRICE_WIDTH - GAP)
+                    .setOriginAndAlign(Relative.LEFT).setPos(new V3(ROW_TEXT_X, 0));
+            name.setValue(gift.getName());
+            Text price = new Text(SimulatorI18n.of(NewYearI18n.SLEIGH_GIFT_PRICE_NOW, money(gift.getPayout())))
+                    .setOrigin(Relative.TOP_RIGHT).setInteractive(false);
+            Text flightPrice = new Text(SimulatorI18n.of(NewYearI18n.SLEIGH_GIFT_PRICE_FLIGHT,
+                    money(gift.getFlightPayout()))).setOrigin(Relative.TOP_RIGHT).setColor(Palette.GREEN_LIGHT)
+                    .setInteractive(false);
+            VerticalLayout prices = new VerticalLayout().setSpacing(LINE_GAP).setChildOrigin(Relative.RIGHT)
+                    .setOriginAndAlign(Relative.RIGHT).setPos(new V3(-INSET, 0)).addChild(price, flightPrice);
+            double content = Math.max(name.getSizeY(), LINE * 2 + LINE_GAP);
+            double height = Math.max(ROW_HEIGHT, Math.ceil((content + 2 * ROW_INSET) / 2) * 2);
+            Button row = button("", ROW_WIDTH, NewYearMenuTheme.SELECTABLE, () -> {
+                if (!selected.add(gift.getId())) {
+                    selected.remove(gift.getId());
+                }
+                updateSelection();
+            });
+            row.setSize(new V3(ROW_WIDTH, height));
+            CarvedRectangle icon = iconFrame(ROW_ICON).setOriginAndAlign(Relative.LEFT).setPos(new V3(ROW_INSET, 0));
+            setRarityOutline(icon, gift.getRarity());
+            icon.addChild(model(gift.getModel(), 44));
+            CarvedRectangle highlight = new CarvedRectangle()
+                    .setSize(new V3(ROW_WIDTH, height)).setCarveSize(4)
+                    .setColor(NewYearMenuTheme.TITLE.alpha(0.01)).setOutlineColor(NewYearMenuTheme.TITLE)
+                    .setInteractive(false);
+            highlights.put(gift.getId(), highlight);
+            row.addChild(icon, name, prices, highlight);
+            gifts.addChild(row);
+        }
+
+        private BigNumber total() {
+            return shown.stream().filter(gift -> selected.contains(gift.getId()))
+                    .map(SleighPayload.GiftView::getPayout).reduce(BigNumber.ZERO, BigNumber::add);
+        }
+
+        private void updateSelection() {
+            highlights.forEach((id, highlight) -> highlight.setEnabled(selected.contains(id)));
+            setTextIfChanged(summary, selected.isEmpty() ? NewYearI18n.SLEIGH_GIFT_HAND_IN_SELECT
+                    : SimulatorI18n.of(NewYearI18n.SLEIGH_GIFT_HAND_IN_TOTAL, selected.size()));
+            boolean available = view != null && view.isNearStation() && !view.isFlying();
+            setActionActive(selectAll, available && selected.size() < shown.size());
+            setActionActive(clear, !selected.isEmpty());
+            setTextIfChanged(submit, selected.isEmpty() ? NewYearI18n.SLEIGH_GIFT_HAND_IN_SUBMIT
+                    : SimulatorI18n.of(NewYearI18n.SLEIGH_HAND_IN_FOR, money(total())));
+            setActionActive(submit, available && handInBlocker() == null && !selected.isEmpty());
+            setActionActive(flight, canFlyGifts && !shown.isEmpty());
+        }
+
+        private void confirmHandIn() {
+            List<UUID> ids = new ArrayList<>(selected);
+            confirm(SimulatorI18n.of(NewYearI18n.SLEIGH_GIFT_HAND_IN_CONFIRM, ids.size(), money(total())), confirmed -> {
+                if (confirmed) {
+                    manager.handInGifts(ids);
+                }
+            });
+        }
+    }
+
     private static final class FreeDetails {
 
         private final Container root = new Container().setSize(new V3(RIGHT_INNER, INNER_HEIGHT));
@@ -1150,7 +1312,6 @@ public final class SleighMenu extends AbstractMenu {
         }
     }
 
-    /** The next slot: what buying it gives and the button that buys it. */
     private final class LockedDetails {
 
         private final Container root = new Container().setSize(new V3(RIGHT_INNER, INNER_HEIGHT));

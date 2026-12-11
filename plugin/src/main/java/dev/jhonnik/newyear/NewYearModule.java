@@ -163,7 +163,6 @@ import dev.jhonnik.newyear.ui.MenuThemeSyncService;
 import dev.jhonnik.newyear.ui.listener.MenuThemeListener;
 import dev.jhonnik.newyear.util.ModuleScheduler;
 import dev.jhonnik.newyear.weather.FallingSnowService;
-import dev.jhonnik.newyear.weather.listener.FallingSnowPlayerListener;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaper;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperCraftService;
 import dev.jhonnik.newyear.wrappingpaper.WrappingPaperFactory;
@@ -207,6 +206,9 @@ import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
+
+    /** The board key in leaderboard.yml. */
+    private static final String MONEY_LEADERBOARD = "lb-money1";
 
     private final FriendBoostService friendBoostService;
     private final AbuseClientService abuseService;
@@ -350,7 +352,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
      * Weather, the guide and requirement handlers, the menu theme.
      */
     private void registerInfrastructure() {
-        this.fallingSnowService = new FallingSnowService();
+        this.fallingSnowService = new FallingSnowService(configModule.getSnowfallConfig(), messageService);
         settingsService.registerUpdateHandler(fallingSnowService);
         scheduler.repeat(fallingSnowService::tick, 20L, 20L);
 
@@ -414,9 +416,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         donateService.registerProcessor(new NatureRespawnDonateProcessor(perkService));
     }
 
-    /**
-     * Patrons.
-     */
     private void registerPatron() {
         this.patronService = new PatronService(
                 configModule.getPatronConfig(),
@@ -438,9 +437,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         scheduler.repeat(patronService::tick, 20L, 10L);
     }
 
-    /**
-     * The cat.
-     */
     private void registerCat() {
         catService = new CatService(configModule.getCatConfig(), playerService, messageService, donateService);
 
@@ -608,9 +604,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
     }
 
-    /**
-     * Toys and the toy machine.
-     */
     private void registerToys() {
         GameObject.REGISTRY.registerSubtype(Toy.TYPE, Toy.class);
         GameObjectDocument.REGISTRY.registerSubtype(Toy.TYPE, ToyDocument.class);
@@ -971,7 +964,8 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
                 giftCraftService,
                 messageService,
                 configModule.getGiftCraftConfig(),
-                menuService
+                menuService,
+                sleighService
         );
 
         this.giftCraftButtonManager = new GiftCraftButtonManager(
@@ -1059,7 +1053,7 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         // The place in the money top. Only the first entries of a board are ranked, a player below them sees the limit.
         hudService.registerDataProvider(
                 "top",
-                player -> leaderboardService.getLeaderboard("lb-money1")
+                player -> leaderboardService.getLeaderboard(MONEY_LEADERBOARD)
                         .map(leaderboard -> {
                             long rank = leaderboard.getPlayerRank(player.getId());
                             return rank < 0 ? leaderboard.getEntriesLimit() + "+" : "#" + rank;
@@ -1095,7 +1089,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         rebirthService.setRebornHandler(
                 new NewYearRebornHandler(
                         configModule.getRebirthConfig(),
-                        configModule.getEventChestConfig(),
                         newYearPlayerService,
                         toolService,
                         flowerService,
@@ -1219,10 +1212,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
 
         plugin.getServer().getPluginManager().registerEvents(
-                new FallingSnowPlayerListener(fallingSnowService), plugin
-        );
-
-        plugin.getServer().getPluginManager().registerEvents(
                 new MenuThemeListener(menuThemeSyncService),
                 plugin
         );
@@ -1324,9 +1313,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         );
     }
 
-    /**
-     * (Re)starts the elf simulation with the configured interval.
-     */
     private void scheduleElfSimulation() {
         scheduler.cancel(elfSimulationTask);
         long period = Math.max(1, configModule.getElfConfig().get().getTickInterval().toMillis() / 50);
@@ -1353,9 +1339,6 @@ public final class NewYearModule extends SimulatorModule<NewYearConfigModule> {
         }
         if (nightVignetteService != null) {
             nightVignetteService.destroy();
-        }
-        if (fallingSnowService != null) {
-            fallingSnowService.shutdown();
         }
         if (elfVisualService != null) {
             elfVisualService.shutdown();

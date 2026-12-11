@@ -74,6 +74,7 @@ public final class CatMenu extends LoadingContainer {
     private final Text title = new Text();
     private final VerticalScrollView<VerticalLayout> details = new VerticalScrollView<>(VerticalLayout.class);
     private final Wrapper detailsWrapper;
+    private final Text availability = new Text();
     private final Text description = new Text();
     private final Button action = new Button().setButtonColorInstant(NewYearMenuTheme.PRIMARY);
     private ButtonColor actionColor = NewYearMenuTheme.PRIMARY;
@@ -134,13 +135,14 @@ public final class CatMenu extends LoadingContainer {
         title.setFont(Font.MINECRAFT_FIVE).setScale(1.3).setColor(NewYearMenuTheme.TITLE);
 
         description.setColor(NewYearMenuTheme.MUTED).setLineHeight(17);
-        details.getLayout().setSpacing(8).addChild(title, description);
+        details.getLayout().setSpacing(8).addChild(title, availability, description);
         details.setDisableBarOnInactive(true);
         details.setEnableScissor(true);
         details.getBar().setColor(NewYearMenuTheme.SCROLL_TRACK);
         details.getHandle().setColor(NewYearMenuTheme.SCROLL_HANDLE);
 
         action.registerEvent(ButtonLeftActionEvent.class, event -> act());
+        NewYearTooltips.text(action, this::actionTooltip);
 
         selectHint.setColor(NewYearMenuTheme.MUTED).setOriginAndAlign(Relative.CENTER);
         statHeading.setColor(NewYearMenuTheme.MUTED);
@@ -150,6 +152,10 @@ public final class CatMenu extends LoadingContainer {
             statNames.add(stat.label);
         }
         statSwitcher.setNames(statNames);
+        int statIndex = 0;
+        for (Switcher.SwitcherElement option : statSwitcher.getSwitcherElements()) {
+            NewYearTooltips.text(option, statTooltip(stats.get(statIndex++)));
+        }
         statSwitcher.registerEvent(SwitcherUpdateEvent.class, event -> {
             if (updatingSwitchers) {
                 return;
@@ -161,7 +167,7 @@ public final class CatMenu extends LoadingContainer {
         });
 
         resetPosition.setButtonColor(NewYearMenuTheme.NEUTRAL);
-        resetPosition.setTooltip(NewYearI18n.CAT_CAT_MENU_RESET_POSITION);
+        NewYearTooltips.text(resetPosition, NewYearI18n.CAT_CAT_MENU_RESET_POSITION_TOOLTIP);
         resetPosition.registerEvent(ButtonLeftActionEvent.class, event -> manager.resetPosition());
 
         detailsWrapper = new Wrapper(details);
@@ -186,7 +192,7 @@ public final class CatMenu extends LoadingContainer {
         balance.setColor(NewYearMenuTheme.TITLE)
                 .setOriginAndAlign(Relative.RIGHT)
                 .setPos(new V3(-14, 0));
-        balance.setTooltip(NewYearI18n.CAT_CAT_MENU_YOUR_SNOWFLAKES);
+        NewYearTooltips.text(balance, NewYearI18n.CAT_CAT_MENU_BALANCE_TOOLTIP);
 
         addChild(filters, showcase, collectionPanel, settings);
 
@@ -314,8 +320,6 @@ public final class CatMenu extends LoadingContainer {
     }
 
     private Button createCard(CatPayload.Cat cat) {
-        boolean equipped = cat.getId().equals(state.getEquippedCatId());
-
         Button card = new Button().setSize(new V3(cardWidth, CARD_HEIGHT));
 
         Image image = new Image()
@@ -336,13 +340,15 @@ public final class CatMenu extends LoadingContainer {
         card.addChild(image);
 
         List<String> tooltipLines = new ArrayList<>();
-        tooltipLines.add(sourceLabel(cat.getSource()));
-        if (cat.isOwned()) {
-            tooltipLines.add(equipped ? NewYearI18n.CAT_CAT_MENU_EQUIPPED : NewYearI18n.CAT_CAT_MENU_IN_COLLECTION);
+        tooltipLines.add(availabilityText(cat));
+        if (needsSnowflakes(cat)) {
+            tooltipLines.add(NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES);
         }
-        tooltipLines.add("\u0000nye-description");
-        tooltipLines.add(acquisitionText(cat));
-        NewYearTooltips.content(card, cat.getTitle(), tooltipLines, NewYearTooltips.Style.CHRISTMAS_1);
+        if (cat.getDescription() != null && !cat.getDescription().trim().isEmpty()) {
+            tooltipLines.add("\u0000nye-description");
+            tooltipLines.add(cat.getDescription());
+        }
+        NewYearTooltips.content(card, cat.getTitle(), tooltipLines, NewYearTooltips.Style.CHRISTMAS_2);
 
         card.registerEvent(ButtonLeftActionEvent.class, event -> {
             selectedId = cat.getId();
@@ -372,7 +378,8 @@ public final class CatMenu extends LoadingContainer {
         CatPayload.Cat cat = selected();
 
         title.setValue(cat == null ? "" : cat.getTitle());
-        description.setValue(cat == null ? "" : acquisitionText(cat));
+        availability.setValue(cat == null ? "" : availabilityText(cat));
+        description.setValue(cat == null ? "" : descriptionText(cat));
         String nextId = cat == null ? null : cat.getId();
         if (!Objects.equals(detailCatId, nextId)) {
             detailCatId = nextId;
@@ -398,14 +405,18 @@ public final class CatMenu extends LoadingContainer {
         }
     }
 
-    private static String sourceLabel(CatPayload.Source source) {
-        switch (source) {
+    private String availabilityText(CatPayload.Cat cat) {
+        if (cat.isOwned()) {
+            return cat.getId().equals(state.getEquippedCatId())
+                    ? NewYearI18n.CAT_CAT_MENU_CURRENTLY_EQUIPPED : NewYearI18n.CAT_CAT_MENU_IN_COLLECTION;
+        }
+        switch (cat.getSource()) {
             case SNOWFLAKES:
-                return NewYearI18n.COMMON_SNOWFLAKES;
+                return SimulatorI18n.of(NewYearI18n.CAT_PRICE, new BigNumber(cat.getPrice()).getFormatted());
             case DONATE:
-                return NewYearI18n.CAT_CAT_MENU_DONATE;
+                return SimulatorI18n.of(NewYearI18n.CAT_CAT_MENU_DONATE_PRICE, sourceText(cat));
             default:
-                return NewYearI18n.CAT_CAT_MENU_REWARD_ONLY;
+                return NewYearI18n.CAT_CAT_MENU_OBTAINED_AS_REWARD;
         }
     }
 
@@ -420,9 +431,46 @@ public final class CatMenu extends LoadingContainer {
         }
     }
 
-    private String acquisitionText(CatPayload.Cat cat) {
+    private static String descriptionText(CatPayload.Cat cat) {
         String text = cat.getDescription();
-        return text == null || text.isEmpty() ? NewYearI18n.CAT_CAT_MENU_COMPANION_HINT : text;
+        return text == null || text.trim().isEmpty() ? NewYearI18n.CAT_CAT_MENU_COMPANION_HINT : text;
+    }
+
+    private static boolean needsSnowflakes(CatPayload.Cat cat) {
+        return !cat.isOwned() && cat.getSource() == CatPayload.Source.SNOWFLAKES && !cat.isAffordable();
+    }
+
+    private String actionTooltip() {
+        CatPayload.Cat cat = selected();
+        if (cat == null || manager.isBusy()) {
+            return "";
+        }
+        if (cat.isOwned()) {
+            return cat.getId().equals(state.getEquippedCatId())
+                    ? NewYearI18n.CAT_CAT_MENU_UNEQUIP_TOOLTIP : NewYearI18n.CAT_CAT_MENU_EQUIP_TOOLTIP;
+        }
+        switch (cat.getSource()) {
+            case SNOWFLAKES:
+                return needsSnowflakes(cat) ? NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES
+                        : NewYearI18n.CAT_CAT_MENU_BUY_TOOLTIP;
+            case DONATE:
+                return NewYearI18n.CAT_CAT_MENU_DONATE_TOOLTIP;
+            default:
+                return NewYearI18n.CAT_CAT_MENU_REWARD_TOOLTIP;
+        }
+    }
+
+    private static String statTooltip(CatManager.HudStat stat) {
+        switch (stat) {
+            case FLOWERS:
+                return NewYearI18n.CAT_CAT_MENU_STAT_FLOWERS_TOOLTIP;
+            case WOOD:
+                return NewYearI18n.CAT_CAT_MENU_STAT_WOOD_TOOLTIP;
+            case GIFTS:
+                return NewYearI18n.CAT_CAT_MENU_STAT_GIFTS_TOOLTIP;
+            default:
+                return NewYearI18n.CAT_CAT_MENU_STAT_HIDE_TOOLTIP;
+        }
     }
 
     public void updateAction() {
@@ -461,10 +509,6 @@ public final class CatMenu extends LoadingContainer {
             action.setText(text);
             fitLabel(action.getTextElement(), SHOWCASE_WIDTH - INSET * 2 - 16, 22);
         }
-
-        String tooltip = cat != null && !cat.isOwned() && cat.getSource() == CatPayload.Source.SNOWFLAKES
-                && !cat.isAffordable() ? NewYearI18n.COMMON_NOT_ENOUGH_SNOWFLAKES : null;
-        action.setTooltip(tooltip);
 
         action.setActiveInstant(enabled);
         if (actionColor != color) {
@@ -541,6 +585,7 @@ public final class CatMenu extends LoadingContainer {
         detailsWrapper.setPos(new V3(INSET, detailsY))
                 .setSize(details.getSize().add(new V3(details.getBar().getPosX() + details.getBar().getSizeX(), 0)));
         title.setClientAutoSkip(textWidth / (2 * 1.3));
+        availability.setClientAutoSkip(textWidth / 2);
         description.setClientAutoSkip(textWidth / 2);
         selectHint.setClientAutoSkip(inner / 2);
         action.setPos(new V3(INSET, actionY)).setSize(new V3(inner, CONTROL_HEIGHT));

@@ -59,25 +59,22 @@ public class GiftDeliveryService {
                 .toList();
     }
 
-    /**
-     * What delivering the gift pays: its price with the income bonus of the player and the extra pay of the order.
-     */
-    public BigNumber reward(NewYearPlayer player, Gift gift, double orderBonus) {
+    /** The share is 1 for a full delivery. */
+    public BigNumber reward(NewYearPlayer player, Gift gift, double orderBonus, double share) {
         return newYearStatService.applyBonus(player, gift.getFinalPrice(), NewYearStat.INCOME_BONUS)
-                .multiply(1 + orderBonus);
+                .multiply((1 + orderBonus) * share);
     }
 
-    /**
-     * Pays for the gift and takes it. The chimney is null for an order handed in at the sleigh.
-     */
-    public BigNumber completeSleighDelivery(NewYearPlayer player, Gift gift, double orderBonus, Chimney chimney) {
-        if (!Double.isFinite(orderBonus) || orderBonus < 0 || gift.getPrice() == null
+    /** The chimney is null for a hand in at the sleigh. */
+    public BigNumber completeSleighDelivery(NewYearPlayer player, Gift gift, double orderBonus, double share,
+                                            Chimney chimney) {
+        if (!Double.isFinite(orderBonus) || orderBonus < 0 || !(share > 0 && share <= 1) || gift.getPrice() == null
                 || !player.getInventory().getItems(Gift.class).contains(gift)) {
             throw new MenuException(NewYearI18n.GIFT_GIFT_UNAVAILABLE);
         }
         boolean tutorialDelivery = chimney != null && guideGiftService.matchesDelivery(
                 player, gift.getId(), chimney.worldId(), chimney.id());
-        BigNumber reward = reward(player, gift, orderBonus);
+        BigNumber reward = reward(player, gift, orderBonus, share);
         playerService.takeItem(player, gift);
         player.addResource(NewYearResource.MONEY, reward);
         if (tutorialDelivery) {
