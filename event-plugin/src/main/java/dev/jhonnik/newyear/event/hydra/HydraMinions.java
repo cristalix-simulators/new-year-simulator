@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import gg.cristalix.wada.color.palette.Palette;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
@@ -161,7 +162,7 @@ final class HydraMinions {
         fight.fx().sound(minion.model.getLocation(), Sound.BLOCK_SNOW_BREAK, 1.5f, 0.8f);
         discard(minion);
         if (minion.elf && !hasElves()) {
-            fight.toast(fight.config().getMessages().getShieldDown());
+            fight.toast(ArenaPayload.STYLE_GOOD, fight.config().getMessages().getShieldDown());
         }
     }
 

@@ -8,7 +8,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -50,16 +49,6 @@ public class FrostHydraListener implements Listener {
     public void onHit(ProjectileHitEvent event) {
         if (event.getEntity() instanceof Snowball snowball) {
             hydraService.onLand(snowball);
-        }
-    }
-
-    /**
-     * Nobody is hurt in the fight, and snowballs do not push players.
-     */
-    @EventHandler
-    public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && hydraService.isParticipant(player)) {
-            event.setCancelled(true);
         }
     }
 

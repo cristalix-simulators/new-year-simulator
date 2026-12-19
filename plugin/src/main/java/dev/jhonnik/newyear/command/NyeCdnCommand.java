@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public final class NyeCdnCommand extends BukkitCommand {
 
-    private static final String BASE_URL = "https://rustorage.c7x.dev/matswuuu/simulators/nye-dev/";
+    private static final String BASE_URL = "https://rustorage.c7x.dev/jhonnik/simulators/nye-dev/";
 
     private final ICdnCacheService cdnCacheService;
 

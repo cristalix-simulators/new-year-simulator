@@ -11,7 +11,6 @@ import dev.matswuuu.message.ArenaMessageService;
 import dev.matswuuu.message.MessageService;
 import dev.matswuuu.message.event.ModLoadedEvent;
 import dev.matswuuu.simulator.AppModule;
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.SimulatorPlugin;
 import dev.matswuuu.simulator.event.arena.EventArena;
 import dev.matswuuu.simulator.event.arena.GameState;
@@ -24,6 +23,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -39,6 +39,7 @@ import ru.cristalix.core.realm.RealmId;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -104,7 +105,7 @@ public abstract class NewYearArena<M extends NewYearArenaMetadata> extends Event
      */
     private final Set<UUID> ready = new HashSet<>();
     private final Map<UUID, SentHud> sentHuds = new HashMap<>();
-    private List<String> sentNames = List.of();
+    private List<ArenaPayload.Participant> sentParticipants = List.of();
     private ArenaGame game;
     private Phase phase = Phase.WAITING;
     private long phaseEnd;
@@ -154,12 +155,19 @@ public abstract class NewYearArena<M extends NewYearArenaMetadata> extends Event
         context.cancel(InventoryDragEvent.class);
         context.cancel(PlayerDropItemEvent.class);
         context.cancel(PlayerSwapHandItemsEvent.class);
+        // Nobody is hurt on the arenas in any phase, from the briefing on: the games push and freeze, they do not
+        // wound, and the players must not hit each other while they wait.
+        context.subscribe(EntityDamageEvent.class, event -> {
+            if (event.getEntity() instanceof Player) {
+                event.setCancelled(true);
+            }
+        });
         context.subscribe(PlayerJoinEvent.class, event -> join(event.getPlayer()));
         context.subscribe(ModLoadedEvent.class, event -> {
             ready.add(event.getPlayer().getUniqueId());
             sentHuds.remove(event.getPlayer().getUniqueId());
             finishLoading(event.getPlayer());
-            sendBriefing(event.getPlayer(), playerNames());
+            sendBriefing(event.getPlayer(), participants());
             if (phase != Phase.WAITING) {
                 game.onLateClient(event.getPlayer());
             }
@@ -180,12 +188,12 @@ public abstract class NewYearArena<M extends NewYearArenaMetadata> extends Event
     private void startLoading(Player player) {
         ILoadingScreenManager loading = Wada.get().getLoadingScreenManager();
         loading.show(player, ArenaLoading.ICON);
-        loading.updateProgress(SimulatorI18n.of(NewYearI18n.ARENA_LOADING_CONNECTING), ArenaLoading.CONNECTING, player);
+        loading.updateProgress(ArenaLoading.CONNECTING_TEXT, ArenaLoading.CONNECTING, player);
     }
 
     private void finishLoading(Player player) {
         ILoadingScreenManager loading = Wada.get().getLoadingScreenManager();
-        loading.updateProgress(SimulatorI18n.of(NewYearI18n.ARENA_LOADING_READY), ArenaLoading.READY, player);
+        loading.updateProgress(ArenaLoading.READY_TEXT, ArenaLoading.READY, player);
         loading.remove(player);
     }
 
@@ -224,7 +232,7 @@ public abstract class NewYearArena<M extends NewYearArenaMetadata> extends Event
                 return;
             }
         }
-        if (!playerNames().equals(sentNames)) {
+        if (!participants().equals(sentParticipants)) {
             broadcastBriefing();
         }
     }
@@ -291,24 +299,25 @@ public abstract class NewYearArena<M extends NewYearArenaMetadata> extends Event
     }
 
     private void broadcastBriefing() {
-        sentNames = playerNames();
-        getPlayers().forEach(player -> sendBriefing(player, sentNames));
+        sentParticipants = participants();
+        getPlayers().forEach(player -> sendBriefing(player, sentParticipants));
     }
 
-    private List<String> playerNames() {
+    private List<ArenaPayload.Participant> participants() {
         return getPlayers().stream()
-                .map(player -> messenger.displayName(player.getUniqueId()))
-                .sorted()
+                .map(player -> new ArenaPayload.Participant(player.getUniqueId(),
+                        messenger.displayName(player.getUniqueId())))
+                .sorted(Comparator.comparing(ArenaPayload.Participant::getName))
                 .toList();
     }
 
-    private void sendBriefing(Player player, List<String> names) {
+    private void sendBriefing(Player player, List<ArenaPayload.Participant> participants) {
         if (!ready.contains(player.getUniqueId())) {
             return;
         }
         messageService.send(player, ArenaPayload.BRIEFING, new ArenaPayload.Briefing(phase.id,
-                Math.max(0, phaseEnd - System.currentTimeMillis()), phaseMillis, game.getGuide(), names,
-                Math.max(expectedPlayers(), names.size())));
+                Math.max(0, phaseEnd - System.currentTimeMillis()), phaseMillis, game.getGuide(),
+                participants, Math.max(expectedPlayers(), participants.size())));
     }
 
     /**

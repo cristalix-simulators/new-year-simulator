@@ -55,7 +55,7 @@ final class ElfPlaceRow {
 
     private final Button button = new Button()
             .setSize(new V3(WIDTH, HEIGHT))
-            .setCarveSize(2);
+            .setCarveSize(4);
 
     private final CarvedRectangle iconFrame = new CarvedRectangle()
             .setSize(ICON_SIZE)

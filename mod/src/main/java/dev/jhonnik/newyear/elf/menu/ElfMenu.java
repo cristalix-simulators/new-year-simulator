@@ -484,7 +484,7 @@ public final class ElfMenu extends AbstractMenu {
             Button button = new Button()
                     .setSize(new V3(DONATE_BUTTON_WIDTH, DONATE_BUTTON_HEIGHT))
                     .setPos(new V3(index * (DONATE_BUTTON_WIDTH + DONATE_BUTTON_GAP), 0))
-                    .setCarveSize(2)
+                    .setCarveSize(4)
                     .setButtonColorInstant(AbstractMenu.FEATURE_BUTTON)
                     .setActive(false);
 
@@ -496,10 +496,8 @@ public final class ElfMenu extends AbstractMenu {
 
             CompoundDisplay icon = new CompoundDisplay()
                     .setSize(new V3(32, 32))
-                    .setPos(new V3(
-                            8,
-                            (DONATE_BUTTON_HEIGHT - 28) / 2.0
-                    ));
+                    .setOriginAndAlign(Relative.LEFT)
+                    .setPos(new V3(8, 0));
 
             Text price = new Text(NewYearI18n.COMMON_LOADING)
                     .setScale(0.9)

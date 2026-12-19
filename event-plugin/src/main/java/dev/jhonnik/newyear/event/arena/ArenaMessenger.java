@@ -16,7 +16,7 @@ import java.util.UUID;
 /**
  * Messages of an arena event and the full nicknames used in them.
  *
- * <p>Messages go to the feed of the arena HUD: the client translates them, a plain chat message would show the key.
+ * <p>Messages go to the arena HUD: the client translates them, a plain chat message would show the key.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -27,16 +27,15 @@ public class ArenaMessenger {
     private final MessageService messageService;
     private final Map<UUID, String> names = new HashMap<>();
 
-    public void send(Player player, String messageKey, Object... arguments) {
+    /**
+     * A message in the feed at the side of the screen.
+     *
+     * @param style one of the styles of {@link ArenaPayload}
+     */
+    public void feed(Iterable<Player> players, String style, String messageKey, Object... arguments) {
         if (messageKey != null && !messageKey.isEmpty()) {
-            messageService.send(player, ArenaPayload.FEED,
-                    new ArenaPayload.Feed(SimulatorI18n.of(messageKey, arguments)));
-        }
-    }
-
-    public void send(Iterable<Player> players, String messageKey, Object... arguments) {
-        for (Player player : players) {
-            send(player, messageKey, arguments);
+            ArenaPayload.Feed payload = new ArenaPayload.Feed(SimulatorI18n.of(messageKey, arguments), style);
+            players.forEach(player -> messageService.send(player, ArenaPayload.FEED, payload));
         }
     }
 

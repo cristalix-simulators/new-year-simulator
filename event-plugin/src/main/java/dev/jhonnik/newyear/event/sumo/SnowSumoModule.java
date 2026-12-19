@@ -40,4 +40,10 @@ public class SnowSumoModule extends NewYearArenaModule<SnowSumoConfigModule> {
         });
     }
 
+    @Override
+    protected void registerMessageListeners() {
+        super.registerMessageListeners();
+        arena.getMessageService().registerListener(new SnowSumoDashListener(sumoService));
+    }
+
 }

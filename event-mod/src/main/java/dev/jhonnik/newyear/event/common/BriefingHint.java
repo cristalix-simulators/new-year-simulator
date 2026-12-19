@@ -23,12 +23,13 @@ final class BriefingHint {
             .setColor(AbstractMenu.TEXT_HOVER);
 
     void init() {
-        VerticalLayout card = ArenaElements.card().setOriginAndAlign(Relative.TOP);
         Container hint = new Container()
                 .setSize(new V3(WIDTH, ArenaElements.KEY_HEIGHT));
         hint.addChild(ArenaElements.keyHint(Keyboard.KEY_TAB, label).setOriginAndAlign(Relative.CENTER));
-        card.addChild(bar.getElement(), hint);
-        root.addChild(card);
+        VerticalLayout content = new VerticalLayout()
+                .setSpacing(ArenaElements.ROW_GAP);
+        content.addChild(bar.getElement(), hint);
+        root.addChild(ArenaElements.hudCard(content).setOriginAndAlign(Relative.TOP));
         root.attach();
     }
 

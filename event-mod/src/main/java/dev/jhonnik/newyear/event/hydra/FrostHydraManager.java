@@ -1,6 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
-import dev.jhonnik.newyear.event.arena.ArenaPayload;
+import dev.jhonnik.newyear.event.common.Ability;
 import dev.jhonnik.newyear.event.common.ArenaElements;
 import dev.jhonnik.newyear.event.common.ArenaHudManager;
 import dev.jhonnik.newyear.event.common.Effect;
@@ -41,7 +41,16 @@ public final class FrostHydraManager implements Bean {
      * The model is huge, it is drawn from as far as the arena reaches.
      */
     private static final double MODEL_DISTANCE = 1024;
-    private static final long BANNER_MILLIS = 3500;
+    /**
+     * From this part of the limit the cold shows blue, from the next one white: the mark on the bar stands there.
+     */
+    private static final double WARM = 0.5;
+    private static final double COLD = 0.8;
+    /**
+     * The frostbite gained at once that counts as a hit, and the one that flashes with full strength.
+     */
+    private static final double HIT = 0.03;
+    private static final double HARD_HIT = 0.5;
     private static final String[] PHASES = {
             NewYearI18n.FROST_HYDRA_PHASE_1, NewYearI18n.FROST_HYDRA_PHASE_2, NewYearI18n.FROST_HYDRA_PHASE_3
     };
@@ -59,9 +68,9 @@ public final class FrostHydraManager implements Bean {
 
     private final ArenaHudManager arenaHud;
     private final FrostHydraBossHud bossHud = new FrostHydraBossHud();
-    private final FrostHud frostHud = new FrostHud();
     private final FrostVignette vignette = new FrostVignette();
-    private final FrostHydraZones zones = new FrostHydraZones(() -> this.yaw, () -> this.bossHud.bottom());
+    private final DangerGlow glow = new DangerGlow();
+    private final FrostHydraZones zones = new FrostHydraZones(() -> this.yaw);
     private final FrostHydraRadar radar = new FrostHydraRadar(zones, () -> this.yaw);
     private FrostHydraPayload.Hud state;
     private long receivedAt;
@@ -78,9 +87,9 @@ public final class FrostHydraManager implements Bean {
     @Override
     public void init() {
         vignette.init();
+        glow.init();
         radar.init();
         bossHud.init();
-        frostHud.init();
         zones.init();
         MessageService.registerListener(FrostHydraPayload.Zone.class, FrostHydraPayload.ZONE,
                 payload -> Enginex.getMinecraft().execute(() -> zones.apply(payload)));
@@ -94,15 +103,29 @@ public final class FrostHydraManager implements Bean {
         Enginex.registerEvent(GameTickPre.class, event -> {
             render();
             zones.tick(state != null && state.getFrozenFor() > System.currentTimeMillis() - receivedAt);
+            glow.warn(zones.getDanger(), zones.getUrgency());
+            // The health of the hydra takes the top: the messages go under it.
+            if (bossHud.bottom() > 0) {
+                arenaHud.placeBannersBelow(bossHud.bottom());
+            } else {
+                arenaHud.placeBannersAtTop();
+            }
         });
     }
 
     private void onHud(FrostHydraPayload.Hud payload) {
+        FrostHydraPayload.Hud before = state;
         state = payload.isActive() ? payload : null;
+        glow.setVisible(state != null);
+        if (before != null && state != null) {
+            double gained = coldness(state) - coldness(before);
+            if (gained >= HIT) {
+                glow.hit(gained / HARD_HIT);
+            }
+        }
         receivedAt = System.currentTimeMillis();
         if (state == null) {
             radar.render(null);
-            frostHud.setVisible(false);
             vignette.setFrost(0);
             arenaHud.setAbilities(Collections.emptyList());
             arenaHud.setEffects(Collections.emptyList());
@@ -121,28 +144,21 @@ public final class FrostHydraManager implements Bean {
         }
         if (before == null) {
             yaw = boss.getYaw();
-        } else if (boss.getPhase() > before.getPhase()) {
-            arenaHud.banner(SimulatorI18n.of(NewYearI18n.FROST_HYDRA_BOSS_PHASE, boss.getPhase(),
-                    phaseName(boss.getPhase())), ArenaPayload.STYLE_DANGER, BANNER_MILLIS);
         }
         bossHud.setVisible(boss.isBar());
 
         String status = "";
-        Color statusColor = AbstractMenu.TEXT_PRIMARY;
         double charged = -1;
         if (boss.isStunned()) {
             status = text(NewYearI18n.FROST_HYDRA_BOSS_STUNNED);
-            statusColor = Palette.YELLOW_LIGHT;
         } else if (boss.getInterruptNeed() > 0) {
             status = text(NewYearI18n.FROST_HYDRA_BOSS_INTERRUPT, boss.getInterruptHits(), boss.getInterruptNeed());
-            statusColor = AbstractMenu.DANGER_HOVER;
             charged = (double) boss.getInterruptHits() / boss.getInterruptNeed();
         } else if (boss.isShielded()) {
             status = text(NewYearI18n.FROST_HYDRA_BOSS_SHIELD);
-            statusColor = AbstractMenu.ACCENT_HOVER;
         }
         bossHud.render(text(NewYearI18n.FROST_HYDRA_BOSS_NAME), phaseName(boss.getPhase()), boss.getHealth(),
-                boss.getPhase(), boss.getSecondPhase(), boss.getThirdPhase(), status, statusColor, charged);
+                boss.getPhase(), boss.getSecondPhase(), boss.getThirdPhase(), status, charged);
     }
 
     /**
@@ -197,6 +213,7 @@ public final class FrostHydraManager implements Bean {
         double seconds = Math.min(MAX_FRAME, (now - frameAt) / 1000.0);
         frameAt = now;
         vignette.frame(seconds);
+        glow.frame(seconds);
         if (boss == null) {
             return;
         }
@@ -238,24 +255,39 @@ public final class FrostHydraManager implements Bean {
             }
         }
         arenaHud.setEffects(effects);
-        arenaHud.setAbilities(Collections.emptyList());
-        frostHud.setVisible(true);
-        showFrost(passed);
+        arenaHud.setAbilities(Collections.singletonList(frost(passed)));
     }
 
     /**
-     * The cold of the player; for an ice block it is the way to being set free.
+     * The cold of the player, with the mark where it gets dangerous. An ice block is at the full 100%, which goes down
+     * while team mates set the player free.
      */
-    private void showFrost(long passed) {
+    private Ability frost(long passed) {
         if (state.getFrozenFor() > passed) {
             vignette.setFrost(1);
-            frostHud.frozen(text(NewYearI18n.FROST_HYDRA_HUD_FROZEN, tenths(state.getFrozenFor() - passed)),
-                    state.getRevive() / 100.0);
-            return;
+            double left = 1 - clamp(state.getRevive() / 100.0);
+            return new Ability(text(NewYearI18n.FROST_HYDRA_HUD_FROZEN, tenths(state.getFrozenFor() - passed)),
+                    percent(left), left, Palette.BLUE_LIGHT);
         }
-        double part = (double) state.getFrost() / Math.max(1, state.getFrostLimit());
+        double part = coldness(state);
         vignette.setFrost(part);
-        frostHud.freezing(text(NewYearI18n.FROST_HYDRA_HUD_FROST), part);
+        Color color = part >= COLD ? Palette.WHITE : part >= WARM ? Palette.BLUE_LIGHT : Palette.CYAN_LIGHT;
+        return new Ability(text(NewYearI18n.FROST_HYDRA_HUD_FROST), percent(part), part, color, COLD);
+    }
+
+    /**
+     * The part of the frostbite that is full, 1 for an ice block.
+     */
+    private static double coldness(FrostHydraPayload.Hud hud) {
+        return hud.getFrozenFor() > 0 ? 1 : clamp((double) hud.getFrost() / Math.max(1, hud.getFrostLimit()));
+    }
+
+    private static String percent(double part) {
+        return Math.round(part * 100) + "%";
+    }
+
+    private static double clamp(double value) {
+        return Math.max(0, Math.min(1, value));
     }
 
 }

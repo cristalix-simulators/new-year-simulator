@@ -1,8 +1,5 @@
 package dev.jhonnik.newyear.event.hydra;
 
-import dev.jhonnik.newyear.event.common.HudAnchor;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
-import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.xdark.clientapi.entity.Entity;
 import dev.xdark.clientapi.entity.EntityPlayerSP;
 import dev.xdark.clientapi.event.render.EntitiesRenderPost;
@@ -13,13 +10,9 @@ import dev.xdark.clientapi.render.DefaultVertexFormats;
 import dev.xdark.clientapi.render.Tessellator;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
-import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
-import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.EntityUtil;
-import gg.cristalix.enginex.util.TextUtil;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -30,8 +23,8 @@ import java.util.Map;
 import java.util.function.DoubleSupplier;
 
 /**
- * The zones of the attacks of the hydra, drawn on the floor of the world, and the line under the crosshair that tells
- * the player what to do about them. Every color has one meaning: orange is being aimed, red hits when its fill reaches
+ * The zones of the attacks of the hydra, drawn on the floor of the world, and which of them threatens the player now.
+ * Every color has one meaning: orange is being aimed, red hits when its fill reaches
  * the border, pink is a wave to jump over, green is safe, purple pulls, blue slows.
  */
 final class FrostHydraZones {
@@ -43,6 +36,7 @@ final class FrostHydraZones {
     private static final int SAFE_COLOR = Palette.GREEN_LIGHT.getDecimal(0);
     private static final int PULL_COLOR = Palette.PURPLE_LIGHT.getDecimal(0);
     private static final int SLOW_COLOR = Palette.CYAN_LIGHT.getDecimal(0);
+    private static final int WARM_COLOR = Palette.ORANGE_LIGHT.getDecimal(0);
 
     private static final int MAP_FILL = 0x44000000;
     private static final int MAP_EDGE = 0xE6000000;
@@ -75,25 +69,25 @@ final class FrostHydraZones {
     private static final double COVER_START = 0.4;
     private static final double COVER_STEP = 0.25;
     private static final double CHEST_HEIGHT = 1.2;
-    private static final double HINT_GAP = 12;
-    private static final double HINT_SCALE = 1.5;
+    /**
+     * How close the hit counts as while the zone only pulls.
+     */
+    private static final double PULL_URGENCY = 0.4;
 
     /**
-     * What the player has to do, the most urgent first.
+     * What threatens the player, the most urgent first, in the color it has on the floor.
      */
-    private enum Hint {
-        LANTERN(NewYearI18n.FROST_HYDRA_HINT_LANTERN, AbstractMenu.SUCCESS_HOVER),
-        JUMP(NewYearI18n.FROST_HYDRA_HINT_JUMP, AbstractMenu.DANGER_HOVER),
-        DODGE(NewYearI18n.FROST_HYDRA_HINT_DODGE, AbstractMenu.DANGER_HOVER),
-        MOUTH(NewYearI18n.FROST_HYDRA_HINT_MOUTH, AbstractMenu.DANGER_HOVER),
-        PULL(NewYearI18n.FROST_HYDRA_HINT_PULL, AbstractMenu.ACCENT_HOVER);
+    enum Danger {
+        COLD(STRIKE_COLOR), WAVE(WAVE_COLOR), STRIKE(STRIKE_COLOR), PULL(PULL_COLOR);
 
-        private final String key;
-        private final Color color;
+        private final int color;
 
-        Hint(String key, Color color) {
-            this.key = key;
+        Danger(int color) {
             this.color = color;
+        }
+
+        int getColor() {
+            return color;
         }
     }
 
@@ -124,12 +118,9 @@ final class FrostHydraZones {
     private final List<AxisAlignedBB> boxes = new ArrayList<>();
     private final Place place = new Place();
     private final DoubleSupplier hydraYaw;
-    private final DoubleSupplier hintTop;
-    private final HudAnchor hintRoot = new HudAnchor(Relative.TOP, 0, 0);
-    private final Text hintText = new Text()
-            .setScale(HINT_SCALE)
-            .setOriginAndAlign(Relative.TOP);
 
+    private Danger danger;
+    private double urgency;
     private World world;
     private BufferBuilder buffer;
     private double cameraX;
@@ -138,16 +129,12 @@ final class FrostHydraZones {
 
     /**
      * @param hydraYaw where the model of the hydra looks right now
-     * @param hintTop  where the HUD of the hydra ends, the hint stands right under it
      */
-    FrostHydraZones(DoubleSupplier hydraYaw, DoubleSupplier hintTop) {
+    FrostHydraZones(DoubleSupplier hydraYaw) {
         this.hydraYaw = hydraYaw;
-        this.hintTop = hintTop;
     }
 
     void init() {
-        hintRoot.addChild(hintText);
-        hintRoot.attach();
         Enginex.registerEvent(EntitiesRenderPost.class, event -> render());
     }
 
@@ -162,65 +149,94 @@ final class FrostHydraZones {
     void clear() {
         zones.clear();
         floors.clear();
-        hintRoot.setShown(false);
+        danger = null;
     }
 
     /**
-     * Every tick: the most urgent thing about the zones the player is in.
+     * Every tick: what threatens the player most in the zones around.
      *
      * @param frozen whether the player is an ice block and can do nothing
      */
     void tick(boolean frozen) {
         EntityPlayerSP player = Enginex.getMinecraft().getPlayer();
         long now = System.currentTimeMillis();
-        zones.values().removeIf(shown -> now - shown.receivedAt >= shown.zone.getLastsFor());
-        Hint hint = player == null || frozen || !updateWorld() ? null : hint(player, now);
-        hintRoot.setShown(hint != null);
-        if (hint != null) {
-            hintText.setValue(TextUtil.getLocalizedText(hint.key));
-            hintText.setColor(hint.color);
-            hintRoot.setPosY(hintTop.getAsDouble() + HINT_GAP);
+        zones.values().removeIf(shown -> shown.zone.getLastsFor() > 0
+                && now - shown.receivedAt >= shown.zone.getLastsFor());
+        danger = null;
+        urgency = 0;
+        if (player != null && !frozen && updateWorld()) {
+            findDanger(player, now);
         }
     }
 
-    private Hint hint(EntityPlayerSP player, long now) {
-        Hint best = null;
-        boolean gathering = false;
+    /**
+     * What the player is in, {@code null} for nothing.
+     */
+    Danger getDanger() {
+        return danger;
+    }
+
+    /**
+     * How close the hit of the danger is, 0 to 1.
+     */
+    double getUrgency() {
+        return urgency;
+    }
+
+    private void findDanger(EntityPlayerSP player, long now) {
+        double cold = -1;
         boolean safe = false;
         for (Shown shown : zones.values()) {
             FrostHydraPayload.Zone zone = shown.zone;
             locate(zone, 1);
-            Hint found = null;
+            boolean inside = contains(zone, player.getX(), player.getZ());
             switch (zone.getKind()) {
                 case FrostHydraPayload.ZONE_SAFE:
-                    gathering = true;
-                    safe |= contains(zone, player.getX(), player.getZ());
+                    cold = Math.max(cold, progress(shown, now));
+                    safe |= inside;
                     break;
                 case FrostHydraPayload.ZONE_WAVE:
                     double ahead = Math.hypot(player.getX() - place.x, player.getZ() - place.z)
                             - waveRadius(shown, now);
-                    if (ahead > -zone.getSize() / 2 && ahead < zone.getSpeed() * JUMP_WARNING_SECONDS) {
-                        found = covered(zone, player) ? null : Hint.JUMP;
+                    double warned = zone.getSpeed() * JUMP_WARNING_SECONDS;
+                    if (ahead > -zone.getSize() / 2 && ahead < warned && !covered(zone, player)) {
+                        threaten(Danger.WAVE, 1 - Math.max(0, ahead) / warned);
                     }
                     break;
                 case FrostHydraPayload.ZONE_STRIKE:
-                    if (contains(zone, player.getX(), player.getZ())) {
-                        found = covered(zone, player) ? null : zone.isAnchored() ? Hint.MOUTH : Hint.DODGE;
+                    if (inside && !covered(zone, player)) {
+                        threaten(Danger.STRIKE, progress(shown, now));
                     }
                     break;
                 case FrostHydraPayload.ZONE_PULL:
-                    if (contains(zone, player.getX(), player.getZ())) {
-                        found = covered(zone, player) ? null : Hint.PULL;
+                    if (inside && !covered(zone, player)) {
+                        threaten(Danger.PULL, PULL_URGENCY);
                     }
                     break;
                 default:
                     break;
             }
-            if (found != null && (best == null || found.ordinal() < best.ordinal())) {
-                best = found;
-            }
         }
-        return gathering && !safe ? Hint.LANTERN : best;
+        if (cold >= 0 && !safe) {
+            threaten(Danger.COLD, cold);
+        }
+    }
+
+    private void threaten(Danger found, double close) {
+        if (danger == null || found.ordinal() < danger.ordinal()) {
+            danger = found;
+            urgency = close;
+        } else if (found == danger) {
+            urgency = Math.max(urgency, close);
+        }
+    }
+
+    /**
+     * How much of the time until the hit is over; a zone that hits all the time is at its end.
+     */
+    private static double progress(Shown shown, long now) {
+        long impactIn = shown.zone.getImpactIn();
+        return impactIn <= 0 ? 1 : Math.max(0, Math.min(1, (double) (now - shown.receivedAt) / impactIn));
     }
 
     private boolean contains(FrostHydraPayload.Zone zone, double x, double z) {
@@ -449,6 +465,11 @@ final class FrostHydraZones {
             case FrostHydraPayload.ZONE_SAFE:
                 area(zone, 1, SAFE_COLOR, 0.35);
                 outline(zone, SAFE_COLOR, 0.95, 4);
+                break;
+            case FrostHydraPayload.ZONE_WARM:
+                // Soft and low: it stays all the fight and must not be taken for an attack.
+                area(zone, 1, WARM_COLOR, 0.12);
+                outline(zone, WARM_COLOR, 0.7, 0.3);
                 break;
             case FrostHydraPayload.ZONE_SLOW:
                 double grown = Math.min(1, (double) passed / SLOW_GROW_MILLIS);

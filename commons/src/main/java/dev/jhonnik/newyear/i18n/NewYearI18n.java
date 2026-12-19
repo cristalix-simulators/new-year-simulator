@@ -26,7 +26,6 @@ public final class NewYearI18n {
     public static final String FROST_HYDRA_BOSS_SHIELD = "i18n.simulator.new_year.frost_hydra.boss.shield";
     public static final String FROST_HYDRA_BOSS_STUNNED = "i18n.simulator.new_year.frost_hydra.boss.stunned";
     public static final String FROST_HYDRA_BOSS_INTERRUPT = "i18n.simulator.new_year.frost_hydra.boss.interrupt";
-    public static final String FROST_HYDRA_BOSS_PHASE = "i18n.simulator.new_year.frost_hydra.boss.phase";
     public static final String FROST_HYDRA_REVIVE_HINT = "i18n.simulator.new_year.frost_hydra.revive_hint";
     public static final String FROST_HYDRA_LANTERN = "i18n.simulator.new_year.frost_hydra.lantern";
     public static final String FROST_HYDRA_LANTERN_OUT = "i18n.simulator.new_year.frost_hydra.lantern_timer";
@@ -35,11 +34,7 @@ public final class NewYearI18n {
     public static final String FROST_HYDRA_GIFT_SLED = "i18n.simulator.new_year.frost_hydra.gift_sled";
     public static final String FROST_HYDRA_GIFT_WARMTH = "i18n.simulator.new_year.frost_hydra.gift_warmth";
     public static final String FROST_HYDRA_GIFT_FLURRY = "i18n.simulator.new_year.frost_hydra.gift_flurry";
-    public static final String FROST_HYDRA_HINT_LANTERN = "i18n.simulator.new_year.frost_hydra.hint.lantern";
-    public static final String FROST_HYDRA_HINT_JUMP = "i18n.simulator.new_year.frost_hydra.hint.jump";
-    public static final String FROST_HYDRA_HINT_DODGE = "i18n.simulator.new_year.frost_hydra.hint.dodge";
-    public static final String FROST_HYDRA_HINT_MOUTH = "i18n.simulator.new_year.frost_hydra.hint.mouth";
-    public static final String FROST_HYDRA_HINT_PULL = "i18n.simulator.new_year.frost_hydra.hint.pull";
+    public static final String KEYBIND_SUMO_DASH = "i18n.simulator.new_year.keybind.sumo_dash";
     public static final String KEYBIND_RACE_BOOST = "i18n.simulator.new_year.keybind.race_boost";
     public static final String KEYBIND_EVENT_REGISTER = "i18n.simulator.new_year.keybind.event_register";
     public static final String ABUSE_ITEM_NAME = "i18n.simulator.new_year.abuse.item.name";
@@ -1093,7 +1088,6 @@ public final class NewYearI18n {
     public static final String GIFT_PROTECTED_UPGRADE_TIP = "i18n.simulator.new_year.gift.protected_upgrade_tip";
     public static final String GIFT_PROTECTED_UPGRADE_CONFIRM = "i18n.simulator.new_year.gift.protected_upgrade_confirm";
     public static final String ARENA_KEY_USE = "i18n.simulator.new_year.arena.key.use";
-    public static final String ARENA_KEY_ATTACK = "i18n.simulator.new_year.arena.key.attack";
     public static final String ARENA_GO = "i18n.simulator.new_year.arena.go";
     public static final String ARENA_NOTE_SPECTATOR = "i18n.simulator.new_year.arena.note.spectator";
     public static final String ARENA_NOTE_OUT = "i18n.simulator.new_year.arena.note.out";
@@ -1105,8 +1099,6 @@ public final class NewYearI18n {
     public static final String ARENA_BRIEFING_CLOSE = "i18n.simulator.new_year.arena.briefing.close";
     public static final String ARENA_BRIEFING_OPEN = "i18n.simulator.new_year.arena.briefing.open";
     public static final String ARENA_LAUNCH = "i18n.simulator.new_year.arena.launch";
-    public static final String ARENA_LOADING_CONNECTING = "i18n.simulator.new_year.arena.loading.connecting";
-    public static final String ARENA_LOADING_READY = "i18n.simulator.new_year.arena.loading.ready";
     public static final String ARENA_HUD_STANDINGS = "i18n.simulator.new_year.arena.hud.standings";
     public static final String ARENA_RESULTS_WINNER = "i18n.simulator.new_year.arena.results.winner";
     public static final String ARENA_RESULTS_TIME_OVER = "i18n.simulator.new_year.arena.results.time_over";
@@ -1175,9 +1167,7 @@ public final class NewYearI18n {
     public static final String ARENA_SECONDS = "i18n.simulator.new_year.arena.seconds";
     public static final String ARENA_ABILITY_READY = "i18n.simulator.new_year.arena.ability.ready";
     public static final String FROST_HYDRA_RADAR_SNOWMEN = "i18n.simulator.new_year.frost_hydra.radar.snowmen";
-    public static final String FROST_HYDRA_RADAR_ALLIES = "i18n.simulator.new_year.frost_hydra.radar.allies";
     public static final String FROST_HYDRA_RADAR_FROZEN = "i18n.simulator.new_year.frost_hydra.radar.frozen";
     public static final String FROST_HYDRA_RADAR_GIFTS = "i18n.simulator.new_year.frost_hydra.radar.gifts";
-    public static final String FROST_HYDRA_RADAR_HYDRA = "i18n.simulator.new_year.frost_hydra.radar.hydra";
 
 }

@@ -142,7 +142,7 @@ public class SnowSumoService implements ArenaGame {
                 NewYearI18n.SNOW_SUMO_GUIDE_BONUS);
         List<ArenaPayload.Control> controls = List.of(
                 new ArenaPayload.Control(List.of(NewYearI18n.ARENA_KEY_USE), NewYearI18n.SNOW_SUMO_CONTROL_THROW),
-                new ArenaPayload.Control(List.of(NewYearI18n.ARENA_KEY_ATTACK),
+                new ArenaPayload.Control(List.of(ArenaPayload.KEY_BIND + NewYearI18n.KEYBIND_SUMO_DASH),
                         SimulatorI18n.of(NewYearI18n.SNOW_SUMO_CONTROL_DASH, cooldown)));
         return new ArenaPayload.Guide(NewYearI18n.SNOW_SUMO_GUIDE_TITLE, NewYearI18n.SNOW_SUMO_GUIDE_GOAL,
                 rules, controls);
@@ -153,10 +153,6 @@ public class SnowSumoService implements ArenaGame {
      */
     boolean canThrow(Player player) {
         return state == State.RUNNING && round.isAlive(player.getUniqueId());
-    }
-
-    boolean isParticipant(Player player) {
-        return round.isParticipant(player.getUniqueId());
     }
 
     /**
@@ -309,7 +305,8 @@ public class SnowSumoService implements ArenaGame {
         stand.setGlowing(true);
         stand.setHelmet(new ItemStack(Material.GOLD_BLOCK));
         bonuses.add(new Bonus(type, stand, at, now + current.getBonusLifetime().toMillis()));
-        messenger.send(arena.onlinePlayers(round.getParticipants()), current.getBonusSpawnedMessage());
+        messenger.feed(arena.onlinePlayers(round.getParticipants()), ArenaPayload.STYLE_GOOD,
+                current.getBonusSpawnedMessage());
     }
 
     /**
@@ -384,7 +381,8 @@ public class SnowSumoService implements ArenaGame {
 
         String message = current.getBonusMessages().get(bonus);
         if (message != null && !message.isEmpty()) {
-            messenger.send(arena.onlinePlayers(round.getParticipants()), message, messenger.displayName(id));
+            messenger.feed(arena.onlinePlayers(round.getParticipants()), ArenaPayload.STYLE_INFO, message,
+                    messenger.displayName(id));
         }
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
     }
@@ -417,11 +415,11 @@ public class SnowSumoService implements ArenaGame {
     }
 
     /**
-     * The dash, on a left click with a snowball: a quick push where the player looks, which carries about as far
+     * The dash, on its key: a quick push where the player looks, which carries about as far
      * up as along the ground. It has its own cooldown. Careful, it can push a player into a hole too.
      */
     void onDash(Player player) {
-        if (!canThrow(player) || player.getInventory().getItemInMainHand().getType() != Material.SNOW_BALL) {
+        if (!canThrow(player)) {
             return;
         }
 
@@ -532,10 +530,11 @@ public class SnowSumoService implements ArenaGame {
 
         List<Player> participants = arena.onlinePlayers(round.getParticipants());
         if (pusher != null) {
-            messenger.send(participants, current.getEliminatedByMessage(),
+            messenger.feed(participants, ArenaPayload.STYLE_DANGER, current.getEliminatedByMessage(),
                     messenger.displayName(pusher), messenger.displayName(id));
         } else {
-            messenger.send(participants, current.getEliminatedMessage(), messenger.displayName(id));
+            messenger.feed(participants, ArenaPayload.STYLE_DANGER, current.getEliminatedMessage(),
+                    messenger.displayName(id));
         }
 
         if (round.getStartPlayers() >= current.getMinPlayersToEnd() && round.aliveCount() <= 1) {
@@ -579,15 +578,29 @@ public class SnowSumoService implements ArenaGame {
         for (Player player : arena.getPlayers()) {
             UUID id = player.getUniqueId();
             int place = ranking.indexOf(id) + 1;
-            arena.sendResults(player, new ArenaPayload.Results(NewYearI18n.SNOW_SUMO_GUIDE_TITLE, summary, place,
-                    place == 1, NewYearI18n.SNOW_SUMO_VALUE_TITLE, standings(ranking, id),
+            arena.sendResults(player, new ArenaPayload.Results("", summary, place,
+                    place == 1, NewYearI18n.SNOW_SUMO_VALUE_TITLE, podium(ranking, id),
                     current.getEndDuration().toMillis()));
         }
     }
 
     private List<ArenaPayload.Row> standings(List<UUID> ranking, UUID viewer) {
-        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger,
-                id -> Integer.toString(round.knockouts(id)), id -> !round.isAlive(id));
+        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger, this::value, this::out);
+    }
+
+    private List<ArenaPayload.Row> podium(List<UUID> ranking, UUID viewer) {
+        return ArenaStandings.podium(ranking, viewer, messenger, this::value, this::out);
+    }
+
+    /**
+     * The knockouts of a player, the value of their row.
+     */
+    private String value(UUID id) {
+        return Integer.toString(round.knockouts(id));
+    }
+
+    private boolean out(UUID id) {
+        return !round.isAlive(id);
     }
 
     @Override

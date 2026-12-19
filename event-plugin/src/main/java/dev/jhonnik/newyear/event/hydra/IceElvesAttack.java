@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import org.bukkit.Location;
 
@@ -45,7 +46,7 @@ final class IceElvesAttack extends HydraAttack {
             fight.minions().spawn(true, fight.arena().randomPoint(elf.getMinSpawnDistance(), elf.getMaxSpawnDistance(),
                     fight.yaw(), SPREAD));
         }
-        fight.toast(fight.config().getMessages().getElves());
+        fight.toast(ArenaPayload.STYLE_DANGER, fight.config().getMessages().getElves());
     }
 
 }

@@ -53,9 +53,8 @@ public final class ArenaHudManager implements Bean {
     public void init() {
         topHud.init();
         standingsHud.init();
-        abilityHud.init();
+        abilityHud.init(effectHud);
         controlsHud.init();
-        effectHud.init();
         bannerHud.init();
         launchHud.init();
         briefingHint.init();
@@ -69,7 +68,7 @@ public final class ArenaHudManager implements Bean {
                         () -> banner(payload.getText(), payload.getStyle(), payload.getMillis())));
         MessageService.registerListener(ArenaPayload.Feed.class, ArenaPayload.FEED,
                 payload -> Enginex.getMinecraft().execute(
-                        () -> standingsHud.post(ArenaElements.localize(payload.getText()))));
+                        () -> standingsHud.post(ArenaElements.localize(payload.getText()), payload.getStyle())));
         MessageService.registerListener(ArenaPayload.Results.class, ArenaPayload.RESULTS,
                 payload -> Enginex.getMinecraft().execute(() -> onResults(payload)));
         // There is nothing to keep in the inventory on the events, the hotbar is all there is: the screen of the
@@ -104,6 +103,22 @@ public final class ArenaHudManager implements Bean {
     }
 
     /**
+     * Moves the messages down under a HUD of the game that takes the top of the screen.
+     *
+     * @param bottom where that HUD ends, from the top of the screen
+     */
+    public void placeBannersBelow(double bottom) {
+        bannerHud.setTop(bottom + ArenaElements.GAP);
+    }
+
+    /**
+     * Puts the messages back to their own place under the clock.
+     */
+    public void placeBannersAtTop() {
+        bannerHud.setTop(BannerHud.TOP);
+    }
+
+    /**
      * The cards at the bottom of the screen, from the top. An empty list takes them away.
      */
     public void setAbilities(List<Ability> abilities) {
@@ -111,7 +126,7 @@ public final class ArenaHudManager implements Bean {
     }
 
     /**
-     * The cards at the left of the screen, from the top: what is on the player for a while. An empty list takes them
+     * The squares on the line of the abilities, from the left: what is on the player for a while. An empty list takes them
      * away.
      */
     public void setEffects(List<Effect> effects) {

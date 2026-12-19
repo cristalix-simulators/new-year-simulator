@@ -510,8 +510,25 @@ public class SleighRaceService implements ArenaGame {
     }
 
     private List<ArenaPayload.Row> standings(List<UUID> ranking, UUID viewer) {
-        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger,
-                id -> Integer.toString(round.score(id)), id -> false);
+        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger, this::value, this::out);
+    }
+
+    private List<ArenaPayload.Row> podium(List<UUID> ranking, UUID viewer) {
+        return ArenaStandings.podium(ranking, viewer, messenger, this::value, this::out);
+    }
+
+    /**
+     * The score of a racer, the value of their row.
+     */
+    private String value(UUID id) {
+        return Integer.toString(round.score(id));
+    }
+
+    /**
+     * Nobody drops out of a race.
+     */
+    private boolean out(UUID id) {
+        return false;
     }
 
     /**
@@ -613,8 +630,8 @@ public class SleighRaceService implements ArenaGame {
         for (Player player : arena.getPlayers()) {
             UUID id = player.getUniqueId();
             int place = ranking.indexOf(id) + 1;
-            arena.sendResults(player, new ArenaPayload.Results(NewYearI18n.RACE_GUIDE_TITLE, summary, place,
-                    place == 1, NewYearI18n.RACE_VALUE_TITLE, standings(ranking, id),
+            arena.sendResults(player, new ArenaPayload.Results("", summary, place,
+                    place == 1, NewYearI18n.RACE_VALUE_TITLE, podium(ranking, id),
                     current.getEndDuration().toMillis()));
         }
     }

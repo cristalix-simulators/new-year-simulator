@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.arena.ArenaSounds;
 import dev.jhonnik.newyear.NewYearSound;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
@@ -337,8 +338,11 @@ class FrostHydraFight {
         delayed.add(new Delayed(tick + ticks, delayedOrder++, action));
     }
 
-    void toast(String key) {
-        messenger.send(players(), key);
+    /**
+     * @param style one of the styles of {@link ArenaPayload}
+     */
+    void toast(String style, String key) {
+        messenger.feed(players(), style, key);
     }
 
     /**
@@ -346,7 +350,7 @@ class FrostHydraFight {
      */
     void toastOthers(Fighter about, String key) {
         Player subject = about.player();
-        messenger.send(players().stream().filter(player -> player != subject).toList(), key,
+        messenger.feed(players().stream().filter(player -> player != subject).toList(), ArenaPayload.STYLE_INFO, key,
                 messenger.displayName(about.getId()));
     }
 
@@ -384,7 +388,7 @@ class FrostHydraFight {
         maxHealth = Math.max(config.getBoss().getMinHealth(), config.getBoss().getHealthPerPlayer() * startPlayers);
         health = maxHealth;
         mob = new HydraMob(arena.getHydra(), config.getBoss(), "spawn");
-        toast(config.getMessages().getSpawnStart());
+        toast(ArenaPayload.STYLE_INFO, config.getMessages().getSpawnStart());
 
         Location floor = arena.getHydra().add(0, 0.3, 0);
         fx.repeat(WadaParticle.VOID, floor, SpawnZone.circle(config.getBoss().getHitboxRadius()), 5, AWAKE_TICK);
@@ -508,13 +512,13 @@ class FrostHydraFight {
 
     private void appear() {
         if (tick == VULNERABLE_TICK) {
-            toast(config.getMessages().getVulnerable());
+            toast(ArenaPayload.STYLE_GOOD, config.getMessages().getVulnerable());
             fighters.values().forEach(this::giveSnowballs);
         }
         if (tick >= AWAKE_TICK) {
             stage = Stage.FIGHTING;
             fightEnd = tick + ticks(config.getFightDuration());
-            toast(config.getMessages().getAwakened());
+            toast(ArenaPayload.STYLE_DANGER, config.getMessages().getAwakened());
             fx.sound(arena.getHydra(), Sound.ENTITY_WITHER_SPAWN, 2f, 0.8f);
             brain.begin();
             storm.delay();
@@ -577,7 +581,7 @@ class FrostHydraFight {
     private void defeat() {
         decide(Stage.DEFEATED);
         animate("idle");
-        toast(config.getMessages().getDefeat());
+        toast(ArenaPayload.STYLE_DANGER, config.getMessages().getDefeat());
         fx.repeat(WadaParticle.VOID, arena.floor(arena.getHydra()).add(0, 2, 0),
                 SpawnZone.sphere(config.getBoss().getHitboxRadius()), 4, ticks(config.getDefeatDuration()));
         onDecided.accept(false);
@@ -823,7 +827,7 @@ class FrostHydraFight {
                 Player mate = other.player();
                 if (mate != null && mate != player) {
                     marks.add(HydraMarks.of(other.isFrozen() ? FrostHydraPayload.MARK_ALLY_FROZEN
-                            : FrostHydraPayload.MARK_ALLY, mate.getLocation()));
+                            : FrostHydraPayload.MARK_ALLY, mate.getLocation(), mate.getUniqueId()));
                 }
             }
             messageService.send(player, FrostHydraPayload.RADAR,

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import gg.cristalix.wada.color.palette.Palette;
@@ -79,7 +80,8 @@ final class HydraFrost {
         fighter.setIceText(fight.fx().text(NewYearI18n.FROST_HYDRA_REVIVE_HINT, at.clone().add(0, TEXT_HEIGHT, 0), 1.2));
         fight.fx().burst(WadaParticle.FROSTBITE, at.clone().add(0, 1, 0), 30, 0.8);
         fight.fx().sound(at, Sound.BLOCK_GLASS_BREAK, 1.5f, 0.6f);
-        fight.messenger().send(player, fight.config().getMessages().getFrozen());
+        fight.messenger().feed(List.of(player), ArenaPayload.STYLE_DANGER,
+                fight.config().getMessages().getFrozen());
         fight.toastOthers(fighter, fight.config().getMessages().getTeammateFrozen());
     }
 

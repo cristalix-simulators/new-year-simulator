@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -286,7 +287,7 @@ final class HydraBrain {
         for (int i = 0; i < window.gifts(); i++) {
             fight.gifts().drop();
         }
-        fight.toast(fight.config().getMessages().getInterrupted());
+        fight.toast(ArenaPayload.STYLE_GOOD, fight.config().getMessages().getInterrupted());
     }
 
     void stop() {

@@ -848,9 +848,10 @@ public final class SleighMenu extends AbstractMenu {
         private final CarvedRectangle selection;
         private final Rectangle readyMarker = new Rectangle().setColor(Palette.GREEN_LIGHT)
                 .setOriginAndAlign(Relative.LEFT).setInteractive(false).setEnabled(false);
-        private final Text title = paragraph(rowWidth - ROW_TEXT_X - ROW_INSET - ROW_VALUE_WIDTH);
-        private final Text subtitle = paragraph(rowWidth - ROW_TEXT_X - ROW_INSET - ROW_VALUE_WIDTH)
-                .setColor(SECONDARY);
+        private final Text title = new Text().setInteractive(false);
+        private final Text subtitle = new Text().setColor(SECONDARY).setInteractive(false);
+        private double titleWidth;
+        private double subtitleWidth;
         private final Text bonus = new Text().setColor(Palette.GREEN_LIGHT)
                 .setOrigin(Relative.TOP_RIGHT)
                 .setInteractive(false);
@@ -914,6 +915,18 @@ public final class SleighMenu extends AbstractMenu {
         }
 
         private void layout() {
+            // The value column on the right is kept only when its line shows something.
+            double textWidth = rowWidth - ROW_TEXT_X - ROW_INSET;
+            double titleWidth = bonus.isEnabled() ? textWidth - ROW_VALUE_WIDTH : textWidth;
+            double subtitleWidth = badge.isEnabled() ? textWidth - ROW_VALUE_WIDTH : textWidth;
+            if (titleWidth != this.titleWidth) {
+                this.titleWidth = titleWidth;
+                title.setAutoSkip(titleWidth);
+            }
+            if (subtitleWidth != this.subtitleWidth) {
+                this.subtitleWidth = subtitleWidth;
+                subtitle.setAutoSkip(subtitleWidth);
+            }
             double titleHeight = Math.max(LINE, title.getSizeY());
             boolean hasSubtitle = subtitle.getText() != null && !subtitle.getText().isEmpty();
             double textHeight = titleHeight + (hasSubtitle ? LINE_GAP + Math.max(LINE, subtitle.getSizeY()) : 0);

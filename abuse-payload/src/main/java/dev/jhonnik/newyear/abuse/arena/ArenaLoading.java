@@ -12,6 +12,8 @@ public final class ArenaLoading {
     public static final String ICON = "";
     public static final double CONNECTING = 35;
     public static final double READY = 100;
+    public static final String CONNECTING_TEXT = "Подключение к ивенту";
+    public static final String READY_TEXT = "Готово";
 
     private ArenaLoading() {
     }

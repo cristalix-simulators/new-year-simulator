@@ -10,13 +10,14 @@ import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
 
 /**
- * A line of the standings: the place, the player and their number. The own line is blue, a player who is out is grey while the game runs.
+ * A line of the standings: the place, the player and their number. The own line is the dark one, a
+ * player who is out is grey while the game runs.
  */
 final class StandingRow {
 
     static final double HEIGHT = 26;
 
-    private static final double PADDING = 10;
+    static final double PADDING = ArenaElements.CARD_INSET;
     private static final double NAME_X = 36;
 
     private final CarvedRectangle element;
@@ -51,7 +52,7 @@ final class StandingRow {
         if (row == null) {
             return;
         }
-        element.setColor(row.isOwn() ? Palette.BLUE_62 : AbstractMenu.SURFACE_DIVIDER);
+        element.setColor(row.isOwn() ? Palette.BLACK_62 : AbstractMenu.SURFACE_DIVIDER);
         place.setValue(Integer.toString(row.getPlace()));
         place.setColor(row.getPlace() == 1 ? Palette.YELLOW_LIGHT : AbstractMenu.TEXT_HOVER);
         value.setValue(row.getValue());

@@ -1,19 +1,17 @@
 package dev.jhonnik.newyear.event.common;
 
 import dev.jhonnik.newyear.event.arena.ArenaPayload;
-import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import dev.matswuuu.simulator.settings.KeyBind;
 import dev.xdark.clientapi.render.font.Font;
 import gg.cristalix.enginex.Enginex;
 import gg.cristalix.enginex.animation.Animation;
 import gg.cristalix.enginex.color.Color;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.AbstractElement;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.carved.ProgressBar;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.util.TextUtil;
@@ -28,13 +26,22 @@ public final class ArenaElements {
     public static final double INSET = 14;
     public static final double GAP = 10;
     public static final double ROW_GAP = 4;
-    public static final double WINDOW_CARVE = 6;
-    public static final double CARVE = 4;
     public static final double SMALL_CARVE = 2;
+    /**
+     * The caps are drawn like the keys of the platform: dark, with a gray edge and gold letters.
+     */
+    private static final Color CAP_COLOR = Palette.BLACK_62;
+    private static final Color CAP_EDGE = Palette.GRAY_MIDDLE;
+    private static final Color CAP_TEXT = Palette.YELLOW;
+    private static final double CAP_OUTLINE = 2;
     /**
      * The distance of a HUD card from the edge of the screen.
      */
     public static final double MARGIN = 10;
+    /**
+     * Where the clock at the top of the screen ends, from the top: whatever hangs under it starts lower.
+     */
+    public static final double CLOCK_BOTTOM = MARGIN + TopHud.HEIGHT;
     public static final double KEY_HEIGHT = 24;
     public static final double BAR_HEIGHT = 12;
     /**
@@ -43,9 +50,14 @@ public final class ArenaElements {
     public static final double CARD_INSET = 8;
     public static final double FADE_SECONDS = 0.25;
 
+    /**
+     * The space inside a plate that holds several lines: they keep clear of the ornaments in its corners.
+     */
+    public static final double PLATE_INSET = 12;
     private static final String FADE = "arena_fade";
     private static final String SLIDE = "arena_slide";
-    private static final double KEY_PADDING = 12;
+    private static final double KEY_PADDING = 8;
+    private static final double KEY_GAP = 6;
 
     private ArenaElements() {
     }
@@ -125,30 +137,14 @@ public final class ArenaElements {
     }
 
     /**
-     * A card of the HUD that grows with what is put into it, one thing under another.
+     * A plate of the HUD around a part of a fixed size, with the space of a card inside.
      */
-    public static VerticalLayout card() {
-        VerticalLayout card = new VerticalLayout()
-                .setInset(CARD_INSET)
-                .setSpacing(ROW_GAP)
-                .setChildOrigin(Relative.TOP_LEFT);
-        card.setCarveSize(CARVE);
-        card.setColor(AbstractMenu.SURFACE_DIM);
+    public static ArenaPlate hudCard(AbstractElement<?> content) {
+        ArenaPlate card = new ArenaPlate(ArenaTexture.PLATE, content.getSizeX() + CARD_INSET * 2,
+                content.getSizeY() + CARD_INSET * 2);
+        content.setPos(new V3(CARD_INSET, CARD_INSET));
+        card.addChild(content);
         return card;
-    }
-
-    /**
-     * A thin bar with no text on it, the words go next to it.
-     */
-    public static ProgressBar bar(double width, Color color) {
-        ProgressBar bar = new ProgressBar()
-                .setSize(new V3(width, BAR_HEIGHT))
-                .setCarveSize(SMALL_CARVE)
-                .setInset(2);
-        bar.setColor(AbstractMenu.SURFACE_DIM);
-        bar.getBar().setColor(color);
-        bar.setText("");
-        return bar;
     }
 
     /**
@@ -167,38 +163,62 @@ public final class ArenaElements {
     }
 
     /**
-     * Lets an element that has just appeared come into its place from the right.
+     * Lets an element that has just appeared come into its place.
+     *
+     * @param from where it comes from, relative to its place
      */
-    public static <T extends AbstractElement<T>> void slide(T element, double distance) {
-        element.setPosX(distance);
-        Animation.play(element, SLIDE, FADE_SECONDS, (slid, progress) -> slid.setPosX(distance * (1 - progress)));
+    public static <T extends AbstractElement<T>> void slide(T element, V3 from) {
+        element.setPos(from);
+        Animation.play(element, SLIDE, FADE_SECONDS, (slid, progress) -> slid.setPos(from.multiply(1 - progress)));
     }
 
     /**
-     * The keys of a control side by side: a key of the keyboard on a cap, the picture of a mouse button as it is.
+     * The keys of a control side by side: a key of the keyboard on its cap, a mouse button as its picture alone.
      */
-    public static HorizontalLayout keys(ArenaPayload.Control control) {
+    private static HorizontalLayout keys(ArenaPayload.Control control) {
         HorizontalLayout layout = new HorizontalLayout()
                 .setSpacing(ROW_GAP)
                 .setChildOrigin(Relative.CENTER);
         for (String key : control.getKeys()) {
-            layout.addChild(keyCap(keyName(key)));
+            boolean typed = key.startsWith(ArenaPayload.KEY_CODE) || key.startsWith(ArenaPayload.KEY_BIND);
+            layout.addChild(typed ? cap("[" + keyName(key) + "]") : picture(localize(key)));
         }
         return layout;
     }
 
     /**
-     * A key of the keyboard on a cap with the words next to it. The key is fixed, the player cannot change it.
+     * The keys of a control and what they do, right after them.
+     *
+     * @param room the width of the whole line, longer words go on below
+     */
+    static HorizontalLayout control(ArenaPayload.Control control, double room) {
+        HorizontalLayout keys = keys(control);
+        Text label = new Text();
+        HorizontalLayout line = action(keys, label);
+        label.setAutoSkip(room - line.getSizeX());
+        label.setValue(localize(control.getText()));
+        return line;
+    }
+
+    /**
+     * A key of the keyboard and what it does. The key is fixed, the player cannot change it.
      *
      * @param label the words, the caller sets their value
      */
     public static HorizontalLayout keyHint(int code, Text label) {
-        HorizontalLayout layout = new HorizontalLayout()
-                .setSpacing(GAP)
-                .setChildOrigin(Relative.CENTER);
-        layout.addChild(keys(new ArenaPayload.Control(Collections.singletonList(ArenaPayload.KEY_CODE + code), "")),
+        return action(keys(new ArenaPayload.Control(Collections.singletonList(ArenaPayload.KEY_CODE + code), "")),
                 label);
-        return layout;
+    }
+
+    private static HorizontalLayout action(HorizontalLayout keys, Text label) {
+        Text dash = new Text()
+                .setColor(label.getColor());
+        dash.setValue("-");
+        HorizontalLayout line = new HorizontalLayout()
+                .setSpacing(KEY_GAP)
+                .setChildOrigin(Relative.CENTER);
+        line.addChild(keys, dash, label);
+        return line;
     }
 
     private static String keyName(String key) {
@@ -212,21 +232,27 @@ public final class ArenaElements {
         return localize(key);
     }
 
-    private static AbstractElement<?> keyCap(String name) {
+    /**
+     * A picture of the font in its own colors, as high as a cap.
+     */
+    private static Container picture(String glyph) {
         Text text = centered();
-        text.setValue(name);
-        boolean picture = name.length() == 1 && Character.getType(name.charAt(0)) == Character.PRIVATE_USE;
-        double width = Math.max(KEY_HEIGHT, even(text.getSizeX() + KEY_PADDING));
-        if (picture) {
-            return new Container()
-                    .setSize(new V3(width, KEY_HEIGHT))
-                    .addChild(text);
-        }
-        return new CarvedRectangle()
-                .setSize(new V3(width, KEY_HEIGHT))
-                .setCarveSize(SMALL_CARVE)
-                .setColor(AbstractMenu.SURFACE_RAISED)
+        text.setValue(glyph);
+        return new Container()
+                .setSize(new V3(even(text.getSizeX()), KEY_HEIGHT))
                 .addChild(text);
+    }
+
+    private static CarvedRectangle cap(String name) {
+        Text text = centered()
+                .setColor(CAP_TEXT);
+        text.setValue(name);
+        double width = Math.max(KEY_HEIGHT, even(text.getSizeX() + KEY_PADDING * 2));
+        CarvedRectangle cap = plate(width, KEY_HEIGHT, SMALL_CARVE, CAP_COLOR);
+        cap.setOutline(CAP_OUTLINE);
+        cap.setOutlineColor(CAP_EDGE);
+        cap.addChild(text);
+        return cap;
     }
 
 }

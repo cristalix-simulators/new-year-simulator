@@ -11,11 +11,9 @@ import dev.jhonnik.newyear.abuse.arena.ArenaRewardsPayload;
 import dev.jhonnik.newyear.abuse.arena.ArenaWinnersPayload;
 import dev.jhonnik.newyear.abuse.config.AbuseProperties;
 import dev.jhonnik.newyear.event.arena.config.ArenaEventConfig;
-import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.jhonnik.newyear.player.NewYearPlayer;
 import dev.matswuuu.config.ConfigSupplier;
 import dev.matswuuu.simulator.SimulatorPlugin;
-import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.player.SimulatorPlayer;
 import dev.matswuuu.simulator.reward.RewardService;
 import dev.matswuuu.simulator.reward.config.Reward;
@@ -163,8 +161,7 @@ public class ArenaEventService {
     private static void showLoading(List<Player> players) {
         ILoadingScreenManager loading = Wada.get().getLoadingScreenManager();
         loading.show(players, ArenaLoading.ICON);
-        loading.updateProgress(SimulatorI18n.of(NewYearI18n.ARENA_LOADING_CONNECTING), ArenaLoading.CONNECTING,
-                players);
+        loading.updateProgress(ArenaLoading.CONNECTING_TEXT, ArenaLoading.CONNECTING, players);
     }
 
     private static boolean hidesPlayers(Player player) {

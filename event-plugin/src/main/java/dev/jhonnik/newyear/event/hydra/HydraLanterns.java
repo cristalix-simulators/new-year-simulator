@@ -1,9 +1,9 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
 import dev.matswuuu.simulator.visual.display.model.EntityModelDisplay;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
-import gg.cristalix.wada.component.particle.data.SpawnZone;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
 import gg.cristalix.wada.component.worldtext.data.WorldText;
 import org.bukkit.Location;
@@ -30,6 +30,10 @@ final class HydraLanterns {
         private final FrostHydraEntity model;
         private long outUntil;
         private WorldText label;
+        /**
+         * The zone of its light on the floor, 0 while it is out.
+         */
+        private int zone;
 
         private Lantern(Location at, FrostHydraEntity model) {
             this.at = at;
@@ -51,7 +55,20 @@ final class HydraLanterns {
             Lantern lantern = new Lantern(at, new FrostHydraEntity(model, at, IDLE, fight::isViewer));
             lanterns.add(lantern);
             lit.add(lantern);
+            light(lantern);
         }
+    }
+
+    /**
+     * Shows on the floor how far the lantern warms.
+     */
+    private void light(Lantern lantern) {
+        lantern.zone = fight.zones().warm(lantern.at, fight.config().getFrost().getLanternRadius());
+    }
+
+    private void putOut(Lantern lantern) {
+        fight.zones().remove(lantern.zone);
+        lantern.zone = 0;
     }
 
     private boolean isLit(Lantern lantern) {
@@ -91,9 +108,10 @@ final class HydraLanterns {
                 lantern.outUntil = fight.now()
                         + FrostHydraFight.ticks(fight.config().getFrost().getLanternOutDuration());
                 lantern.model.setAnimation(OUT);
+                putOut(lantern);
                 fight.fx().burst(WadaParticle.SMOKE, lantern.at.clone().add(0, 1, 0), 24, 0.6);
                 fight.fx().sound(lantern.at, Sound.BLOCK_FIRE_EXTINGUISH, 2f, 0.8f);
-                fight.toast(fight.config().getMessages().getLanternOut());
+                fight.toast(ArenaPayload.STYLE_INFO, fight.config().getMessages().getLanternOut());
                 show(lantern);
             }
         }
@@ -127,16 +145,14 @@ final class HydraLanterns {
         if (fight.now() % SECOND != 0) {
             return;
         }
-        double radius = fight.config().getFrost().getLanternRadius();
         for (Lantern lantern : lanterns) {
             show(lantern);
             if (isLit(lantern)) {
                 if (lit.add(lantern)) {
                     lantern.model.setAnimation(IDLE);
+                    light(lantern);
                     fight.fx().burst(WadaParticle.FLAME, lantern.at.clone().add(0, 1, 0), 24, 0.6);
                 }
-                fight.fx().repeat(WadaParticle.FLAME, lantern.at.clone().add(0, 0.2, 0), SpawnZone.circle(radius),
-                        SECOND / 2, SECOND);
                 fight.fx().burst(WadaParticle.FLAME, lantern.at.clone().add(0, 1.4, 0), 3, 0.25);
             } else {
                 lit.remove(lantern);

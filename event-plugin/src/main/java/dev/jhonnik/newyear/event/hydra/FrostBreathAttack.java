@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
 import org.bukkit.Location;
@@ -42,7 +43,7 @@ final class FrostBreathAttack extends HydraAttack {
     @Override
     void start() {
         hunt(fight.aggro().victim());
-        fight.toast(fight.config().getMessages().getFrostBreath());
+        fight.toast(ArenaPayload.STYLE_DANGER, fight.config().getMessages().getFrostBreath());
         FrostHydraConfig.Attacks settings = fight.config().getAttacks();
         List<Double> head = fight.config().getBoss().getRightHead();
         // A wall protects from the breath too.

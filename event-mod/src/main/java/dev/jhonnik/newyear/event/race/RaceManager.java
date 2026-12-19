@@ -25,6 +25,7 @@ import dev.xdark.clientapi.event.render.OrientCamera;
 import dev.xdark.clientapi.math.AxisAlignedBB;
 import dev.xdark.clientapi.world.World;
 import gg.cristalix.enginex.Enginex;
+import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.model.type.WorldBedrockModel;
 import gg.cristalix.enginex.math.V3;
 import gg.cristalix.enginex.render.context.type.WorldContext;
@@ -539,7 +540,7 @@ public final class RaceManager implements Bean {
         }
         return new Ability(title,
                 ArenaElements.localize(SimulatorI18n.of(NewYearI18n.ARENA_SECONDS, ArenaElements.tenths(left))),
-                1 - left / start.getFlight().getBoostCooldown(), AbstractMenu.TEXT_MUTED);
+                1 - left / start.getFlight().getBoostCooldown(), Palette.BLUE_LIGHT);
     }
 
     private void createVisuals() {

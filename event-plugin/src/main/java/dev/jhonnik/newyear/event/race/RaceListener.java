@@ -1,9 +1,7 @@
 package dev.jhonnik.newyear.event.race;
 
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 
 public class RaceListener implements Listener {
@@ -22,16 +20,6 @@ public class RaceListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         if (raceService.isParticipant(event.getPlayer())) {
             raceService.onMove(event);
-        }
-    }
-
-    /**
-     * Nobody is hurt in the race.
-     */
-    @EventHandler
-    public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && raceService.isParticipant(player)) {
-            event.setCancelled(true);
         }
     }
 

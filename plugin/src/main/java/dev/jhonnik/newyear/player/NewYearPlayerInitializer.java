@@ -31,17 +31,12 @@ import dev.matswuuu.simulator.rank.RankService;
 import dev.matswuuu.simulator.rebirth.RebirthService;
 import dev.matswuuu.simulator.rebirth.talent.TalentService;
 import dev.matswuuu.simulator.resourcepack.ResourcePackService;
-import dev.matswuuu.simulator.reward.config.StatReward;
 import dev.matswuuu.simulator.settings.PlayerSettingsService;
-import dev.matswuuu.simulator.stat.Stat;
 import dev.matswuuu.simulator.stat.StatService;
 import dev.matswuuu.simulator.vip.VipService;
 import dev.matswuuu.simulator.visual.VisualObjectService;
 import dev.matswuuu.simulator.world.SimulatorWorldService;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Slf4j
 public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYearPlayer> {
@@ -136,34 +131,10 @@ public class NewYearPlayerInitializer extends SimulatorPlayerInitializer<NewYear
         this.dayNightStateSender = dayNightStateSender;
     }
 
-    private void registerRebirthStats(NewYearPlayer player) {
-        player.registerStatProvider(() -> {
-            List<Stat> stats = new ArrayList<>();
-
-            for (int level = 1; level <= player.getRebirth(); level++) {
-                rebirthService.getRebirthLevel(level).ifPresent(properties -> {
-                    properties.getRewards().stream()
-                            .filter(StatReward.class::isInstance)
-                            .map(StatReward.class::cast)
-                            .map(StatReward::getStat)
-                            .map(Stat::copy)
-                            .forEach(stats::add);
-                });
-            }
-
-            return stats;
-        });
-
-        player.invalidateStatCache();
-    }
-
     @Override
     public void initializeData(NewYearPlayer simulatorPlayer) {
         super.initializeData(simulatorPlayer);
         artifactService.initialize(simulatorPlayer);
-
-        registerRebirthStats(simulatorPlayer);
-
         patronService.initialize(simulatorPlayer);
         offlineSimulationService.initialize(simulatorPlayer);
         toolService.initialize(simulatorPlayer);

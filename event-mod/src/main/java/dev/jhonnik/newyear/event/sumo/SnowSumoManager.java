@@ -90,6 +90,15 @@ public final class SnowSumoManager implements Bean {
         Enginex.registerEvent(OrientCamera.class, event -> updateWorldIcons());
     }
 
+    /**
+     * The key of the dash. The server has the last word on the cooldown.
+     */
+    public void dash() {
+        if (active && Enginex.getScreen() == null && System.currentTimeMillis() >= dashReadyAt) {
+            MessageService.get().sendJson(SnowSumoPayload.DASH, new SnowSumoPayload.Dash());
+        }
+    }
+
     private void onHud(SnowSumoPayload.Hud payload) {
         active = payload.isActive();
         dashReadyAt = System.currentTimeMillis() + payload.getDashReadyIn();
@@ -177,7 +186,7 @@ public final class SnowSumoManager implements Bean {
         }
         return new Ability(title,
                 ArenaElements.localize(SimulatorI18n.of(NewYearI18n.ARENA_SECONDS, tenths(left))),
-                1 - (double) left / dashCooldown, AbstractMenu.TEXT_MUTED);
+                1 - (double) left / dashCooldown, Palette.BLUE_LIGHT);
     }
 
     /**

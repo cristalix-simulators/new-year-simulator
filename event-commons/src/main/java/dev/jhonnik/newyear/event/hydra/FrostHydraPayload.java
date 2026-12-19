@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The messages of the frost hydra fight between the game server and the client.
@@ -68,6 +69,10 @@ public final class FrostHydraPayload {
      * Pulls to its middle.
      */
     public static final String ZONE_PULL = "PULL";
+    /**
+     * The light of a burning lantern, it warms who stands in it.
+     */
+    public static final String ZONE_WARM = "WARM";
 
     private FrostHydraPayload() {
     }
@@ -116,7 +121,8 @@ public final class FrostHydraPayload {
         @SerializedName("size")
         private double size;
         /**
-         * How long until the hit and how long the zone stays, in milliseconds.
+         * How long until the hit and how long the zone stays, in milliseconds. A zone that stays 0 stays until it is
+         * taken away.
          */
         @SerializedName("impactIn")
         private long impactIn;
@@ -325,6 +331,11 @@ public final class FrostHydraPayload {
         private double x;
         @SerializedName("z")
         private double z;
+        /**
+         * The team mate the mark stands for, {@code null} for a thing.
+         */
+        @SerializedName("playerId")
+        private UUID playerId;
     }
 
 }

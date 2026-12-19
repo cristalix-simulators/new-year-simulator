@@ -16,6 +16,7 @@ import org.lwjgl.input.Keyboard;
  */
 public class NewYearEventMod extends Mod {
 
+    public static KeyBind SUMO_DASH;
     public static KeyBind RACE_BOOST;
     public static KeyBind HIDE_PLAYERS;
 
@@ -27,6 +28,11 @@ public class NewYearEventMod extends Mod {
     @Override
     protected void registerBinds() {
         super.registerBinds();
+        SUMO_DASH = KeyBind.of(
+                NewYearI18n.KEYBIND_SUMO_DASH,
+                Keyboard.KEY_R,
+                () -> getBean(SnowSumoManager.class).dash()
+        );
         RACE_BOOST = KeyBind.of(
                 NewYearI18n.KEYBIND_RACE_BOOST,
                 Keyboard.KEY_F,

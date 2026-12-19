@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 
@@ -29,7 +30,7 @@ final class ShockwaveAttack extends HydraAttack {
 
     @Override
     void start() {
-        fight.toast(fight.config().getMessages().getShockwave());
+        fight.toast(ArenaPayload.STYLE_DANGER, fight.config().getMessages().getShockwave());
     }
 
     @Override

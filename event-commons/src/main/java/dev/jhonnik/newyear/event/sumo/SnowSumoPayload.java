@@ -25,7 +25,17 @@ public final class SnowSumoPayload {
      */
     public static final String BONUSES = "sim:sumo-bonuses";
 
+    /**
+     * Client to server: the player pressed the key of the dash.
+     */
+    public static final String DASH = "sim:sumo-dash";
+
     private SnowSumoPayload() {
+    }
+
+    @NoArgsConstructor
+    @Data
+    public static class Dash {
     }
 
     @NoArgsConstructor

@@ -7,11 +7,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.event.player.PlayerAnimationEvent;
-import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerInteractEvent;
 
 public class SnowSumoListener implements Listener {
@@ -34,17 +31,6 @@ public class SnowSumoListener implements Listener {
         }
     }
 
-    /**
-     * A left click is the dash. The swing of the arm comes for every one of them: at the air, a block or a player.
-     * Throwing a snowball does not swing it.
-     */
-    @EventHandler
-    public void onSwing(PlayerAnimationEvent event) {
-        if (event.getAnimationType() == PlayerAnimationType.ARM_SWING) {
-            sumoService.onDash(event.getPlayer());
-        }
-    }
-
     @EventHandler
     public void onLaunch(ProjectileLaunchEvent event) {
         if (event.getEntity() instanceof Snowball snowball && snowball.getShooter() instanceof Player shooter) {
@@ -58,16 +44,6 @@ public class SnowSumoListener implements Listener {
                 && snowball.getShooter() instanceof Player shooter
                 && event.getHitEntity() instanceof Player target) {
             sumoService.onHit(snowball, shooter, target);
-        }
-    }
-
-    /**
-     * Nobody is hurt in the sumo, snowballs only push.
-     */
-    @EventHandler
-    public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && sumoService.isParticipant(player)) {
-            event.setCancelled(true);
         }
     }
 

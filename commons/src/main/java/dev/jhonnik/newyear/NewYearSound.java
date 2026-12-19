@@ -5,7 +5,7 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class NewYearSound {
 
-    private final String BASE_URL = "https://rustorage.c7x.dev/matswuuu/simulators/dev/new-year/sounds/nye/";
+    private final String BASE_URL = "https://rustorage.c7x.dev/jhonnik/simulators/dev/new-year/sounds/nye/";
 
     public final String UPGRADER_TICK = BASE_URL + "upgrader_tick.ogg";
     public final String UPGRADER_SUCCESS = BASE_URL + "upgrader_success.ogg";

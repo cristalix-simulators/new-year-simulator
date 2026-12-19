@@ -3,7 +3,6 @@ package dev.jhonnik.newyear.event.common;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import gg.cristalix.enginex.element.Container;
 import gg.cristalix.enginex.element.Text;
-import gg.cristalix.enginex.element.carved.CarvedRectangle;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
@@ -23,10 +22,8 @@ final class TopHud {
     private final Text clock = ArenaElements.caption()
             .setOriginAndAlign(Relative.CENTER);
     private final Text headline = ArenaElements.centered();
-    private final CarvedRectangle clockPlate =
-            ArenaElements.plate(0, HEIGHT, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
-    private final CarvedRectangle headlinePlate =
-            ArenaElements.plate(0, HEIGHT, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
+    private final ArenaPlate clockPlate = new ArenaPlate(ArenaTexture.PLATE, HEIGHT, HEIGHT);
+    private final ArenaPlate headlinePlate = new ArenaPlate(ArenaTexture.PLATE, HEIGHT, HEIGHT);
 
     void init() {
         clockPlate.addChild(clock);

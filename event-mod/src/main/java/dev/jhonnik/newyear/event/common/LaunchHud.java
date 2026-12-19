@@ -2,7 +2,6 @@ package dev.jhonnik.newyear.event.common;
 
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import dev.matswuuu.simulator.i18n.SimulatorI18n;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.math.Relative;
 
 /**
@@ -16,9 +15,7 @@ final class LaunchHud {
     private final CountdownBar bar = new CountdownBar(WIDTH);
 
     void init() {
-        VerticalLayout card = ArenaElements.card().setOriginAndAlign(Relative.TOP);
-        card.addChild(bar.getElement());
-        root.addChild(card);
+        root.addChild(ArenaElements.hudCard(bar.getElement()).setOriginAndAlign(Relative.TOP));
         root.attach();
     }
 

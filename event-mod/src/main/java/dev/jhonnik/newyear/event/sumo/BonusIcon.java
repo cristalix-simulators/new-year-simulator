@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.sumo;
 
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.element.Container;
@@ -44,7 +45,7 @@ final class BonusIcon extends Container {
         boolean textured = texture != null && !texture.isEmpty();
         if (textured && !texture.equals(this.texture)) {
             this.texture = texture;
-            image.setTexture(texture);
+            image.setTexture(SimulatorTexture.resolve(texture));
         }
         image.setEnabled(textured);
         fallback.setEnabled(!textured);

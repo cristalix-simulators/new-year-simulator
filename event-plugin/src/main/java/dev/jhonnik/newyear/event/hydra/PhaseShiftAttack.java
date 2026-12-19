@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -38,7 +39,7 @@ final class PhaseShiftAttack extends HydraAttack {
     @Override
     void start() {
         Location hydra = fight.arena().getHydra();
-        fight.toast(fight.phase() == 2
+        fight.toast(ArenaPayload.STYLE_DANGER, fight.phase() == 2
                 ? fight.config().getMessages().getSecondPhase() : fight.config().getMessages().getThirdPhase());
         fight.fx().sound(hydra, Sound.ENTITY_ENDERDRAGON_GROWL, 4f, 0.5f);
         fight.fx().burst(WadaParticle.EXPLOSION, hydra.clone().add(0, 8, 0), 12, 5);

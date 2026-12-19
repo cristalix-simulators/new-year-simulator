@@ -2,15 +2,12 @@ package dev.jhonnik.newyear.event.common;
 
 import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
+import dev.matswuuu.simulator.element.block.TitleElement;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
-import gg.cristalix.enginex.element.Container;
-import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.element.layout.type.VerticalLayout;
 import gg.cristalix.enginex.math.Relative;
-import gg.cristalix.enginex.math.V3;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,42 +15,28 @@ import java.util.List;
  */
 final class ControlsHud {
 
-    private static final double MIN_KEYS_WIDTH = 120;
+    private static final double MIN_WIDTH = 260;
+    private static final double MAX_WIDTH = 580;
+    private static final double LINE_GAP = 8;
 
     private final HudAnchor root = new HudAnchor(Relative.CENTER, 0, 0).overPlayerList();
-    private final VerticalLayout card = ArenaElements.card()
-            .setOriginAndAlign(Relative.CENTER);
+    private final VerticalLayout lines = new VerticalLayout()
+            .setSpacing(LINE_GAP)
+            .setChildOrigin(Relative.TOP_LEFT);
 
     void init() {
-        root.addChild(card);
+        root.addChild(ArenaPlate.around(lines, ArenaElements.INSET).setOriginAndAlign(Relative.CENTER));
         root.attach();
     }
 
     void render(List<ArenaPayload.Control> controls) {
-        card.clearChildren();
-        Text title = ArenaElements.caption()
-                .setColor(AbstractMenu.ACCENT_HOVER);
-        title.setValue(ArenaElements.localize(NewYearI18n.ARENA_BRIEFING_CONTROLS));
-        card.addChild(new Container()
-                .setSize(new V3(title.getSizeX(), ArenaElements.KEY_HEIGHT))
-                .addChild(title.setOriginAndAlign(Relative.LEFT)));
-
-        List<HorizontalLayout> keys = new ArrayList<>();
-        double keysWidth = MIN_KEYS_WIDTH;
+        TitleElement title = AbstractMenu.getTitleElement(NewYearI18n.ARENA_BRIEFING_CONTROLS, MIN_WIDTH);
+        lines.clearChildren();
+        lines.addChild(title);
         for (ArenaPayload.Control control : controls) {
-            HorizontalLayout layout = ArenaElements.keys(control)
-                    .setOriginAndAlign(Relative.LEFT);
-            keys.add(layout);
-            keysWidth = Math.max(keysWidth, ArenaElements.even(layout.getSizeX() + ArenaElements.GAP));
-        }
-        for (int index = 0; index < keys.size(); index++) {
-            Text text = new Text()
-                    .setOriginAndAlign(Relative.LEFT)
-                    .setPos(new V3(keysWidth, 0));
-            text.setValue(ArenaElements.localize(controls.get(index).getText()));
-            card.addChild(new Container()
-                    .setSize(new V3(keysWidth + text.getSizeX(), ArenaElements.KEY_HEIGHT))
-                    .addChild(keys.get(index), text));
+            HorizontalLayout line = ArenaElements.control(control, MAX_WIDTH);
+            lines.addChild(line);
+            title.setMaxWidth(Math.max(title.getMaxWidth(), ArenaElements.even(line.getSizeX())));
         }
     }
 

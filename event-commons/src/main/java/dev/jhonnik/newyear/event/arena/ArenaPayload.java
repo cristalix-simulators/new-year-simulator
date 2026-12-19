@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * What every arena game shows the same way: the briefing before the start, the countdown, the top bar with the
@@ -83,12 +84,26 @@ public final class ArenaPayload {
         @SerializedName("guide")
         private Guide guide;
         @SerializedName("players")
-        private List<String> players = new ArrayList<>();
+        private List<Participant> players = new ArrayList<>();
         /**
          * How many players are expected.
          */
         @SerializedName("expected")
         private int expected;
+    }
+
+    /**
+     * A player who takes part: the id finds the skin, the name is shown.
+     */
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Data
+    public static class Participant {
+
+        @SerializedName("id")
+        private UUID id;
+        @SerializedName("name")
+        private String name;
     }
 
     /**
@@ -192,6 +207,11 @@ public final class ArenaPayload {
 
         @SerializedName("text")
         private String text;
+        /**
+         * One of the {@code STYLE_} constants.
+         */
+        @SerializedName("style")
+        private String style;
     }
 
     @NoArgsConstructor
@@ -199,6 +219,9 @@ public final class ArenaPayload {
     @Data
     public static class Results {
 
+        /**
+         * How it ended for everybody, such as a victory over the boss; empty when the place says it all.
+         */
         @SerializedName("title")
         private String title;
         /**

@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import dev.jhonnik.newyear.i18n.NewYearI18n;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
@@ -109,7 +110,7 @@ final class HydraGifts {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, duration, settings.getSledAmplifier()), true);
         }
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
-        fight.messenger().send(player, switch (buff) {
+        fight.messenger().feed(List.of(player), ArenaPayload.STYLE_GOOD, switch (buff) {
             case SWEATER -> NewYearI18n.FROST_HYDRA_GIFT_SWEATER;
             case VOLLEY -> NewYearI18n.FROST_HYDRA_GIFT_VOLLEY;
             case SLED -> NewYearI18n.FROST_HYDRA_GIFT_SLED;

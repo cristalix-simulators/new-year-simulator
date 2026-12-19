@@ -156,7 +156,7 @@ public class FrostHydraService implements ArenaGame {
         for (Player player : arena.getPlayers()) {
             UUID id = player.getUniqueId();
             arena.sendResults(player, new ArenaPayload.Results(title, summary, ranking.indexOf(id) + 1, victory,
-                    NewYearI18n.FROST_HYDRA_VALUE_TITLE, standings(ranking, id), current.getEndDuration().toMillis()));
+                    NewYearI18n.FROST_HYDRA_VALUE_TITLE, podium(ranking, id), current.getEndDuration().toMillis()));
         }
     }
 
@@ -165,8 +165,22 @@ public class FrostHydraService implements ArenaGame {
     }
 
     private List<ArenaPayload.Row> standings(List<UUID> ranking, UUID viewer) {
-        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger,
-                id -> Integer.toString(fight.fighter(id).getScore()), id -> fight.fighter(id).isFrozen());
+        return ArenaStandings.rows(ranking, viewer, STANDING_ROWS, messenger, this::value, this::out);
+    }
+
+    private List<ArenaPayload.Row> podium(List<UUID> ranking, UUID viewer) {
+        return ArenaStandings.podium(ranking, viewer, messenger, this::value, this::out);
+    }
+
+    /**
+     * The score of a fighter, the value of their row.
+     */
+    private String value(UUID id) {
+        return Integer.toString(fight.fighter(id).getScore());
+    }
+
+    private boolean out(UUID id) {
+        return fight.fighter(id).isFrozen();
     }
 
     @Override

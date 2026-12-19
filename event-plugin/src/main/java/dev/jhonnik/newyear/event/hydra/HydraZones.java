@@ -16,6 +16,10 @@ import java.util.function.BiConsumer;
 final class HydraZones {
 
     private static final long MILLIS_PER_TICK = 50;
+    /**
+     * The end of a zone that stays until it is taken away.
+     */
+    private static final long FOREVER = Long.MAX_VALUE;
 
     private record Active(FrostHydraPayload.Zone zone, long impactAt, long until) {
     }
@@ -113,6 +117,13 @@ final class HydraZones {
         return add(circle(FrostHydraPayload.ZONE_SAFE, center, radius), ticks, ticks);
     }
 
+    /**
+     * The light of a lantern, it stays until it is taken away.
+     */
+    int warm(Location center, double radius) {
+        return add(circle(FrostHydraPayload.ZONE_WARM, center, radius), 0, FOREVER);
+    }
+
     void slowCircle(Location center, double radius, int ticks) {
         add(circle(FrostHydraPayload.ZONE_SLOW, center, radius), 0, ticks);
     }
@@ -164,8 +175,12 @@ final class HydraZones {
     }
 
     private int add(FrostHydraPayload.Zone zone, int impactTicks, int lastTicks) {
+        return add(zone, impactTicks, fight.now() + lastTicks);
+    }
+
+    private int add(FrostHydraPayload.Zone zone, int impactTicks, long until) {
         zone.setId(++created);
-        Active active = new Active(zone, fight.now() + impactTicks, fight.now() + lastTicks);
+        Active active = new Active(zone, fight.now() + impactTicks, until);
         zones.put(zone.getId(), active);
         fight.players().forEach(player -> send(player, active));
         return zone.getId();
@@ -174,7 +189,7 @@ final class HydraZones {
     private void send(Player player, Active active) {
         FrostHydraPayload.Zone zone = active.zone();
         zone.setImpactIn(Math.max(0, active.impactAt() - fight.now()) * MILLIS_PER_TICK);
-        zone.setLastsFor(Math.max(0, active.until() - fight.now()) * MILLIS_PER_TICK);
+        zone.setLastsFor(active.until() == FOREVER ? 0 : Math.max(0, active.until() - fight.now()) * MILLIS_PER_TICK);
         sender.accept(player, zone);
     }
 

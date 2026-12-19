@@ -1,60 +1,60 @@
 package dev.jhonnik.newyear.event.common;
 
+import dev.matswuuu.simulator.SimulatorTexture;
 import dev.matswuuu.simulator.element.menu.AbstractMenu;
 import gg.cristalix.enginex.color.Color;
 import gg.cristalix.enginex.color.palette.Palette;
 import gg.cristalix.enginex.element.Image;
+import gg.cristalix.enginex.element.Rectangle;
 import gg.cristalix.enginex.element.Text;
 import gg.cristalix.enginex.element.carved.CarvedRectangle;
-import gg.cristalix.enginex.element.layout.type.VerticalLayout;
-import gg.cristalix.enginex.element.mask.ScissorMask;
+import gg.cristalix.enginex.element.layout.type.HorizontalLayout;
 import gg.cristalix.enginex.math.Relative;
 import gg.cristalix.enginex.math.V3;
 
 import java.util.List;
 
 /**
- * The effects of the player, like the potions of the game: a square with the picture of the effect, one under another at the left of the screen. The rounded frame around the square goes away from
- * the top down while the time passes, and its color goes from green to red. With the cursor over a square (in the chat)
- * the words about the effect show.
+ * The effects of the player, like the potions of the game: squares with the picture of the effect in a row, on the
+ * line of the abilities above the hotbar. The frame round the square runs out along its edge back to the middle of the
+ * top while the time passes, and its color goes from green to red. With the cursor over a square (in the chat) the
+ * words about the effect show.
  */
 final class EffectHud {
 
     private static final int SLOTS = 4;
-    private static final double WIDTH = 56;
-    private static final double HEIGHT = 56;
+    /**
+     * As high as the card of an ability, the two stand on one line.
+     */
+    private static final double SIZE = Meter.HEIGHT;
     private static final double FRAME = 2;
+    private static final double CORNER = ArenaElements.SMALL_CARVE;
     private static final double ICON = 32;
-    private static final double ICON_Y = 12;
 
     /**
-     * One square: the dark plate, the frame that is cut away from the top, the picture and the time.
+     * One square: the dark plate, the frame of the time, the picture.
      */
     private static final class Card {
 
         private final CarvedRectangle plate =
-                ArenaElements.plate(WIDTH, HEIGHT, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
-        private final ScissorMask cut = new ScissorMask();
-        private final CarvedRectangle frame =
-                ArenaElements.plate(WIDTH, HEIGHT, ArenaElements.CARVE, AbstractMenu.SURFACE_DIM);
+                ArenaElements.plate(SIZE, SIZE, ArenaElements.SMALL_CARVE, AbstractMenu.SURFACE_DIM);
+        /**
+         * The frame from the middle of the top round the square: the right half of the top, the right side, the bottom,
+         * the left side and the left half of the top. The corners stay carved.
+         */
+        private final Rectangle[] edges = new Rectangle[5];
         private final Image icon = new Image();
-        private final Text letter = new Text()
-                .setOriginAndAlign(Relative.TOP);
+        private final Text letter = ArenaElements.centered();
         private String texture = "";
 
         private Card() {
             icon.setSize(new V3(ICON, ICON));
-            icon.setOriginAndAlign(Relative.TOP);
-            icon.setPos(new V3(0, ICON_Y));
-            letter.setPos(new V3(0, ICON_Y + 8));
-            // Only the edge of the frame has a color: the plate inside it stays see-through.
-            frame.setColorAlpha(0);
-            frame.setOutline(FRAME);
-            frame.setOriginAndAlign(Relative.BOTTOM);
-            cut.setSize(new V3(WIDTH, HEIGHT));
-            cut.setOriginAndAlign(Relative.BOTTOM);
-            cut.addChild(frame);
-            plate.addChild(cut, icon, letter);
+            icon.setOriginAndAlign(Relative.CENTER);
+            for (int index = 0; index < edges.length; index++) {
+                edges[index] = new Rectangle();
+                plate.addChild(edges[index]);
+            }
+            plate.addChild(icon, letter);
             plate.setEnabled(false);
         }
 
@@ -66,17 +66,13 @@ final class EffectHud {
 
             double part = Math.max(0, Math.min(1, effect.getProgress()));
             Color color = fade(part);
-            // The frame is lost from the top, what is left of it stays at the bottom.
-            double left = Math.ceil(HEIGHT * part / 2) * 2;
-            cut.setEnabled(left > 0);
-            cut.setSize(new V3(WIDTH, left));
-            frame.setOutlineColor(color);
+            renderFrame(part, color);
 
             String url = effect.getTexture();
             boolean pictured = url != null && !url.isEmpty();
             if (pictured && !url.equals(texture)) {
                 texture = url;
-                icon.setTexture(url);
+                icon.setTexture(SimulatorTexture.resolve(url));
             }
             icon.setEnabled(pictured);
             letter.setEnabled(!pictured);
@@ -84,7 +80,48 @@ final class EffectHud {
                 letter.setValue(effect.getTitle().isEmpty() ? "" : effect.getTitle().substring(0, 1));
                 letter.setColor(color);
             }
-            plate.setTooltip(effect.getTitle() + "§7" + effect.getDescription());
+            plate.setTooltip(effect.getTitle() + "\n§7" + effect.getDescription());
+        }
+
+        /**
+         * Lays the frame from the middle of the top round the square, as long as the time that is left.
+         */
+        private void renderFrame(double part, Color color) {
+            double side = SIZE - CORNER * 2;
+            double left = Math.ceil(side * 4 * part / 2) * 2;
+            double[] lengths = {side / 2, side, side, side, side / 2};
+            for (int index = 0; index < edges.length; index++) {
+                double length = Math.min(left, lengths[index]);
+                left -= length;
+                Rectangle edge = edges[index];
+                edge.setEnabled(length > 0);
+                if (length <= 0) {
+                    continue;
+                }
+                edge.setColor(color);
+                switch (index) {
+                    case 0:
+                        place(edge, SIZE / 2, 0, length, FRAME);
+                        break;
+                    case 1:
+                        place(edge, SIZE - FRAME, CORNER, FRAME, length);
+                        break;
+                    case 2:
+                        place(edge, SIZE - CORNER - length, SIZE - FRAME, length, FRAME);
+                        break;
+                    case 3:
+                        place(edge, 0, SIZE - CORNER - length, FRAME, length);
+                        break;
+                    default:
+                        place(edge, CORNER, 0, length, FRAME);
+                        break;
+                }
+            }
+        }
+
+        private static void place(Rectangle edge, double x, double y, double width, double height) {
+            edge.setPos(new V3(x, y));
+            edge.setSize(new V3(width, height));
         }
 
         /**
@@ -100,20 +137,23 @@ final class EffectHud {
         }
     }
 
-    private final HudAnchor root = new HudAnchor(Relative.LEFT, ArenaElements.MARGIN, 0);
+    private final HorizontalLayout row = new HorizontalLayout()
+            .setSpacing(ArenaElements.ROW_GAP)
+            .setChildOrigin(Relative.BOTTOM);
     private final Card[] cards = new Card[SLOTS];
 
-    void init() {
-        VerticalLayout column = new VerticalLayout()
-                .setSpacing(ArenaElements.ROW_GAP)
-                .setChildOrigin(Relative.TOP_LEFT)
-                .setOriginAndAlign(Relative.LEFT);
+    EffectHud() {
         for (int index = 0; index < SLOTS; index++) {
             cards[index] = new Card();
-            column.addChild(cards[index].plate);
+            row.addChild(cards[index].plate);
         }
-        root.addChild(column);
-        root.attach();
+    }
+
+    /**
+     * The row of the squares, the HUD of the abilities puts it on its line.
+     */
+    HorizontalLayout getElement() {
+        return row;
     }
 
     void render(List<Effect> effects) {
@@ -123,7 +163,7 @@ final class EffectHud {
     }
 
     void setVisible(boolean visible) {
-        root.setShown(visible);
+        row.setEnabled(visible);
     }
 
 }

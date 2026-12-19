@@ -1,5 +1,6 @@
 package dev.jhonnik.newyear.event.hydra;
 
+import dev.jhonnik.newyear.event.arena.ArenaPayload;
 import dev.jhonnik.newyear.event.hydra.config.FrostHydraConfig;
 import gg.cristalix.wada.component.particle.data.preset.WadaParticle;
 import org.bukkit.Location;
@@ -46,7 +47,7 @@ final class AbsoluteZeroAttack extends HydraAttack {
     void tick(int time) {
         Location mouth = fight.head(HydraHead.MID);
         if (time == WARNING_TICK) {
-            fight.toast(fight.config().getMessages().getAbsoluteZero());
+            fight.toast(ArenaPayload.STYLE_DANGER, fight.config().getMessages().getAbsoluteZero());
             fight.fx().sound(mouth, Sound.ENTITY_WITHER_SPAWN, 1.5f, 1.2f);
             // Where it is safe: the light of the burning lanterns.
             double safe = fight.config().getFrost().getLanternRadius();
